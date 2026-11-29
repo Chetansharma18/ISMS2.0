@@ -42,6 +42,7 @@ import {
   referenceNumber,
   savedStepNumbers,
   setStepValue,
+  stepDocumentErrors,
   stepFields,
   stepPayloadChanged,
   toStepPayload
@@ -605,11 +606,18 @@ export class RegistrationShellComponent implements OnInit {
   private saveStep(step: OtrStepDef, state: 'next' | 'draft', done: () => void): void {
     if (this.saving() !== null) return;
     const stepValues = this.values()[step.key] ?? {};
-    // The backend stores FormManager answers unchecked: a draft may be incomplete, moving on may not.
+    // When clicking Next, enforce mandatory document uploads and FormManager validation
     const dynamicErrors = state === 'next' ? dynamicFieldErrors(step, stepValues) : {};
-    if (Object.keys(dynamicErrors).length > 0) {
-      this.errors.update(all => ({ ...all, [step.key]: { ...(all[step.key] ?? {}), ...dynamicErrors } }));
-      this.notifications.error(`Please correct the highlighted fields in ${step.title}.`);
+    const docErrors = state === 'next' ? stepDocumentErrors(step, stepValues, this.documents()) : {};
+    const stepErrors = { ...dynamicErrors, ...docErrors };
+
+    if (Object.keys(stepErrors).length > 0) {
+      this.errors.update(all => ({ ...all, [step.key]: { ...(all[step.key] ?? {}), ...stepErrors } }));
+      if (Object.keys(docErrors).length > 0) {
+        this.notifications.error(`Please upload all mandatory documents in ${step.title}.`);
+      } else {
+        this.notifications.error(`Please correct the highlighted fields in ${step.title}.`);
+      }
       this.scrollToTop();
       return;
     }

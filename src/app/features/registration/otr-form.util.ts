@@ -84,6 +84,7 @@ function fixedField(stepKey: string, dto: OtrFixedFieldDto, lookups: OtrLookups)
     default: layout.default,
     dependsOn: layout.dependsOn,
     transform: layout.transform,
+    numericOnly: layout.numericOnly ?? (type === 'tel'),
     documentType: layout.documentType
   };
   if (layout.optionsSource === 'sectors') field.options = sectorOptions(lookups);
@@ -335,6 +336,29 @@ function ruleMessage(field: OtrFieldDef, fallback: string): string {
 }
 
 /**
+ * Validates all mandatory document uploads for a step based on visibility conditions.
+ * Returns a map of fieldKey -> error message for missing required documents.
+ */
+export function stepDocumentErrors(
+  step: OtrStepDef,
+  values: OtrStepValues,
+  docs: Record<string, OtrDocument>
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const field of stepFields(step)) {
+    if (field.type !== 'file') continue;
+    if (!isFieldVisible(field, values)) continue;
+    if (!isFieldRequired(field, values)) continue;
+
+    const uploaded = docs[field.key];
+    if (!uploaded || !uploaded.fileName) {
+      errors[field.key] = `Please upload ${field.label}.`;
+    }
+  }
+  return errors;
+}
+
+/**
  * Messages for the step's visible FormManager fields: required, number, e-mail, length, range and pattern from the
  * schema. The backend saves the answers without checking them, so the screen checks them before "Save & Next".
  */
@@ -491,7 +515,16 @@ function toRequestValue(kind: OtrValueKind, value: OtrValue | undefined): unknow
     case 'yesNo': return value === 'Yes' || value === true;
     case 'flag': return value === true;
     case 'ids': return (Array.isArray(value) ? value : []).map(Number).filter(n => Number.isFinite(n));
-    case 'date':
+    case 'date': {
+      if (typeof value !== 'string' || value.trim() === '') return null;
+      const str = value.trim();
+      const slashMatch = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(str);
+      if (slashMatch) {
+        const [, d, m, y] = slashMatch;
+        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
+      return str;
+    }
     case 'optionalText': return typeof value === 'string' && value !== '' ? value : null;
     default: return Array.isArray(value) ? value.join(',') : typeof value === 'boolean' ? String(value) : value ?? '';
   }

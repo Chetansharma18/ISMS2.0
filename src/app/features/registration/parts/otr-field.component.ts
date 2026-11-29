@@ -113,8 +113,9 @@ import { fieldOptions, isFieldCopied, isFieldRequired, toFileDoc } from '../otr-
           [placeholder]="f.placeholder ?? ''"
           [required]="required()"
           [disabled]="locked()"
+          [numericOnly]="!!f.numericOnly"
           [uppercase]="f.transform === 'upper'"
-          [maxLength]="f.type === 'number' ? undefined : f.rules?.maxLength"
+          [maxLength]="maxLength()"
           [min]="f.type === 'number' ? numberText(f.rules?.min) : undefined"
           [max]="f.type === 'number' ? numberText(f.rules?.max) : undefined"
           [hint]="f.hint"
@@ -164,6 +165,14 @@ export class OtrFieldComponent {
       case 'number': return 'number';
       default: return 'text';
     }
+  });
+
+  readonly maxLength = computed<number | undefined>(() => {
+    const f = this.field();
+    if (f.type === 'number') return undefined;
+    if (f.rules?.maxLength) return f.rules.maxLength;
+    if (f.type === 'tel') return 10;
+    return undefined;
   });
 
   numberText(value: number | undefined): string | undefined {

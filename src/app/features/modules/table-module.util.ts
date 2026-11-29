@@ -53,12 +53,25 @@ export function toModuleData(response: unknown): ModuleData {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
 
-/** A cell value as text: Yes / No for flags, readable dates, lists joined, objects left out. */
+/** A cell value as text: Yes / No for flags, readable dates, lists joined, steps summarized, plain objects left out. */
 export function moduleCellText(value: unknown): string {
   if (value === null || value === undefined || value === '') return '';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'string' && ISO_DATE.test(value) && value.includes('T')) return formatDateTime(value);
-  if (Array.isArray(value)) return value.filter(v => !isObject(v)).map(String).join(', ');
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '0 items';
+    if (value.every(v => !isObject(v))) return value.map(String).join(', ');
+    // Arrays of objects (such as form steps): summarize cleanly instead of hiding or rendering blank
+    const titles = value
+      .map(item => {
+        if (!isObject(item)) return String(item);
+        const title = item['stepTitle'] ?? item['title'] ?? item['name'] ?? item['label'] ?? item['stepKey'] ?? item['key'];
+        return title ? String(title) : null;
+      })
+      .filter((t): t is string => !!t);
+    if (titles.length > 0) return `${value.length} step(s): ${titles.join(', ')}`;
+    return `${value.length} items`;
+  }
   if (isObject(value)) return '';
   return String(value);
 }
@@ -227,9 +240,9 @@ export function entityName(label: string): string {
   return label.replace(/s$/i, '');
 }
 
-/** The fields of a single record as label / value pairs (plain values only). */
+/** The fields of a single record as label / value pairs. */
 export function moduleRecordFields(record: ModuleRow): { label: string; value: string }[] {
   return Object.entries(record)
-    .filter(([key, value]) => !HIDDEN_FIELD.test(key) && !isObject(value))
+    .filter(([key, value]) => !HIDDEN_FIELD.test(key) && !(isObject(value) && Object.keys(value).length === 0))
     .map(([key, value]) => ({ label: fieldLabel(key), value: moduleCellText(value) }));
 }

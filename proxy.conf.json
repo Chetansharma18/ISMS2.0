@@ -1,7 +1,7 @@
 {
   "/api": {
-    "target": "https://isms.geoplanetsolution.in",
-    "secure": true,
+    "target": "http://localhost:5123",
+    "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   }

@@ -156,7 +156,7 @@ export const SCHEME_CATEGORY_ADAPTER: ResourceAdapter<SchemeCategoryMasterItem> 
   toApi: patch => buildRequest(patch as Raw, {}, ['schemeName'])
 };
 
-// ---- Scheme Master: { id, schemeName, schemeCategory, categoryName, eoiCategoryId, emdAmount, processFees, budget, isActive } ----
+// ---- Scheme Master: { id, schemeName, schemeCategory, schemeCategoryId, emdAmount, processFees, budget, isActive } ----
 export const SCHEME_ADAPTER: ResourceAdapter<SchemeMasterItem> = {
   fromApi: (item, index) => {
     const raw = asRaw(item);
@@ -165,6 +165,7 @@ export const SCHEME_ADAPTER: ResourceAdapter<SchemeMasterItem> = {
       id: text(raw['id']),
       schemeName: firstText(raw, 'schemeName', 'name'),
       schemeCategory: firstText(raw, 'schemeCategory'),
+      schemeCategoryId: num(raw['schemeCategoryId']) || undefined,
       categoryName: firstText(raw, 'categoryName'),
       budget: num(raw['budget']),
       amount: num(raw['amount'] ?? raw['emdAmount']),
@@ -176,7 +177,8 @@ export const SCHEME_ADAPTER: ResourceAdapter<SchemeMasterItem> = {
     buildRequest(patch as Raw, {
       amount: v => ['emdAmount', num(v)],
       budget: v => ['budget', num(v)],
-      processFees: v => ['processFees', num(v)]
+      processFees: v => ['processFees', num(v)],
+      schemeCategoryId: v => ['schemeCategoryId', v != null && v !== '' ? num(v) : null]
     })
 };
 

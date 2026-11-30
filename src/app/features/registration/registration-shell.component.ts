@@ -235,15 +235,21 @@ type SavingState = 'next' | 'draft' | 'submit' | null;
                       <app-icon name="chevron-right" />
                     </button>
                   } @else {
-                    <button appButton variant="outline" size="lg" type="button" (click)="downloadPdf()" title="Download complete details in PDF">
-                      <app-icon name="document-download" [stroke]="2" />
-                      <span>Download PDF</span>
-                    </button>
                     @if (readOnly()) {
+                      <button appButton variant="outline" size="lg" type="button" (click)="downloadPdf()" title="Download complete details in PDF">
+                        <app-icon name="document-download" [stroke]="2" />
+                        <span>Download PDF</span>
+                      </button>
                       <button appButton size="lg" type="button" (click)="leave()">
                         <span>Back to Profile</span>
                       </button>
                     } @else {
+                      <!-- Download PDF is commented out before registration is submitted
+                      <button appButton variant="outline" size="lg" type="button" (click)="downloadPdf()" title="Download complete details in PDF">
+                        <app-icon name="document-download" [stroke]="2" />
+                        <span>Download PDF</span>
+                      </button>
+                      -->
                       <button appButton size="lg" type="button" [disabled]="saving() !== null" (click)="submit()">
                         <span>{{ saving() === 'submit' ? 'Submitting...' : 'Register' }}</span>
                       </button>

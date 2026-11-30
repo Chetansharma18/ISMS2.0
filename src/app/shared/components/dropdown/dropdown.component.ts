@@ -391,7 +391,7 @@ export class DropdownComponent implements OnDestroy {
           this.overlayRef = this.overlayService.attachConnectedOverlay(
             this.trigger().nativeElement,
             this.dropdownPanel()!.nativeElement,
-            { preferredMaxHeight: 280, gap: 4 },
+            { preferredMaxHeight: 360, gap: 4 },
             () => this.close()
           );
         }

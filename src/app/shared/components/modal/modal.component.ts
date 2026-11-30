@@ -9,8 +9,8 @@ import {
   input,
   output
 } from '@angular/core';
-import { ButtonComponent } from '../button/button.component';
 import { ModalService } from '../../services/modal.service';
+import { ButtonComponent } from '../button/button.component';
 
 export type ModalSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
 
@@ -70,8 +70,8 @@ let nextId = 0;
       >
         <!-- Header -->
         @if (title()) {
-          <div class="px-4 sm:px-7 pt-5 sm:pt-6 pb-2 shrink-0">
-            <h2 [id]="titleId" class="m-0 text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+          <div class="px-5 sm:px-6 py-4 bg-[#FCF8FA] border-b border-[#EADCE2] shrink-0">
+            <h2 [id]="titleId" class="m-0 text-[#7C0E44]" style="font-size: 18px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em;">
               {{ title() }}
             </h2>
             @if (subtitle()) {
@@ -83,7 +83,7 @@ let nextId = 0;
         }
 
         <!-- Body -->
-        <div class="px-4 sm:px-7 py-4" [class.flex-1]="scrollBody()" [class.min-h-0]="scrollBody()" [class.overflow-auto]="scrollBody()" [class.overflow-visible]="!scrollBody()">
+        <div class="px-5 sm:px-6 py-4" [class.flex-1]="scrollBody()" [class.min-h-0]="scrollBody()" [class.overflow-auto]="scrollBody()" [class.overflow-visible]="!scrollBody()">
           <ng-content />
         </div>
 

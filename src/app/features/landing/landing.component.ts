@@ -22,7 +22,7 @@ import { FooterComponent } from '../../core/layout/footer/footer.component';
     class: 'block w-full'
   },
   template: `
-    <div class="w-full flex flex-col flex-1">
+    <div id="main-content" tabindex="-1" class="w-full flex flex-col flex-1 outline-none">
       <!-- 1. Government Circulars & News Ticker (Single Source of Truth) -->
       <app-news-ticker></app-news-ticker>
 

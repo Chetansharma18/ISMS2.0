@@ -99,11 +99,13 @@ export interface StepperStep {
                 >
                   @if (isCompleted(i + 1) && !isCurrent(i + 1)) {
                     <app-icon name="check" [stroke]="3" class="text-white" />
+                  } @else if (isIncomplete(i + 1)) {
+                    <app-icon name="close" size="xs" [stroke]="3" />
                   } @else {
                     {{ i + 1 }}
                   }
                 </span>
-                <span class="sr-only">Step {{ i + 1 }}: {{ step.label }}{{ isCompleted(i + 1) ? ' (completed)' : '' }}</span>
+                <span class="sr-only">Step {{ i + 1 }}: {{ step.label }}{{ isCompleted(i + 1) ? ' (completed)' : isIncomplete(i + 1) ? ' (incomplete)' : '' }}</span>
                 <span
                   class="tracking-tight leading-tight"
                   [ngClass]="[
@@ -191,6 +193,8 @@ export class StepperComponent {
   @Input({ required: true }) currentStep = 1;
   /** Extra steps to mark as completed regardless of position */
   @Input() completedSteps: number[] = [];
+  /** When true, only steps listed in `completedSteps` show as completed; earlier uncompleted steps show an incomplete cross icon. */
+  @Input() strictCompletion = false;
   @Input() variant: 'line' | 'tabs' | 'wizard' | 'vertical' = 'line';
   /** Drop the card background/border, e.g. when hosted inside a sticky page header */
   @Input() bare = false;
@@ -206,7 +210,12 @@ export class StepperComponent {
   }
 
   isCompleted(step: number): boolean {
+    if (this.strictCompletion) return this.completedSteps.includes(step);
     return step < this.currentStep || this.completedSteps.includes(step);
+  }
+
+  isIncomplete(step: number): boolean {
+    return this.strictCompletion && !this.isCurrent(step) && step < this.currentStep && !this.isCompleted(step);
   }
 
   circleClass(step: number): string {
@@ -215,11 +224,15 @@ export class StepperComponent {
     return 'bg-slate-200 text-slate-600';
   }
 
-  /** `wizard` variant: navy when active or finished, white with a grey ring when still to do. */
+  /** `wizard` variant: navy when active or finished, rose cross when skipped/incomplete, white with a grey ring when still to do. */
   wizardCircleClass(step: number): string {
-    return this.isCurrent(step) || this.isCompleted(step)
-      ? 'bg-navy text-white border-navy'
-      : 'bg-white text-slate-500 border-slate-300';
+    if (this.isCurrent(step) || this.isCompleted(step)) {
+      return 'bg-navy text-white border-navy';
+    }
+    if (this.isIncomplete(step)) {
+      return 'bg-rose-50 text-rose-600 border-rose-400';
+    }
+    return 'bg-white text-slate-500 border-slate-300';
   }
 
   wizardLabelClass(step: number): string {

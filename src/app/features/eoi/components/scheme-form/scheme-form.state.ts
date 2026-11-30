@@ -24,6 +24,7 @@ import {
   pendingBeforeFees,
   postToGateway,
   splitApplyDocuments,
+  stepDone,
   toWizardDocuments
 } from './eoi-apply.util';
 import { EoiDocumentItem } from './scheme-form.model';
@@ -191,9 +192,23 @@ export class SchemeFormState {
   ]);
 
   readonly completedWizardSteps = computed(() => {
+    const app = this.application();
     const done: number[] = [];
+    if (stepDone(app, 'organisation') && stepDone(app, 'authorized-person') && stepDone(app, 'bank-details')) {
+      done.push(this.stepIndexProfile);
+    }
+    if (stepDone(app, 'proposal-details')) {
+      done.push(this.stepIndexCustomFields());
+    }
+    if (stepDone(app, 'documents')) {
+      done.push(this.stepIndexDocuments());
+    }
+    if (this.pendingBeforeFees().length === 0 && this.declarationAgreed()) {
+      done.push(this.stepIndexPreview());
+    }
     if (this.procFeePaid()) done.push(this.stepIndexProcFee());
-    if (this.submitted()) done.push(this.stepIndexEmd(), this.stepIndexReceipts());
+    if (this.submitted() || this.emdPaid() || this.emdExempted()) done.push(this.stepIndexEmd());
+    if (this.submitted()) done.push(this.stepIndexReceipts());
     return done;
   });
 

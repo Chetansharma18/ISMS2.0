@@ -62,6 +62,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
               [steps]="state.wizardSteps()"
               [currentStep]="state.currentStep()"
               [completedSteps]="state.completedWizardSteps()"
+              [strictCompletion]="true"
               (stepClick)="state.goToStep($event)"
             ></app-stepper>
           }

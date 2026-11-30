@@ -24,11 +24,11 @@ import { LanguageService } from '../../../core/services/language.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, IconComponent, LoaderComponent],
   template: `
-    <div class="bg-white border border-[#EADCE2] rounded-[10px] overflow-hidden font-sans" style="box-shadow: 0 1px 3px rgba(37, 33, 42, 0.05);">
+    <div class="bg-white border border-[#E4E7F1] rounded-[14px] overflow-hidden font-sans" style="box-shadow: 0 6px 20px rgba(11, 42, 107, 0.06);">
       
       <!-- Optional Search & Toolbar -->
       @if (searchable) {
-        <div class="p-3 bg-white border-b border-[#EADCE2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="p-3 bg-white border-b border-[#E4E7F1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="relative w-full sm:max-w-xs">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
               <app-icon name="search" [stroke]="2" />
@@ -51,14 +51,14 @@ import { LanguageService } from '../../../core/services/language.service';
         <table class="table table-auto w-full text-left border-collapse text-[13px] bg-white">
           <!-- Themed Table Header -->
           <thead>
-            <tr class="bg-[#F6E7EC] text-[#7C0E44] text-[13.5px] font-semibold select-none border-b border-[#EADCE2]">
+            <tr class="bg-[#0B2A6B] text-white text-[13.5px] font-semibold select-none border-b border-[#0B2A6B]">
               @for (col of columns; track col.key; let last = $last) {
                 <th
                   class="h-12 px-3.5 select-none whitespace-nowrap"
                   [ngClass]="[
                     col.width || '',
                     (col.headerAlign || col.align) === 'center' ? 'text-center' : (col.headerAlign || col.align) === 'right' ? 'text-right' : 'text-left',
-                    !last ? 'border-r border-[#EADCE2]' : '',
+                    !last ? 'border-r border-white/10' : '',
                     col.headerClass || ''
                   ]"
                 >
@@ -73,7 +73,7 @@ import { LanguageService } from '../../../core/services/language.service';
                   >
                     <span [class.text-center]="(col.headerAlign || col.align) === 'center'" class="inline-block">{{ col.label }}</span>
                     @if (col.sortable && sortKey() === col.key) {
-                      <span class="text-[11px] text-brand shrink-0">
+                      <span class="text-[11px] text-[#FF8DBA] shrink-0">
                         {{ sortAsc() ? '▲' : '▼' }}
                       </span>
                     }
@@ -84,7 +84,7 @@ import { LanguageService } from '../../../core/services/language.service';
           </thead>
 
           <!-- Table Body (Pure White background, blush hover) -->
-          <tbody class="divide-y divide-[#EADCE2] bg-white font-normal text-[#25212A]">
+          <tbody class="divide-y divide-[#E4E7F1] bg-white font-normal text-[#1A2240]">
             @if (loading) {
               <tr class="bg-white">
                 <td [attr.colspan]="columns.length" class="py-12 text-center text-secondary bg-white">
@@ -94,7 +94,7 @@ import { LanguageService } from '../../../core/services/language.service';
             } @else {
               @for (item of paginatedData(); track getTrackBy(item, $index); let idx = $index) {
                 <tr
-                  class="h-12 bg-white transition-colors duration-100 hover:bg-[#FAF2F5]"
+                  class="h-12 bg-white transition-colors duration-100 hover:bg-[#FDF2F7]"
                   [ngClass]="rowClass ? rowClass(item, idx) : ''"
                   (click)="rowClick.emit(item)"
                 >
@@ -103,7 +103,7 @@ import { LanguageService } from '../../../core/services/language.service';
                       class="px-3.5 text-[13px]"
                       [ngClass]="[
                         col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left',
-                        !last ? 'border-r border-[#EADCE2]' : '',
+                        !last ? 'border-r border-[#E4E7F1]' : '',
                         getCellClass(col, item)
                       ]"
                     >
@@ -203,9 +203,9 @@ import { LanguageService } from '../../../core/services/language.service';
 
       <!-- Table Pagination Bar (shown only when entries exceed pageSize, i.e. > 10) -->
       @if (pagination && filteredData().length > pageSize) {
-        <div class="px-4 py-2.5 bg-white border-t border-[#EADCE2] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#625663] select-none font-sans">
+        <div class="px-4 py-2.5 bg-white border-t border-[#E4E7F1] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#525B76] select-none font-sans">
           <span>
-            Showing <strong class="text-[#25212A] font-semibold">{{ (currentPage() - 1) * pageSize + 1 }}</strong> to <strong class="text-[#25212A] font-semibold">{{ Math.min(currentPage() * pageSize, filteredData().length) }}</strong> of <strong class="text-[#25212A] font-semibold">{{ filteredData().length }}</strong> {{ itemUnit }}
+            Showing <strong class="text-[#1A2240] font-semibold">{{ (currentPage() - 1) * pageSize + 1 }}</strong> to <strong class="text-[#1A2240] font-semibold">{{ Math.min(currentPage() * pageSize, filteredData().length) }}</strong> of <strong class="text-[#1A2240] font-semibold">{{ filteredData().length }}</strong> {{ itemUnit }}
           </span>
 
           <div class="flex items-center gap-1.5">
@@ -213,7 +213,7 @@ import { LanguageService } from '../../../core/services/language.service';
               type="button"
               (click)="setPage(currentPage() - 1)"
               [disabled]="currentPage() === 1"
-              class="h-7.5 px-2.5 rounded-sm border border-[#EADCE2] bg-white text-[12px] text-[#25212A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FAF2F5] cursor-pointer"
+              class="h-7.5 px-2.5 rounded-sm border border-[#E4E7F1] bg-white text-[12px] text-[#1A2240] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FDF2F7] cursor-pointer"
             >
               Previous
             </button>
@@ -226,13 +226,13 @@ import { LanguageService } from '../../../core/services/language.service';
                   type="button"
                   (click)="setPage(+p)"
                   class="min-w-7.5 h-7.5 px-1.5 rounded-sm flex items-center justify-center text-[12px] font-medium transition-colors cursor-pointer border"
-                  [class.bg-primary]="currentPage() === p"
+                  [class.bg-[#D6246E]]="currentPage() === p"
                   [class.text-white]="currentPage() === p"
-                  [class.border-primary]="currentPage() === p"
+                  [class.border-[#D6246E]]="currentPage() === p"
                   [class.bg-white]="currentPage() !== p"
-                  [class.text-[#25212A]]="currentPage() !== p"
-                  [class.border-[#EADCE2]]="currentPage() !== p"
-                  [class.hover:bg-[#FAF2F5]]="currentPage() !== p"
+                  [class.text-[#1A2240]]="currentPage() !== p"
+                  [class.border-[#E4E7F1]]="currentPage() !== p"
+                  [class.hover:bg-[#FDF2F7]]="currentPage() !== p"
                 >
                   {{ p }}
                 </button>
@@ -243,7 +243,7 @@ import { LanguageService } from '../../../core/services/language.service';
               type="button"
               (click)="setPage(currentPage() + 1)"
               [disabled]="currentPage() === totalPages()"
-              class="h-7.5 px-2.5 rounded-sm border border-[#EADCE2] bg-white text-[12px] text-[#25212A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FAF2F5] cursor-pointer"
+              class="h-7.5 px-2.5 rounded-sm border border-[#E4E7F1] bg-white text-[12px] text-[#1A2240] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FDF2F7] cursor-pointer"
             >
               Next
             </button>
@@ -478,21 +478,21 @@ export class TableComponent {
 
   getActionBtnClass(act: TableAction): string {
     if (act.icon === 'view' || act.variant === 'ghost') {
-      return 'p-1 text-[#7C0E44] hover:bg-[#F8EDF1] rounded transition-colors cursor-pointer inline-flex items-center justify-center';
+      return 'w-7 h-7 text-[#0B2A6B] bg-[#EEF1FA] hover:bg-[#FDEEF4] hover:text-[#D6246E] rounded-full transition-colors cursor-pointer inline-flex items-center justify-center';
     }
     const base = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer transition-colors shadow-2xs ';
     switch (act.variant) {
       case 'primary':
       case 'pdf-view':
-        return base + 'bg-[#7C0E44] hover:bg-[#5E0832] text-white';
+        return base + 'bg-[#D6246E] hover:bg-[#B01A59] text-white';
       case 'secondary':
-        return base + 'bg-[#AA5E7A] hover:bg-[#8C4B64] text-white';
+        return base + 'bg-[#0B2A6B] hover:bg-[#081F52] text-white';
       case 'outline':
-        return base + 'border border-[#AA5E7A] text-[#7C0E44] bg-white hover:bg-[#F8EDF1]';
+        return base + 'border border-[#F3B8CF] text-[#0B2A6B] bg-white hover:bg-[#FDEEF4]';
       case 'danger':
         return base + 'bg-[#FCE8E8] text-[#C62828] hover:bg-[#F9C5C5] border border-[#F9C5C5]';
       default:
-        return base + 'bg-[#7C0E44] hover:bg-[#5E0832] text-white';
+        return base + 'bg-[#0B2A6B] hover:bg-[#081F52] text-white';
     }
   }
 }

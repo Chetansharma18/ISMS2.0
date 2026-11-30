@@ -1,6 +1,4 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { INITIAL_ATTENDANCE_DEVICES, INITIAL_ATTENDANCE_MARKS } from '../../../core/mock/data/attendance.mock';
-import { DOITC_DEVICES } from '../../../core/mock/data/doitc-devices.mock';
 import { createPersistedStore } from '../../../core/services/persisted-store';
 import { AspirantService } from '../../sdc/services/aspirant.service';
 import { BatchService } from '../../sdc/services/batch.service';
@@ -18,26 +16,19 @@ export class AttendanceService {
   private readonly batchService = inject(BatchService);
 
   private readonly markStore = createPersistedStore<AttendanceMark>({
-    key: 'isms_attendance_marks',
-    dataKey: 'ATTENDANCE_MARKS',
-    seed: INITIAL_ATTENDANCE_MARKS
+    dataKey: 'ATTENDANCE_MARKS'
   });
   private readonly deviceStore = createPersistedStore<BiometricDevice>({
-    key: 'isms_attendance_devices',
     dataKey: 'ATTENDANCE_DEVICES',
-    idKey: 'serialNo',
-    seed: INITIAL_ATTENDANCE_DEVICES
+    idKey: 'serialNo'
   });
   private readonly noticeStore = createPersistedStore<AttendanceNotice>({
-    key: 'isms_attendance_notices',
-    dataKey: 'ATTENDANCE_NOTICES',
-    seed: []
+    dataKey: 'ATTENDANCE_NOTICES'
   });
   /** DoITC device registry (read-only), checked when a device is linked. */
   private readonly registryStore = createPersistedStore<DoitcDevice>({
     dataKey: 'DOITC_DEVICES',
     idKey: 'serialNo',
-    seed: DOITC_DEVICES,
     writable: false
   });
 

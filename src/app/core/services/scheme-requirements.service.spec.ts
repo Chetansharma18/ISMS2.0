@@ -6,115 +6,87 @@ import { SchemeRequirementsService } from './scheme-requirements.service';
 import { StorageService } from './storage.service';
 import { DataEngineService } from './data-engine.service';
 import { HttpService } from '../http/http.service';
-import { MockDatabaseService } from '../mock/mock-database.service';
+import type { SchemeRequirementMapping } from '../models/scheme-requirements.model';
+
+const SCHEME = 'Scheme 1';
+
+function mapping(masterItemId: string, requirementType: SchemeRequirementMapping['requirementType']) {
+  return {
+    schemeId: 'sch-1',
+    schemeName: SCHEME,
+    requirementType,
+    masterItemId,
+    masterItemName: `Item ${masterItemId}`,
+    isMandatory: true,
+    displayOrder: 1,
+    status: 'Active' as const
+  };
+}
 
 describe('SchemeRequirementsService', () => {
   let service: SchemeRequirementsService;
 
   beforeEach(() => {
-    const mockHttp = {
-      get: () => of([]),
-      post: () => of({}),
-      put: () => of({}),
-      delete: () => of({})
-    };
-
+    localStorage.clear();
+    const mockHttp = { call: () => of({}) };
     const injector = createEnvironmentInjector([
       { provide: HttpService, useValue: mockHttp },
       StorageService,
-      MockDatabaseService,
       DataEngineService,
       SchemeRequirementsService
     ], null as any);
-
     service = runInInjectionContext(injector, () => injector.get(SchemeRequirementsService));
   });
 
-  it('initializes and seeds initial normalized requirement mappings', () => {
-    const mappings = service.mappings();
-    expect(mappings.length).toBeGreaterThan(0);
-    const docMap = mappings.find(m => m.requirementType === 'DOCUMENT');
-    expect(docMap).toBeDefined();
-    expect(docMap?.schemeName).toBeDefined();
-    expect(docMap?.masterItemId).toBeDefined();
+  it('starts empty when nothing has been saved', () => {
+    expect(service.mappings()).toEqual([]);
+    expect(service.customFields()).toEqual([]);
+    expect(service.snapshots()).toEqual([]);
   });
 
-  it('retrieves documents and annexures for a scheme with getRequirementsForScheme', () => {
-    const reqs = service.getRequirementsForScheme('Vishwakarma Yuva Udyami Protsahan Yojana');
-    expect(reqs.documents.length).toBeGreaterThan(0);
-    expect(reqs.annexures.length).toBeGreaterThan(0);
-    expect(reqs.documents.every(d => d.requirementType === 'DOCUMENT')).toBe(true);
-    expect(reqs.annexures.every(a => a.requirementType === 'ANNEXURE')).toBe(true);
+  it('adds a mapping, prevents active duplicates and lists it for the scheme', () => {
+    const doc = service.addMapping(mapping('doc-1', 'DOCUMENT'));
+    const dup = service.addMapping(mapping('doc-1', 'DOCUMENT'));
+    service.addMapping(mapping('annex-1', 'ANNEXURE'));
+
+    expect(dup.id).toBe(doc.id);
+    expect(service.mappings().length).toBe(2);
+    const reqs = service.getRequirementsForScheme(SCHEME);
+    expect(reqs.documents.map(d => d.masterItemId)).toEqual(['doc-1']);
+    expect(reqs.annexures.map(a => a.masterItemId)).toEqual(['annex-1']);
+    expect(service.getSchemesForMasterItem('doc-1', 'DOCUMENT').map(s => s.schemeName)).toEqual([SCHEME]);
   });
 
-  it('retrieves scheme-specific custom dynamic fields', () => {
-    const solarReqs = service.getRequirementsForScheme('Rooftop Solar Skill Development Scheme (Surya Ghar Yojana)');
-    expect(solarReqs.customFields.length).toBeGreaterThan(0);
-    const capacityField = solarReqs.customFields.find(f => f.fieldKey === 'targetTrainingCapacityKw');
-    expect(capacityField).toBeDefined();
-    expect(capacityField?.type).toBe('number');
-    expect(capacityField?.mandatory).toBe(true);
+  it('toggles mandatory status and removes a mapping', () => {
+    const doc = service.addMapping(mapping('doc-1', 'DOCUMENT'));
+    service.toggleMandatory(doc.id);
+    expect(service.mappings()[0].isMandatory).toBe(false);
+    service.removeMapping(doc.id);
+    expect(service.mappings()).toEqual([]);
   });
 
-  it('adds a new mapping and prevents active duplicates', () => {
-    const initialCount = service.mappings().length;
-    const newMapping = service.addMapping({
-      schemeId: 'sch-test',
-      schemeName: 'Test Scheme',
-      requirementType: 'DOCUMENT',
-      masterItemId: 'doc-999',
-      masterItemName: 'Audited Profit & Loss Statement',
-      isMandatory: true,
-      displayOrder: 1,
+  it('keeps scheme-specific custom fields', () => {
+    service.saveCustomField({
+      schemeId: 'sch-1',
+      schemeName: SCHEME,
+      fieldKey: 'centres',
+      label: 'Number of Centres',
+      type: 'number',
+      mandatory: true,
+      order: 1,
       status: 'Active'
     });
-
-    expect(newMapping.id).toBeDefined();
-    expect(service.mappings().length).toBe(initialCount + 1);
-
-    // Attempting to add duplicate returns existing mapping without increasing count
-    const dup = service.addMapping({
-      schemeId: 'sch-test',
-      schemeName: 'Test Scheme',
-      requirementType: 'DOCUMENT',
-      masterItemId: 'doc-999',
-      masterItemName: 'Audited Profit & Loss Statement',
-      isMandatory: true,
-      displayOrder: 1,
-      status: 'Active'
-    });
-
-    expect(dup.id).toBe(newMapping.id);
-    expect(service.mappings().length).toBe(initialCount + 1);
-  });
-
-  it('toggles mandatory status for an individual scheme mapping', () => {
-    const mapping = service.mappings()[0];
-    const initialMandatory = mapping.isMandatory;
-    service.toggleMandatory(mapping.id);
-
-    const updated = service.mappings().find(m => m.id === mapping.id);
-    expect(updated?.isMandatory).toBe(!initialMandatory);
-  });
-
-  it('removes a mapping with removeMapping', () => {
-    const mapping = service.mappings()[0];
-    const initialCount = service.mappings().length;
-    service.removeMapping(mapping.id);
-    expect(service.mappings().length).toBe(initialCount - 1);
-    expect(service.mappings().some(m => m.id === mapping.id)).toBe(false);
+    const fields = service.getCustomFieldsForScheme(SCHEME);
+    expect(fields.map(f => f.fieldKey)).toEqual(['centres']);
   });
 
   it('creates an immutable EOI requirement snapshot upon publication', () => {
-    const schemeName = 'Vishwakarma Yuva Udyami Protsahan Yojana';
-    const snapshot = service.createEoiSnapshot('RSLDC/EOI/TEST/2026/01', schemeName);
-
+    service.addMapping(mapping('doc-1', 'DOCUMENT'));
+    service.addMapping(mapping('annex-1', 'ANNEXURE'));
+    const snapshot = service.createEoiSnapshot('RSLDC/EOI/TEST/2026/01', SCHEME);
     expect(snapshot.eoiRefNo).toBe('RSLDC/EOI/TEST/2026/01');
-    expect(snapshot.schemeName).toBe(schemeName);
-    expect(snapshot.documents.length).toBeGreaterThan(0);
-    expect(snapshot.annexures.length).toBeGreaterThan(0);
-
-    const fetched = service.getEoiSnapshot('RSLDC/EOI/TEST/2026/01');
-    expect(fetched).toEqual(snapshot);
+    expect(snapshot.documents.length).toBe(1);
+    expect(snapshot.annexures.length).toBe(1);
+    expect(service.getEoiSnapshot('RSLDC/EOI/TEST/2026/01')).toEqual(snapshot);
   });
 });

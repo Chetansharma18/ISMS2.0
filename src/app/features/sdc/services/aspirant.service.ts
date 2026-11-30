@@ -1,4 +1,3 @@
-import { INITIAL_ASPIRANTS } from '../../../core/mock/data/aspirants.mock';
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { createPersistedStore } from '../../../core/services/persisted-store';
 import { AspirantRecord, AspirantTrainingStatus } from '../models/aspirant.model';
@@ -10,33 +9,6 @@ import { SdcService } from './sdc.service';
 import { canRegisterReplacement, isBatchApproved } from '../utils/batch-approval.util';
 
 
-/** Refreshes saved aspirants with canonical seed fields and appends any seed aspirants not yet saved. */
-function reconcileAspirants(stored: AspirantRecord[], seed: readonly AspirantRecord[]): AspirantRecord[] {
-  const canonicalMap = new Map(seed.map(a => [a.id, a]));
-
-  const updated = stored.map(a => {
-    const canonical = canonicalMap.get(a.id);
-    if (!canonical) return a;
-    return {
-      ...a,
-      aspirantName: canonical.aspirantName,
-      sdcId: canonical.sdcId,
-      sdcCode: canonical.sdcCode,
-      sdcName: canonical.sdcName,
-      sdcDistrict: canonical.sdcDistrict,
-      batchId: canonical.batchId,
-      batchCode: canonical.batchCode,
-      batchName: canonical.batchName,
-      courseName: canonical.courseName,
-      scheme: canonical.scheme,
-      sector: canonical.sector
-    };
-  });
-
-  const existingIds = new Set(updated.map(p => p.id));
-  return [...updated, ...seed.filter(a => !existingIds.has(a.id))];
-}
-
 @Injectable({
   providedIn: 'root'
 })
@@ -45,13 +17,10 @@ export class AspirantService {
   private sdcService = inject(SdcService);
 
   private readonly store = createPersistedStore<AspirantRecord>({
-    key: 'isms_aspirant_records',
-    dataKey: 'ASPIRANTS',
-    seed: INITIAL_ASPIRANTS,
-    reconcile: reconcileAspirants
+    dataKey: 'ASPIRANTS'
   });
 
-  /** Reactive list of aspirants, restored from storage with seed fallback */
+  /** Reactive list of aspirants, loaded from the API */
   private readonly _aspirants = this.store.items;
 
   readonly aspirants = this._aspirants.asReadonly();

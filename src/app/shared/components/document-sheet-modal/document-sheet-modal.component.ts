@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, effect, inject, input, output, untracked } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
+import { ModalService } from '../../services/modal.service';
 
 let nextSheetId = 0;
 
@@ -26,7 +27,7 @@ let nextSheetId = 0;
   template: `
     @if (isOpen()) {
       <div
-        class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 font-sans overflow-y-auto print:p-0 print:static print:bg-white print:z-auto"
+        class="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 font-sans overflow-y-auto print:p-0 print:static print:bg-white print:z-auto"
       >
         <div
           class="bg-white shadow-2xl border border-slate-300 w-full overflow-hidden flex flex-col max-h-[96vh] print:max-h-none print:shadow-none print:border-none print:rounded-none {{ maxWidthClass() }} {{ panelClass() }}"
@@ -87,7 +88,33 @@ let nextSheetId = 0;
     }
   `
 })
-export class DocumentSheetModalComponent {
+export class DocumentSheetModalComponent implements OnDestroy {
+  private readonly modalService = inject(ModalService);
+  private registered = false;
+
+  constructor() {
+    // Tell the modal service while the sheet is open (locks page scroll, lowers the sticky header).
+    effect(() => {
+      const open = this.isOpen();
+      untracked(() => {
+        if (open && !this.registered) {
+          this.modalService.registerModalOpen();
+          this.registered = true;
+        } else if (!open && this.registered) {
+          this.modalService.registerModalClose();
+          this.registered = false;
+        }
+      });
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.registered) {
+      this.modalService.registerModalClose();
+      this.registered = false;
+    }
+  }
+
   readonly isOpen = input(false);
   readonly title = input.required<string>();
   readonly subtitle = input('');

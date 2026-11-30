@@ -1,5 +1,4 @@
 import { Injectable, inject, computed } from '@angular/core';
-import { INITIAL_PAYMENT_TRANSACTIONS } from '../../../core/mock/data/payments.mock';
 import { PaymentTransaction } from '../../../core/models/payment-transaction.model';
 import { DocumentViewerService } from '../../../core/services/document-viewer.service';
 import { createPersistedStore } from '../../../core/services/persisted-store';
@@ -10,10 +9,9 @@ import { createPersistedStore } from '../../../core/services/persisted-store';
 export class PaymentHistoryService {
   private readonly docViewer = inject(DocumentViewerService);
 
-  /** Resource `PAYMENTS`. In mock mode it lives in memory only and starts from the seed on every reload. */
+  /** Resource `PAYMENTS`, loaded from the API. */
   private readonly store = createPersistedStore<PaymentTransaction>({
-    dataKey: 'PAYMENTS',
-    seed: INITIAL_PAYMENT_TRANSACTIONS
+    dataKey: 'PAYMENTS'
   });
 
   readonly transactions = this.store.items.asReadonly();

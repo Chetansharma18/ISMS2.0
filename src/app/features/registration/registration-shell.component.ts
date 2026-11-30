@@ -85,7 +85,7 @@ type SavingState = 'next' | 'draft' | 'submit' | null;
     OtrUpdateHistoryComponent
   ],
   template: `
-    <div class="min-h-screen bg-white flex flex-col justify-between selection:bg-[#7C0E44] selection:text-white">
+    <div class="min-h-screen bg-white flex flex-col justify-between selection:bg-[#0B2A6B] selection:text-white">
       <main class="flex-1 w-full px-4 sm:px-5 lg:px-6 py-4 sm:py-5">
 
         <div class="mb-5 space-y-3">
@@ -101,7 +101,7 @@ type SavingState = 'next' | 'draft' | 'submit' | null;
               </button>
             }
           </div>
-          <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0">
+          <h1 class="text-2xl sm:text-[28px] font-bold text-[#0B2A6B] tracking-tight m-0">
             {{ form()?.title ?? 'Organization Registration' }}
           </h1>
           @if (form(); as f) {
@@ -146,7 +146,7 @@ type SavingState = 'next' | 'draft' | 'submit' | null;
             <div class="bg-white rounded-xl border border-[#D6E3F0] shadow-xs p-5 sm:p-7 space-y-6">
               <div class="pb-3.5 border-b border-[#E8EEF5] flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                  <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] m-0 leading-tight">{{ step.title }}</h2>
+                  <h2 class="text-lg sm:text-[19px] font-bold text-[#0B2A6B] m-0 leading-tight">{{ step.title }}</h2>
                   <p class="text-xs text-slate-500 m-0 mt-0.5">{{ step.subtitle }}</p>
                 </div>
                 @if (step.kind === 'form' && !readOnly()) {

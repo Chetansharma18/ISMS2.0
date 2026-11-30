@@ -41,9 +41,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
         (click)="onBackdropClick($event)"
       >
         <div
-          class="w-full bg-white rounded-xl border border-[#EADCE2] relative font-sans my-auto flex flex-col"
-          [class.overflow-visible]="!scrollable"
-          [class.overflow-hidden]="scrollable"
+          class="w-full bg-white rounded-xl border border-[#E4E7F1] relative font-sans my-auto flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)]"
           [class.max-h-[82vh]]="scrollable"
           [ngClass]="resolvedMaxWidthClass"
           style="box-shadow: 0 20px 60px rgba(0,0,0,0.18);"
@@ -59,11 +57,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
 
           <!-- Modal Body -->
           <div
-            class="px-4 sm:px-7 pt-5 sm:pt-6 pb-5 sm:pb-7 flex flex-col"
-            [class.overflow-y-auto]="scrollable"
-            [class.overflow-visible]="!scrollable"
-            [class.flex-1]="scrollable"
-            [class.min-h-0]="scrollable"
+            class="px-4 sm:px-7 pt-5 sm:pt-6 pb-5 sm:pb-7 flex flex-col flex-1 min-h-0"
           >
 
             <!-- Badge Pill -->
@@ -75,20 +69,21 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
 
             <!-- Title -->
             @if (title) {
-              <h2 [id]="titleId" class="m-0 text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+              <h2 [id]="titleId" class="m-0 text-[#0B2A6B]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
                 {{ title }}
               </h2>
             }
 
             <!-- Description -->
             @if (description) {
-              <p class="m-0 mt-2 text-[#625663] font-normal leading-relaxed" style="font-size: 13.5px;">
+              <p class="m-0 mt-2 text-[#525B76] font-normal leading-relaxed" style="font-size: 13.5px;">
                 {{ description }}
               </p>
             }
 
             <!-- Projected Custom Slot -->
-            <div class="w-full flex-1 min-h-0 flex flex-col" [class.overflow-y-auto]="scrollable" [class.overflow-visible]="!scrollable" [class.pr-0.5]="scrollable">
+            <!-- Scrolls when taller than the screen, so the title and the buttons stay visible -->
+            <div class="w-full flex-1 min-h-0 flex flex-col overflow-y-auto pr-0.5">
               <ng-content></ng-content>
             </div>
 
@@ -96,7 +91,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
             @if (primaryLabel || cancelLabel) {
               <div class="mt-auto shrink-0">
                 @if (showFooterDivider) {
-                  <div class="mt-6 mb-5 border-t border-[#EADCE2]"></div>
+                  <div class="mt-6 mb-5 border-t border-[#E4E7F1]"></div>
                 }
 
                 <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3" [class.mt-5]="!showFooterDivider" [class.sm:flex-row-reverse]="!cancelLabel">
@@ -104,7 +99,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                     <button
                       type="button"
                       (click)="secondaryLabel ? onSecondaryAction() : onClose()"
-                      class="w-full sm:flex-1 py-2.5 px-4 rounded-lg border border-[#AA5E7A] text-[#7C0E44] text-sm font-medium hover:bg-[#F8EDF1] transition-colors cursor-pointer"
+                      class="w-full sm:flex-1 py-2.5 px-4 rounded-lg border border-[#D6246E] text-[#0B2A6B] text-sm font-medium hover:bg-[#FDEEF4] transition-colors cursor-pointer"
                     >
                       {{ cancelLabel }}
                     </button>

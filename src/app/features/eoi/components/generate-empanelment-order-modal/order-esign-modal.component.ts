@@ -50,6 +50,13 @@ const OTP_LENGTH = 6;
           <div class="space-y-2">
             <span class="block text-xs font-semibold text-slate-800">Enter OTP <span class="text-rose-600">*</span></span>
             <p class="m-0 text-slate-600 leading-relaxed">A {{ otpLength }}-digit OTP was sent to {{ challenge()!.mobileMasked }}.</p>
+            @if (challenge()!.tempOtp; as code) {
+              <!-- [TEMP TESTING] Shown only while the backend has no SMS gateway, as on the sign-in OTP -->
+              <div class="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3.5 py-2 text-xs">
+                <span class="text-emerald-900"><span class="font-medium">OTP (testing):</span> <span class="font-bold tabular-nums tracking-widest">{{ code }}</span></span>
+                <button appButton variant="ghost" size="xs" type="button" (click)="otp.set(code)">Fill in</button>
+              </div>
+            }
             <app-otp-input [length]="otpLength" [value]="otp()" (valueChange)="otp.set($event)" />
             <div class="flex items-center justify-between text-[11px]">
               <button appButton variant="ghost" size="sm" type="button" [disabled]="busy() || wait() > 0" (click)="sendOtp()">
@@ -123,7 +130,8 @@ export class OrderEsignModalComponent {
     call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: c => {
         this.busy.set(false);
-        this.otp.set('');
+        // [TEMP TESTING] The backend returns the OTP while it has no SMS gateway: fill it in for the tester.
+        this.otp.set(c.tempOtp?.trim() ?? '');
         this.challenge.set(c);
       },
       error: (e: unknown) => {

@@ -4,7 +4,6 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { buildApiUrl } from '../config/api.config';
 import { provideApiHttp } from '../http/http.providers';
-import { setResourceMock } from '../mock/mock.config';
 import { createPersistedStore, PersistedStore } from './persisted-store';
 
 interface Mark {
@@ -15,38 +14,36 @@ interface Mark {
 const DATA_KEY = 'ATTENDANCE_MARKS';
 const URL = buildApiUrl('/attendance/marks');
 
-describe('PersistedStore (API mode)', () => {
+describe('PersistedStore', () => {
   let backend: HttpTestingController;
   let store: PersistedStore<Mark>;
 
   beforeEach(() => {
     localStorage.clear();
-    setResourceMock(DATA_KEY, false);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideApiHttp(), provideHttpClientTesting()]
     });
     backend = TestBed.inject(HttpTestingController);
     store = TestBed.runInInjectionContext(() =>
-      createPersistedStore<Mark>({ key: 'test_marks', dataKey: DATA_KEY, seed: [{ id: 'seed', label: 'Seed' }] })
+      createPersistedStore<Mark>({ dataKey: DATA_KEY })
     );
   });
 
   afterEach(() => {
     backend.verify();
-    setResourceMock(DATA_KEY, true);
   });
 
   function loadWith(list: Mark[]): void {
     backend.expectOne(r => r.method === 'GET' && r.url === URL).flush(list);
   }
 
-  it('loads from the API instead of the seed and never touches storage', () => {
+  it('loads from the API and never touches storage', () => {
     expect(store.items()).toEqual([]);
     expect(store.loading()).toBe(true);
     loadWith([{ id: 'a', label: 'A' }]);
     expect(store.items()).toEqual([{ id: 'a', label: 'A' }]);
     expect(store.loading()).toBe(false);
-    expect(localStorage.getItem('test_marks')).toBeNull();
+    expect(localStorage.length).toBe(0);
   });
 
   it('sends only the records that were added, changed or removed', () => {
@@ -96,7 +93,7 @@ describe('PersistedStore (API mode)', () => {
 
   it('never writes a read-only store', () => {
     const readOnly = TestBed.runInInjectionContext(() =>
-      createPersistedStore<Mark>({ dataKey: DATA_KEY, seed: [], writable: false })
+      createPersistedStore<Mark>({ dataKey: DATA_KEY, writable: false })
     );
     backend.match(URL).forEach(r => r.flush([{ id: 'a', label: 'A' }]));
     readOnly.items.set([]);

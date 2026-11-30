@@ -147,7 +147,7 @@ const COLUMNS: TableColumn<${pascal}Item>[] = [
   { key: 'code', label: 'Code', cellClass: 'whitespace-nowrap font-mono text-xs text-slate-700' }
 ];
 
-// TODO: register the '${constKey}' data key in core/mock (mock-database.service.ts, admin-masters.mock.ts)
+// TODO: register the '${constKey}' data key and its endpoints in core/config/api.config.ts
 // and in core/config/api.config.ts, like the other masters, so the page has data to load and save.
 const CONFIG: MasterCrudConfig<${pascal}Item> = {
   dataKey: '${constKey}',

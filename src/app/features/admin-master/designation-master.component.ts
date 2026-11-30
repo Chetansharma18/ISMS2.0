@@ -79,7 +79,6 @@ export class DesignationMasterComponent {
   readonly config = CONFIG;
 
   constructor() {
-    if (inject(DataEngineService).isMock('DESIGNATIONS')) return;
     inject(HttpService)
       .call<unknown>(API_ENDPOINTS.DESIGNATION_DEPARTMENTS.LIST, { flags: { skipErrorToast: true } })
       .pipe(takeUntilDestroyed())

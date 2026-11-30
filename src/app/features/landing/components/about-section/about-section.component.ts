@@ -21,12 +21,12 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
     class: 'block w-full bg-white'
   },
   template: `
-    <section #sectionRef class="w-full bg-white py-9 sm:py-12 md:py-16 xl:py-20 border-b border-[#EADCE2]" aria-labelledby="about-isms-heading">
+    <section #sectionRef class="w-full bg-white py-9 sm:py-12 md:py-16 xl:py-20 border-b border-[#E4E7F1]" aria-labelledby="about-isms-heading">
       <div class="w-full max-w-360 mx-auto px-5 sm:px-8 xl:px-12 box-border">
         <div class="flex flex-col lg:grid lg:grid-cols-[55fr_45fr] items-center gap-6 md:gap-8 lg:gap-12 w-full">
           <!-- Left Column: About Content (~55% width) -->
           <div class="w-full flex flex-col justify-center text-left">
-            <h2 id="about-isms-heading" class="font-sans text-[28px] sm:text-[32px] xl:text-[36px] font-bold leading-[1.2] text-[#7C0E44] m-0 tracking-tight">
+            <h2 id="about-isms-heading" class="font-sans text-[28px] sm:text-[32px] xl:text-[36px] font-bold leading-[1.2] text-[#0B2A6B] m-0 tracking-tight">
               About ISMS <span class="text-[#EA580C]">2.0</span>
             </h2>
 
@@ -43,8 +43,8 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 
           <!-- Right Column: Auto-Playing Video Panel (~45% width, 16:9 Aspect Ratio, no overlay buttons) -->
           <div class="w-full flex items-center justify-center">
-            <div class="w-full rounded-xl overflow-hidden bg-[#5E0832] border border-[#EADCE2] shadow-[0_4px_16px_rgba(124,14,68,0.08)] relative transform-[translateZ(0)] will-change-transform">
-              <div class="relative w-full aspect-video bg-[#5E0832] overflow-hidden flex items-center justify-center">
+            <div class="w-full rounded-xl overflow-hidden bg-[#081F52] border border-[#E4E7F1] shadow-[0_4px_16px_rgba(11, 42, 107,0.08)] relative transform-[translateZ(0)] will-change-transform">
+              <div class="relative w-full aspect-video bg-[#081F52] overflow-hidden flex items-center justify-center">
                 <video
                   #videoRef
                   src="/video.mp4"
@@ -63,7 +63,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
                 ></video>
 
                 @if (!isVideoLoaded()) {
-                  <div class="absolute inset-0 bg-linear-to-br from-[#5E0832] to-[#7C0E44] flex flex-col items-center justify-center p-5 text-center z-5">
+                  <div class="absolute inset-0 bg-linear-to-br from-[#081F52] to-[#0B2A6B] flex flex-col items-center justify-center p-5 text-center z-5">
                     <div class="w-11 h-11 rounded-full bg-white/12 flex items-center justify-center mb-2.5 text-white">
                       <app-icon name="play-circle" size="lg" [stroke]="2" class="animate-pulse" />
                     </div>

@@ -22,12 +22,12 @@ import { profileCompletion, profileSteps } from '../profile-view.util';
   template: `
     @let f = form();
     <!-- Progress and the main action -->
-    <div class="w-full bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
+    <div class="w-full bg-white border border-[#E4E7F1] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
       <div class="flex flex-col sm:flex-row items-center sm:items-start md:items-center text-center sm:text-left gap-4 sm:gap-6 flex-1 min-w-0">
         <app-progress-ring [value]="completion()" [complete]="submitted()" class="w-20 h-20 sm:w-24 sm:h-24" />
         <div class="flex-1 min-w-0 space-y-1.5">
-          <h2 class="text-base sm:text-[17px] font-bold text-[#25212A] m-0">{{ f?.title || 'Organization Registration' }}</h2>
-          <p class="text-xs sm:text-[13px] text-[#625663] leading-relaxed m-0 max-w-3xl">
+          <h2 class="text-base sm:text-[17px] font-bold text-[#1A2240] m-0">{{ f?.title || 'Organization Registration' }}</h2>
+          <p class="text-xs sm:text-[13px] text-[#525B76] leading-relaxed m-0 max-w-3xl">
             @if (submitted()) {
               Your registration has been submitted.
               @if (reference(); as ref) {
@@ -53,7 +53,7 @@ import { profileCompletion, profileSteps } from '../profile-view.util';
         <h3 class="text-base sm:text-lg font-bold text-slate-900 m-0">Registration Steps</h3>
         <div class="space-y-3">
           @for (step of steps(); track step.number) {
-            <div class="bg-white rounded-[10px] border border-[#EADCE2] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
+            <div class="bg-white rounded-[10px] border border-[#E4E7F1] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
               <div class="flex items-center gap-3.5 min-w-0">
                 <span
                   class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0"

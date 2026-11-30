@@ -65,7 +65,7 @@ interface SocialMediaLink {
       text-decoration: underline;
     }
     .footer-social-btn {
-      color: #5E0832 !important;
+      color: #081F52 !important;
       background-color: #ffffff !important;
     }
     .footer-social-btn:hover {
@@ -75,7 +75,7 @@ interface SocialMediaLink {
   `],
   template: `
     <footer
-      class="relative w-full font-sans bg-[#2D0418] text-slate-200 border-t border-[#7C0E44]/40 select-none overflow-hidden"
+      class="relative w-full font-sans bg-[#2D0418] text-slate-200 border-t border-[#0B2A6B]/40 select-none overflow-hidden"
       aria-label="Portal Footer"
     >
       <!-- Background Image Layer: Rajasthan Forts & Palaces Heritage Silhouette (Pure Burgundy & Rose Tones) -->
@@ -158,7 +158,7 @@ interface SocialMediaLink {
         </div>
 
         <!-- Subtle Section Divider -->
-        <div class="w-full h-px bg-[#7C0E44]/40"></div>
+        <div class="w-full h-px bg-[#0B2A6B]/40"></div>
 
         <!-- Tier 2: Main Footer Columns -->
         <div class="max-w-360 mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-14 sm:pb-10">
@@ -251,12 +251,12 @@ interface SocialMediaLink {
                 </ul>
 
                 <!-- Dynamic Visitor Counter & Last Updated -->
-                <div class="flex flex-row flex-wrap items-center gap-4 mt-8 border-t border-[#7C0E44]/40 pt-4 w-fit max-w-full">
+                <div class="flex flex-row flex-wrap items-center gap-4 mt-8 border-t border-[#0B2A6B]/40 pt-4 w-fit max-w-full">
                   <div class="flex items-center gap-1.5">
                     <span class="text-[0.8125rem] text-slate-400 font-sans">Total Visitors:</span>
                     <span class="text-[0.875rem] text-white font-bold font-sans tabular-nums">042,159</span>
                   </div>
-                  <div class="w-1 h-1 rounded-full bg-[#AA5E7A]/60 hidden sm:block"></div>
+                  <div class="w-1 h-1 rounded-full bg-[#D6246E]/60 hidden sm:block"></div>
                   <div class="flex items-center gap-1.5">
                     <span class="text-[0.8125rem] text-slate-400 font-sans">Last Updated:</span>
                     <span class="text-[0.875rem] text-white font-semibold font-sans">{{ lastUpdatedDate }}</span>
@@ -343,7 +343,7 @@ interface SocialMediaLink {
         </div>
 
         <!-- Tier 3: Bottom Copyright Bar -->
-        <div class="border-t border-[#7C0E44]/40 bg-[#1A020E]">
+        <div class="border-t border-[#0B2A6B]/40 bg-[#1A020E]">
           <div class="max-w-360 mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <div class="flex justify-center items-center">
               <div class="text-[0.8125rem] text-slate-400 text-center font-sans">

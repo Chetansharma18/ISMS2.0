@@ -1,6 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { isMockEnabled } from '../mock/mock.config';
 import { NotificationService } from '../services/notification.service';
 import type { BackendRoleSummary, BackendUser, LoginStepResponse, TwoStepMethod } from './auth-api.models';
 import { AuthApiService } from './auth-api.service';
@@ -85,7 +84,7 @@ export class SsoLoginFlowService {
    * starts the sign-in steps. Returns true when the address was an SSO return.
    */
   handleReturn(href: string = typeof window !== 'undefined' ? window.location.href : ''): boolean {
-    if (!href || isMockEnabled('AUTH')) return false;
+    if (!href) return false;
     const url = new URL(href);
     const flag = url.searchParams.get(RETURN_PARAM);
     if (flag === null) return false;

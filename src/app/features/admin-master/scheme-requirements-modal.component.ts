@@ -6,7 +6,8 @@ import {
   inject,
   input,
   output,
-  signal
+  signal,
+  untracked
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -22,7 +23,6 @@ import {
   EoiRequirementSnapshot
 } from '../../core/models/scheme-requirements.model';
 import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem } from '../../core/models/admin-masters.model';
-import { MOCK_DOC_MASTER_ITEMS, MOCK_ANNEXURE_MASTER_ITEMS } from '../../core/mock/data/admin-masters.mock';
 import { DataEngineService } from '../../core/services/data-engine.service';
 
 @Component({
@@ -70,16 +70,16 @@ import { DataEngineService } from '../../core/services/data-engine.service';
         <div class="border-b border-slate-200 pb-4">
           <div class="flex items-center justify-between gap-3 flex-wrap">
             <div class="flex items-center gap-3">
-              <span class="w-10 h-10 rounded-lg bg-[#F8EDF1] text-[#7C0E44] flex items-center justify-center shrink-0">
+              <span class="w-10 h-10 rounded-lg bg-[#FDEEF4] text-[#0B2A6B] flex items-center justify-center shrink-0">
                 <app-icon name="clipboard-check" size="lg" />
               </span>
               <div class="min-w-0">
-                <h1 class="m-0 text-xl sm:text-2xl font-bold text-[#7C0E44] tracking-tight leading-tight">
+                <h1 class="m-0 text-xl sm:text-2xl font-bold text-[#0B2A6B] tracking-tight leading-tight">
                   Scheme Documents, Annexures &amp; Field Configuration
                 </h1>
                 <div class="flex items-center gap-2.5 mt-1.5 flex-wrap">
                   <span class="text-xs text-slate-500 font-medium">Scheme:</span>
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-[#FDEEF4] text-[#0B2A6B] border border-[#E4E7F1]">
                     {{ scheme()?.schemeName }}
                   </span>
                   @if (scheme()?.schemeCategory) {
@@ -211,7 +211,7 @@ import { DataEngineService } from '../../core/services/data-engine.service';
                 <input
                   type="checkbox"
                   [(ngModel)]="newDocMandatory"
-                  class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44]"
+                  class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B2A6B] focus:ring-[#0B2A6B]"
                 />
                 <span>Mandatory</span>
               </label>
@@ -304,7 +304,7 @@ import { DataEngineService } from '../../core/services/data-engine.service';
                 <input
                   type="checkbox"
                   [(ngModel)]="newAnnexMandatory"
-                  class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44]"
+                  class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B2A6B] focus:ring-[#0B2A6B]"
                 />
                 <span>Mandatory</span>
               </label>
@@ -432,7 +432,7 @@ import { DataEngineService } from '../../core/services/data-engine.service';
                   <input
                     type="checkbox"
                     [(ngModel)]="newFieldMandatory"
-                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44]"
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B2A6B] focus:ring-[#0B2A6B]"
                   />
                   <span class="font-medium text-slate-700">Mandatory (Applicant must complete)</span>
                 </label>
@@ -491,6 +491,7 @@ import { DataEngineService } from '../../core/services/data-engine.service';
 })
 export class SchemeRequirementsModalComponent {
   private schemeReqService = inject(SchemeRequirementsService);
+  private dataEngine = inject(DataEngineService);
 
   readonly isOpen = input<boolean>(false);
   readonly scheme = input<SchemeMasterItem | null>(null);
@@ -502,13 +503,13 @@ export class SchemeRequirementsModalComponent {
   readonly annexures = signal<SchemeRequirementMapping[]>([]);
   readonly customFields = signal<SchemeCustomField[]>([]);
 
-  // Add Document State
-  readonly availableDocsLibrary = signal<DocMasterItem[]>(MOCK_DOC_MASTER_ITEMS);
+  // Add Document State: the Doc Master (loaded when the dialog opens)
+  readonly availableDocsLibrary = signal<DocMasterItem[]>([]);
   selectedDocToAdd = '';
   newDocMandatory = true;
 
-  // Add Annexure State
-  readonly availableAnnexuresLibrary = signal<AnnexureMasterItem[]>(MOCK_ANNEXURE_MASTER_ITEMS);
+  // Add Annexure State: the Annexure Master (loaded when the dialog opens)
+  readonly availableAnnexuresLibrary = signal<AnnexureMasterItem[]>([]);
   selectedAnnexToAdd = '';
   newAnnexMandatory = true;
 
@@ -532,6 +533,20 @@ export class SchemeRequirementsModalComponent {
       if (open && s) {
         this.loadSchemeRequirements(s);
       }
+    });
+    effect(() => {
+      if (this.isOpen()) untracked(() => this.loadLibraries());
+    });
+  }
+
+  private loadLibraries(): void {
+    this.dataEngine.for<DocMasterItem>('DOC_MASTERS').getAll().subscribe({
+      next: items => this.availableDocsLibrary.set(items),
+      error: () => this.availableDocsLibrary.set([])
+    });
+    this.dataEngine.for<AnnexureMasterItem>('ANNEXURE_MASTERS').getAll().subscribe({
+      next: items => this.availableAnnexuresLibrary.set(items),
+      error: () => this.availableAnnexuresLibrary.set([])
     });
   }
 

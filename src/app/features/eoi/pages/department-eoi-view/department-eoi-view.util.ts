@@ -20,6 +20,8 @@ export interface EoiReviewNotice {
   lockReason?: string | null;
   /** Approver / Member / Reviewer */
   myRoles: string[];
+  /** When the results (e-signed orders) were published; null before. */
+  resultsPublishedAt?: string | null;
 }
 
 /** A row of the EOI Responses table. */
@@ -52,7 +54,8 @@ export function toResponsesRow(n: EoiReviewNotice): EoiResponsesRow {
     category: n.schemeCategory?.trim() || '-',
     dateOfOpening: day(n.publishedDate),
     dateOfClosing: day(n.closingDate),
-    status: n.status,
+    // Once the results are published the EOI is finished: "Published" instead of "Closed".
+    status: n.resultsPublishedAt ? 'Published' : n.status,
     responseCount: n.responseCount ?? 0,
     isLocked: !!n.isLocked,
     lockReason: n.isLocked ? n.lockReason || 'Submissions unlock upon Date of closing' : '',

@@ -18,12 +18,12 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
   template: `
     <div class="space-y-6">
 
-      <div class="flex items-start sm:items-center gap-3 p-3.5 sm:p-4 bg-[#FCF8FA] border border-[#EADCE2] rounded-xl shadow-xs">
-        <div class="w-8.5 h-8.5 rounded-lg flex items-center justify-center shrink-0 bg-[#F8EDF1] text-[#7C0E44]">
+      <div class="flex items-start sm:items-center gap-3 p-3.5 sm:p-4 bg-[#F8F9FD] border border-[#E4E7F1] rounded-xl shadow-xs">
+        <div class="w-8.5 h-8.5 rounded-lg flex items-center justify-center shrink-0 bg-[#FDEEF4] text-[#0B2A6B]">
           <app-icon name="lock" size="sm" [stroke]="2" />
         </div>
         <div class="min-w-0">
-          <div class="text-xs sm:text-sm font-bold text-[#7C0E44] leading-tight">Registration Profile Verification</div>
+          <div class="text-xs sm:text-sm font-bold text-[#0B2A6B] leading-tight">Registration Profile Verification</div>
           <p class="text-xs text-slate-500 m-0 mt-0.5">
             Profile details are taken from your One-Time Registration (OTR)
             @if (state.application()?.otrReferenceNo; as ref) { <span class="tabular-nums font-medium">({{ ref }})</span> }
@@ -51,7 +51,7 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
         <p class="text-xs text-slate-500 italic m-0">The OTR form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
       }
 
-      <div class="pt-4 border-t border-[#EADCE2] flex items-center justify-end gap-3">
+      <div class="pt-4 border-t border-[#E4E7F1] flex items-center justify-end gap-3">
         <button appButton size="lg" (click)="state.saveAndProceedToDocuments()">
           Next &rarr;
         </button>

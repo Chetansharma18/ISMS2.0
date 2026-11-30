@@ -232,7 +232,7 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
           title="Manage Scheme Requirements (Docs, Annexures, Custom Fields)"
           aria-label="Manage Scheme Requirements"
         >
-          <app-icon name="clipboard-check" size="sm" class="text-[#7C0E44]" />
+          <app-icon name="clipboard-check" size="sm" class="text-[#0B2A6B]" />
         </button>
 
         <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>

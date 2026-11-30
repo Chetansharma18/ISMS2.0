@@ -41,7 +41,7 @@ export interface DetailViewItem {
       <!-- Optional Title & Subtitle Header -->
       @if (title()) {
         <div class="border-b border-slate-200/80 pb-4 mb-5">
-          <h2 class="m-0 text-lg sm:text-xl font-bold text-[#7C0E44] tracking-tight">
+          <h2 class="m-0 text-lg sm:text-xl font-bold text-[#0B2A6B] tracking-tight">
             {{ title() }}
           </h2>
           @if (subtitle()) {
@@ -89,7 +89,7 @@ export interface DetailViewItem {
                   [href]="item.linkUrl"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="text-[14px] font-semibold text-[#7C0E44] hover:underline break-words"
+                  class="text-[14px] font-semibold text-[#0B2A6B] hover:underline break-words"
                 >
                   {{ item.value }}
                 </a>

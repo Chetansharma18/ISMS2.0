@@ -54,7 +54,7 @@ export class DistrictBlockMasterComponent {
   /** Districts as last read: the Block tab's District dropdown and filter. */
   readonly districts = signal<DistrictMasterItem[]>([]);
 
-  /** The tabs the user may read (both when neither table is known, e.g. mock sign-in). */
+  /** The tabs the user may read (both when neither table is known). */
   private readonly allowedTabs = computed<DistrictBlockTab[]>(() => {
     const allowed: DistrictBlockTab[] = [];
     if (this.tableAccess.can(DISTRICT_TABLE, 'GET')) allowed.push('district');

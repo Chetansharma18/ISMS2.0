@@ -111,15 +111,15 @@ export const PUBLIC_TENDERS: PublicTenderItem[] = [
       (close)="onModalClose()"
     >
       <div class="space-y-2.5">
-        <div class="flex items-center justify-between pb-1.5 border-b border-[#EADCE2]">
-          <span class="text-xs font-semibold text-[#625663]">Active Notices</span>
-          <span class="text-xs font-medium text-[#89818A]">Total Tenders: <strong class="text-[#25212A] tabular-nums">{{ tenders.length }}</strong></span>
+        <div class="flex items-center justify-between pb-1.5 border-b border-[#E4E7F1]">
+          <span class="text-xs font-semibold text-[#525B76]">Active Notices</span>
+          <span class="text-xs font-medium text-[#8A90A6]">Total Tenders: <strong class="text-[#1A2240] tabular-nums">{{ tenders.length }}</strong></span>
         </div>
 
         @for (item of tenders; track item.id) {
           <div
             (click)="openLoginPrompt(item)"
-            class="group relative bg-white border border-[#EADCE2] shadow-2xs rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3.5 hover:border-[#7C0E44]/40 hover:bg-[#FAF2F5] transition-all cursor-pointer"
+            class="group relative bg-white border border-[#E4E7F1] shadow-2xs rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3.5 hover:border-[#0B2A6B]/40 hover:bg-[#FDF2F7] transition-all cursor-pointer"
           >
             @if (item.isNew) {
               <img src="/new.png" alt="New Tender" class="absolute -top-1 -left-1 w-6 sm:w-7 h-6 sm:h-7 object-cover z-10 pointer-events-none drop-shadow-2xs rounded-tl-lg" />
@@ -131,7 +131,7 @@ export const PUBLIC_TENDERS: PublicTenderItem[] = [
                 <span class="text-slate-300">•</span>
                 <span class="text-[11px] text-slate-500 tabular-nums truncate max-w-[190px] sm:max-w-none">{{ item.id }}</span>
                 <span class="text-slate-300">•</span>
-                <span class="text-[10px] font-semibold text-[#7C0E44] bg-[#F8EDF1] px-2 py-0.5 rounded border border-[#EADCE2]">{{ item.category }}</span>
+                <span class="text-[10px] font-semibold text-[#0B2A6B] bg-[#FDEEF4] px-2 py-0.5 rounded border border-[#E4E7F1]">{{ item.category }}</span>
               </div>
 
               <h4 class="text-xs sm:text-[13px] font-semibold text-slate-800 leading-snug group-hover:text-brand transition-colors line-clamp-2 m-0">

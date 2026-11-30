@@ -42,7 +42,7 @@ export class StatusBadgeComponent {
         return 'bg-[#F2EAF8] text-[#75409A] border border-[#E3CEF0]';
       case 'neutral':
       default:
-        return 'bg-[#F8F9FA] text-[#5F6B76] border border-[#EADCE2]';
+        return 'bg-[#F8F9FA] text-[#5F6B76] border border-[#E4E7F1]';
     }
   }
 }

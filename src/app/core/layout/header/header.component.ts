@@ -13,7 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import { AuthService, AssignedRole, UserRole } from '../../auth/auth.service';
+import { AuthService } from '../../auth/auth.service';
 import { SsoLoginFlowService } from '../../auth/sso-login-flow.service';
 import { humanizeRoleName, landingRouteFor } from '../../auth/sso-session.util';
 import { PermissionService } from '../../permissions/permission.service';
@@ -53,7 +53,7 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
               <a class="skip-content" href="#main-content" (click)="skipToMainContent($event)">
                 Skip to Main Content
               </a>
-              <span class="w-px h-3.5 bg-[#EADCE2]" aria-hidden="true"></span>
+              <span class="w-px h-3.5 bg-[#E4E7F1]" aria-hidden="true"></span>
               <div class="inline-flex items-center gap-1" role="group" aria-label="Text size">
                 <button
                   appButton
@@ -264,10 +264,10 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
 
               <!-- Username and role badge -->
               <div class="flex flex-col text-left leading-none max-w-28 sm:max-w-48 truncate">
-                <span class="text-[13px] sm:text-[14px] font-semibold text-[#25212A] truncate">
+                <span class="text-[13px] sm:text-[14px] font-semibold text-[#1A2240] truncate">
                   {{ displayName() }}
                 </span>
-                <span class="text-[11px] sm:text-[12px] text-[#625663] font-normal truncate mt-0.5">
+                <span class="text-[11px] sm:text-[12px] text-[#525B76] font-normal truncate mt-0.5">
                   {{ userSubLabel() }}
                 </span>
               </div>
@@ -284,19 +284,19 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
               <!-- Dropdown Menu -->
               @if (dropdownOpen()) {
                 <div
-                  class="absolute right-0 top-full mt-2 w-56 sm:w-64 bg-white border border-[#EADCE2] rounded-xl shadow-xl z-[100] overflow-hidden py-1 animate-in fade-in zoom-in-95 duration-150 font-sans"
+                  class="absolute right-0 top-full mt-2 w-56 sm:w-64 bg-white border border-[#E4E7F1] rounded-xl shadow-xl z-[100] overflow-hidden py-1 animate-in fade-in zoom-in-95 duration-150 font-sans"
                   role="menu"
                 >
                   <!-- 1. User Info Header -->
-                  <div class="px-3.5 py-2.5 border-b border-[#EADCE2] bg-[#FCF8FA]">
+                  <div class="px-3.5 py-2.5 border-b border-[#E4E7F1] bg-[#F8F9FD]">
                     <div class="flex items-center gap-2.5">
                       <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs uppercase shrink-0 shadow-xs text-white"
                         [ngClass]="avatarBgClass()">
                         {{ avatarChar() }}
                       </div>
                       <div class="min-w-0 flex-1">
-                        <p class="text-xs font-bold text-[#25212A] truncate m-0">{{ displayName() }}</p>
-                        <p class="text-[11px] text-[#625663] truncate m-0 mt-0.5 font-medium">{{ userSubLabel() }}</p>
+                        <p class="text-xs font-bold text-[#1A2240] truncate m-0">{{ displayName() }}</p>
+                        <p class="text-[11px] text-[#525B76] truncate m-0 mt-0.5 font-medium">{{ userSubLabel() }}</p>
                       </div>
                     </div>
                   </div>
@@ -335,41 +335,12 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
                       <span>View Profile</span>
                     </a>
 
-                    <!-- SWITCH ROLE: shown only when the user holds more than one role -->
-                    @if (canSwitchRole()) {
-                      <div class="my-1 border-t border-[#EADCE2]"></div>
-
-                      <div class="px-3 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#7C0E44]" />
-                        <span>Switch Role</span>
-                      </div>
-
-                      @for (role of assignedRoles(); track role.id) {
-                        <button
-                          appButton
-                          size="sm"
-                          block
-                          [variant]="isActiveRole(role.id) ? 'secondary' : 'ghost'"
-                          type="button"
-                          (click)="onSelectRole(role.id)"
-                          class="justify-between"
-                          [attr.aria-current]="isActiveRole(role.id) ? 'true' : null"
-                        >
-                          <span class="truncate">{{ role.label }}</span>
-
-                          @if (isActiveRole(role.id)) {
-                            <app-icon name="check" />
-                          }
-                        </button>
-                      }
-                    }
-
-                    <!-- SWITCH ROLE (real sign-in): the user's backend roles; switching may ask for 2FA again -->
+                    <!-- SWITCH ROLE: the user's backend roles; switching may ask for 2FA again -->
                     @if (sessionSwitchRoles().length > 1) {
-                      <div class="my-1 border-t border-[#EADCE2]"></div>
+                      <div class="my-1 border-t border-[#E4E7F1]"></div>
 
                       <div class="px-3 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#7C0E44]" />
+                        <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#0B2A6B]" />
                         <span>Switch Role</span>
                       </div>
 
@@ -392,7 +363,7 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
                       }
                     }
 
-                    <div class="my-1 border-t border-[#EADCE2]"></div>
+                    <div class="my-1 border-t border-[#E4E7F1]"></div>
 
                     <!-- Back to SSO (real sign-in): return to the RajSSO portal, staying signed in to ISMS -->
                     @if (canGoBackToSso()) {
@@ -437,7 +408,7 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
       [showCloseButton]="false"
       [closeOnBackdrop]="true"
       [showAccentBar]="true"
-      accentBarClass="bg-[#7C0E44]"
+      accentBarClass="bg-[#0B2A6B]"
       primaryLabel="Sign Out"
       primaryVariant="primary"
       secondaryLabel="Cancel"
@@ -447,11 +418,11 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
       (close)="cancelLogout()"
     >
       <div class="flex flex-col items-center text-center pt-1 pb-2 space-y-3 font-sans">
-        <div class="w-12 h-12 rounded-full bg-[#F8EDF1] border border-[#EADCE2] flex items-center justify-center text-[#7C0E44]">
+        <div class="w-12 h-12 rounded-full bg-[#FDEEF4] border border-[#E4E7F1] flex items-center justify-center text-[#0B2A6B]">
           <app-icon name="logout" size="lg" [stroke]="2" />
         </div>
         <div class="space-y-1.5">
-          <h2 class="m-0 text-lg font-extrabold text-[#7C0E44] tracking-tight">
+          <h2 class="m-0 text-lg font-extrabold text-[#0B2A6B] tracking-tight">
             Sign Out Confirmation
           </h2>
           <p class="m-0 text-[13px] text-slate-600 leading-relaxed max-w-xs mx-auto">
@@ -488,9 +459,7 @@ export class HeaderComponent {
 
   readonly currentUser = this.authService.currentUser;
 
-  /** Roles granted to the signed-in user, and the one currently active */
-  readonly assignedRoles = this.authService.assignedRoles;
-  readonly canSwitchRole = this.authService.canSwitchRole;
+  /** The role the session is scoped to */
   readonly activeRoleLabel = this.authService.activeRoleLabel;
 
   /** Emblem logo link: the signed-in role's landing page (same as after sign-in), the portal home otherwise. */
@@ -511,10 +480,6 @@ export class HeaderComponent {
     if (!u) return '';
     return this.activeRoleLabel() || u.subLabel || 'SSOID User';
   });
-
-  isActiveRole(roleId: string): boolean {
-    return this.permissions.hasRole(roleId as UserRole);
-  }
 
   readonly avatarChar = computed(() => {
     const name = this.displayName();
@@ -617,12 +582,7 @@ export class HeaderComponent {
     this.authService.backToSso();
   }
 
-  onSelectRole(roleId: AssignedRole['id']): void {
-    this.dropdownOpen.set(false);
-    this.authService.switchActiveRole(roleId);
-  }
-
-  // ---- Real sign-in: switch the backend session to another role (may ask for 2FA) ----
+  // ---- Switch the backend session to another role (may ask for 2FA) ----
   private readonly loginFlow = inject(SsoLoginFlowService);
   readonly sessionSwitchRoles = this.authService.switchableSessionRoles;
   readonly activeSessionRoleId = computed(() => this.authService.sessionRoles().activeRoleId);

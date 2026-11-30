@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { TP_SANCTION_ORDERS } from '../../../core/mock/data/tp-sanction-orders.mock';
 import { createPersistedStore } from '../../../core/services/persisted-store';
 import type { TpSanctionOrder } from './tp-sanction-order.model';
 
@@ -8,7 +7,6 @@ import type { TpSanctionOrder } from './tp-sanction-order.model';
 export class TpSanctionOrderService {
   private readonly store = createPersistedStore<TpSanctionOrder>({
     dataKey: 'TP_SANCTION_ORDERS',
-    seed: TP_SANCTION_ORDERS,
     writable: false
   });
 

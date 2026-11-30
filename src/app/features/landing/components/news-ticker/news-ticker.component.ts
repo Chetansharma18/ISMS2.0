@@ -13,6 +13,8 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { PressReleasesModalComponent } from '../press-releases-modal/press-releases-modal.component';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
+import { PublicNewsService } from '../../services/public-news.service';
+import type { PublicNewsItem } from '../../services/public-news.util';
 
 export interface AnnouncementItem {
   id: string;
@@ -21,6 +23,8 @@ export interface AnnouncementItem {
   pdfUrl: string;
   fileName: string;
   lang: 'hi' | 'en';
+  /** A news item from the API (opened through the API client), not a sample one. */
+  news?: PublicNewsItem;
 }
 
 @Component({
@@ -34,12 +38,12 @@ export interface AnnouncementItem {
   template: `
     <div
       #tickerSection
-      class="w-full bg-[#5E0832] text-white border-b border-[#7C0E44]/40 shadow-inner relative z-10 select-none overflow-hidden"
+      class="w-full bg-[#081F52] text-white border-b border-[#0B2A6B]/40 shadow-inner relative z-10 select-none overflow-hidden"
       role="region"
       aria-label="Government News Announcements Ticker"
     >
       <div class="w-full h-[42px] sm:h-[46px] lg:h-[50px] px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0 z-20 bg-[#5E0832] pr-2 sm:pr-3">
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0 z-20 bg-[#081F52] pr-2 sm:pr-3">
           <button
             appButton
             size="sm"
@@ -70,15 +74,16 @@ export interface AnnouncementItem {
           >
             @for (isDuplicate of [false, true]; track isDuplicate) {
               <div class="flex items-center" [attr.aria-hidden]="isDuplicate ? 'true' : null">
-                @for (item of announcements; track item.id) {
+                @for (item of tickerItems(); track item.id) {
                   <a
                     [href]="item.pdfUrl"
-                    [download]="item.fileName"
+                    [attr.download]="item.news ? null : item.fileName"
+                    (click)="onItemClick(item, $event)"
                     [attr.tabindex]="isDuplicate ? -1 : null"
                     class="ticker-link inline-flex items-center gap-2 sm:gap-2.5 text-white hover:text-[#F28C28] transition-colors cursor-pointer group no-underline shrink-0 focus:outline-none focus:text-[#F28C28]"
                     [attr.lang]="item.lang"
                   >
-                    <span class="bg-[#3D0521] text-[#F59E0B] border border-[#AA5E7A]/40 font-semibold text-[11px] sm:text-[12px] px-2 py-0.5 sm:px-2.5 sm:py-0.5 rounded-[3px] whitespace-nowrap shrink-0">
+                    <span class="bg-[#3D0521] text-[#F59E0B] border border-[#D6246E]/40 font-semibold text-[11px] sm:text-[12px] px-2 py-0.5 sm:px-2.5 sm:py-0.5 rounded-[3px] whitespace-nowrap shrink-0">
                       {{ item.date }}
                     </span>
                     <span class="bg-white/10 text-white/90 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-white/20 whitespace-nowrap shrink-0">
@@ -137,6 +142,7 @@ export interface AnnouncementItem {
 })
 export class NewsTickerComponent implements AfterViewInit, OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly news = inject(PublicNewsService);
 
   @ViewChild('tickerSection') tickerSectionRef?: ElementRef<HTMLElement>;
 
@@ -197,6 +203,29 @@ export class NewsTickerComponent implements AfterViewInit, OnDestroy {
     }
   ];
 
+  /**
+   * Real news first (published EOI result orders included, with their PDF), then the sample announcements, so the
+   * ticker is never empty while the API has few items or cannot be reached.
+   */
+  readonly tickerItems = computed<AnnouncementItem[]>(() => [
+    ...this.news.items().map(n => ({
+      id: n.id,
+      date: n.date,
+      text: n.title,
+      pdfUrl: '#',
+      fileName: n.fileName,
+      lang: n.lang,
+      news: n
+    })),
+    ...this.announcements
+  ]);
+
+  onItemClick(item: AnnouncementItem, event: Event): void {
+    if (!item.news) return;
+    event.preventDefault();
+    this.news.openAttachment(item.news);
+  }
+
   readonly shouldAnimate = computed(
     () => this.isVisible() && this.isTabActive() && !this.isHovered() && !this.isFocused()
   );
@@ -206,6 +235,7 @@ export class NewsTickerComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     if (!isPlatformBrowser(this.platformId)) return;
+    this.news.load();
 
     const el = this.tickerSectionRef?.nativeElement;
     if (el && typeof IntersectionObserver !== 'undefined') {

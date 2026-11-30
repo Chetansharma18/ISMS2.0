@@ -23,7 +23,7 @@ import { CommonModule } from '@angular/common';
         <div class="flex items-center justify-between gap-2 mb-1.5">
           <label
             [attr.for]="id() || null"
-            class="text-[13px] font-medium leading-[18px] text-[#25212A] select-none inline-flex items-center gap-1"
+            class="text-[13px] font-medium leading-[18px] text-[#1A2240] select-none inline-flex items-center gap-1"
           >
             <span>{{ label() }}</span>
             @if (required()) {

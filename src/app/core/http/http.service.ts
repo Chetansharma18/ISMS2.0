@@ -34,7 +34,7 @@ export interface EndpointCallOptions extends RequestOptions {
 export class HttpService {
   private readonly injector = inject(Injector);
 
-  /** Resolved on first use, so services that only call the API in API mode work without HttpClient in mock mode. */
+  /** Resolved on first use. */
   private get http(): HttpClient {
     return this.injector.get(HttpClient);
   }

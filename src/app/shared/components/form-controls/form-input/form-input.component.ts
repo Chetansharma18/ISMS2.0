@@ -16,7 +16,7 @@ import { IconComponent } from '../../icon/icon.component';
           <label
             [attr.for]="(type === 'date' || disableLabelClick) ? null : id"
             (click)="onLabelClick($event)"
-            class="text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] select-none inline-flex items-center gap-1"
+            class="text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#1A2240] select-none inline-flex items-center gap-1"
             [class.cursor-default]="type === 'date' || disableLabelClick"
           >
             <span>{{ label }}</span>

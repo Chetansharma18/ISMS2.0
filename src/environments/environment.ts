@@ -17,8 +17,5 @@ export const environment: AppEnvironment = {
   },
   sso: {
     loginUrl: 'https://ssotest.rajasthan.gov.in/signin'
-  },
-  useMockData: false, // Master toggle: true = use centralized mock store, false = call real backend APIs
-  simulatedDelayMs: 150, // Simulated network latency for mock calls
-  enableMockPersistence: true // Persist mock modifications in session/local storage
+  }
 };

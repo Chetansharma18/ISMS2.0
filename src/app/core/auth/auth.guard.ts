@@ -13,7 +13,7 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
-  // Signed out: the home page, whose Login button opens RajSSO (or the persona picker with mock sign-in).
+  // Signed out: the home page, whose Login button opens RajSSO.
   router.navigate(['/']);
   return false;
 };

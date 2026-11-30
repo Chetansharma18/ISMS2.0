@@ -44,9 +44,7 @@ export class IpaAllocationService {
   private readonly tpIpas = inject(TpIpaService);
 
   private readonly store = createPersistedStore<IpaAllocation>({
-    key: 'isms_ipa_allocations',
-    dataKey: 'IPA_ALLOCATIONS',
-    seed: []
+    dataKey: 'IPA_ALLOCATIONS'
   });
 
   readonly allocations = this.store.items.asReadonly();

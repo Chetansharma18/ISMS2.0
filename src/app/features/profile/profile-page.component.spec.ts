@@ -50,8 +50,7 @@ describe('ProfilePageComponent (dynamic profile)', () => {
           provide: AuthService,
           useValue: {
             currentUser: signal({ role: opts.role, subLabel: opts.backendRole }),
-            isMockAuth: () => false,
-            loadProfile: () => undefined,
+                  loadProfile: () => undefined,
             profile: signal({ id: 1, SSOID: 'COMPANY1', displayName: 'Company 1', selectedRole: { id: 1, name: opts.backendRole }, ...(opts.me ?? {}) }),
             profileLoading: signal(false),
             sessionRoles: signal({ roles: [], activeRoleId: null })

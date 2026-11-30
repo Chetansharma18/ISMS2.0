@@ -98,7 +98,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 
           <!-- Page Title Matching Government Theme -->
           <div>
-            <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0">
+            <h1 class="text-2xl sm:text-[28px] font-bold text-[#0B2A6B] tracking-tight m-0">
               {{ config.entityLabel }} Details
             </h1>
           </div>
@@ -161,7 +161,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 
           <!-- Page Title Matching Government Theme -->
           <div>
-            <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0">
+            <h1 class="text-2xl sm:text-[28px] font-bold text-[#0B2A6B] tracking-tight m-0">
               {{ editingId() ? 'Edit' : 'Add New' }} {{ config.entityLabel }}
             </h1>
           </div>
@@ -556,7 +556,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 export class MasterCrudPageComponent<T extends { id: string; status?: string } = any> implements OnInit, AfterViewInit {
   @Input({ required: true }) config!: MasterCrudConfig<T>;
 
-  // Table permissions from GET /auth/permissions (always true with mock sign-in).
+  // Table permissions from GET /auth/permissions.
   private readonly tableAccess = inject(TableAccessService);
   protected canAdd(): boolean {
     return this.can('POST');
@@ -734,7 +734,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** The request body for the API: the config's converter when it has one (API mode only). */
   private apiBody(payload: Partial<T>, current: T | null): Partial<T> {
     const convert = this.config.toApiPayload;
-    if (!convert || (!this.config.repository && this.dataEngine.isMock(this.config.dataKey))) return payload;
+    if (!convert) return payload;
     return convert(payload, current) as Partial<T>;
   }
 

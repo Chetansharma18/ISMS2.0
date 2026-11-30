@@ -3,7 +3,7 @@
  * Course List (effective 18-Aug-2026). The `code` is the Sector Skill Council prefix used in the
  * QP / Job Role codes of that sector.
  *
- * This is the single source for the Sector Master seed data, the Course Master sector dropdown
+ * This is the single source for the Course Master sector dropdown
  * and the "Preferred Sector" field of the organisation registration form.
  */
 export interface SkillSector {

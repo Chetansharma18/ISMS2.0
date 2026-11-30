@@ -17,13 +17,7 @@ export interface AppEnvironment {
     timeoutMs: number;
   };
   sso: {
-    /** RajSSO login page the Login button sends the user to when AUTH is not mocked. */
+    /** RajSSO login page the Login button sends the user to. */
     loginUrl: string;
   };
-  /** Master switch: true = centralized mock store, false = real backend APIs. Per-resource flags live in mock.config.ts. */
-  useMockData: boolean;
-  /** Simulated network latency for mock calls. */
-  simulatedDelayMs: number;
-  /** Persist mock modifications in session/local storage. */
-  enableMockPersistence: boolean;
 }

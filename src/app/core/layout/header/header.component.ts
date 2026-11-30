@@ -40,10 +40,119 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
     class: 'block w-full sticky top-0 z-40'
   },
   template: `
-    <header
-      class="app-header w-full box-border sticky top-0 z-40 select-none font-sans"
-      role="banner"
-    >
+    @if (isLandingPage()) {
+      <header class="public-header sticky top-0 z-40 select-none font-sans" role="banner">
+        <!-- Level 1: Government Identification & Accessibility Utility Strip -->
+        <div class="government-utility-bar">
+          <div class="public-header-container utility-inner">
+            <div class="government-identity">
+              राजस्थान सरकार &nbsp;|&nbsp; Government of Rajasthan
+            </div>
+
+            <div class="accessibility-actions">
+              <a class="skip-content" href="#main-content" (click)="skipToMainContent($event)">
+                Skip to Main Content
+              </a>
+              <span class="w-px h-3.5 bg-[#EADCE2]" aria-hidden="true"></span>
+              <div class="inline-flex items-center gap-1" role="group" aria-label="Text size">
+                <button
+                  appButton
+                  [variant]="fontScale() === 'sm' ? 'secondary' : 'ghost'"
+                  size="xs"
+                  type="button"
+                  (click)="setFontScale('sm')"
+                  [attr.aria-pressed]="fontScale() === 'sm'"
+                  title="Decrease text size"
+                  aria-label="Decrease text size"
+                >
+                  A-
+                </button>
+                <button
+                  appButton
+                  [variant]="fontScale() === 'md' ? 'secondary' : 'ghost'"
+                  size="xs"
+                  type="button"
+                  (click)="setFontScale('md')"
+                  [attr.aria-pressed]="fontScale() === 'md'"
+                  title="Default text size"
+                  aria-label="Default text size"
+                >
+                  A
+                </button>
+                <button
+                  appButton
+                  [variant]="fontScale() === 'lg' ? 'secondary' : 'ghost'"
+                  size="xs"
+                  type="button"
+                  (click)="setFontScale('lg')"
+                  [attr.aria-pressed]="fontScale() === 'lg'"
+                  title="Increase text size"
+                  aria-label="Increase text size"
+                >
+                  A+
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level 2: Main Institutional Branding Header -->
+        <div class="institutional-header">
+          <div class="public-header-container branding-inner">
+            <a [routerLink]="homeRoute()" class="institutional-brand no-underline cursor-pointer" aria-label="ISMS 2.0 Home">
+              <div class="official-logos">
+                <img
+                  class="government-emblem"
+                  src="/Rajasthan-Sarkar.png"
+                  alt="Government of Rajasthan"
+                />
+                <img
+                  class="rsldc-emblem"
+                  src="/rsldc-logo.png"
+                  alt="Rajasthan Skill and Livelihoods Development Corporation"
+                  onerror="this.src='/Rajasthan-Sarkar.png'"
+                />
+              </div>
+
+              <span class="institutional-divider" aria-hidden="true"></span>
+
+              <div class="public-application-brand">
+                <div class="department-name">
+                  Rajasthan Skill &amp; Livelihoods Development Corporation
+                </div>
+                <div class="application-name">
+                  ISMS <span>2.0</span>
+                </div>
+                <div class="application-subtitle">
+                  Integrated Scheme Management System
+                </div>
+              </div>
+            </a>
+
+            <div class="public-header-actions">
+              @if (currentUser()) {
+                <ng-container *ngTemplateOutlet="userMenuBlock" />
+              } @else {
+                <button
+                  appButton
+                  type="button"
+                  id="public-portal-login-btn"
+                  (click)="onLoginClick()"
+                  aria-label="Login to Portal"
+                >
+                  <span>Login to Portal</span>
+                  <app-icon name="forward" size="sm" [stroke]="2" />
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      </header>
+    } @else {
+      <header
+        class="app-header w-full box-border sticky top-0 z-40 select-none font-sans"
+        role="banner"
+      >
       <!-- LEFT SIDE: Mobile Menu Toggle + Emblem + Bilingual Gov Text + RSLDC Logo + ISMS 2.0 -->
       <div class="header-brand-group">
         @if (currentUser() && !isLandingPage() && !isSsoPage()) {
@@ -116,6 +225,26 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
             <span class="header-divider" aria-hidden="true"></span>
           }
 
+          <ng-container *ngTemplateOutlet="userMenuBlock" />
+        } @else if (!isSsoPage()) {
+          <button
+            appButton
+            type="button"
+            (click)="onLoginClick()"
+            aria-label="Sign in to ISMS 2.0 Portal"
+          >
+            <app-icon name="user" />
+            <span>Login with SSO</span>
+            <app-icon name="forward" />
+          </button>
+        }
+
+      </div>
+
+    </header>
+    }
+
+    <ng-template #userMenuBlock>
           <div class="relative z-[100]" id="user-menu-container" (appClickOutside)="closeDropdown()">
             <button
               appButton
@@ -300,27 +429,7 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
                 </div>
               }
             </div>
-          } @else if (!isSsoPage()) {
-            <!-- Login Button with user icon and right-arrow icon -->
-            <button
-              appButton
-              type="button"
-              (click)="onLoginClick()"
-              aria-label="Sign in to ISMS 2.0 Portal"
-            >
-              <!-- User Icon -->
-              <app-icon name="user" />
-
-              <span>Login with SSO</span>
-
-              <!-- Right Arrow Icon -->
-              <app-icon name="forward" />
-            </button>
-          }
-
-        </div>
-
-    </header>
+    </ng-template>
 
     <!-- Sign Out Confirmation Modal (outside <header> stacking context) -->
     <app-action-modal
@@ -457,6 +566,26 @@ export class HeaderComponent {
   onLanguageChange(lang: 'en' | 'hi'): void {
     this.selectedLanguage.set(lang);
     this.languageChanged.emit(lang);
+  }
+
+  readonly fontScale = signal<'sm' | 'md' | 'lg'>('md');
+
+  setFontScale(scale: 'sm' | 'md' | 'lg'): void {
+    this.fontScale.set(scale);
+    if (typeof document !== 'undefined') {
+      const size = scale === 'sm' ? '87.5%' : scale === 'lg' ? '112.5%' : '100%';
+      document.documentElement.style.fontSize = size;
+    }
+  }
+
+  skipToMainContent(event: Event): void {
+    event.preventDefault();
+    if (typeof document === 'undefined') return;
+    const target = document.getElementById('main-content');
+    if (target) {
+      target.focus({ preventScroll: false });
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   onLoginClick(): void {

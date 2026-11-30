@@ -12,9 +12,9 @@
                     x2="100%"
                     y2="0%">
 
-      <stop offset="0%" stop-color="#F2DACE"/>
-      <stop offset="50%" stop-color="#D49A9A"/>
-      <stop offset="100%" stop-color="#F8EDF1"/>
+      <stop offset="0%" stop-color="#FBDDE9"/>
+      <stop offset="50%" stop-color="#F3A6C4"/>
+      <stop offset="100%" stop-color="#FDEEF4"/>
 
     </linearGradient>
 
@@ -35,7 +35,7 @@
        C1000 85 1280 160 1600 120
        L1600 180
        L0 180 Z"
-    fill="#F2DACE"
+    fill="#FBDDE9"
     opacity="0.35"/>
 
   <path

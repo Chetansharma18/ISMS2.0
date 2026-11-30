@@ -3,7 +3,6 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { createPersistedStore } from '../../../core/services/persisted-store';
 import { map } from 'rxjs/operators';
-import { environment } from '../../../../environments/environment';
 import type {
   ApplicantResponse,
   IpaDocumentData,
@@ -11,29 +10,22 @@ import type {
   Scheme,
   ScrutinyDecisionInput
 } from './eoi-state.models';
-import {
-  buildDefaultIpaData,
-  buildDefaultSanctionOrderData,
-  buildInitialResponses,
-  buildInitialSchemes
-} from './eoi-state.seed';
+import { buildDefaultIpaData, buildDefaultSanctionOrderData } from './eoi-state.defaults';
 import { EoiStorage } from './eoi-state.storage';
 import {
   applyScrutinyDecision,
   filterResponsesByScheme,
   findDecisionTargetIndex,
   findSchemeById,
-  matchesApplicationId,
-  mergeStoredResponses,
-  withCompany2SeedDecision
+  matchesApplicationId
 } from './eoi-state.util';
 
 // The data shapes live in eoi-state.models.ts; re-exported so existing imports keep working.
 export * from './eoi-state.models';
 
 /**
- * Public facade for EOI schemes, applicant responses and the sanction / IPA documents.
- * Seed data lives in eoi-state.seed.ts, pure rules in eoi-state.util.ts and storage keys in
+ * Public facade for EOI schemes, applicant responses and the sanction / IPA documents, all loaded from the API.
+ * Blank document templates live in eoi-state.defaults.ts, pure rules in eoi-state.util.ts and the API stores in
  * eoi-state.storage.ts.
  */
 @Injectable({
@@ -42,84 +34,28 @@ export * from './eoi-state.models';
 export class EoiStateService {
   private readonly storage = inject(EoiStorage);
 
-  private initialSchemes: Scheme[] = buildInitialSchemes();
-  private initialResponses: ApplicantResponse[] = buildInitialResponses();
-
-  /** Resource EOI_SCHEMES (read-only): the seed in mock mode, the API list otherwise. */
-  private readonly schemeStore = createPersistedStore<Scheme>({
-    dataKey: 'EOI_SCHEMES',
-    seed: this.initialSchemes,
-    writable: false
-  });
+  /** Resource EOI_SCHEMES (read-only). */
+  private readonly schemeStore = createPersistedStore<Scheme>({ dataKey: 'EOI_SCHEMES', writable: false });
 
   private schemesSubject = new BehaviorSubject<Scheme[]>(this.schemeStore.items());
   public schemes$ = this.schemesSubject.asObservable();
 
-  private responsesSubject = new BehaviorSubject<ApplicantResponse[]>(
-    environment.useMockData && !this.storage.responsesRemote ? this.initialResponses : []
-  );
+  private responsesSubject = new BehaviorSubject<ApplicantResponse[]>([]);
   public responses$ = this.responsesSubject.asObservable();
 
-  private static readonly SEED_VERSION_KEY = 'isms_dept_seed_v8_rejection_fix';
-
   constructor() {
-    // API mode: the lists follow the stores as they load from the server.
+    // The lists follow the stores as they load from the server.
     toObservable(this.schemeStore.items).subscribe(list => {
       if (list !== this.schemesSubject.value) this.schemesSubject.next(list);
     });
-    if (this.storage.responsesRemote) {
-      toObservable(this.storage.remoteResponses.items).subscribe(list => {
-        if (list !== this.responsesSubject.value) this.responsesSubject.next(list);
-      });
-      return;
-    }
-
-    this.loadFromStorage();
-    if (typeof window !== 'undefined') {
-      window.addEventListener('storage', (event: StorageEvent) => {
-        if (event.key === 'isms_dept_admin_responses') {
-          this.loadFromStorage();
-        }
-      });
-    }
+    toObservable(this.storage.remoteResponses.items).subscribe(list => {
+      if (list !== this.responsesSubject.value) this.responsesSubject.next(list);
+    });
   }
 
-  /** Clears stored scrutiny decisions and re-seeds with fresh initial responses. */
-  resetResponses(): void {
-    if (this.storage.responsesRemote) {
-      // Server data is never overwritten with demo seeds; just re-read it.
-      this.storage.remoteResponses.reload();
-      return;
-    }
-    this.initialResponses = buildInitialResponses();
-    this.saveToStorage(this.initialResponses);
-    this.storage.setString(EoiStateService.SEED_VERSION_KEY, 'v8');
-    this.responsesSubject.next(this.initialResponses);
-  }
-
-  private loadFromStorage(): void {
-    if (!environment.useMockData) {
-      this.responsesSubject.next([]);
-      return;
-    }
-
-    if (this.storage.getString(EoiStateService.SEED_VERSION_KEY) !== 'v8') {
-      this.resetResponses();
-      return;
-    }
-
-    try {
-      const parsed = this.storage.loadResponses();
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const merged = withCompany2SeedDecision(mergeStoredResponses(this.initialResponses, parsed), this.initialResponses);
-        this.responsesSubject.next(merged);
-        return;
-      }
-    } catch (e) {
-      console.error('Error loading stored responses', e);
-    }
-    this.responsesSubject.next(this.initialResponses);
-    this.saveToStorage(this.initialResponses);
+  /** Re-reads the applicant responses from the server. */
+  reloadResponses(): void {
+    this.storage.remoteResponses.reload();
   }
 
   private saveToStorage(responses: ApplicantResponse[]): void {
@@ -199,12 +135,12 @@ export class EoiStateService {
   // ==========================================================================
   // SANCTION ORDER DOCUMENT STATE (PERSISTENT & SHARED ACROSS ADMIN & USER)
   // ==========================================================================
-  getDefaultSanctionOrderData(schemeId: string = 'MMKVY-01'): SanctionOrderDocumentData {
+  getDefaultSanctionOrderData(schemeId: string = ''): SanctionOrderDocumentData {
     return buildDefaultSanctionOrderData(schemeId);
   }
 
   getSanctionOrderData(schemeId?: string): SanctionOrderDocumentData {
-    const sId = schemeId || 'MMKVY-01';
+    const sId = schemeId || '';
     return this.storage.loadSanctionOrder(sId) ?? this.getDefaultSanctionOrderData(sId);
   }
 
@@ -231,13 +167,13 @@ export class EoiStateService {
   // ==========================================================================
   // IN-PRINCIPLE APPROVAL (IPA) DOCUMENT STATE (PERSISTENT & SHARED)
   // ==========================================================================
-  getDefaultIpaData(schemeId: string = 'MMKVY-01', appId: string = 'APP-004661'): IpaDocumentData {
+  getDefaultIpaData(schemeId: string = '', appId: string = ''): IpaDocumentData {
     return buildDefaultIpaData(schemeId, appId);
   }
 
   getIpaData(schemeId?: string, appId?: string): IpaDocumentData {
-    const sId = schemeId || 'MMKVY-01';
-    const aId = appId || 'APP-004661';
+    const sId = schemeId || '';
+    const aId = appId || '';
     return this.storage.loadIpa(sId, aId) ?? this.getDefaultIpaData(sId, aId);
   }
 

@@ -70,6 +70,19 @@ describe('result-orders.util', () => {
     ]);
   });
 
+  it('drops a leftover draft of a result that no longer has applications (everyone approved)', () => {
+    const allApproved = overview(
+      [order('Empanelment', 'Draft'), order('Rejection', 'Draft', { isStale: true, applicationCount: 0 })],
+      { approved: 6, rejected: 0 }
+    );
+    expect(orderSlots(allApproved).map(s => s.type)).toEqual(['Empanelment']);
+    // The stale Rejection draft no longer blocks: the dialog moves on to Sign & Verify.
+    expect(initialOrderStep(allApproved)).toBe(3);
+    // A signed order of that type is still shown.
+    const signed = overview([order('Empanelment', 'Draft'), order('Rejection', 'Signed')], { approved: 6, rejected: 0 });
+    expect(orderSlots(signed).map(s => s.type)).toEqual(['Empanelment', 'Rejection']);
+  });
+
   it('opens the dialog at the step the orders have reached', () => {
     expect(initialOrderStep(overview([]))).toBe(1);
     expect(initialOrderStep(overview([order('Empanelment', 'Draft')]))).toBe(2);

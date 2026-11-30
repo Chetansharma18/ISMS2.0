@@ -1,4 +1,3 @@
-import { INITIAL_SDC_RECORDS } from '../../../core/mock/data/sdc.mock';
 import { Injectable, signal, computed } from '@angular/core';
 import { createPersistedStore } from '../../../core/services/persisted-store';
 import {
@@ -14,45 +13,6 @@ import {
 import { DepartmentOfficer, departmentOfficer } from '../utils/department-officer.util';
 
 
-
-const REAL_CENTER_PHOTOS = [
-  { id: 'p1', name: 'Center_Front_Building.jpg', url: '/center-photos/center-building.jpg', size: '2.4 MB', tag: 'Photo 1' },
-  { id: 'p2', name: 'IT_Computer_Lab.jpg', url: '/center-photos/computer-lab.jpg', size: '2.8 MB', tag: 'Photo 2' },
-  { id: 'p3', name: 'Practical_Training_Classroom.jpg', url: '/center-photos/practical-training.jpg', size: '3.1 MB', tag: 'Photo 3' }
-];
-
-const hasPlaceholderPhotos = (sdc: SdcRecord): boolean =>
-  !!sdc.centerPhotos && sdc.centerPhotos.some(p => p.url && p.url.startsWith('data:image/svg+xml'));
-
-/**
- * Refreshes saved SDC records with the canonical seed fields (so stale saves self-heal),
- * swaps placeholder photos for the real ones, and appends any seed records not yet saved.
- */
-function reconcileSdcs(stored: SdcRecord[], seed: readonly SdcRecord[]): SdcRecord[] {
-  const canonicalMap = new Map(seed.map(s => [s.id, s]));
-
-  const updated = stored.map(sdc => {
-    const canonical = canonicalMap.get(sdc.id);
-    if (canonical) {
-      return {
-        ...sdc,
-        sdcCode: canonical.sdcCode,
-        sdcName: canonical.sdcName,
-        district: canonical.district,
-        tpName: canonical.tpName,
-        scheme: canonical.scheme,
-        sector: canonical.sector,
-        status: sdc.status || canonical.status,
-        centerHead: sdc.centerHead !== undefined ? sdc.centerHead : canonical.centerHead,
-        centerPhotos: hasPlaceholderPhotos(sdc) ? REAL_CENTER_PHOTOS : (sdc.centerPhotos || REAL_CENTER_PHOTOS)
-      };
-    }
-    return hasPlaceholderPhotos(sdc) ? { ...sdc, centerPhotos: REAL_CENTER_PHOTOS } : sdc;
-  });
-
-  const existingIds = new Set(updated.map(p => p.id));
-  return [...updated, ...seed.filter(s => !existingIds.has(s.id))];
-}
 
 /** The activity log of an SDC with one more entry (the log is kept oldest first). */
 function withEntry(
@@ -80,13 +40,10 @@ function withEntry(
 })
 export class SdcService {
   private readonly store = createPersistedStore<SdcRecord>({
-    key: 'isms_sdc_records',
-    dataKey: 'SDC',
-    seed: INITIAL_SDC_RECORDS,
-    reconcile: reconcileSdcs
+    dataKey: 'SDC'
   });
 
-  /** Reactive list of all SDC records, restored from storage with seed fallback */
+  /** Reactive list of all SDC records, loaded from the API */
   private readonly _sdcs = this.store.items;
 
   readonly sdcs = this._sdcs.asReadonly();

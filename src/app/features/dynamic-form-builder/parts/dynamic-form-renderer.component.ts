@@ -49,7 +49,7 @@ import {
       <div class="pb-3 border-b border-slate-200">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h1 class="text-lg sm:text-xl font-bold text-[#7C0E44] m-0">
+            <h1 class="text-lg sm:text-xl font-bold text-[#0B2A6B] m-0">
               {{ form().formType }}
             </h1>
             @if (form().description) {
@@ -78,7 +78,7 @@ import {
                 <div
                   class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-all shrink-0"
                   [ngClass]="{
-                    'bg-[#7C0E44] text-white shadow-xs': activeStepIndex() === sIdx,
+                    'bg-[#0B2A6B] text-white shadow-xs': activeStepIndex() === sIdx,
                     'bg-emerald-600 text-white': activeStepIndex() > sIdx,
                     'bg-slate-100 text-slate-500 border border-slate-300 group-hover:border-slate-400': activeStepIndex() < sIdx
                   }"
@@ -93,7 +93,7 @@ import {
                 <!-- Step Label -->
                 <span
                   class="text-xs transition-colors hidden sm:inline"
-                  [ngClass]="activeStepIndex() === sIdx ? 'font-bold text-[#7C0E44]' : 'text-slate-600 group-hover:text-slate-900'"
+                  [ngClass]="activeStepIndex() === sIdx ? 'font-bold text-[#0B2A6B]' : 'text-slate-600 group-hover:text-slate-900'"
                 >
                   {{ step.title }}
                 </span>
@@ -307,7 +307,7 @@ import {
                           [value]="opt"
                           [(ngModel)]="values[field.id]"
                           (ngModelChange)="onFieldInput(field)"
-                          class="w-4 h-4 text-[#7C0E44] border-slate-300 focus:ring-[#7C0E44] accent-[#7C0E44] cursor-pointer"
+                          class="w-4 h-4 text-[#0B2A6B] border-slate-300 focus:ring-[#0B2A6B] accent-[#0B2A6B] cursor-pointer"
                         />
                         <span>{{ opt }}</span>
                       </label>
@@ -324,7 +324,7 @@ import {
                         type="checkbox"
                         [(ngModel)]="values[field.id]"
                         (ngModelChange)="onFieldInput(field)"
-                        class="w-4 h-4 rounded text-[#7C0E44] border-slate-300 focus:ring-[#7C0E44] accent-[#7C0E44] cursor-pointer"
+                        class="w-4 h-4 rounded text-[#0B2A6B] border-slate-300 focus:ring-[#0B2A6B] accent-[#0B2A6B] cursor-pointer"
                       />
                       <span>{{ field.placeholder || 'I confirm and verify the above information' }}</span>
                     </label>

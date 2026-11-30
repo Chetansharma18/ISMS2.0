@@ -24,14 +24,14 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   template: `
     <!-- Right Column Panel: 540–600px desktop width, 410–430px height, clean official government card -->
     <div class="w-full max-w-135 lg:max-w-145 xl:max-w-150 mx-auto lg:ml-auto">
-      <div class="w-full h-102.5 sm:h-106.25 lg:h-107.5 bg-white rounded-xl shadow-[0_10px_25px_rgba(124,14,68,0.08)] border border-[#EADCE2] flex flex-col overflow-hidden relative">
+      <div class="w-full h-102.5 sm:h-106.25 lg:h-107.5 bg-white rounded-xl shadow-[0_10px_25px_rgba(11, 42, 107,0.08)] border border-[#E4E7F1] flex flex-col overflow-hidden relative">
         
         <!-- PANEL HEADER (Height 58–66px, clean white background, primary burgundy text with orange accent) -->
-        <div class="h-15 px-5 sm:px-6 bg-white border-b border-[#EADCE2] flex items-center justify-between shrink-0 z-10">
+        <div class="h-15 px-5 sm:px-6 bg-white border-b border-[#E4E7F1] flex items-center justify-between shrink-0 z-10">
           <div class="flex items-center gap-2.5">
             <!-- Small Orange Accent Bar -->
             <span class="w-1 h-4.5 bg-[#EA580C] rounded-full inline-block" aria-hidden="true"></span>
-            <h2 class="text-[17px] font-bold text-[#7C0E44] tracking-wide m-0">TENDER</h2>
+            <h2 class="text-[17px] font-bold text-[#0B2A6B] tracking-wide m-0">TENDER</h2>
           </div>
           
           <!-- View All Action -->
@@ -50,7 +50,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
         <!-- TENDER LIST: Clean readable rows, subtle dividers, internally scrollable -->
         <div 
           #scrollList
-          class="flex-1 overflow-y-auto divide-y divide-[#EADCE2] bg-white tender-custom-scroll overscroll-contain" 
+          class="flex-1 overflow-y-auto divide-y divide-[#E4E7F1] bg-white tender-custom-scroll overscroll-contain" 
           (mouseenter)="pauseScroll()" 
           (mouseleave)="resumeScrollWithDelay()"
           (touchstart)="pauseScroll()"
@@ -59,7 +59,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
           @for (item of tenders; track item.id) {
             <div 
               (click)="openLoginPrompt(item)" 
-              class="p-3.5 sm:p-4 hover:bg-[#FAF2F5] transition-colors duration-150 cursor-pointer group flex flex-col gap-1.5 text-left focus:outline-none focus:bg-[#FAF2F5]"
+              class="p-3.5 sm:p-4 hover:bg-[#FDF2F7] transition-colors duration-150 cursor-pointer group flex flex-col gap-1.5 text-left focus:outline-none focus:bg-[#FDF2F7]"
               tabindex="0"
               (keydown.enter)="openLoginPrompt(item)"
               (keydown.space)="openLoginPrompt(item)"
@@ -76,13 +76,13 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
                     </span>
                   }
                 </div>
-                <span class="text-[11px] font-semibold text-[#7C0E44] bg-primary-light border border-border rounded px-2 py-0.5 shrink-0">
+                <span class="text-[11px] font-semibold text-[#0B2A6B] bg-primary-light border border-border rounded px-2 py-0.5 shrink-0">
                   {{ item.category }}
                 </span>
               </div>
 
               <!-- Middle Row: Tender Title -->
-              <h4 class="text-[13px] sm:text-[13.5px] font-semibold text-[#25212A] leading-snug group-hover:text-[#7C0E44] transition-colors line-clamp-2 m-0">
+              <h4 class="text-[13px] sm:text-[13.5px] font-semibold text-[#1A2240] leading-snug group-hover:text-[#0B2A6B] transition-colors line-clamp-2 m-0">
                 {{ item.title }}
               </h4>
 

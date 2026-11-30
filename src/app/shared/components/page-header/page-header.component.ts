@@ -30,24 +30,31 @@ export interface BreadcrumbItem {
   `],
   template: `
     <div
-      class="page-title-banner relative w-full rounded-xl overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 px-5 sm:px-7 py-4 sm:py-5"
-      style="min-height: 92px; background: linear-gradient(105deg, #FCF0F2 0%, #F8E5E7 58%, #F2DACE 100%);"
+      class="page-title-banner relative w-full rounded-2xl overflow-hidden border border-[#F3D6E3] flex flex-col md:flex-row md:items-center justify-between gap-3 px-5 sm:px-7 py-4 sm:py-5"
+      style="min-height: 96px; background: linear-gradient(100deg, #FFF5F9 0%, #FCEAF2 45%, #F4EAF8 100%); box-shadow: 0 6px 20px rgba(11, 42, 107, 0.06);"
     >
+      <!-- Decorative heritage fort on the right, fading into the banner -->
+      <div
+        class="banner-fort hidden md:block absolute inset-y-0 right-0 w-[48%] bg-no-repeat pointer-events-none z-[1] opacity-90"
+        style="background-image: var(--asset-banner-fort, url('/hero-bg.png')); background-size: cover; background-position: 62% 16%; -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.55) 35%, #000 70%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.55) 35%, #000 70%);"
+        aria-hidden="true"
+      ></div>
+
       <!-- Subtle Decorative Banner Waves -->
       <div
-        class="banner-waves absolute inset-x-0 bottom-0 h-[85%] bg-no-repeat bg-bottom pointer-events-none z-[1]"
+        class="banner-waves absolute inset-x-0 bottom-0 h-[85%] bg-no-repeat bg-bottom pointer-events-none z-[2]"
         style="background-image: var(--asset-banner-waves, url('/screenbackground/page-banner-waves.svg')); background-size: 100% 100%;"
         aria-hidden="true"
       ></div>
 
       <!-- Left: Title & Subtitle -->
-      <div class="banner-content relative z-10 flex items-center gap-2.5 sm:gap-3 min-w-0 w-full md:w-auto">
+      <div class="banner-content relative z-10 flex items-center gap-2.5 sm:gap-4 min-w-0 w-full md:w-auto">
         <!-- Optional Back Button -->
         @if (backUrl || showBack) {
           <button
             type="button"
             (click)="onBackClick()"
-            class="w-8 h-8 rounded-full border border-[#EADCE2] bg-white/90 hover:bg-white flex items-center justify-center text-[#7C0E44] shadow-2xs transition-all cursor-pointer shrink-0"
+            class="w-8 h-8 rounded-full border border-[#E4E7F1] bg-white/90 hover:bg-white flex items-center justify-center text-[#0B2A6B] shadow-2xs transition-all cursor-pointer shrink-0"
             [title]="backTitle"
             [attr.aria-label]="backTitle"
           >
@@ -55,25 +62,34 @@ export interface BreadcrumbItem {
           </button>
         }
 
+        <!-- Pink icon tile -->
+        <div
+          class="hidden sm:flex w-14 h-14 rounded-full items-center justify-center text-white shrink-0 ring-4 ring-white/70"
+          style="background: var(--gradient-accent, linear-gradient(135deg, #E8317D 0%, #C81D63 100%)); box-shadow: 0 6px 16px rgba(214, 36, 110, 0.35);"
+          aria-hidden="true"
+        >
+          <app-icon name="layers" size="lg" [stroke]="2" />
+        </div>
+
         <div class="flex flex-col justify-center leading-tight min-w-0 flex-1">
           <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
             <h1
-              class="header-title m-0 text-[22px] sm:text-[26px] md:text-[30px] font-bold text-[#7C0E44] tracking-tight leading-tight"
+              class="header-title m-0 text-[22px] sm:text-[26px] md:text-[30px] font-bold text-[#0B2A6B] tracking-tight leading-tight"
             >
               {{ title }}
             </h1>
             @if (badge) {
-              <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-[#7C0E44] text-white select-none tracking-wide shrink-0">
+              <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-[#0B2A6B] text-white select-none tracking-wide shrink-0">
                 {{ badge }}
               </span>
             }
           </div>
           @if (subtitle) {
-            <p class="text-xs sm:text-[13px] text-[#625663] m-0 mt-1 font-normal">
+            <p class="text-xs sm:text-[13px] text-[#525B76] m-0 mt-1 font-normal">
               {{ subtitle }}
             </p>
           } @else {
-            <div class="w-11 h-[3px] rounded-full bg-[#E66B22] mt-1.5" aria-hidden="true"></div>
+            <div class="w-11 h-[3px] rounded-full bg-[#D6246E] mt-1.5" aria-hidden="true"></div>
           }
         </div>
       </div>
@@ -90,7 +106,7 @@ export interface BreadcrumbItem {
               (focus)="isSearchFocused.set(true)"
               (blur)="onBlur()"
               [placeholder]="searchPlaceholder"
-              class="w-full pl-9 pr-7 py-2 text-[13px] bg-white border border-[#E5D6DE] rounded-md placeholder:text-slate-400 focus:outline-none focus:border-[#AA5E7A] focus:ring-1 focus:ring-[#AA5E7A] transition-colors font-normal shadow-2xs text-[#25212A]"
+              class="w-full pl-9 pr-7 py-2 text-[13px] bg-white border border-[#D9DDEB] rounded-md placeholder:text-slate-400 focus:outline-none focus:border-[#D6246E] focus:ring-1 focus:ring-[#D6246E] transition-colors font-normal shadow-2xs text-[#1A2240]"
             />
             @if (searchQuery()) {
               <button
@@ -107,13 +123,13 @@ export interface BreadcrumbItem {
             <!-- Autocomplete suggestions dropdown (Bug 5: text is fully visible, not truncated) -->
             @if (isSearchFocused() && filteredSuggestions().length > 0) {
               <div
-                class="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EADCE2] rounded-md shadow-lg z-50 max-h-60 overflow-y-auto divide-y divide-slate-100"
+                class="absolute left-0 right-0 top-full mt-1 bg-white border border-[#E4E7F1] rounded-md shadow-lg z-50 max-h-60 overflow-y-auto divide-y divide-slate-100"
               >
                 @for (item of filteredSuggestions(); track item) {
                   <button
                     type="button"
                     (mousedown)="selectSuggestion(item)"
-                    class="w-full text-left px-3.5 py-2.5 text-[12.5px] text-slate-800 hover:bg-[#FCF0F2] hover:text-[#7C0E44] transition-colors cursor-pointer whitespace-normal break-words leading-relaxed block"
+                    class="w-full text-left px-3.5 py-2.5 text-[12.5px] text-slate-800 hover:bg-[#FEF1F6] hover:text-[#0B2A6B] transition-colors cursor-pointer whitespace-normal break-words leading-relaxed block"
                   >
                     {{ item }}
                   </button>
@@ -136,7 +152,7 @@ export class PageHeaderComponent {
   @Input() showBack = false;
   @Input() backTitle = 'Go Back';
   @Input() badge?: string;
-  @Input() bgColor = 'var(--color-primary, #7C0E44)';
+  @Input() bgColor = 'var(--color-primary, #0B2A6B)';
   @Input() searchable = false;
   @Input() searchPlaceholder = 'Search...';
   @Input() suggestions: string[] = [];

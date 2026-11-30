@@ -1,16 +1,14 @@
 import { Injectable, signal, computed, inject, effect, untracked } from '@angular/core';
 import { map } from 'rxjs';
 import { PortalNotification } from '../models/portal-notification.model';
-import { AuthService, UserRole } from '../auth/auth.service';
+import { AuthService } from '../auth/auth.service';
 import { API_ENDPOINTS } from '../config/api.config';
 import { HttpService } from '../http/http.service';
 import { toItems } from '../http/response-adapter';
-import { ROLE_NOTIFICATIONS } from '../mock/data/portal-notifications.mock';
-import { isMockEnabled } from '../mock/mock.config';
 
 /**
- * Bell notifications of the signed-in user (resource `NOTIFICATIONS`). Mock mode shows the dummy list of the active
- * role; API mode loads the user's notifications and saves the read state to the server.
+ * Bell notifications of the signed-in user (resource `NOTIFICATIONS`). Loads the user's notifications and saves the
+ * read state to the server.
  */
 @Injectable({
   providedIn: 'root'
@@ -35,22 +33,11 @@ export class PortalNotificationService {
   });
 
   constructor() {
-    // Whenever the logged-in user or active role changes, load the notifications of that user / role.
+    // Whenever the signed-in user changes, load that user's notifications.
     effect(() => {
       const user = this.authService.currentUser();
-      const role: UserRole = user?.role || 'existing_user';
-      untracked(() => (this.isMock() ? this.loadRoleNotifications(role) : user ? this.loadFromApi() : this.notifications.set([])));
+      untracked(() => (user ? this.loadFromApi() : this.notifications.set([])));
     });
-  }
-
-  private isMock(): boolean {
-    return isMockEnabled('NOTIFICATIONS');
-  }
-
-  private loadRoleNotifications(role: UserRole): void {
-    const list = ROLE_NOTIFICATIONS[role] || ROLE_NOTIFICATIONS['existing_user'];
-    // Deep clone to allow read state mutation
-    this.notifications.set(list.map(item => ({ ...item })));
   }
 
   private loadFromApi(): void {
@@ -64,17 +51,13 @@ export class PortalNotificationService {
     this.notifications.update(list =>
       list.map(n => (n.id === id ? { ...n, isRead: true, isNew: false } : n))
     );
-    if (!this.isMock()) {
-      this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_READ, { id, body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
-    }
+    this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_READ, { id, body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
   }
 
   markAllAsRead(): void {
     this.notifications.update(list =>
       list.map(n => ({ ...n, isRead: true, isNew: false }))
     );
-    if (!this.isMock()) {
-      this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ, { body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
-    }
+    this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ, { body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
   }
 }

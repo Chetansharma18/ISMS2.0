@@ -1,13 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed, OnInit, HostListener } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
-import { AuthService, AssignedRole, UserRole } from '../../../../core/auth/auth.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { HttpService } from '../../../../core/http/http.service';
 import { API_ENDPOINTS } from '../../../../core/config/api.config';
 import { ApiError } from '../../../../core/http/api-error';
 import { EoiResponsesRow, filterResponsesRows, responsesRowsFrom } from './department-eoi-view.util';
-import { PermissionService } from '../../../../core/permissions/permission.service';
 import {
   ButtonComponent,
   IconComponent,
@@ -114,7 +113,6 @@ import { DeptAdminOtpModalComponent } from '../../../../core/auth/components/dep
 export class DepartmentEoiViewComponent implements OnInit {
   private http = inject(HttpService);
   private authService = inject(AuthService);
-  private permissions = inject(PermissionService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
@@ -171,48 +169,15 @@ export class DepartmentEoiViewComponent implements OnInit {
       });
   }
 
-  onOtpVerified(otp: string): void {
+  onOtpVerified(_otp: string): void {
     this.authService.setDeptAdminOtpVerified(true);
-    if (!this.permissions.hasRole('dept_admin')) {
-      if (this.authService.canSwitchRole()) {
-        // User already holds the department role - just make it the active one
-        this.authService.switchActiveRole('dept_admin', false);
-      } else {
-        this.authService.loginWithCredentials(this.currentSsoId(), 'dept_admin', null);
-      }
-    }
     this.showOtpModal.set(false);
   }
 
   onOtpCancelled(): void {
     this.showOtpModal.set(false);
-    // Back to the home page; its Login button opens RajSSO (or the persona picker with mock sign-in).
+    // Back to the home page; its Login button opens RajSSO.
     this.router.navigate(['/']);
   }
 
-  roleDropdownOpen = signal<boolean>(false);
-  readonly assignedRoles = this.authService.assignedRoles;
-  readonly canSwitchRole = this.authService.canSwitchRole;
-  readonly activeRoleLabel = this.authService.activeRoleLabel;
-
-  isActiveRole(roleId: string): boolean {
-    return this.permissions.hasRole(roleId as UserRole);
-  }
-
-  toggleRoleDropdown(): void {
-    this.roleDropdownOpen.update(v => !v);
-  }
-
-  onSelectRole(roleId: AssignedRole['id']): void {
-    this.roleDropdownOpen.set(false);
-    this.authService.switchActiveRole(roleId);
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocClick(event: MouseEvent): void {
-    const target = event.target as HTMLElement;
-    if (!target.closest('#dept-role-dropdown-container')) {
-      this.roleDropdownOpen.set(false);
-    }
-  }
 }

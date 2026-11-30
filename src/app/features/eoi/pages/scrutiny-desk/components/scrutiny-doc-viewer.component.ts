@@ -64,9 +64,9 @@ import type { ActivePreviewDocument } from '../scrutiny-desk.util';
               </div>
 
               @if (doc()?.comment) {
-                <div class="p-3 rounded-lg bg-[#FCF8FA] border border-[#EADCE2] text-xs">
-                  <span class="font-bold text-[#7C0E44] uppercase tracking-wider text-[10.5px] block mb-1">Applicant Comment</span>
-                  <p class="m-0 text-[#25212A] whitespace-pre-wrap break-words leading-relaxed">{{ doc()?.comment }}</p>
+                <div class="p-3 rounded-lg bg-[#F8F9FD] border border-[#E4E7F1] text-xs">
+                  <span class="font-bold text-[#0B2A6B] uppercase tracking-wider text-[10.5px] block mb-1">Applicant Comment</span>
+                  <p class="m-0 text-[#1A2240] whitespace-pre-wrap break-words leading-relaxed">{{ doc()?.comment }}</p>
                 </div>
               }
 

@@ -357,7 +357,7 @@ export class AdminGrievanceListComponent {
     { key: 'viewAction', label: 'View', align: 'center', width: 'w-16', type: 'custom' }
   ];
 
-  // Admin rows are keyed by their serial number in the seed data.
+  // Admin rows are keyed by their serial number.
   private readonly repo = inject(DataEngineService).for<AdminGrievance>('ADMIN_GRIEVANCES', { idKey: 'sNo' });
 
   readonly grievances = signal<AdminGrievance[]>([]);

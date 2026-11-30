@@ -27,7 +27,7 @@ export interface StatusFilterOption {
   imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, DropdownComponent],
   template: `
     <div
-      class="mb-4 bg-white px-4 py-3.5 rounded-[10px] border border-[#EADCE2] shadow-2xs text-xs font-sans relative z-20"
+      class="mb-4 bg-white px-4 py-3.5 rounded-[10px] border border-[#E4E7F1] shadow-2xs text-xs font-sans relative z-20"
     >
       <div class="flex flex-wrap items-end gap-3 w-full">
         <!-- Search Input with Search Icon & Clear Button -->

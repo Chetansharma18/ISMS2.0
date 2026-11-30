@@ -1,85 +1,69 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { environment } from '../../../../../environments/environment';
-
-// Mock-mode behaviour, whatever useMockData is set to for `ng serve`.
-const savedUseMock = environment.useMockData;
-beforeAll(() => (environment.useMockData = true));
-afterAll(() => (environment.useMockData = savedUseMock));
-import { MouService } from './mou.service';
-import { StorageService } from '../../../../core/services/storage.service';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { buildApiUrl } from '../../../../core/config/api.config';
+import { provideApiHttp } from '../../../../core/http/http.providers';
 import { DocumentViewerService } from '../../../../core/services/document-viewer.service';
-import { INITIAL_MOU_DOCUMENTS } from './mou.model';
+import type { MouDocument } from './mou.model';
+import { MouService } from './mou.service';
+
+const URL = buildApiUrl('/mou/documents');
+
+const DOC: MouDocument = {
+  id: 'mou-1',
+  title: 'MoU 1',
+  fileName: 'MoU_1.pdf',
+  fileSize: '1.0 MB',
+  uploadedOn: '01-Jan-2026 10:00 AM',
+  uploadedBy: 'Department User'
+};
 
 describe('MouService', () => {
+  let backend: HttpTestingController;
   let service: MouService;
-  let mockStorage: Record<string, unknown>;
 
   beforeEach(() => {
-    mockStorage = {};
     TestBed.configureTestingModule({
       providers: [
-        MouService,
-        {
-          provide: StorageService,
-          useValue: {
-            getItem: (key: string) => mockStorage[key] ?? null,
-            setItem: (key: string, val: unknown) => {
-              mockStorage[key] = val;
-            }
-          }
-        },
-        {
-          provide: DocumentViewerService,
-          useValue: {
-            registerFile: () => {}
-          }
-        }
+        provideRouter([]),
+        provideApiHttp(),
+        provideHttpClientTesting(),
+        { provide: DocumentViewerService, useValue: { registerFile: () => {} } }
       ]
     });
+    backend = TestBed.inject(HttpTestingController);
     service = TestBed.inject(MouService);
+    backend.expectOne(r => r.method === 'GET' && r.url === URL).flush([DOC]);
+    // The service follows the store through toObservable, which emits when effects run.
+    TestBed.tick();
   });
 
-  it('loads initial MoU documents if storage is empty', () => {
-    let list: any[] = [];
-    service.getDocuments().subscribe(res => {
-      list = res;
-    });
-    expect(list.length).toBe(INITIAL_MOU_DOCUMENTS.length);
-    expect(list[0].title).toBe(INITIAL_MOU_DOCUMENTS[0].title);
+  afterEach(() => backend.verify());
+
+  it('loads the MoU documents from the API', async () => {
+    const list = await firstValueFrom(service.getDocuments());
+    expect(list.map(d => d.id)).toEqual(['mou-1']);
   });
 
-  it('uploads a new MoU document', () => {
-    let added: any;
-    service.uploadDocument('New Test MoU', null, 'Test_MoU.pdf', '1.5 MB').subscribe(res => {
-      added = res;
-    });
+  it('uploads a new MoU document and sends it to the API', async () => {
+    const added = await firstValueFrom(service.uploadDocument('MoU 2', null, 'MoU_2.pdf', '1.5 MB'));
+    expect(added.title).toBe('MoU 2');
+    expect(added.fileName).toBe('MoU_2.pdf');
 
-    expect(added).toBeDefined();
-    expect(added.title).toBe('New Test MoU');
-    expect(added.fileName).toBe('Test_MoU.pdf');
+    const create = backend.expectOne(r => r.method === 'POST' && r.url === URL);
+    expect(create.request.body).toMatchObject({ title: 'MoU 2', fileName: 'MoU_2.pdf' });
+    create.flush({ ...added });
 
-    let updatedList: any[] = [];
-    service.getDocuments().subscribe(res => {
-      updatedList = res;
-    });
-    expect(updatedList.length).toBe(INITIAL_MOU_DOCUMENTS.length + 1);
-    expect(updatedList[0].id).toBe(added.id);
+    const list = await firstValueFrom(service.getDocuments());
+    expect(list[0].id).toBe(added.id);
+    expect(list.length).toBe(2);
   });
 
-  it('deletes an MoU document', () => {
-    const targetId = INITIAL_MOU_DOCUMENTS[0].id;
-    let success = false;
-    service.deleteDocument(targetId).subscribe(res => {
-      success = res;
-    });
-
-    expect(success).toBe(true);
-
-    let updatedList: any[] = [];
-    service.getDocuments().subscribe(res => {
-      updatedList = res;
-    });
-    expect(updatedList.length).toBe(INITIAL_MOU_DOCUMENTS.length - 1);
+  it('deletes an MoU document through the API', async () => {
+    expect(await firstValueFrom(service.deleteDocument('mou-1'))).toBe(true);
+    backend.expectOne(r => r.method === 'DELETE' && r.url === `${URL}/mou-1`).flush({});
+    expect((await firstValueFrom(service.getDocuments())).length).toBe(0);
   });
 });

@@ -14,8 +14,5 @@ export const environment: AppEnvironment = {
   sso: {
     // Staging SSO until the production RajSSO URL is confirmed.
     loginUrl: 'https://ssotest.rajasthan.gov.in/signin'
-  },
-  useMockData: false,
-  simulatedDelayMs: 0,
-  enableMockPersistence: false
+  }
 };

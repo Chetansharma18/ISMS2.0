@@ -13,6 +13,8 @@ import { IconComponent } from '../icon/icon.component';
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'inverse';
 /** `xs` is the 22px size for a remove (x) inside a chip, a thumbnail or a dense row. */
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
+/** Colour of an icon action in a table row. */
+export type ButtonTone = 'blue' | 'pink' | 'purple';
 
 /**
  * The only button of the portal. It styles the native element it sits on, so click, disabled,
@@ -61,6 +63,11 @@ export class ButtonComponent {
   readonly tile = input(false, { transform: booleanAttribute });
   /** A square button that holds only an icon. Give it an `aria-label`. */
   readonly iconOnly = input(false, { transform: booleanAttribute });
+  /**
+   * Colour of a table-row icon action (use with `variant="ghost" iconOnly`):
+   * blue = View, pink = Committee / people, purple = Edit. Styles are `.btn-tone-*` in styles.css.
+   */
+  readonly tone = input<ButtonTone | null>(null);
 
   /** True on a <button>, false on an <a>: only a real button gets `type` and `disabled`. */
   protected readonly isButton = inject(ElementRef<HTMLElement>).nativeElement.tagName === 'BUTTON';
@@ -76,6 +83,8 @@ export class ButtonComponent {
     if (this.square()) parts.push('btn-square');
     if (this.tile()) parts.push('btn-tile');
     if (this.iconOnly()) parts.push('btn-icon');
+    const tone = this.tone();
+    if (tone) parts.push(`btn-tone-${tone}`);
     return parts.join(' ');
   });
 }

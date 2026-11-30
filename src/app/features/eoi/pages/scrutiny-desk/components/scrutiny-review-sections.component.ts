@@ -378,7 +378,7 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
 
               <ng-template #commentTemplate let-doc>
                 @if (doc.comment) {
-                  <span class="text-[12px] text-[#25212A] whitespace-pre-wrap break-words block max-w-[320px]">{{ doc.comment }}</span>
+                  <span class="text-[12px] text-[#1A2240] whitespace-pre-wrap break-words block max-w-[320px]">{{ doc.comment }}</span>
                 } @else {
                   <span class="text-slate-400 text-xs">—</span>
                 }

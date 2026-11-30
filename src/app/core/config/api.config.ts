@@ -64,7 +64,7 @@ function readOnly(base: string): Pick<CrudEndpoints, 'LIST' | 'GET'> {
  * Centralized API Endpoints Registry: every backend URL the frontend calls, and its HTTP method.
  *
  * - Each top-level key is a "dataKey". `DataEngineService.for(dataKey)` and `createPersistedStore({ dataKey })`
- *   look their CRUD endpoints up here, and `mock.config.ts` has a mock on/off flag with the same key.
+ *   look their CRUD endpoints up here.
  * - Non-CRUD actions (e.g. `SCHEMES.ASSIGN_COMMITTEE`) are called with `HttpService.call(API_ENDPOINTS.X.Y, ...)`.
  * - Paths are relative to `environment.apiUrl`. Never hardcode a URL anywhere else.
  */
@@ -181,6 +181,22 @@ export const API_ENDPOINTS = {
     })
   },
 
+  // Appeal Authority (EoiAppeals permission): applicants' appeals against published EOI results. Whoever made the
+  // original decision cannot decide its appeal. Accepted appeals go to the committee approver (response window, re-decision).
+  EOI_APPEALS: {
+    /** `?status=&eoiId=&search=&page=&pageSize=`; status: Submitted | Rejected | Accepted | AwaitingResponse | Lapsed | ResponseSubmitted | Redecided | Closed */
+    LIST: endpoint('GET', '/eoi/appeals'),
+    GET: endpoint('GET', byId('/eoi/appeals')),
+    /** Body `{ remark? }` */
+    ACCEPT: endpoint('POST', (id: string | number) => `/eoi/appeals/${encodeURIComponent(String(id))}/accept`),
+    /** Body `{ remark }` (required) */
+    REJECT: endpoint('POST', (id: string | number) => `/eoi/appeals/${encodeURIComponent(String(id))}/reject`),
+    /** id = "<appealId>/<documentId>" */
+    DOCUMENT: endpoint('GET', (id: string | number) => {
+      const [appealId, documentId] = String(id).split('/').map(encodeURIComponent);
+      return `/eoi/appeals/${appealId}/documents/${documentId}`;
+    })
+  },
   // Form Manager: dynamic forms with versioned schemas (Dynamic Form Builder screen). Needs the FormManager
   // permission. A schema change published with UPDATE becomes a new version; submissions are keyed by
   // (referenceType, referenceId).
@@ -345,6 +361,12 @@ export const API_ENDPOINTS = {
 
   // Payments
   PAYMENTS: crud('/payments/transactions'),
+
+  // Public News & Announcements (landing page ticker and Press Releases; no sign-in). Published EOI result orders are
+  // posted here automatically. `?page=&pageSize=&attachmenturl=true` adds a short-lived /api/media link to each PDF.
+  NEWS: {
+    LIST: endpoint('GET', '/news')
+  },
 
   // Portal notifications (bell icon)
   NOTIFICATIONS: {

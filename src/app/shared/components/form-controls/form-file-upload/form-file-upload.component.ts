@@ -14,14 +14,14 @@ import { IconComponent } from '../../icon/icon.component';
     <div class="w-full flex flex-col font-sans">
       <!-- Label -->
       <div class="flex items-center justify-between mb-1.5">
-        <label class="text-xs sm:text-[13px] font-semibold text-[#25212A] select-none">
+        <label class="text-xs sm:text-[13px] font-semibold text-[#1A2240] select-none">
           {{ label }}
           @if (required) {
             <span class="text-rose-500 font-bold ml-0.5">*</span>
           }
         </label>
         @if (hint) {
-          <span class="text-[11px] text-[#89818A] font-normal">{{ hint }}</span>
+          <span class="text-[11px] text-[#8A90A6] font-normal">{{ hint }}</span>
         }
       </div>
 
@@ -42,22 +42,22 @@ import { IconComponent } from '../../icon/icon.component';
             (click)="triggerFileSelect(fileInput)"
             [class.opacity-50]="disabled"
             [class.cursor-not-allowed]="disabled"
-            class="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-lg border border-[#EADCE2] bg-white hover:bg-[#FCF8FA] transition-colors cursor-pointer shadow-2xs group"
+            class="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-lg border border-[#E4E7F1] bg-white hover:bg-[#F8F9FD] transition-colors cursor-pointer shadow-2xs group"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8.5 h-8.5 rounded-md bg-[#FCF8FA] flex items-center justify-center text-[#625663] group-hover:text-[#7C0E44] group-hover:bg-[#F8EDF1] transition-colors shrink-0">
+              <div class="w-8.5 h-8.5 rounded-md bg-[#F8F9FD] flex items-center justify-center text-[#525B76] group-hover:text-[#0B2A6B] group-hover:bg-[#FDEEF4] transition-colors shrink-0">
                 <app-icon name="document" size="sm" [stroke]="2" />
               </div>
               <div class="min-w-0 text-left">
-                <span class="block text-xs sm:text-[13px] font-semibold text-[#25212A] group-hover:text-[#7C0E44] truncate">
+                <span class="block text-xs sm:text-[13px] font-semibold text-[#1A2240] group-hover:text-[#0B2A6B] truncate">
                   {{ uploadPrompt || ('Upload ' + (label || 'document')) }}
                 </span>
-                <span class="block text-[11px] text-[#625663] font-normal mt-0.5">
+                <span class="block text-[11px] text-[#525B76] font-normal mt-0.5">
                   PDF, JPG, PNG &bull; Max {{ maxSizeMb }} MB
                 </span>
               </div>
             </div>
-            <app-icon name="upload" size="sm" [stroke]="2" class="text-slate-400 group-hover:text-[#7C0E44] shrink-0" />
+            <app-icon name="upload" size="sm" [stroke]="2" class="text-slate-400 group-hover:text-[#0B2A6B] shrink-0" />
           </div>
         } @else {
           <div class="flex items-center gap-2.5 flex-wrap">
@@ -65,12 +65,12 @@ import { IconComponent } from '../../icon/icon.component';
               type="button"
               (click)="triggerFileSelect(fileInput)"
               [disabled]="disabled"
-              class="px-3 py-1.5 rounded border border-[#EADCE2] bg-white hover:bg-[#FCF8FA] text-xs font-semibold text-[#25212A] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs shrink-0 flex items-center gap-1.5"
+              class="px-3 py-1.5 rounded border border-[#E4E7F1] bg-white hover:bg-[#F8F9FD] text-xs font-semibold text-[#1A2240] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs shrink-0 flex items-center gap-1.5"
             >
               <app-icon name="upload" size="sm" [stroke]="2" class="text-slate-600" />
               <span>Upload Document</span>
             </button>
-            <span class="text-[11px] text-[#625663] truncate">
+            <span class="text-[11px] text-[#525B76] truncate">
               (PDF, JPG, PNG &bull; Max {{ maxSizeMb }}MB)
             </span>
           </div>
@@ -79,18 +79,18 @@ import { IconComponent } from '../../icon/icon.component';
 
       <!-- 2. UPLOADED STATE: Document Name, Size, View & Change Actions -->
       @if (fileDoc && fileDoc.status === 'uploaded') {
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3 py-2 bg-[#FCF8FA] border border-[#EADCE2] rounded-md text-xs shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3 py-2 bg-[#F8F9FD] border border-[#E4E7F1] rounded-md text-xs shadow-2xs">
           <!-- File info: Icon, Name and Size Badge -->
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
             <!-- Authentic Adobe PDF Icon -->
             <app-icon name="pdf-badge" solid size="auto" class="w-4.5 h-4.5 text-[#E5252A] select-none" />
 
             <div class="flex items-center gap-2 min-w-0 flex-wrap">
-              <span class="font-medium text-[#25212A] truncate max-w-[180px] sm:max-w-xs" [title]="fileDoc.fileName">
+              <span class="font-medium text-[#1A2240] truncate max-w-[180px] sm:max-w-xs" [title]="fileDoc.fileName">
                 {{ fileDoc.fileName }}
               </span>
               <!-- Prominent Size Badge -->
-              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-white border border-[#EADCE2] text-[#25212A] shadow-2xs shrink-0">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-white border border-[#E4E7F1] text-[#1A2240] shadow-2xs shrink-0">
                 {{ fileDoc.fileSize }}
               </span>
             </div>

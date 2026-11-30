@@ -6,24 +6,26 @@
      preserveAspectRatio="none">
 
     <defs>
-        <linearGradient id="waveRose"
-                        x1="0%" y1="0%"
-                        x2="100%" y2="100%">
-            <stop offset="0%"
-                  stop-color="#F8EDF1"/>
-            <stop offset="100%"
-                  stop-color="#D49A9A"/>
-        </linearGradient>
-
-        <linearGradient id="wavePeach"
+        <linearGradient id="wavePink"
                         x1="0%" y1="0%"
                         x2="100%" y2="0%">
             <stop offset="0%"
-                  stop-color="#FCF8FA"/>
+                  stop-color="#F7B3CF"/>
             <stop offset="55%"
-                  stop-color="#F2DACE"/>
+                  stop-color="#FBDDE9"/>
             <stop offset="100%"
-                  stop-color="#F6E7EA"/>
+                  stop-color="#E8317D"/>
+        </linearGradient>
+
+        <linearGradient id="waveBlue"
+                        x1="0%" y1="0%"
+                        x2="100%" y2="0%">
+            <stop offset="0%"
+                  stop-color="#C9D4F3"/>
+            <stop offset="60%"
+                  stop-color="#7F98DE"/>
+            <stop offset="100%"
+                  stop-color="#2F55BD"/>
         </linearGradient>
     </defs>
 
@@ -32,23 +34,23 @@
            C260 70 380 230 660 170
            S1150 20 1600 60
            L1600 240 L0 240 Z"
-        fill="url(#waveRose)"
-        opacity="0.30"/>
+        fill="url(#wavePink)"
+        opacity="0.35"/>
 
     <path
         d="M0 160
            C280 220 420 115 720 155
            S1200 245 1600 110
            L1600 240 L0 240 Z"
-        fill="url(#wavePeach)"
-        opacity="0.80"/>
+        fill="url(#waveBlue)"
+        opacity="0.35"/>
 
     <path
         d="M0 205
            C300 165 520 245 850 200
            S1320 135 1600 185
            L1600 240 L0 240 Z"
-        fill="#F8EDF1"
-        opacity="0.50"/>
+        fill="#FDEEF4"
+        opacity="0.85"/>
 
 </svg>

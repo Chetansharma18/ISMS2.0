@@ -28,7 +28,7 @@ import { DistrictBlockMasterItem } from '../../../core/models/admin-masters.mode
       (secondaryAction)="cancelled.emit()"
       (close)="cancelled.emit()"
     >
-      <h2 class="m-0 text-[#7C0E44] text-[18px] font-semibold leading-6 tracking-tight">
+      <h2 class="m-0 text-[#0B2A6B] text-[18px] font-semibold leading-6 tracking-tight">
         {{ editing() ? 'Edit User' : 'Add New User' }}
       </h2>
 

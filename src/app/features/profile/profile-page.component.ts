@@ -58,21 +58,21 @@ const OTR_TABLE = 'OtrRegistrations';
 
       @if (isAspirant()) {
         <!-- ASPIRANT PROFILE VIEW -->
-        <div class="relative w-full rounded-[10px] overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FCF0F2]">
+        <div class="relative w-full rounded-[10px] overflow-hidden border border-[#E4E7F1] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FEF1F6]">
           <div
             class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
             style="background-image: url('/hero-bg.png'); background-position: right 20%; opacity: 0.95;"
           ></div>
           <div
             class="absolute inset-0 pointer-events-none"
-            style="background: linear-gradient(90deg, #FCF0F2 0%, #FCF0F2 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
+            style="background: linear-gradient(90deg, #FEF1F6 0%, #FEF1F6 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
           ></div>
           <div class="relative z-10 flex items-center gap-3">
             <div>
-              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44] m-0">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B2A6B] m-0">
                 Aspirant Profile Summary
               </h1>
-              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 m-0 font-normal">
+              <p class="text-xs sm:text-[13px] text-[#525B76] mt-1 m-0 font-normal">
                 Complete your candidate registration steps to become eligible to express interest in training programs under RSLDC.
               </p>
             </div>
@@ -80,7 +80,7 @@ const OTR_TABLE = 'OtrRegistrations';
           <ng-container *ngTemplateOutlet="kycBadge" />
         </div>
 
-        <div class="w-full bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
+        <div class="w-full bg-white border border-[#E4E7F1] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
           <div class="flex flex-col sm:flex-row items-center sm:items-start md:items-center text-center sm:text-left gap-4 sm:gap-6 flex-1 min-w-0">
             <app-progress-ring
               [value]="aspirantCompletionPercentage()"
@@ -88,8 +88,8 @@ const OTR_TABLE = 'OtrRegistrations';
               class="w-20 h-20 sm:w-24 sm:h-24"
             />
             <div class="flex-1 min-w-0 space-y-1.5 sm:space-y-2">
-              <h2 class="text-base sm:text-[17px] font-bold text-[#25212A] m-0">Aspirant Registration</h2>
-              <p class="text-xs sm:text-[13px] text-[#625663] leading-relaxed m-0 max-w-3xl">
+              <h2 class="text-base sm:text-[17px] font-bold text-[#1A2240] m-0">Aspirant Registration</h2>
+              <p class="text-xs sm:text-[13px] text-[#525B76] leading-relaxed m-0 max-w-3xl">
                 Complete all mandatory candidate registration steps to become eligible for skill training admissions. Once complete, you can express interest for all open training programs.
               </p>
             </div>
@@ -99,19 +99,19 @@ const OTR_TABLE = 'OtrRegistrations';
         <app-aspirant-profile-form (profileSaved)="onAspirantProfileSaved()"></app-aspirant-profile-form>
       } @else {
         <!-- HERO BANNER -->
-        <div class="relative w-full rounded-[10px] overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FCF0F2]">
+        <div class="relative w-full rounded-[10px] overflow-hidden border border-[#E4E7F1] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FEF1F6]">
           <div
             class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
             style="background-image: url('/hero-bg.png'); background-position: right 20%; opacity: 0.95;"
           ></div>
           <div
             class="absolute inset-0 pointer-events-none"
-            style="background: linear-gradient(90deg, #FCF0F2 0%, #FCF0F2 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
+            style="background: linear-gradient(90deg, #FEF1F6 0%, #FEF1F6 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
           ></div>
           <div class="relative z-10 flex items-center gap-3">
             <div>
-              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44] m-0">Profile Summary</h1>
-              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 m-0 font-normal">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B2A6B] m-0">Profile Summary</h1>
+              <p class="text-xs sm:text-[13px] text-[#525B76] mt-1 m-0 font-normal">
                 @if (mode() === 'account') {
                   Your account details as registered with the portal.
                 } @else {
@@ -158,7 +158,7 @@ export class ProfilePageComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly aspirantPortal = inject(AspirantPortalService);
 
-  protected readonly showSecurityPin = !this.authService.isMockAuth() && !!this.authService.currentUser();
+  protected readonly showSecurityPin = !!this.authService.currentUser();
 
   readonly currentUser = this.authService.currentUser;
   readonly isAspirant = computed(() => this.currentUser()?.role === 'aspirant' || this.permissions.hasRole('aspirant'));
@@ -181,10 +181,8 @@ export class ProfilePageComponent {
   });
   readonly roleLabel = computed(() => this.currentUser()?.subLabel ?? this.roleName() ?? '');
 
-  /** Signed in with the default role of new users (mock sign-in: the "new user" persona). */
-  readonly defaultRole = computed(() =>
-    this.authService.isMockAuth() ? this.currentUser()?.role === 'new_user' : isDefaultRole(this.roleName())
-  );
+  /** Signed in with the default role of new users. */
+  readonly defaultRole = computed(() => isDefaultRole(this.roleName()));
 
   readonly mode = computed<ProfileMode>(() => profileMode(hasFilledOtr(this.otrForm(), this.otrRecords()), this.defaultRole()));
 

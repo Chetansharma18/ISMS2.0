@@ -11,7 +11,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
   imports: [IconComponent],
   host: { class: 'block' },
   template: `
-    <div class="border border-[#EADCE2] rounded-xl overflow-hidden bg-white shadow-2xs">
+    <div class="border border-[#E4E7F1] rounded-xl overflow-hidden bg-white shadow-2xs">
       <button
         type="button"
         (click)="toggleOpen()"
@@ -19,10 +19,10 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
         [attr.aria-expanded]="isOpen()"
       >
         <div class="flex items-center gap-2">
-          <h2 class="text-sm sm:text-base font-bold text-[#7C0E44] m-0">
+          <h2 class="text-sm sm:text-base font-bold text-[#0B2A6B] m-0">
             Prescribed Annexures
           </h2>
-          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FDEEF4] text-[#0B2A6B] border border-[#E4E7F1]">
             {{ annexures().length }}
           </span>
         </div>

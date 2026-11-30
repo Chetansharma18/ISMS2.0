@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { EXTERNAL_LEGAL_URL } from './core/layout/sidebar/sidebar-nav.config';
-import { isMockEnabled } from './core/mock/mock.config';
 
 export const routes: Routes = [
   {
@@ -9,16 +8,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/landing/landing.component').then(
         (m) => m.LandingComponent
-      )
-  },
-  {
-    // The persona picker exists only for mock sign-in. With real sign-in (RajSSO, environment.sso.loginUrl) it
-    // cannot be opened: the URL leads to the home page, whose Login button opens RajSSO.
-    path: 'sso-login',
-    canMatch: [() => isMockEnabled('AUTH') || inject(Router).parseUrl('/')],
-    loadComponent: () =>
-      import('./features/auth/pages/sso-login/sso-login.component').then(
-        (m) => m.SsoLoginComponent
       )
   },
   {
@@ -445,6 +434,21 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/users/user-roles-page.component').then(
         (m) => m.UserRolesPageComponent
+      )
+  },
+  {
+    // Appeal Authority (EoiAppeals): the appeals against published EOI results, and one appeal (accept / reject).
+    path: 'admin/eoi-appeals',
+    loadComponent: () =>
+      import('./features/eoi-appeals/eoi-appeals-list.component').then(
+        (m) => m.EoiAppealsListComponent
+      )
+  },
+  {
+    path: 'admin/eoi-appeals/:id',
+    loadComponent: () =>
+      import('./features/eoi-appeals/eoi-appeal-detail.component').then(
+        (m) => m.EoiAppealDetailComponent
       )
   },
   {

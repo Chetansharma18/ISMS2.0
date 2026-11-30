@@ -3,7 +3,6 @@ import { Observable, of } from 'rxjs';
 import { map, switchMap, take } from 'rxjs/operators';
 import { ShortfallRequest, ShortfallResponse, SubmittedTender } from '../../../core/models/tender.model';
 import { DataEngineService } from '../../../core/services/data-engine.service';
-import { StorageService } from '../../../core/services/storage.service';
 import { formatDateMedium } from '../../../shared/utils/date.util';
 import { ApplicationActivityLog, ApplicantResponse, ApplicantAppeal } from './eoi-state.models';
 import { EoiStateService } from './eoi-state.service';
@@ -21,25 +20,6 @@ export class ShortfallBridgeService {
   private readonly dataEngine = inject(DataEngineService);
   private readonly tenderRepo = this.dataEngine.for<SubmittedTender>('SUBMITTED_TENDERS');
   private readonly eoiState = inject(EoiStateService);
-  private readonly storage = inject(StorageService);
-
-  /**
-   * Resets both submitted tenders and department scrutiny records back to clean initial state.
-   * Clears cached browser storage and dispatches sync events.
-   */
-  resetAppealDemo(): void {
-    this.dataEngine.reset('SUBMITTED_TENDERS');
-    this.storage.removeItem('isms_mock_db_SUBMITTED_TENDERS');
-    this.storage.removeItem('isms_mock_db_SUBMITTED_TENDERS__seed');
-    this.storage.removeItem('isms_dept_admin_responses');
-    this.storage.removeSessionItem('isms_mock_db_SUBMITTED_TENDERS');
-    this.storage.removeSessionItem('isms_mock_db_SUBMITTED_TENDERS__seed');
-    this.eoiState.resetResponses();
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new StorageEvent('storage', { key: 'isms_mock_db_SUBMITTED_TENDERS' }));
-      window.dispatchEvent(new StorageEvent('storage', { key: 'isms_dept_admin_responses' }));
-    }
-  }
 
   private findMatchingTender(list: SubmittedTender[], applicationId: string, response?: any): SubmittedTender | undefined {
     const refs = new Set([applicationId, response?.id, response?.eoiRefNo].filter((v): v is string => !!v));
@@ -47,11 +27,7 @@ export class ShortfallBridgeService {
       refs.has(t.appRef) ||
       refs.has(t.id) ||
       (response?.anonymousLabel && t.orgDetails?.shortName === response.anonymousLabel) ||
-      (response?.actualLegalName && t.orgDetails?.fullName === response.actualLegalName) ||
-      ((applicationId === 'APP-004661' || applicationId === 'APP-2024-001') && t.appRef === 'APP-2024-001') ||
-      ((applicationId === 'APP-004662' || applicationId === 'APP-2024-002') && t.appRef === 'APP-2024-002') ||
-      ((applicationId === 'APP-004663' || applicationId === 'APP-2024-003') && t.appRef === 'APP-2024-003') ||
-      ((applicationId === 'APP-004664' || applicationId === 'APP-2024-004') && t.appRef === 'APP-2024-004')
+      (response?.actualLegalName && t.orgDetails?.fullName === response.actualLegalName)
     );
   }
 

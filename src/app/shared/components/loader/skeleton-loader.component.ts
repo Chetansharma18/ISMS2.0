@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common';
 export type SkeletonVariant = 'cards' | 'table' | 'form' | 'profile' | 'detail' | 'list';
 
 /**
- * Reusable theme-aligned skeleton loader (#FCF8FA base, #F6E7EA elements, #F8EDF1 highlight, #EADCE2 border).
+ * Reusable theme-aligned skeleton loader (#F8F9FD base, #FBE7EF elements, #FDEEF4 highlight, #E4E7F1 border).
  * Matches target layouts to prevent layout shift when real data arrives.
  */
 @Component({

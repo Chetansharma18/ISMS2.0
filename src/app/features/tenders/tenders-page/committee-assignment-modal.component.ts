@@ -64,10 +64,10 @@ import { filterAdmins } from './tenders-page.util';
       @if (scheme(); as s) {
         <div class="mt-2 font-sans text-[13px] space-y-4 pb-1">
           <!-- Scheme Info Banner -->
-          <div class="bg-[#FAF5F7] border border-[#EADCE2] rounded-lg px-3.5 py-2.5 space-y-1">
+          <div class="bg-[#FAF5F7] border border-[#E4E7F1] rounded-lg px-3.5 py-2.5 space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[13.5px] font-bold text-[#7C0E44] leading-snug">{{ s.schemeName }}</span>
-              <span class="tabular-nums text-[11px] px-2 py-0.5 rounded bg-white text-[#7C0E44] font-semibold border border-[#EADCE2] shrink-0">
+              <span class="text-[13.5px] font-bold text-[#0B2A6B] leading-snug">{{ s.schemeName }}</span>
+              <span class="tabular-nums text-[11px] px-2 py-0.5 rounded bg-white text-[#0B2A6B] font-semibold border border-[#E4E7F1] shrink-0">
                 {{ s.refNo }}
               </span>
             </div>
@@ -110,7 +110,7 @@ import { filterAdmins } from './tenders-page.util';
                   @if (selectedApprover()) {
                     <span class="font-medium text-slate-800 text-[13px] truncate">{{ nameOf(selectedApprover()) }}</span>
                     @if (getAdmin(selectedApprover()); as adm) {
-                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2] shrink-0">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FDEEF4] text-[#0B2A6B] border border-[#E4E7F1] shrink-0">
                         {{ adm.role }}
                       </span>
                     }
@@ -188,27 +188,27 @@ import { filterAdmins } from './tenders-page.util';
                         (keydown.enter)="selectApprover(adm.ssoId)"
                         (keydown.space)="selectApprover(adm.ssoId); $event.preventDefault()"
                         class="flex items-center justify-between px-2.5 py-2 rounded-md cursor-pointer transition-colors text-[13px] select-none"
-                        [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#FAF5F7] text-[#7C0E44]' : 'hover:bg-slate-50 text-slate-800'"
+                        [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#FAF5F7] text-[#0B2A6B]' : 'hover:bg-slate-50 text-slate-800'"
                       >
                         <div class="flex items-center gap-2.5 min-w-0">
                           <input
                             type="checkbox"
                             [checked]="selectedApprover() === adm.ssoId"
                             tabindex="-1"
-                            class="w-4 h-4 rounded text-[#7C0E44] border-slate-300 accent-[#7C0E44] pointer-events-none shrink-0"
+                            class="w-4 h-4 rounded text-[#0B2A6B] border-slate-300 accent-[#0B2A6B] pointer-events-none shrink-0"
                           />
                           <div class="flex flex-col min-w-0">
-                            <span class="font-medium truncate" [class.text-[#7C0E44]]="selectedApprover() === adm.ssoId" [class.text-slate-800]="selectedApprover() !== adm.ssoId">
+                            <span class="font-medium truncate" [class.text-[#0B2A6B]]="selectedApprover() === adm.ssoId" [class.text-slate-800]="selectedApprover() !== adm.ssoId">
                               {{ adm.name }}
                             </span>
-                            <span class="text-[11px] tabular-nums" [class.text-[#AA5E7A]]="selectedApprover() === adm.ssoId" [class.text-slate-400]="selectedApprover() !== adm.ssoId">
+                            <span class="text-[11px] tabular-nums" [class.text-[#D6246E]]="selectedApprover() === adm.ssoId" [class.text-slate-400]="selectedApprover() !== adm.ssoId">
                               {{ adm.ssoId }}
                             </span>
                           </div>
                         </div>
                         <span
                           class="px-2 py-0.5 rounded text-[10.5px] font-medium shrink-0 ml-2 border"
-                          [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#F8EDF1] text-[#7C0E44] border-[#EADCE2]' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                          [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#FDEEF4] text-[#0B2A6B] border-[#E4E7F1]' : 'bg-slate-100 text-slate-600 border-slate-200'"
                         >
                           {{ adm.role }}
                         </span>
@@ -306,27 +306,27 @@ import { filterAdmins } from './tenders-page.util';
                     @for (adm of filteredMemberAdmins(); track adm.id) {
                       <label
                         class="flex items-center justify-between px-2.5 py-2 rounded-md cursor-pointer transition-colors text-[13px] select-none"
-                        [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#FAF5F7] text-[#7C0E44]' : 'hover:bg-slate-50 text-slate-800'"
+                        [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#FAF5F7] text-[#0B2A6B]' : 'hover:bg-slate-50 text-slate-800'"
                       >
                         <div class="flex items-center gap-2.5 min-w-0">
                           <input
                             type="checkbox"
                             [checked]="isMemberSelected(adm.ssoId)"
                             (change)="toggleMemberSelection(adm.ssoId)"
-                            class="w-4 h-4 rounded text-[#7C0E44] border-slate-300 cursor-pointer accent-[#7C0E44] shrink-0"
+                            class="w-4 h-4 rounded text-[#0B2A6B] border-slate-300 cursor-pointer accent-[#0B2A6B] shrink-0"
                           />
                           <div class="flex flex-col min-w-0">
-                            <span class="font-medium truncate" [class.text-[#7C0E44]]="isMemberSelected(adm.ssoId)" [class.text-slate-800]="!isMemberSelected(adm.ssoId)">
+                            <span class="font-medium truncate" [class.text-[#0B2A6B]]="isMemberSelected(adm.ssoId)" [class.text-slate-800]="!isMemberSelected(adm.ssoId)">
                               {{ adm.name }}
                             </span>
-                            <span class="text-[11px] tabular-nums" [class.text-[#AA5E7A]]="isMemberSelected(adm.ssoId)" [class.text-slate-400]="!isMemberSelected(adm.ssoId)">
+                            <span class="text-[11px] tabular-nums" [class.text-[#D6246E]]="isMemberSelected(adm.ssoId)" [class.text-slate-400]="!isMemberSelected(adm.ssoId)">
                               {{ adm.ssoId }}
                             </span>
                           </div>
                         </div>
                         <span
                           class="px-2 py-0.5 rounded text-[10.5px] font-medium shrink-0 ml-2 border"
-                          [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#F8EDF1] text-[#7C0E44] border-[#EADCE2]' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                          [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#FDEEF4] text-[#0B2A6B] border-[#E4E7F1]' : 'bg-slate-100 text-slate-600 border-slate-200'"
                         >
                           {{ adm.role }}
                         </span>
@@ -362,11 +362,11 @@ import { filterAdmins } from './tenders-page.util';
                 <span class="block text-slate-500 font-semibold text-[11px] uppercase tracking-wider mb-1.5">
                   Assigned Approver
                 </span>
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FAF5F7] border border-[#EADCE2] text-xs">
-                  <app-icon name="shield-check" size="sm" [stroke]="2.2" class="text-[#7C0E44] shrink-0" />
-                  <span class="font-semibold text-[#7C0E44]">{{ nameOf(selectedApprover()) }}</span>
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FAF5F7] border border-[#E4E7F1] text-xs">
+                  <app-icon name="shield-check" size="sm" [stroke]="2.2" class="text-[#0B2A6B] shrink-0" />
+                  <span class="font-semibold text-[#0B2A6B]">{{ nameOf(selectedApprover()) }}</span>
                   @if (getAdmin(selectedApprover()); as adm) {
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-white text-[#7C0E44] border border-[#EADCE2]">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-white text-[#0B2A6B] border border-[#E4E7F1]">
                       {{ adm.role }}
                     </span>
                   }
@@ -406,7 +406,7 @@ import { filterAdmins } from './tenders-page.util';
               } @else {
                 <div class="flex flex-wrap gap-1.5 bg-slate-50/70 border border-slate-200 p-2.5 rounded-lg max-h-28 overflow-y-auto thin-scroll">
                   @for (ssoId of selectedAdminIds(); track ssoId) {
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FDEEF4] text-[#0B2A6B] border border-[#E4E7F1]">
                       <span>{{ nameOf(ssoId) }}</span>
                       <button
                         appButton

@@ -38,7 +38,7 @@ export interface SelectItem {
         <div class="flex items-center justify-between mb-1 font-sans">
           <label
             (click)="onLabelClick($event)"
-            class="text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] select-none inline-flex items-center gap-1"
+            class="text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#1A2240] select-none inline-flex items-center gap-1"
             [class.cursor-default]="disableLabelClick"
           >
             <span>{{ label }}</span>

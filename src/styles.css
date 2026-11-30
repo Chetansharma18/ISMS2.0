@@ -18,52 +18,55 @@
      font-serif is left as it is: it is used only by the printed letters (sanction order, IPA, MoU). */
   --font-mono: var(--font-sans);
 
-  /* Centralized Design System Palette - Light Burgundy, Dusty Rose, Soft Peach, White */
-  --color-primary: #7C0E44;
-  --color-primary-deep: #520A2E;
-  --color-primary-dark: #5E0832;
-  --color-primary-light: #F8EDF1;
-  --color-secondary: #AA5E7A;
-  --color-muted-rose: #D49A9A;
-  --color-light-peach: #F2DACE;
-  --color-accent-orange: #E66B22;
-  --color-banner-bg: #FCF0F2;
+  /* Centralized Design System Palette - Royal Navy, Magenta Pink, Soft Blush, White */
+  --color-accent: #D6246E;
+  --color-accent-dark: #B01A59;
+  --color-accent-light: #FDEEF4;
+  --color-primary: #0B2A6B;
+  --color-primary-deep: #061843;
+  --color-primary-dark: #081F52;
+  --color-primary-light: #FDEEF4;
+  --color-secondary: #D6246E;
+  --color-muted-rose: #F3A6C4;
+  --color-light-peach: #FBDDE9;
+  --color-accent-orange: #D6246E;
+  --color-banner-bg: #FEF1F6;
 
   --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-soft: #FCF8FA;
-  --color-surface-blush: #F8EDF1;
-  --color-surface-rose: #F6E7EA;
+  --color-surface-soft: #F8F9FD;
+  --color-surface-blush: #FDEEF4;
+  --color-surface-rose: #FBE7EF;
 
-  --color-border: #EADCE2;
-  --color-field-border: #E5D6DE;
+  --color-border: #E4E7F1;
+  --color-field-border: #D9DDEB;
 
-  --color-text-primary: #25212A;
-  --color-text-secondary: #625663;
-  --color-text-muted: #89818A;
+  --color-text-primary: #1A2240;
+  --color-text-secondary: #525B76;
+  --color-text-muted: #8A90A6;
 
   /* Theme-aligned aliases */
-  --color-gov-blue: #7C0E44;
-  --color-gov-blue-dark: #5E0832;
-  --color-header-blue: #7C0E44;
-  --color-table-header: #F6E7EC;
-  --color-sso-blue: #7C0E44;
+  --color-gov-blue: #0B2A6B;
+  --color-gov-blue-dark: #081F52;
+  --color-header-blue: #0B2A6B;
+  --color-table-header: #EEF1FA;
+  --color-sso-blue: #0B2A6B;
 
   /* Aliases kept for existing markup: text-brand / text-brand-dark / border-theme */
-  --color-brand: #7C0E44;
-  --color-brand-dark: #5E0832;
-  --color-theme: #EADCE2;
+  --color-brand: #0B2A6B;
+  --color-brand-dark: #081F52;
+  --color-theme: #E4E7F1;
 
   /* Deep burgundy used for headers, primary CTAs and document chrome */
-  --color-navy: #7C0E44;
-  --color-navy-dark: #5E0832;
+  --color-navy: #0B2A6B;
+  --color-navy-dark: #081F52;
 
   /* Dusty rose accent */
-  --color-ocean: #AA5E7A;
-  --color-ocean-dark: #7C0E44;
+  --color-ocean: #D6246E;
+  --color-ocean-dark: #0B2A6B;
 
   /* Neutral surfaces and form borders */
-  --color-surface-muted: #FCF8FA;
+  --color-surface-muted: #F8F9FD;
 }
 
 /* Horizontal scrollers (steppers, tab strips) that should scroll without a visible bar.
@@ -82,39 +85,44 @@
    --------------------------------------------------------- */
 :root {
   /* Brand */
-  --color-primary: #7C0E44;
-  --color-primary-dark: #5E0832;
-  --color-primary-light: #F8EDF1;
-  --color-secondary: #AA5E7A;
-  --color-muted-rose: #D49A9A;
-  --color-light-peach: #F2DACE;
+  --color-primary: #0B2A6B;
+  --color-primary-dark: #081F52;
+  --color-primary-light: #FDEEF4;
+  --color-secondary: #D6246E;
+  --color-muted-rose: #F3A6C4;
+  --color-light-peach: #FBDDE9;
+  --color-accent: #D6246E;
+  --color-accent-dark: #B01A59;
+  --gradient-accent: linear-gradient(135deg, #E8317D 0%, #C81D63 100%);
+  --gradient-navy: linear-gradient(180deg, #0F3283 0%, #0B2A6B 45%, #081F52 100%);
 
   /* Backgrounds */
   --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-soft: #FCF8FA;
-  --color-surface-blush: #F8EDF1;
-  --color-surface-rose: #F6E7EA;
+  --color-surface-soft: #F8F9FD;
+  --color-surface-blush: #FDEEF4;
+  --color-surface-rose: #FBE7EF;
 
   /* Text */
-  --color-text-primary: #25212A;
-  --color-text-secondary: #625663;
-  --color-text-muted: #89818A;
+  --color-text-primary: #1A2240;
+  --color-text-secondary: #525B76;
+  --color-text-muted: #8A90A6;
 
   /* Border */
-  --color-border: #EADCE2;
-  --color-field-border: #E5D6DE;
+  --color-border: #E4E7F1;
+  --color-field-border: #D9DDEB;
 
   /* Centralized Visual Assets (served from public/) */
   --asset-workspace-waves: url('/screenbackground/workspace-waves.svg');
   --asset-banner-waves: url('/screenbackground/page-banner-waves.svg');
   --asset-banner-fort: url('/hero-bg.png');
   --asset-sidebar-fort: url('/sidebar-fort-transparent.png?v=3');
+  --asset-header-waves: url('/screenbackground/header-waves.svg');
 
   /* Header Dimensions */
-  --header-height: 86px;
-  --government-logo-height: 56px;
-  --rsldc-logo-size: 58px;
+  --header-height: 70px;
+  --government-logo-height: 46px;
+  --rsldc-logo-size: 48px;
 
   /* Typography System (Strict Inter Font & Enterprise Scale) */
   --font-family-base: var(--font-sans);
@@ -175,9 +183,9 @@
   --gap-validation: 4px;
 
   /* Radius Tokens */
-  --radius-control: 6px;
-  --radius-card: 8px;
-  --radius-modal: 12px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-modal: 14px;
 
   /* Dimensions */
   --height-input: 40px;
@@ -370,8 +378,8 @@ textarea::placeholder {
 /* ---------------------------------------------------------
    Sidebar Navigation Overrides
    Guarantees pure white / crisp readable text & icons for
-   inactive navigation items on the burgundy gradient background,
-   and light peach (#F2DACE) with burgundy (#7C0E44) for active item.
+   inactive navigation items on the royal navy gradient background,
+   and a magenta pink pill with white text for the active item.
    --------------------------------------------------------- */
 app-sidebar aside nav a {
   color: rgba(255, 255, 255, 0.95) !important;
@@ -382,31 +390,55 @@ app-sidebar aside nav a:hover {
   background-color: rgba(255, 255, 255, 0.1) !important;
 }
 
-app-sidebar aside nav a app-icon,
 app-sidebar aside nav a span {
   color: inherit !important;
 }
 
-app-sidebar aside nav a.active-link,
-app-sidebar aside nav a[class*="bg-[#F2DACE]"],
-app-sidebar aside nav a[class*="text-[#7C0E44]"] {
-  background-color: #F2DACE !important;
-  color: #7C0E44 !important;
+/* Pink icons and chevrons on the navy sidebar (white on the active pill) */
+app-sidebar aside nav app-icon,
+app-sidebar aside nav a app-icon {
+  color: #FF6FA8 !important;
+}
+
+app-sidebar aside nav button:hover app-icon,
+app-sidebar aside nav a:hover app-icon {
+  color: #FF8DBA !important;
+}
+
+/* Section headers (Master, User Management) */
+app-sidebar aside nav button {
+  font-weight: 600;
+}
+
+app-sidebar aside nav a.active-link {
+  background-color: #EC4A8C !important;
+  background-image: linear-gradient(90deg, #F25C9A 0%, #E8317D 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 6px 16px rgba(232, 49, 125, 0.45) !important;
+}
+
+app-sidebar aside nav a.active-link:hover {
+  background-image: linear-gradient(90deg, #F25C9A 0%, #E8317D 100%) !important;
 }
 
 app-sidebar aside nav a.active-link app-icon,
-app-sidebar aside nav a.active-link span,
-app-sidebar aside nav a[class*="bg-[#F2DACE]"] app-icon,
-app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
-  color: #7C0E44 !important;
+app-sidebar aside nav a.active-link span {
+  color: #FFFFFF !important;
+}
+
+/* Sub-item bullet of the active link */
+app-sidebar aside nav a.active-link span.rounded-full {
+  background-color: #FFFFFF !important;
 }
 
 /* Language Segmented Toggle in Header */
 .lang-toggle-group {
   display: inline-flex;
   align-items: center;
-  background-color: #FCF8FA;
-  border: 1px solid #EADCE2;
+  background-color: #F8F9FD;
+  border: 1px solid #E4E7F1;
   border-radius: 8px;
   padding: 2px;
   gap: 2px;
@@ -417,7 +449,7 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
   padding: 0 10px !important;
   font-size: 13px !important;
   font-weight: 500 !important;
-  color: #625663 !important;
+  color: #525B76 !important;
   background-color: transparent !important;
   border: none !important;
   border-radius: 6px !important;
@@ -426,14 +458,14 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
 }
 
 .lang-toggle-btn:hover {
-  color: #7C0E44 !important;
+  color: #0B2A6B !important;
 }
 
 .lang-toggle-btn.active {
   background-color: #FFFFFF !important;
-  color: #7C0E44 !important;
+  color: #0B2A6B !important;
   font-weight: 600 !important;
-  box-shadow: 0 1px 2px rgba(124, 14, 68, 0.08) !important;
+  box-shadow: 0 1px 2px rgba(11, 42, 107, 0.08) !important;
 }
 
 /* ---------------------------------------------------------
@@ -459,52 +491,56 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
       color var(--transition-fast);
   }
 
-  /* Primary action: deep burgundy, white text. */
+  /* Primary action: magenta pink gradient, white text. */
   .btn-primary {
     color: #FFFFFF !important;
-    background-color: #7C0E44;
-    border-color: #7C0E44;
+    background-color: #D6246E;
+    background-image: var(--gradient-accent);
+    border-color: #D6246E;
+    box-shadow: 0 4px 12px rgba(214, 36, 110, 0.25);
   }
 
   .btn-primary:hover {
-    background-color: #5E0832;
-    border-color: #5E0832;
+    background-color: #B01A59;
+    background-image: none;
+    border-color: #B01A59;
   }
 
+  /* Secondary action: royal navy */
   .btn-secondary {
     color: #FFFFFF !important;
-    background-color: #AA5E7A;
-    border-color: #AA5E7A;
+    background-color: #0B2A6B;
+    border-color: #0B2A6B;
   }
 
   .btn-secondary:hover {
-    background-color: #8C4B64;
-    border-color: #8C4B64;
+    background-color: #081F52;
+    border-color: #081F52;
   }
 
-  /* Secondary action next to a primary one: white with a dusty rose border (Back, View, Cancel, Close). */
+  /* Secondary action next to a primary one: white with a soft pink border (Back, View, Cancel, Close). */
   .btn-outline {
-    color: #7C0E44;
+    color: #0B2A6B;
     background-color: #FFFFFF;
-    border-color: #AA5E7A;
-    box-shadow: 0 1px 2px rgba(124, 14, 68, 0.05);
+    border-color: #F3B8CF;
+    box-shadow: 0 1px 2px rgba(11, 42, 107, 0.05);
   }
 
   .btn-outline:hover {
-    background-color: #F8EDF1;
-    border-color: #7C0E44;
-    color: #5E0832;
+    background-color: #FDEEF4;
+    border-color: #D6246E;
+    color: #B01A59;
   }
 
   .btn-reset {
-    color: #7C0E44;
+    color: #0B2A6B;
     background-color: #FFFFFF;
-    border-color: #EADCE2;
+    border-color: #E4E7F1;
   }
 
   .btn-reset:hover {
-    background-color: #F8EDF1;
-    border-color: #AA5E7A;
+    background-color: #FDEEF4;
+    border-color: #D6246E;
   }
 
   .btn-sm {
@@ -604,7 +640,7 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
     padding: 14px var(--space-3);
     white-space: nowrap;
     text-align: center;
-    box-shadow: 0 2px 6px rgba(124, 14, 68, 0.14);
+    box-shadow: 0 2px 6px rgba(11, 42, 107, 0.14);
     transition:
       background-color var(--transition-fast),
       border-color var(--transition-fast),
@@ -630,6 +666,43 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
   .btn-icon.btn-sm {
     width: 32px;
   }
+
+  /* Coloured icon actions in a table row (appButton tone="blue|pink|purple") */
+  .btn-tone-blue,
+  .btn-tone-pink,
+  .btn-tone-purple {
+    border-radius: 9999px;
+  }
+
+  .btn-tone-blue {
+    color: #1F4FD1;
+    background-color: #E8EFFD;
+  }
+
+  .btn-tone-blue:hover {
+    color: #173FB0;
+    background-color: #D6E2FB;
+  }
+
+  .btn-tone-pink {
+    color: #E11D74;
+    background-color: #FDE7F0;
+  }
+
+  .btn-tone-pink:hover {
+    color: #B8155D;
+    background-color: #FBD3E4;
+  }
+
+  .btn-tone-purple {
+    color: #9333EA;
+    background-color: transparent;
+  }
+
+  .btn-tone-purple:hover {
+    color: #7E22CE;
+    background-color: #F3E8FF;
+  }
 }
 
 /* ---------------------------------------------------------
@@ -649,11 +722,11 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
     width: 100%;
     height: var(--height-input);
     padding: 0 var(--space-3);
-    border: 1px solid var(--color-field-border, #E5D6DE);
+    border: 1px solid var(--color-field-border, #D9DDEB);
     border-radius: var(--radius-control);
     outline: none;
     background-color: var(--color-surface, #FFFFFF);
-    color: var(--color-text-primary, #25212A);
+    color: var(--color-text-primary, #1A2240);
     font-family: var(--font-family-base);
     font-size: var(--font-size-body);
     transition:
@@ -666,13 +739,13 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
   }
 
   .form-control:focus {
-    border-color: #AA5E7A;
+    border-color: #D6246E;
     box-shadow: 0 0 0 2px rgba(170, 94, 122, 0.2);
     outline: none !important;
   }
 
   .form-control::placeholder {
-    color: var(--color-text-muted, #89818A);
+    color: var(--color-text-muted, #8A90A6);
   }
 
   /* Compact field for filters, toolbars and table cells */
@@ -782,7 +855,7 @@ select:disabled,
 
 .form-select:focus,
 select:focus {
-  border-color: #AA5E7A !important;
+  border-color: #D6246E !important;
   box-shadow: 0 0 0 2px rgba(170, 94, 122, 0.2) !important;
 }
 
@@ -791,7 +864,7 @@ select:focus {
    --------------------------------------------------------- */
 .card {
   background-color: var(--color-surface, #FFFFFF);
-  border: 1px solid var(--color-border, #EADCE2);
+  border: 1px solid var(--color-border, #E4E7F1);
   border-radius: 10px;
   box-shadow: 0 1px 3px rgba(37, 33, 42, 0.05);
   overflow: hidden;
@@ -799,9 +872,9 @@ select:focus {
 
 .card-header {
   padding: var(--space-4);
-  background-color: #F8E9EE;
-  color: #7C0E44;
-  border-bottom: 1px solid var(--color-border, #EADCE2);
+  background-color: #EEF1FA;
+  color: #0B2A6B;
+  border-bottom: 1px solid var(--color-border, #E4E7F1);
   font-weight: 600;
 }
 
@@ -825,9 +898,9 @@ table.table {
 table.table th {
   height: 48px;
   padding: 0 var(--space-3);
-  background-color: #F6E7EC;
-  color: #7C0E44;
-  border-bottom: 1px solid var(--color-border, #EADCE2);
+  background-color: #0B2A6B;
+  color: #FFFFFF;
+  border-bottom: 1px solid #0B2A6B;
   font-size: 13.5px;
   font-weight: 600;
   text-align: left;
@@ -838,8 +911,8 @@ table.table td,
 app-table td {
   height: 48px;
   padding: 0 var(--space-3);
-  color: #25212A;
-  border-bottom: 1px solid var(--color-border, #EADCE2);
+  color: #1A2240;
+  border-bottom: 1px solid var(--color-border, #E4E7F1);
   font-size: 13px !important;
   font-weight: 400 !important;
   /* Uniform normal font inside all table data cells matching Active Schemes / Tender Status */
@@ -874,7 +947,7 @@ table tbody td a:not(.btn):not([class*="btn"]):hover {
 
 .table tbody tr:hover,
 table.table tbody tr:hover {
-  background-color: #FAF2F5;
+  background-color: #FDF2F7;
 }
 
 /* ---------------------------------------------------------
@@ -1270,6 +1343,13 @@ pre {
   border-radius: 10px;
 }
 
+/* While a dialog is open, the sticky app header drops below the page layer, so the dialog
+   (rendered inside the page) and its dark overlay cover the header instead of hiding under it. */
+/* Not when the open dialog is the header's own (Sign Out confirmation): it must stay on top with the header. */
+body.isms-modal-open app-header:not(:has([role="dialog"])) {
+  z-index: 0 !important;
+}
+
 /* Authenticated Main Workspace Wave Background */
 .main-workspace {
   position: relative;
@@ -1280,10 +1360,10 @@ pre {
   position: relative;
   z-index: 1;
   background-color: transparent;
-  background-image: var(--asset-workspace-waves);
-  background-repeat: no-repeat;
-  background-position: center bottom;
-  background-size: 100% 200px;
+  background-image: var(--asset-workspace-waves), linear-gradient(180deg, #FFFFFF 0%, #F9F7FC 60%, #FBF3F8 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: center bottom, center;
+  background-size: 100% 200px, 100% 100%;
 }
 
 @media (max-width: 768px) {
@@ -1324,11 +1404,17 @@ pre {
   flex: 0 0 116px;
   width: 100%;
   min-height: 0;
-  background-image: var(--asset-sidebar-fort);
-  background-repeat: no-repeat;
-  background-position: center bottom;
-  background-size: contain;
-  opacity: 0.65;
+  /* Pink fort silhouette: the fort image is used as a mask over a pink gradient */
+  background-image: linear-gradient(180deg, #FF8DBA 0%, #F25C9A 55%, #E8317D 100%);
+  -webkit-mask-image: var(--asset-sidebar-fort);
+  mask-image: var(--asset-sidebar-fort);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center bottom;
+  mask-position: center bottom;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  opacity: 0.95;
   pointer-events: none;
   user-select: none;
   overflow: hidden;
@@ -1361,17 +1447,21 @@ pre {
   justify-content: space-between;
   gap: 24px;
   min-height: var(--header-height);
-  padding: 10px 32px;
+  padding: 6px 28px;
   box-sizing: border-box;
-  background: var(--color-background);
+  background-color: var(--color-background);
+  background-image: var(--asset-header-waves);
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: 78% 100%;
   border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 2px 6px rgba(124, 14, 68, 0.03);
+  box-shadow: 0 2px 6px rgba(11, 42, 107, 0.04);
 }
 
 .header-brand-group {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
 }
 
@@ -1408,23 +1498,23 @@ pre {
 
 .government-title-hindi {
   color: var(--color-text-primary);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
 .government-title-english {
   color: var(--color-text-secondary);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
 .header-divider {
   width: 1px;
-  height: 46px;
+  height: 38px;
   flex-shrink: 0;
   background: var(--color-border);
 }
@@ -1440,10 +1530,10 @@ pre {
 .brand-title {
   margin: 0;
   color: var(--color-primary);
-  font-size: 30px;
+  font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 
 .brand-version {
@@ -1453,46 +1543,50 @@ pre {
 .brand-subtitle {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 400;
-  line-height: 1.35;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   flex-shrink: 0;
   margin-inline-start: auto;
 }
 
 #portal-notification-bell-btn {
-  width: 44px;
-  height: 44px;
-  border-color: var(--color-secondary);
-  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  border-color: var(--color-border);
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(11, 42, 107, 0.08);
 }
 
 #user-menu-btn {
-  min-height: 46px;
-  padding: 6px 14px;
+  min-height: 40px;
+  padding: 4px 12px 4px 4px;
   gap: 10px;
-  border-color: var(--color-secondary);
-  border-radius: 8px;
+  border-color: var(--color-border);
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(11, 42, 107, 0.08);
 }
 
 .profile-avatar {
-  width: 34px;
-  height: 34px;
-  font-size: 14px;
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
 }
 
 @media (max-width: 1366px) {
   :root {
-    --header-height: 82px;
-    --government-logo-height: 52px;
-    --rsldc-logo-size: 54px;
+    --header-height: 68px;
+    --government-logo-height: 44px;
+    --rsldc-logo-size: 46px;
   }
 
   .app-header {
@@ -1505,18 +1599,18 @@ pre {
   }
 
   .brand-title {
-    font-size: 28px;
+    font-size: 24px;
   }
 
   .brand-subtitle {
-    font-size: 13px;
+    font-size: 12px;
   }
 }
 
 @media (max-width: 1024px) {
   :root {
-    --government-logo-height: 48px;
-    --rsldc-logo-size: 48px;
+    --government-logo-height: 42px;
+    --rsldc-logo-size: 42px;
   }
 
   .header-brand-group {
@@ -1524,11 +1618,11 @@ pre {
   }
 
   .brand-title {
-    font-size: 25px;
+    font-size: 22px;
   }
 
   .header-divider {
-    height: 36px;
+    height: 32px;
   }
 
   .header-actions {
@@ -1538,9 +1632,9 @@ pre {
 
 @media (max-width: 768px) {
   :root {
-    --header-height: 68px;
-    --government-logo-height: 40px;
-    --rsldc-logo-size: 42px;
+    --header-height: 58px;
+    --government-logo-height: 36px;
+    --rsldc-logo-size: 38px;
   }
 
   .app-header {
@@ -1553,7 +1647,7 @@ pre {
   }
 
   .brand-title {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .brand-subtitle {
@@ -1561,7 +1655,7 @@ pre {
   }
 
   .header-divider {
-    height: 30px;
+    height: 28px;
   }
 }
 

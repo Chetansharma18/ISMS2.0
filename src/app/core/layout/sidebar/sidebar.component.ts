@@ -41,15 +41,15 @@ import { TableAccessService } from '../../permissions/table-access.service';
   template: `
     <!-- Premium Sidebar -->
     <aside
-      class="app-sidebar relative shrink-0 text-white border-r border-[#520A2E] h-full min-h-0 flex flex-col select-none overflow-hidden font-sans w-[252px] max-w-full"
-      style="background: linear-gradient(165deg, #7C0E44 0%, #680B39 55%, #520A2E 100%);"
+      class="app-sidebar relative shrink-0 text-white border-r border-[#061843] h-full min-h-0 flex flex-col select-none overflow-hidden font-sans w-[252px] max-w-full"
+      style="background: linear-gradient(180deg, #0F3283 0%, #0B2A6B 45%, #081F52 100%);"
       (click)="onNavClick($event)"
       aria-label="Portal Navigation Sidebar"
     >
       <!-- Mobile Sidebar Close Header (Visible only < md) -->
       <div class="md:hidden shrink-0 flex items-center justify-between px-3.5 py-3 border-b border-white/10 bg-black/10 z-20">
         <div class="flex items-center gap-2">
-          <span class="font-bold text-sm text-white">ISMS <span class="text-[#F2DACE]">2.0</span></span>
+          <span class="font-bold text-sm text-white">ISMS <span class="text-[#FF6FA8]">2.0</span></span>
           <span class="text-[11px] text-white/70 font-medium">Menu</span>
         </div>
         <button
@@ -82,14 +82,14 @@ import { TableAccessService } from '../../permissions/table-access.service';
                     [routerLink]="item.route"
                     [queryParams]="item.query"
                     [title]="item.title"
-                    routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                    routerLinkActive="!bg-[#D6246E] !text-white font-bold shadow-xs active-link"
                     #ownRla="routerLinkActive"
                     [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
-                    [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'"
-                    class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+                    [style.color]="ownRla.isActive ? '#FFFFFF' : '#FFFFFF'"
+                    class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
                   >
-                    <app-icon [name]="parentIcon" [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'" />
-                    <span class="tracking-tight truncate" [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ item.label }}</span>
+                    <app-icon [name]="parentIcon" [style.color]="ownRla.isActive ? '#FFFFFF' : '#FFFFFF'" />
+                    <span class="tracking-tight truncate" [style.color]="ownRla.isActive ? '#FFFFFF' : '#FFFFFF'">{{ item.label }}</span>
                   </a>
                 }
               } @else {
@@ -107,7 +107,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
                 >
                   <div class="flex items-center gap-2.5 min-w-0">
                     <app-icon [name]="parentIcon" class="text-white/80 group-hover:text-white transition-colors" />
-                    <span class="tracking-tight font-medium text-white truncate">{{ group.label }}</span>
+                    <span class="tracking-tight font-semibold text-white truncate">{{ group.label }}</span>
                   </div>
                   <app-icon
                     name="chevron-down"
@@ -125,14 +125,14 @@ import { TableAccessService } from '../../permissions/table-access.service';
                         [routerLink]="item.route"
                         [queryParams]="item.query"
                         [title]="item.title"
-                        routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-semibold active-link"
+                        routerLinkActive="!bg-[#D6246E] !text-white font-semibold active-link"
                         #permRla="routerLinkActive"
                         [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
-                        [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'"
+                        [style.color]="permRla.isActive ? '#FFFFFF' : '#FFFFFF'"
                         class="px-3 py-1.5 min-h-[36px] rounded-[7px] text-[13px] leading-snug text-white/85 hover:bg-white/10 hover:text-white transition-colors duration-150 flex items-center gap-2.5"
                       >
-                        <app-icon [name]="childIcon" size="sm" [stroke]="4" [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'" />
-                        <span class="truncate" [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ item.label }}</span>
+                        <app-icon [name]="childIcon" size="sm" [stroke]="4" [style.color]="permRla.isActive ? '#FFFFFF' : '#FFFFFF'" />
+                        <span class="truncate" [style.color]="permRla.isActive ? '#FFFFFF' : '#FFFFFF'">{{ item.label }}</span>
                       </a>
                     }
                   </div>
@@ -156,23 +156,23 @@ import { TableAccessService } from '../../permissions/table-access.service';
             @for (item of adminToolNav; track item.link) {
               <a
                 [routerLink]="item.link"
-                routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                routerLinkActive="!bg-[#D6246E] !text-white font-bold shadow-xs active-link"
                 #adminRla="routerLinkActive"
                 [routerLinkActiveOptions]="defaultMatch"
-                [style.color]="adminRla.isActive ? '#7C0E44' : '#FFFFFF'"
-                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+                [style.color]="adminRla.isActive ? '#FFFFFF' : '#FFFFFF'"
+                class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
               >
                 <app-icon
                   [name]="item.icon"
-                  [class.!text-[#7C0E44]]="adminRla.isActive"
+                  [class.!text-white]="adminRla.isActive"
                   [class.text-white/80]="!adminRla.isActive"
                   [class.group-hover:text-white]="!adminRla.isActive"
-                  [style.color]="adminRla.isActive ? '#7C0E44' : '#FFFFFF'"
+                  [style.color]="adminRla.isActive ? '#FFFFFF' : '#FFFFFF'"
                 />
                 <span
                   class="tracking-tight"
-                  [class.!text-[#7C0E44]]="adminRla.isActive"
-                  [style.color]="adminRla.isActive ? '#7C0E44' : '#FFFFFF'"
+                  [class.!text-white]="adminRla.isActive"
+                  [style.color]="adminRla.isActive ? '#FFFFFF' : '#FFFFFF'"
                 >{{ item.label }}</span>
               </a>
             }
@@ -207,7 +207,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
           [href]="item.link"
           target="_blank"
           rel="noopener noreferrer"
-          class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+          class="flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
           [attr.aria-label]="item.label + ' (opens in a new tab)'"
         >
           <div class="flex items-center gap-2.5 min-w-0">
@@ -226,29 +226,29 @@ import { TableAccessService } from '../../permissions/table-access.service';
       } @else {
         <a
           [routerLink]="item.link"
-          [class.!bg-[#F2DACE]]="isActive(item.key)"
-          [class.!text-[#7C0E44]]="isActive(item.key)"
+          [class.!bg-[#D6246E]]="isActive(item.key)"
+          [class.!text-white]="isActive(item.key)"
           [class.font-bold]="isActive(item.key)"
           [class.shadow-xs]="isActive(item.key)"
           [class.active-link]="isActive(item.key)"
-          [style.color]="isActive(item.key) ? '#7C0E44' : '#FFFFFF'"
-          class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+          [style.color]="isActive(item.key) ? '#FFFFFF' : '#FFFFFF'"
+          class="flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
         >
           <div class="flex items-center gap-2.5 min-w-0">
             <app-icon
               [name]="item.icon"
               [stroke]="item.stroke ?? 1.75"
               class="transition-colors"
-              [class.!text-[#7C0E44]]="isActive(item.key)"
+              [class.!text-white]="isActive(item.key)"
               [class.text-white/80]="!isActive(item.key)"
               [class.group-hover:text-white]="!isActive(item.key)"
-              [style.color]="isActive(item.key) ? '#7C0E44' : '#FFFFFF'"
+              [style.color]="isActive(item.key) ? '#FFFFFF' : '#FFFFFF'"
             />
             <span
               class="tracking-tight min-w-0"
               [class.font-medium]="item.bold"
-              [class.!text-[#7C0E44]]="isActive(item.key)"
-              [style.color]="isActive(item.key) ? '#7C0E44' : '#FFFFFF'"
+              [class.!text-white]="isActive(item.key)"
+              [style.color]="isActive(item.key) ? '#FFFFFF' : '#FFFFFF'"
             >{{ item.label }}</span>
           </div>
           @if (pending) {
@@ -280,11 +280,11 @@ import { TableAccessService } from '../../permissions/table-access.service';
           block
           type="button"
           (click)="section.toggle()"
-          class="justify-between h-auto px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white group"
+          class="justify-between h-auto px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white group"
         >
           <div class="flex items-center gap-2.5">
             <app-icon [name]="section.icon" class="text-white/80 group-hover:text-white transition-colors" />
-            <span class="tracking-tight font-medium text-white">{{ section.label }}</span>
+            <span class="tracking-tight font-semibold text-white">{{ section.label }}</span>
           </div>
           <app-icon
             name="chevron-down"
@@ -301,14 +301,14 @@ import { TableAccessService } from '../../permissions/table-access.service';
               <a
                 [routerLink]="sub.link"
                 [queryParams]="sub.query"
-                routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                routerLinkActive="!bg-[#D6246E] !text-white font-bold shadow-xs active-link"
                 #subRla="routerLinkActive"
                 [routerLinkActiveOptions]="sub.query ? exactMatch : defaultMatch"
-                [style.color]="subRla.isActive ? '#7C0E44' : '#FFFFFF'"
+                [style.color]="subRla.isActive ? '#FFFFFF' : '#FFFFFF'"
                 class="px-2.5 py-1.5 rounded-md text-[12px] text-white/80 hover:bg-white/10 hover:text-white transition-colors flex items-center gap-2"
               >
-                <span class="w-1.5 h-1.5 rounded-full shrink-0" [ngClass]="subRla.isActive ? 'bg-[#7C0E44]' : 'bg-white/50'"></span>
-                <span class="truncate" [class.!text-[#7C0E44]]="subRla.isActive" [style.color]="subRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ sub.label }}</span>
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" [ngClass]="subRla.isActive ? 'bg-white' : 'bg-[#FF6FA8]'"></span>
+                <span class="truncate" [class.!text-white]="subRla.isActive" [style.color]="subRla.isActive ? '#FFFFFF' : '#FFFFFF'">{{ sub.label }}</span>
               </a>
             }
           </div>
@@ -329,7 +329,7 @@ export class SidebarComponent {
   // ---- Permission-driven navigation (real sign-in) ----
   private readonly tableAccess = inject(TableAccessService);
   /** With real (RajSSO) sign-in the sidebar shows only what GET /auth/permissions allows. */
-  readonly permissionDriven = computed(() => !this.authService.isMockAuth() && !!this.currentUser());
+  readonly permissionDriven = computed(() => !!this.currentUser());
   readonly navGroups = this.tableAccess.navGroups;
   readonly permissionsLoading = this.tableAccess.loading;
   protected readonly profileNav = PROFILE_NAV;

@@ -1,6 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, beforeEach } from 'vitest';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NewsTickerComponent } from './news-ticker.component';
+import { PublicNewsService } from '../../services/public-news.service';
+import type { PublicNewsItem } from '../../services/public-news.util';
 
 describe('NewsTickerComponent', () => {
   let fixture: ComponentFixture<NewsTickerComponent>;
@@ -8,7 +12,8 @@ describe('NewsTickerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [NewsTickerComponent]
+      imports: [NewsTickerComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
 
     fixture = TestBed.createComponent(NewsTickerComponent);
@@ -26,6 +31,17 @@ describe('NewsTickerComponent', () => {
     expect(englishItems.length).toBeGreaterThan(0);
     expect(hindiItems.every(i => i.text.length > 0 && i.date.length > 0)).toBe(true);
     expect(englishItems.every(i => i.text.length > 0 && i.date.length > 0)).toBe(true);
+  });
+
+  it('shows the portal news (published result orders) before the sample announcements', () => {
+    const order: PublicNewsItem = {
+      id: 'news-1001', date: '01 Dec, 2026', title: 'Final Empanelment Order: Scheme 1 (RSLDC/EOI/01)', content: '',
+      attachmentPath: '/media/news/12_2026/a.pdf?token=t', fileName: 'a.pdf', lang: 'en', isResultOrder: true
+    };
+    TestBed.inject(PublicNewsService).items.set([order]);
+    const items = component.tickerItems();
+    expect(items[0]).toMatchObject({ id: 'news-1001', text: order.title, news: order });
+    expect(items.length).toBe(component.announcements.length + 1);
   });
 
   it('renders language badges and lang attributes in the ticker track', () => {

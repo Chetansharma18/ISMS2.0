@@ -32,6 +32,8 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
    * Applicant Submissions and the Scrutiny Desk of one application.
    */
   EoiResponses: { route: '/admin/eoi-view', icon: 'clipboard', alsoGoverns: ['/admin/responses', '/admin/review', '/admin/result-orders'] },
+  /** Appeal Authority: applicants' appeals against published results; each one opens on /admin/eoi-appeals/:id. */
+  EoiAppeals: { route: '/admin/eoi-appeals', icon: 'clipboard' },
   /** One Time Registration of the organisation. */
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   /** OTR form builder: steps, sections and fields of the registration form. */

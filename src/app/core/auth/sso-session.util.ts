@@ -81,7 +81,7 @@ export function toPersona(user: BackendUser, role: UserRole, backendRoleName?: s
   };
 }
 
-/** Where each role lands after signing in (same routes as the mock sign-in page). */
+/** Where each role lands after signing in. */
 export function landingRouteFor(role: UserRole): { path: string; queryParams?: Record<string, string> } {
   switch (role) {
     case 'super_admin':

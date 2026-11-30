@@ -74,18 +74,12 @@ describe('LoadingService', () => {
     expect(service.pendingCount()).toBe(1);
   });
 
-  it('keeps page loader briefly visible for minVisibleMs on smooth route transitions and clears immediately on cancel', () => {
-    const id = service.start({ scope: 'router', mode: 'page', messageKey: 'loadingPage', thresholdMs: 0, minVisibleMs: 220 });
+  it('clears page loader immediately in real time when navigation or operation completes', () => {
+    const id = service.start({ scope: 'router', mode: 'page', messageKey: 'loadingPage', thresholdMs: 0 });
     expect(service.isPageLoading()).toBe(true);
 
     service.stop(id);
-    expect(service.isPageLoading()).toBe(true);
-
-    vi.advanceTimersByTime(220);
     expect(service.isPageLoading()).toBe(false);
-
-    const cancelledId = service.start({ scope: 'router', mode: 'page', messageKey: 'loadingPage', thresholdMs: 0, minVisibleMs: 220 });
-    service.stopImmediate(cancelledId);
-    expect(service.isPageLoading()).toBe(false);
+    expect(service.isLoading()).toBe(false);
   });
 });

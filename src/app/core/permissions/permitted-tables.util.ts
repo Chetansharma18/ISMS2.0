@@ -79,7 +79,7 @@ export function toPermittedTablesState(response: unknown, now: Date = new Date()
   return { tables, categories, roles, loadedAt: now.toISOString() };
 }
 
-/** "EoiCategoryMasters" -> "EOI Category Masters", "RolePermissions" -> "Role Permissions". */
+/** "EoiCategoryMasters" -> "EOI Category Masters", "RolePermissions" -> "Role Permissions", "byOTP" -> "By OTP", "byPIN" -> "By PIN". */
 export function humanizeTableName(tableName: string): string {
   const words = tableName
     .replace(/[_-]+/g, ' ')
@@ -88,7 +88,15 @@ export function humanizeTableName(tableName: string): string {
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  return words.map(w => (w.toLowerCase() === 'eoi' ? 'EOI' : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  return words
+    .map(w => {
+      const lower = w.toLowerCase();
+      if (lower === 'eoi') return 'EOI';
+      if (lower === 'otp') return 'OTP';
+      if (lower === 'pin') return 'PIN';
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    })
+    .join(' ');
 }
 
 /** True when the table allows the method. */

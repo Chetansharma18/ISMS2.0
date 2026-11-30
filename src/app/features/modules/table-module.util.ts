@@ -23,8 +23,8 @@ const isObject = (value: unknown): value is Raw => !!value && typeof value === '
 const LIST_KEYS = ['data', 'items', 'records', 'results', 'rows', 'value', 'list'];
 /** Envelope fields that describe the response, not the record. */
 const ENVELOPE_KEYS = new Set(['success', 'message', 'statusCode', 'errors', 'traceId']);
-/** Fields never shown on a generic page. */
-const HIDDEN_FIELD = /password|secret|token|hash|salt|otp|apikey/i;
+/** Fields never shown on a generic page (sensitive secrets/tokens; byOTP/totp are 2FA method flags, not secrets). */
+const HIDDEN_FIELD = /password|secret|hash|salt|apikey/i;
 
 function findList(value: unknown, depth = 0): unknown[] | null {
   if (Array.isArray(value)) return value;

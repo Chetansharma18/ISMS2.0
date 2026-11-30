@@ -440,6 +440,15 @@ export class RegistrationShellComponent implements OnInit {
 
   onValueChange(step: OtrStepDef, key: string, value: OtrValue): void {
     this.values.update(all => ({ ...all, [step.key]: setStepValue(step, all[step.key] ?? {}, key, value) }));
+    // If identityDocumentType changes, clear or update error message on identityDocumentNumber to reflect new document name
+    if (key === 'identityDocumentType') {
+      const numField = stepFields(step).find(f => f.key === 'identityDocumentNumber');
+      if (numField) {
+        const msg = fieldError(numField, this.values()[step.key] ?? {});
+        if (msg) this.setFieldError(step.key, 'identityDocumentNumber', msg);
+        else this.clearError(step.key, 'identityDocumentNumber');
+      }
+    }
     // Check the field as the user types, so the message shows without waiting for "Save & Next".
     const field = stepFields(step).find(f => f.key === key);
     const message = field && field.type !== 'file' ? fieldError(field, this.values()[step.key] ?? {}) : undefined;

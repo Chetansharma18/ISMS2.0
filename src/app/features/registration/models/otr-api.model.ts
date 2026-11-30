@@ -156,6 +156,8 @@ export interface OtrFieldDef {
   colSpan?: number;
   /** The "*" marker, from the backend's isRequired. */
   required?: boolean;
+  /** Dynamically required when the condition holds (e.g. GST/MSME docs when registered). */
+  requiredWhen?: OtrCondition;
   /** Shown only when the condition holds; with a list, when every condition holds. */
   visibleWhen?: OtrCondition | OtrCondition[];
   copyFrom?: string;

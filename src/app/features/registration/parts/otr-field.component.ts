@@ -106,20 +106,20 @@ import { fieldOptions, isFieldCopied, isFieldRequired, toFileDoc } from '../otr-
       }
       @default {
         <app-form-input
-          [label]="f.label"
+          [label]="label()"
           [value]="text()"
           (valueChange)="valueChange.emit($event)"
           [type]="inputType()"
-          [placeholder]="f.placeholder ?? ''"
+          [placeholder]="placeholder()"
           [required]="required()"
           [disabled]="locked()"
-          [numericOnly]="!!f.numericOnly"
+          [numericOnly]="isNumericOnly()"
           [uppercase]="f.transform === 'upper'"
           [maxLength]="maxLength()"
           [min]="f.type === 'number' ? numberText(f.rules?.min) : undefined"
           [max]="f.type === 'number' ? numberText(f.rules?.max) : undefined"
           [hint]="f.hint"
-          [error]="error()"
+          [error]="displayError()"
         />
       }
     }
@@ -167,8 +167,58 @@ export class OtrFieldComponent {
     }
   });
 
+  readonly label = computed(() => {
+    const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim();
+      return selectedType ? `${selectedType} Number` : 'Document Number';
+    }
+    return f.label;
+  });
+
+  readonly placeholder = computed(() => {
+    const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim();
+      return selectedType ? `Enter ${selectedType} number` : (f.placeholder ?? 'Enter document number');
+    }
+    return f.placeholder ?? '';
+  });
+
+  readonly isNumericOnly = computed(() => {
+    const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim().toLowerCase();
+      // Aadhaar Card is digits only (12 digits)
+      if (selectedType === 'aadhaar card') return true;
+    }
+    return !!f.numericOnly;
+  });
+
+  readonly displayError = computed(() => {
+    const err = this.error();
+    if (!err) return undefined;
+    const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const lbl = this.label();
+      return err.replace(/Aadhaar \/ Document Number|Identity document number/gi, lbl);
+    }
+    return err;
+  });
+
   readonly maxLength = computed<number | undefined>(() => {
     const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim().toLowerCase();
+      switch (selectedType) {
+        case 'aadhaar card': return 12;
+        case 'pan card': return 10;
+        case 'voter id card': return 10;
+        case 'jan aadhaar card': return 10;
+        case 'passport': return 8;
+        default: return 50;
+      }
+    }
     if (f.type === 'number') return undefined;
     if (f.rules?.maxLength) return f.rules.maxLength;
     if (f.type === 'tel') return 10;

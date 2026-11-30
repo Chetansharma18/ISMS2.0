@@ -41,6 +41,7 @@ export interface OtrFieldLayout {
   optionsSource?: 'sectors' | 'districts';
   dependsOn?: string;
   visibleWhen?: OtrCondition;
+  requiredWhen?: OtrCondition;
   default?: string;
   transform?: 'upper';
   numericOnly?: boolean;
@@ -65,11 +66,11 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
     preferredSectorIds: { optionsSource: 'sectors', value: 'ids', placeholder: 'Select preferred sector(s)' },
     nsdcPartner: { options: NSDC_PARTNER_TYPES, default: 'Not Applicable', placeholder: 'Select status' },
     isGstRegistered: { options: YES_NO, default: 'No', value: 'yesNo', placeholder: 'Select GST status' },
-    gstNumber: { visibleWhen: GST_YES, transform: 'upper', value: 'optionalText', placeholder: '08ABCDE1234F1Z5' },
-    gstCertificateDoc: { visibleWhen: GST_YES, documentType: 'gst-certificate' },
+    gstNumber: { visibleWhen: GST_YES, requiredWhen: GST_YES, transform: 'upper', value: 'optionalText', placeholder: '08ABCDE1234F1Z5' },
+    gstCertificateDoc: { visibleWhen: GST_YES, requiredWhen: GST_YES, documentType: 'gst-certificate' },
     isMsmeRegistered: { options: YES_NO, default: 'No', value: 'yesNo', placeholder: 'Select MSME status' },
-    udyamNumber: { visibleWhen: MSME_YES, transform: 'upper', value: 'optionalText', placeholder: 'UDYAM-XX-00-0000000' },
-    msmeCertificateDoc: { visibleWhen: MSME_YES, documentType: 'msme-certificate' },
+    udyamNumber: { visibleWhen: MSME_YES, requiredWhen: MSME_YES, transform: 'upper', value: 'optionalText', placeholder: 'UDYAM-XX-00-0000000' },
+    msmeCertificateDoc: { visibleWhen: MSME_YES, requiredWhen: MSME_YES, documentType: 'msme-certificate' },
     registrationNumber: { transform: 'upper', placeholder: 'Enter registration number' },
     dateOfRegistration: { value: 'date' },
     stateOfRegistration: { options: STATES_MASTER, default: 'Rajasthan', placeholder: 'Select state / UT' },

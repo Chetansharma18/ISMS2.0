@@ -81,6 +81,7 @@ function fixedField(stepKey: string, dto: OtrFixedFieldDto, lookups: OtrLookups)
     placeholder: layout.placeholder,
     colSpan: layout.colSpan ?? (type === 'textarea' ? 2 : 1),
     visibleWhen: layout.visibleWhen,
+    requiredWhen: layout.requiredWhen,
     default: layout.default,
     dependsOn: layout.dependsOn,
     transform: layout.transform,
@@ -379,21 +380,25 @@ export function dynamicFieldErrors(step: OtrStepDef, values: OtrStepValues): Rec
 export function fieldError(field: OtrFieldDef, values: OtrStepValues): string | undefined {
   if (!isFieldVisible(field, values)) return undefined;
   const value = values[field.key];
-  if (isBlank(value)) return field.required ? `${field.label} is required.` : undefined;
+  const fieldLabel = field.key === 'identityDocumentNumber' && values['identityDocumentType']
+    ? `${String(values['identityDocumentType']).trim()} Number`
+    : field.label;
+  const required = isFieldRequired(field, values);
+  if (isBlank(value)) return required ? `${fieldLabel} is required.` : undefined;
   if (Array.isArray(value) || typeof value === 'boolean') return undefined;
   const text = String(value).trim();
   const rules = field.rules ?? {};
   if (field.type === 'number') {
     const n = Number(text);
-    if (!Number.isFinite(n)) return `${field.label} must be a number.`;
-    if (rules.min !== undefined && n < rules.min) return ruleMessage(field, `${field.label} must be at least ${rules.min}.`);
-    if (rules.max !== undefined && n > rules.max) return ruleMessage(field, `${field.label} must be at most ${rules.max}.`);
+    if (!Number.isFinite(n)) return `${fieldLabel} must be a number.`;
+    if (rules.min !== undefined && n < rules.min) return ruleMessage(field, `${fieldLabel} must be at least ${rules.min}.`);
+    if (rules.max !== undefined && n > rules.max) return ruleMessage(field, `${fieldLabel} must be at most ${rules.max}.`);
   } else if (field.type === 'email' && !EMAIL.test(text)) {
-    return ruleMessage(field, `Enter a valid e-mail address for ${field.label}.`);
+    return ruleMessage(field, `Enter a valid e-mail address for ${fieldLabel}.`);
   } else if (rules.minLength !== undefined && text.length < rules.minLength) {
-    return ruleMessage(field, `${field.label} must have at least ${rules.minLength} characters.`);
+    return ruleMessage(field, `${fieldLabel} must have at least ${rules.minLength} characters.`);
   } else if (rules.maxLength !== undefined && text.length > rules.maxLength) {
-    return ruleMessage(field, `${field.label} must have at most ${rules.maxLength} characters.`);
+    return ruleMessage(field, `${fieldLabel} must have at most ${rules.maxLength} characters.`);
   }
   if (rules.pattern) {
     let re: RegExp | null = null;
@@ -402,13 +407,16 @@ export function fieldError(field: OtrFieldDef, values: OtrStepValues): string | 
     } catch {
       re = null; // A pattern the browser cannot read is not applied.
     }
-    if (re && !re.test(text)) return ruleMessage(field, `${field.label} is not in the expected format.`);
+    if (re && !re.test(text)) return ruleMessage(field, `${fieldLabel} is not in the expected format.`);
   }
   return undefined;
 }
 
-/** The "*" marker: the backend's isRequired flag. */
-export function isFieldRequired(field: OtrFieldDef, _values: OtrStepValues): boolean {
+/** The "*" marker: the backend's isRequired flag or dynamic requiredWhen condition. */
+export function isFieldRequired(field: OtrFieldDef, values: OtrStepValues): boolean {
+  if (field.requiredWhen) {
+    return conditionHolds(field.requiredWhen, values);
+  }
   return !!field.required;
 }
 

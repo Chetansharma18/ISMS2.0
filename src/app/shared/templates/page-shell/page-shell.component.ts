@@ -15,7 +15,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-h-full bg-transparent text-primary font-sans relative' },
   template: `
-    <div class="relative z-10 p-4 sm:p-6 space-y-5 font-sans pb-12">
+    <div class="relative p-4 sm:p-6 space-y-5 font-sans pb-12">
       <ng-content />
     </div>
   `

@@ -1,4 +1,5 @@
 import type { TpSanctionOrder } from '../../../features/eoi/services/tp-sanction-order.model';
+import { resolveMock } from '../mock.config';
 
 export type { TpSanctionOrder };
 
@@ -9,7 +10,7 @@ export type { TpSanctionOrder };
  */
 
 
-export const TP_SANCTION_ORDERS: TpSanctionOrder[] = [
+export const TP_SANCTION_ORDERS: TpSanctionOrder[] = resolveMock([
   {
     id: 'MMKVY-01',
     orderNo: 'RSLDC/SO/2026-27/0147',
@@ -21,17 +22,5 @@ export const TP_SANCTION_ORDERS: TpSanctionOrder[] = [
     grade: 'A+',
     target: 90,
     releasedOn: '14 Oct 2026, 12:40 AM'
-  },
-  {
-    id: 'MMKVY-02',
-    orderNo: 'RSLDC/SO/2026-27/0213',
-    schemeTitle: 'Mukhya Mantri Kaushalya Vikas Yojana (MMKVY)',
-    refNo: 'RSLDC/EOI/2026/MMKVY-02',
-    category: 'Samarth',
-    district: 'Jaipur, Kota',
-    sector: 'Food Processing, IT-ITeS',
-    grade: 'A',
-    target: 150,
-    releasedOn: '02 Nov 2026, 11:15 AM'
   }
-];
+]);

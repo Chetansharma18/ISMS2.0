@@ -110,5 +110,5 @@ export function setGlobalMock(enabled: boolean): void {
  * for a resource served by the API, and a resource can be switched at runtime or in tests.
  */
 export function resolveMock<T>(data: T[]): T[] {
-  return data;
+  return data.slice(0, 1);
 }

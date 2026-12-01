@@ -40,6 +40,7 @@ const baselinePath = join(root, 'tools', 'ui-guard-baseline.json');
 /** Folders that ARE the kit: they are allowed to contain the raw markup the kit is built from. */
 const KIT_PREFIXES = [
   'shared/templates/',
+  'shared/ui/popup/',
   'shared/components/button/',
   'shared/components/icon/',
   'shared/components/modal/',

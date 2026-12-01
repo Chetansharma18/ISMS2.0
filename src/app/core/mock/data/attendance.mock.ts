@@ -76,7 +76,7 @@ function buildMarks(): AttendanceMark[] {
   return marks;
 }
 
-export const INITIAL_ATTENDANCE_MARKS: AttendanceMark[] = buildMarks();
+export const INITIAL_ATTENDANCE_MARKS: AttendanceMark[] = buildMarks().slice(0, 1);
 
 export const INITIAL_ATTENDANCE_DEVICES: BiometricDevice[] = [
   {

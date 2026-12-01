@@ -26,7 +26,9 @@ import { IconComponent } from './shared/components/icon/icon.component';
 import { BackdropComponent } from './shared/components/backdrop/backdrop.component';
 import { ActionModalComponent } from './shared/components/action-modal/action-modal.component';
 import { LoaderComponent } from './shared/components/loader/loader.component';
+import { AppPopupHostComponent } from './shared/ui/popup/components/app-popup-host.component';
 import { ConnectivityService } from './core/services/connectivity.service';
+import { ModalService } from './shared/services/modal.service';
 
 @Component({
   selector: 'app-root',
@@ -43,7 +45,8 @@ import { ConnectivityService } from './core/services/connectivity.service';
     IconComponent,
     BackdropComponent,
     ActionModalComponent,
-    LoaderComponent
+    LoaderComponent,
+    AppPopupHostComponent
   ],
   template: `
     <div class="h-screen overflow-hidden flex flex-col text-slate-900 antialiased relative" style="background-color: #FFFFFF;">
@@ -67,7 +70,9 @@ import { ConnectivityService } from './core/services/connectivity.service';
       @if (showHeader()) {
         <app-header
           [isSticky]="true"
-          class="shrink-0 sticky top-0 z-40"
+          class="shrink-0 sticky top-0"
+          [class.z-40]="!modalService.hasOpenModal()"
+          [class.z-0]="modalService.hasOpenModal()"
           (loginClicked)="onLoginClick()"
           (toggleMobileMenu)="toggleMobileSidebar()"
         ></app-header>
@@ -159,6 +164,9 @@ import { ConnectivityService } from './core/services/connectivity.service';
         primaryLabel=""
         secondaryLabel=""
       ></app-action-modal>
+
+      <!-- Centralized Enterprise Popup Host -->
+      <app-popup-host />
     </div>
   `
 })
@@ -166,6 +174,7 @@ export class AppComponent {
   authService = inject(AuthService);
   connectivityService = inject(ConnectivityService);
   loadingService = inject(LoadingService);
+  modalService = inject(ModalService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private navLoaderId: string | null = null;

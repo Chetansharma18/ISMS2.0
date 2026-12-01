@@ -64,9 +64,16 @@ export function schemeLinkedMasterConfig<T extends SchemeLinkedMasterFields & { 
         placeholder: 'Select applicable schemes',
         colSpan: 3
       },
-      { key: 'allowedExtensions', label: 'Allowed File Types', type: 'text', maxLength: 100, placeholder: options.defaultExtensions, colSpan: 2 },
-      { key: 'maxFileSizeMb', label: 'Max Size (MB)', type: 'number', min: 1, placeholder: 'e.g. 5', colSpan: 1 },
-      { key: 'mandatory', label: 'Mandatory by default', type: 'select', required: true, options: ['Yes', 'No'], colSpan: 3 },
+      {
+        key: 'allowedExtensions',
+        label: 'Allowed File Types',
+        type: 'multiselect',
+        options: ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx', '.xls', '.xlsx', '.csv'],
+        placeholder: 'Select allowed file types',
+        colSpan: 2
+      },
+      { key: 'maxFileSizeMb', label: 'Maximum File Size (MB)', type: 'number', min: 1, placeholder: 'e.g. 5', colSpan: 1 },
+      { key: 'mandatory', label: 'Mandatory by Default', type: 'select', required: true, options: ['Yes', 'No'], colSpan: 3 },
       { key: 'description', label: 'Instructions', type: 'textarea', maxLength: 500, rows: 2, placeholder: 'Shown to applicants when they upload (optional)', colSpan: 3 }
     ],
     createDefaults: () => ({
@@ -87,7 +94,9 @@ export function schemeLinkedMasterConfig<T extends SchemeLinkedMasterFields & { 
         ...extra,
         // The multi-select adds 'ALL' while every option is ticked; it is not a scheme.
         schemes: (Array.isArray(formData.schemes) ? formData.schemes : []).filter((s: string) => s !== 'ALL'),
-        allowedExtensions: String(formData.allowedExtensions ?? '').trim() || options.defaultExtensions,
+        allowedExtensions: (Array.isArray(formData.allowedExtensions)
+          ? formData.allowedExtensions.filter((e: string) => e && e !== 'ALL').join(',')
+          : String(formData.allowedExtensions ?? '').trim()) || options.defaultExtensions,
         maxFileSizeMb: Number(formData.maxFileSizeMb) > 0 ? Number(formData.maxFileSizeMb) : 5,
         mandatory: formData.mandatory === 'Yes' ? 'Yes' : 'No',
         description: String(formData.description ?? '').trim(),

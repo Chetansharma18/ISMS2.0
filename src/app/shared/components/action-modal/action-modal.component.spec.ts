@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { ActionModalComponent } from './action-modal.component';
 
 describe('ActionModalComponent', () => {
@@ -15,33 +15,28 @@ describe('ActionModalComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('renders divider above action buttons by default', () => {
+  afterEach(() => {
+    document.getElementById('isms-popup-portal')?.remove();
+    document.body.classList.remove('overflow-hidden');
+  });
+
+  it('renders standardized footer with primary and secondary action buttons', () => {
     component.isOpen = true;
     component.primaryLabel = 'Submit';
     component.secondaryLabel = 'Cancel';
-    component.showFooterDivider = true;
     fixture.detectChanges();
 
-    const divider = fixture.nativeElement.querySelector('.border-t.border-\\[\\#EADCE2\\]');
-    expect(divider).not.toBeNull();
+    const footer = document.querySelector('#isms-popup-portal .app-popup__footer');
+    expect(footer).not.toBeNull();
+    expect(footer?.textContent).toContain('Submit');
+    expect(footer?.textContent).toContain('Cancel');
   });
 
-  it('removes divider above action buttons when showFooterDivider is false', () => {
-    component.isOpen = true;
-    component.primaryLabel = 'Submit';
-    component.secondaryLabel = 'Cancel';
-    component.showFooterDivider = false;
-    fixture.detectChanges();
-
-    const divider = fixture.nativeElement.querySelector('.border-t.border-\\[\\#EADCE2\\]');
-    expect(divider).toBeNull();
-  });
-
-  it('renders content container with scrollable overflow-y-auto class', () => {
+  it('renders scrollable body container', () => {
     component.isOpen = true;
     fixture.detectChanges();
 
-    const scrollContainer = fixture.nativeElement.querySelector('.overflow-y-auto');
-    expect(scrollContainer).not.toBeNull();
+    const body = document.querySelector('#isms-popup-portal .app-popup__body');
+    expect(body).not.toBeNull();
   });
 });

@@ -51,14 +51,14 @@ export type {
 export const MOCK_COURSE_MASTER_ITEMS: CourseMasterItem[] = resolveMock(buildCourseCatalogue());
 
 /** Sector Master: the sectors covered by the Course List, see core/config/sector.config.ts. */
-export const MOCK_SECTOR_MASTER_ITEMS: SectorMasterItem[] = resolveMock(
-  SKILL_SECTORS.map((sector, index): SectorMasterItem => ({
+export const MOCK_SECTOR_MASTER_ITEMS: SectorMasterItem[] = SKILL_SECTORS.map(
+  (sector, index): SectorMasterItem => ({
     sNo: index + 1,
     id: `sec-${index + 1}`,
     sectorName: sector.name,
     sectorCode: sector.code,
     status: 'Active'
-  }))
+  })
 );
 export const MOCK_DESIGNATION_MASTER_ITEMS: DesignationMasterItem[] = resolveMock([
   { sNo: 1, id: 'desig-1', designationName: 'Managing Director', designationCode: 'MD', departmentWing: 'Administration', status: 'Active' },

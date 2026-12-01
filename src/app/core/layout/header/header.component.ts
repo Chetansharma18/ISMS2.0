@@ -22,6 +22,7 @@ import { HeaderNotificationComponent } from './header-notification.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { ActionModalComponent } from '../../../shared/components/action-modal/action-modal.component';
+import { ModalService } from '../../../shared/services/modal.service';
 
 @Component({
   selector: 'app-header',
@@ -37,11 +38,18 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
     ActionModalComponent
   ],
   host: {
-    class: 'block w-full sticky top-0 z-40'
+    class: 'block w-full sticky top-0',
+    '[class.z-40]': '!modalService.hasOpenModal()',
+    '[class.z-0]': 'modalService.hasOpenModal()'
   },
   template: `
     @if (isLandingPage()) {
-      <header class="public-header sticky top-0 z-40 select-none font-sans" role="banner">
+      <header
+        class="public-header sticky top-0 select-none font-sans"
+        [class.z-40]="!modalService.hasOpenModal()"
+        [class.z-0]="modalService.hasOpenModal()"
+        role="banner"
+      >
         <!-- Level 1: Government Identification & Accessibility Utility Strip -->
         <div class="government-utility-bar">
           <div class="public-header-container utility-inner">
@@ -150,7 +158,9 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
       </header>
     } @else {
       <header
-        class="app-header w-full box-border sticky top-0 z-40 select-none font-sans"
+        class="app-header w-full box-border sticky top-0 select-none font-sans"
+        [class.z-40]="!modalService.hasOpenModal()"
+        [class.z-0]="modalService.hasOpenModal()"
         role="banner"
       >
       <!-- LEFT SIDE: Mobile Menu Toggle + Emblem + Bilingual Gov Text + RSLDC Logo + ISMS 2.0 -->
@@ -473,6 +483,7 @@ export class HeaderComponent {
   private authService = inject(AuthService);
   private permissions = inject(PermissionService);
   private destroyRef = inject(DestroyRef);
+  protected readonly modalService = inject(ModalService);
 
   @Input() isSticky = true;
   @Input() currentLang: 'en' | 'hi' = 'en';

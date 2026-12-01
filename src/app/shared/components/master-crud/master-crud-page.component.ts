@@ -20,7 +20,8 @@ import { of, switchMap } from 'rxjs';
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
 import { TableColumn } from '../table/table.types';
-import { ActionModalComponent } from '../action-modal/action-modal.component';
+import { AppPopupComponent } from '../../ui/popup/components/app-popup.component';
+import { DetailViewComponent, DetailViewItem } from '../detail-view/detail-view.component';
 import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
 import { DropdownComponent } from '../dropdown/dropdown.component';
@@ -30,6 +31,7 @@ import { PageShellComponent } from '../../templates/page-shell/page-shell.compon
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
 import { DataEngineService, ResourceRepository } from '../../../core/services/data-engine.service';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
+import { humanizeFieldLabel } from '../../utils/field-label.util';
 import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 
 /**
@@ -53,7 +55,8 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
     FormsModule,
     PageHeaderComponent,
     TableComponent,
-    ActionModalComponent,
+    AppPopupComponent,
+    DetailViewComponent,
     ButtonComponent,
     IconComponent,
     DropdownComponent,
@@ -248,90 +251,37 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 
         @if (config.displayMode !== 'screen') {
           <!-- Add / Edit Modal -->
-          <app-action-modal
-            [isOpen]="showModal()"
-            [showCloseButton]="true"
+          <app-popup
+            [open]="showModal()"
+            [title]="(editingId() ? 'Edit ' : 'Add New ') + config.entityLabel"
+            [mode]="editingId() ? 'edit' : 'create'"
+            [size]="config.fields.length > 5 ? 'lg' : 'md'"
             [closeOnBackdrop]="false"
-            [reverseButtons]="true"
-            [showAccentBar]="false"
-            [primaryLabel]="config.primaryActionLabel || 'Save'"
-            secondaryLabel=""
-            [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
-            (primaryAction)="submit()"
-            (secondaryAction)="closeModal()"
+            [primaryAction]="{ label: config.primaryActionLabel || (editingId() ? 'Update' : 'Save'), variant: 'primary' }"
+            [secondaryAction]="{ label: 'Cancel', variant: 'secondary' }"
+            (primaryClick)="submit()"
+            (secondaryClick)="closeModal()"
             (close)="closeModal()"
           >
-            <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
-              {{ editingId() ? 'Edit' : 'Add New' }} {{ config.entityLabel }}
-            </h2>
-
-            <div class="mt-4 font-sans text-[13px] space-y-4">
-              <ng-container *ngTemplateOutlet="formFieldsTemplate" />
-            </div>
-          </app-action-modal>
+            <ng-container *ngTemplateOutlet="formFieldsTemplate" />
+          </app-popup>
 
           <!-- View Details Modal -->
-          <app-action-modal
-            [isOpen]="showViewModal()"
-            [showCloseButton]="true"
+          <app-popup
+            [open]="showViewModal()"
+            [title]="config.entityLabel + ' Details'"
+            mode="view"
+            size="md"
             [closeOnBackdrop]="true"
-            [showAccentBar]="false"
-            primaryLabel=""
-            secondaryLabel=""
-            [maxWidthClass]="config.viewModalWidthClass || (config.modalWidthClass ? 'max-w-[620px]' : 'max-w-[540px]')"
-            (secondaryAction)="closeViewModal()"
+            [primaryAction]="{ label: 'Close', variant: 'primary' }"
+            [secondaryAction]="null"
+            (primaryClick)="closeViewModal()"
             (close)="closeViewModal()"
           >
-            <h2 class="m-0 text-brand-dark pb-2.5 border-b border-slate-100" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
-              {{ config.entityLabel }} Details
-            </h2>
-
-            @if (selectedViewItem(); as viewItem) {
-              <div class="mt-2.5 font-sans text-xs divide-y divide-slate-100">
-                @for (col of viewableColumns(); track col.key) {
-                  @if (isLongText(col, viewItem)) {
-                    <div class="py-1.5 flex flex-col gap-0.5 text-xs first:pt-0">
-                      <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                        {{ col.label }}
-                      </span>
-                      <span class="text-xs font-semibold text-slate-800 break-words leading-relaxed">
-                        {{ formatViewValue(col, viewItem) }}
-                      </span>
-                    </div>
-                  } @else {
-                    <div class="py-1.5 flex items-center justify-between gap-4 text-xs first:pt-0">
-                      <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider shrink-0 max-w-[55%]">
-                        {{ col.label }}
-                      </span>
-                      @if (isTagArray(col.key, viewItem)) {
-                        <div class="flex flex-wrap justify-end gap-1.5 max-w-[45%]">
-                          @for (tag of viewItem[col.key]; track tag) {
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-brand border border-sky-200">
-                              {{ tag }}
-                            </span>
-                          }
-                        </div>
-                      } @else {
-                        <span class="text-xs sm:text-[13px] font-semibold text-slate-800 text-right break-words max-w-[45%]">
-                          {{ formatViewValue(col, viewItem) }}
-                        </span>
-                      }
-                    </div>
-                  }
-                }
-
-                <div class="py-1.5 flex items-center justify-between gap-4 text-xs last:pb-0">
-                  <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Status</span>
-                  <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border select-none"
-                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-slate-50 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
-                  >
-                    {{ viewItem.status === 'Inactive' ? 'Inactive' : 'Active' }}
-                  </span>
-                </div>
-              </div>
+            @if (selectedViewItem()) {
+              <app-detail-view [bordered]="false" [items]="viewDetailItems()" />
             }
-          </app-action-modal>
+          </app-popup>
         }
       }
 
@@ -441,11 +391,11 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 
       <!-- Shared Form Fields Template -->
       <ng-template #formFieldsTemplate>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           @for (field of config.fields; track field.key) {
-            <div [ngClass]="colSpanClass(field)" class="relative">
-              <label class="block text-slate-700 font-medium mb-1">
-                {{ field.label }}{{ field.required ? '*' : '' }}
+            <div [ngClass]="colSpanClass(field)" class="app-popup__field relative">
+              <label class="app-popup__label">
+                {{ formatFieldLabel(field.label) }}@if (field.required) {<span class="text-[#B42318] ml-0.5">*</span>}
               </label>
 
               @switch (field.type) {
@@ -477,7 +427,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [summary]="getMultiselectLabel(field)"
                     [invalid]="fieldInvalid(field)"
-                    [selectAllLabel]="field.key === 'schemes' ? 'All Schemes' : 'Select All'"
+                    [selectAllLabel]="field.key === 'schemes' ? 'All Schemes' : (field.key === 'allowedExtensions' ? 'All File Types' : 'Select All')"
                     (optionToggled)="toggleMultiselectOption(field, $event)"
                     (selectAllToggled)="toggleAllMultiselect(field)"
                   />
@@ -760,11 +710,42 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   colSpanClass(field: MasterFieldConfig): string {
     switch (field.colSpan) {
-      case 1: return 'sm:col-span-1';
-      case 2: return 'sm:col-span-2';
-      default: return 'sm:col-span-3';
+      case 1: return 'md:col-span-1';
+      case 2: return 'md:col-span-2';
+      default: return 'md:col-span-3';
     }
   }
+
+  formatFieldLabel(label: string): string {
+    return humanizeFieldLabel(label);
+  }
+
+  readonly viewDetailItems = computed<DetailViewItem[]>(() => {
+    const viewItem = this.selectedViewItem();
+    if (!viewItem) return [];
+    const items: DetailViewItem[] = this.viewableColumns().map(col => {
+      if (this.isTagArray(col.key, viewItem)) {
+        return {
+          label: humanizeFieldLabel(col.label),
+          value: viewItem[col.key],
+          type: 'tags',
+          colSpan: 2
+        };
+      }
+      return {
+        label: humanizeFieldLabel(col.label),
+        value: this.formatViewValue(col, viewItem),
+        type: 'text',
+        colSpan: this.isLongText(col, viewItem) ? 2 : 1
+      };
+    });
+    items.push({
+      label: 'Status',
+      value: viewItem.status === 'Inactive' ? 'Inactive' : 'Active',
+      type: 'status'
+    });
+    return items;
+  });
 
   resolveOptions(field: MasterFieldConfig): string[] {
     if (!field.options) return [];
@@ -888,31 +869,17 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
     if (hasAllApplicable) {
       const hasNa = selected.some((o) => o.toLowerCase() === 'na');
-      const allLabel = field.key === 'schemes' ? 'All Schemes' : 'ALL';
+      const allLabel = field.key === 'schemes'
+        ? 'All Schemes'
+        : field.key === 'allowedExtensions'
+          ? 'All File Types'
+          : 'ALL';
       return hasNa ? `${allLabel}, na` : allLabel;
     }
     return selected.join(', ');
   }
 
-  openAddModal(): void {
-    this.editingId.set(null);
-    this.submitted.set(false);
-    this.pendingPermission = '';
-    this.formData = this.config.createDefaults();
-    for (const f of this.config.fields) {
-      if (f.type === 'multiselect' && !Array.isArray(this.formData[f.key])) {
-        this.formData[f.key] = [];
-      }
-    }
-    this.syncAllMultiselectValues();
-    this.showModal.set(true);
-  }
-
-  openEditModal(item: T): void {
-    this.editingId.set(item.id);
-    this.submitted.set(false);
-    this.pendingPermission = '';
-    this.formData = { ...this.config.createDefaults(), ...item };
+  private normalizeMultiselectFields(): void {
     for (const f of this.config.fields) {
       if (f.type === 'multiselect') {
         const val = this.formData[f.key];
@@ -923,6 +890,24 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         }
       }
     }
+  }
+
+  openAddModal(): void {
+    this.editingId.set(null);
+    this.submitted.set(false);
+    this.pendingPermission = '';
+    this.formData = this.config.createDefaults();
+    this.normalizeMultiselectFields();
+    this.syncAllMultiselectValues();
+    this.showModal.set(true);
+  }
+
+  openEditModal(item: T): void {
+    this.editingId.set(item.id);
+    this.submitted.set(false);
+    this.pendingPermission = '';
+    this.formData = { ...this.config.createDefaults(), ...item };
+    this.normalizeMultiselectFields();
     this.syncAllMultiselectValues();
     this.showModal.set(true);
   }

@@ -23,6 +23,7 @@ import {
 } from '../../core/models/scheme-requirements.model';
 import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem } from '../../core/models/admin-masters.model';
 import { MOCK_DOC_MASTER_ITEMS, MOCK_ANNEXURE_MASTER_ITEMS } from '../../core/mock/data/admin-masters.mock';
+import { isMockEnabled } from '../../core/mock/mock.config';
 import { DataEngineService } from '../../core/services/data-engine.service';
 
 @Component({
@@ -491,6 +492,7 @@ import { DataEngineService } from '../../core/services/data-engine.service';
 })
 export class SchemeRequirementsModalComponent {
   private schemeReqService = inject(SchemeRequirementsService);
+  private readonly dataEngine = inject(DataEngineService);
 
   readonly isOpen = input<boolean>(false);
   readonly scheme = input<SchemeMasterItem | null>(null);
@@ -503,12 +505,12 @@ export class SchemeRequirementsModalComponent {
   readonly customFields = signal<SchemeCustomField[]>([]);
 
   // Add Document State
-  readonly availableDocsLibrary = signal<DocMasterItem[]>(MOCK_DOC_MASTER_ITEMS);
+  readonly availableDocsLibrary = signal<DocMasterItem[]>(isMockEnabled('DOC_MASTERS') ? MOCK_DOC_MASTER_ITEMS : []);
   selectedDocToAdd = '';
   newDocMandatory = true;
 
   // Add Annexure State
-  readonly availableAnnexuresLibrary = signal<AnnexureMasterItem[]>(MOCK_ANNEXURE_MASTER_ITEMS);
+  readonly availableAnnexuresLibrary = signal<AnnexureMasterItem[]>(isMockEnabled('ANNEXURE_MASTERS') ? MOCK_ANNEXURE_MASTER_ITEMS : []);
   selectedAnnexToAdd = '';
   newAnnexMandatory = true;
 
@@ -526,6 +528,19 @@ export class SchemeRequirementsModalComponent {
   });
 
   constructor() {
+    if (!isMockEnabled('DOC_MASTERS')) {
+      this.dataEngine.for<DocMasterItem>('DOC_MASTERS', { idKey: 'id' }).getAll().subscribe({
+        next: items => this.availableDocsLibrary.set(items ?? []),
+        error: () => this.availableDocsLibrary.set([])
+      });
+    }
+    if (!isMockEnabled('ANNEXURE_MASTERS')) {
+      this.dataEngine.for<AnnexureMasterItem>('ANNEXURE_MASTERS', { idKey: 'id' }).getAll().subscribe({
+        next: items => this.availableAnnexuresLibrary.set(items ?? []),
+        error: () => this.availableAnnexuresLibrary.set([])
+      });
+    }
+
     effect(() => {
       const open = this.isOpen();
       const s = this.scheme();

@@ -182,7 +182,7 @@ let nextDropdownId = 0;
                     [disabled]="row.disabled"
                   />
                 }
-                <span class="truncate">{{ rowLabel(row) }}</span>
+                <span class="break-words leading-snug">{{ rowLabel(row) }}</span>
                 @if (row.kind === 'all') {
                   <span class="text-[11px] text-slate-500 font-normal shrink-0">({{ selectedEnabledCount() }}/{{ enabledItems().length }})</span>
                 }

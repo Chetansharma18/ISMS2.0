@@ -83,6 +83,7 @@ describe('roleSelectionLayout', () => {
 
 describe('SsoLoginStepsModalComponent (select-role layout)', () => {
   function mount(roles: BackendRoleSummary[]) {
+    document.getElementById('isms-popup-portal')?.remove();
     const flow = createFlowStub(roles);
     TestBed.configureTestingModule({
       imports: [SsoLoginStepsModalComponent],
@@ -90,7 +91,8 @@ describe('SsoLoginStepsModalComponent (select-role layout)', () => {
     });
     const fixture = TestBed.createComponent(SsoLoginStepsModalComponent);
     fixture.detectChanges();
-    return { fixture, flow, el: fixture.nativeElement as HTMLElement };
+    const el = (document.getElementById('isms-popup-portal') ?? fixture.nativeElement) as HTMLElement;
+    return { fixture, flow, el };
   }
 
   it('renders 4 roles as burgundy sharp icon tiles in a horizontal 2x2 grid', () => {
@@ -99,7 +101,7 @@ describe('SsoLoginStepsModalComponent (select-role layout)', () => {
     const grid = el.querySelector('[role="group"][aria-label="Your roles"]') as HTMLElement;
     const buttons = Array.from(grid.querySelectorAll('button'));
 
-    expect(dialog.className).toContain('max-w-[440px]');
+    expect(dialog.className).toContain('app-popup--sm');
     expect(grid.className).toContain('grid');
     expect(grid.className).toContain('grid-cols-2');
     expect(buttons).toHaveLength(4);
@@ -121,23 +123,23 @@ describe('SsoLoginStepsModalComponent (select-role layout)', () => {
     const dialog = () => el.querySelector('[role="dialog"]') as HTMLElement;
     const grid = () => el.querySelector('[role="group"][aria-label="Your roles"]') as HTMLElement;
 
-    expect(dialog().className).toContain('max-w-[420px]');
+    expect(dialog().className).toContain('app-popup--sm');
     expect(grid().className).toContain('grid-cols-1');
 
     flow.roles.set(makeRoles(4));
     fixture.detectChanges();
-    expect(dialog().className).toContain('max-w-[440px]');
+    expect(dialog().className).toContain('app-popup--sm');
     expect(grid().className).toContain('grid-cols-2');
 
     flow.roles.set(makeRoles(6));
     fixture.detectChanges();
-    expect(dialog().className).toContain('max-w-[540px]');
+    expect(dialog().className).toContain('app-popup--md');
     expect(grid().className).toContain('sm:grid-cols-3');
     expect(grid().querySelectorAll('button')).toHaveLength(6);
 
     flow.roles.set(makeRoles(8));
     fixture.detectChanges();
-    expect(dialog().className).toContain('max-w-[680px]');
+    expect(dialog().className).toContain('app-popup--md');
     expect(grid().className).toContain('md:grid-cols-4');
     expect(grid().querySelectorAll('button')).toHaveLength(8);
   });
@@ -167,7 +169,7 @@ describe('SsoLoginStepsModalComponent (two-step entry is cleared)', () => {
   }
 
   function boxes(fixture: ReturnType<typeof mount>['fixture']): string[] {
-    const el = fixture.nativeElement as HTMLElement;
+    const el = (document.getElementById('isms-popup-portal') ?? fixture.nativeElement) as HTMLElement;
     return Array.from(el.querySelectorAll<HTMLInputElement>('app-otp-input input')).map(i => i.value);
   }
 

@@ -72,17 +72,17 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
     @switch (flow.step()) {
       @case ('verifying') {
         <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader mode="modal" messageKey="verifyingSession" />
+          <app-loader text="Verifying your SSO sign-in..." />
         </app-modal>
       }
       @case ('switching') {
         <app-modal title="Switching role" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader mode="modal" [text]="switchingText()" />
+          <app-loader [text]="switchingText()" />
         </app-modal>
       }
       @case ('finishing') {
         <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader mode="modal" messageKey="signingIn" />
+          <app-loader text="Loading your account..." />
         </app-modal>
       }
       @case ('select-role') {

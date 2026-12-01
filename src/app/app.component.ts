@@ -220,23 +220,27 @@ export class AppComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(event => {
         if (event instanceof NavigationStart) {
-          this.loadingService.stop(this.navLoaderId);
+          this.loadingService.stopImmediate(this.navLoaderId);
           this.navLoaderId = this.loadingService.start({
             scope: 'router',
             mode: 'page',
             messageKey: 'loadingPage',
-            thresholdMs: 0
+            thresholdMs: 0,
+            minVisibleMs: 1200
           });
           return;
         }
 
-        if (
-          event instanceof NavigationEnd ||
+        if (event instanceof NavigationEnd) {
+          this.loadingService.stop(this.navLoaderId);
+          this.navLoaderId = null;
+          this.loadingService.markAppReady();
+        } else if (
           event instanceof NavigationCancel ||
           event instanceof NavigationError ||
           event instanceof NavigationSkipped
         ) {
-          this.loadingService.stop(this.navLoaderId);
+          this.loadingService.stopImmediate(this.navLoaderId);
           this.navLoaderId = null;
           this.loadingService.markAppReady();
         }

@@ -12,6 +12,8 @@ export interface LoadingStartOptions {
   message?: string;
   /** Delay before showing non-blocking page loaders to avoid flicker on fast responses (default 0ms). */
   thresholdMs?: number;
+  /** Optional brief minimum visible duration once shown so route transitions feel smooth without abrupt 1-frame flashes. */
+  minVisibleMs?: number;
 }
 
 interface ActiveOperation {
@@ -21,7 +23,10 @@ interface ActiveOperation {
   messageKey?: LoadingMessageKey;
   message?: string;
   visible: boolean;
+  shownAt: number;
+  minVisibleMs: number;
   timerId?: ReturnType<typeof setTimeout>;
+  stopTimerId?: ReturnType<typeof setTimeout>;
 }
 
 /**
@@ -82,6 +87,7 @@ export class LoadingService {
     const mode: LoadingOperationMode = options.mode ?? 'silent';
     const scope = options.scope ?? 'global';
     const threshold = options.thresholdMs ?? 0;
+    const minVisibleMs = options.minVisibleMs ?? 0;
 
     const op: ActiveOperation = {
       id,
@@ -89,7 +95,9 @@ export class LoadingService {
       mode,
       messageKey: options.messageKey,
       message: options.message,
-      visible: threshold <= 0
+      visible: threshold <= 0,
+      shownAt: threshold <= 0 ? Date.now() : 0,
+      minVisibleMs
     };
 
     if (threshold > 0) {
@@ -97,7 +105,7 @@ export class LoadingService {
         this.operations.update(curr => {
           const existing = curr[id];
           if (!existing) return curr;
-          return { ...curr, [id]: { ...existing, visible: true, timerId: undefined } };
+          return { ...existing ? { ...curr, [id]: { ...existing, visible: true, shownAt: Date.now(), timerId: undefined } } : curr };
         });
       }, threshold);
     }
@@ -106,13 +114,35 @@ export class LoadingService {
     return id;
   }
 
-  /** Immediately completes a specific tracked loading operation (idempotent). */
+  /** Completes a specific tracked loading operation (respecting any `minVisibleMs` if already shown). */
   stop(id: string | null | undefined): void {
+    if (!id) return;
+    const existing = this.operations()[id];
+    if (!existing) return;
+
+    if (existing.visible && existing.minVisibleMs > 0) {
+      const elapsed = Date.now() - existing.shownAt;
+      const remaining = existing.minVisibleMs - elapsed;
+      if (remaining > 0) {
+        if (!existing.stopTimerId) {
+          const stopTimerId = setTimeout(() => this.stopImmediate(id), remaining);
+          this.operations.update(curr => (curr[id] ? { ...curr, [id]: { ...curr[id], stopTimerId } } : curr));
+        }
+        return;
+      }
+    }
+
+    this.stopImmediate(id);
+  }
+
+  /** Immediately removes a tracked loading operation without waiting for `minVisibleMs`. */
+  stopImmediate(id: string | null | undefined): void {
     if (!id) return;
     this.operations.update(curr => {
       const existing = curr[id];
       if (!existing) return curr;
       if (existing.timerId) clearTimeout(existing.timerId);
+      if (existing.stopTimerId) clearTimeout(existing.stopTimerId);
       const next = { ...curr };
       delete next[id];
       return next;
@@ -127,6 +157,7 @@ export class LoadingService {
       for (const [key, op] of Object.entries(curr)) {
         if (op.scope === scope) {
           if (op.timerId) clearTimeout(op.timerId);
+          if (op.stopTimerId) clearTimeout(op.stopTimerId);
           changed = true;
         } else {
           next[key] = op;
@@ -146,6 +177,7 @@ export class LoadingService {
     const curr = this.operations();
     for (const op of Object.values(curr)) {
       if (op.timerId) clearTimeout(op.timerId);
+      if (op.stopTimerId) clearTimeout(op.stopTimerId);
     }
     this.anonymousStack.length = 0;
     this.operations.set({});

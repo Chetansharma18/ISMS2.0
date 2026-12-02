@@ -1182,9 +1182,8 @@ pre {
 
 .public-header-container {
   width: 100%;
-  max-width: 1440px;
-  margin-inline: auto;
-  padding-inline: 32px;
+  max-width: 100%;
+  padding-inline: 24px;
   box-sizing: border-box;
 }
 
@@ -1302,7 +1301,7 @@ pre {
 }
 
 .application-name span {
-  color: var(--color-accent-orange);
+  color: var(--color-accent-orange, #E26D24);
 }
 
 .application-subtitle {
@@ -1365,52 +1364,145 @@ pre {
 
 @media (max-width: 768px) {
   .public-header-container {
-    padding-inline: 16px;
+    padding-inline: 12px;
   }
 
   .utility-inner {
-    padding-block: 6px;
+    min-height: 30px;
+    padding-block: 4px;
+    gap: 6px 12px;
   }
 
-  .branding-inner {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  .institutional-brand {
-    flex: 1 1 100%;
-    gap: 12px;
-  }
-
-  .government-emblem {
-    height: 44px;
-  }
-
-  .rsldc-emblem {
-    width: 46px;
-    height: 46px;
-  }
-
-  .institutional-divider {
-    height: 42px;
-  }
-
-  .department-name {
+  .government-identity {
     font-size: 11px;
   }
 
-  .application-name {
-    font-size: 24px;
+  .accessibility-actions {
+    gap: 8px;
+    font-size: 11px;
   }
 
+  .branding-inner {
+    flex-wrap: nowrap;
+    min-height: 62px;
+    padding-block: 8px;
+    gap: 8px;
+  }
+
+  .institutional-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .official-logos {
+    gap: 8px;
+  }
+
+  .government-emblem {
+    height: 34px;
+  }
+
+  .rsldc-emblem {
+    width: 36px;
+    height: 36px;
+  }
+
+  .institutional-divider {
+    height: 30px;
+  }
+
+  .department-name,
   .application-subtitle {
-    font-size: 12px;
+    display: none;
+  }
+
+  .application-name {
+    font-size: 20px;
+    white-space: nowrap;
   }
 
   #public-portal-login-btn {
-    min-height: 42px;
-    padding-inline: 16px;
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12px;
   }
+
+  .public-header-actions #portal-notification-bell-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .public-header-actions #user-menu-btn {
+    min-height: 36px;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .skip-content,
+  .accessibility-actions > span[aria-hidden='true'] {
+    display: none;
+  }
+
+  .official-logos {
+    gap: 6px;
+  }
+
+  .government-emblem {
+    height: 30px;
+  }
+
+  .rsldc-emblem {
+    width: 32px;
+    height: 32px;
+  }
+
+  .institutional-divider {
+    height: 26px;
+  }
+
+  .application-name {
+    font-size: 18px;
+  }
+
+  .public-header-actions #user-menu-btn .flex-col {
+    max-width: 84px;
+  }
+}
+
+@keyframes isms-popover-expand {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes isms-popover-collapse {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.88);
+  }
+}
+
+.notification-popover-expand {
+  transform-origin: calc(100% - 22px) top;
+  animation: isms-popover-expand 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.notification-popover-collapse {
+  transform-origin: calc(100% - 22px) top;
+  animation: isms-popover-collapse 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
 }
 
 @media (max-width: 400px) {

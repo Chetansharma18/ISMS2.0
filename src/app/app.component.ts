@@ -12,8 +12,6 @@ import { SsoLoginStepsModalComponent } from './core/auth/components/sso-login-st
 import { SsoLoginFlowService } from './core/auth/sso-login-flow.service';
 import { TableAccessService } from './core/permissions/table-access.service';
 import { ToastOutletComponent } from './shared/components/toast-outlet/toast-outlet.component';
-import { ButtonComponent } from './shared/components/button/button.component';
-import { IconComponent } from './shared/components/icon/icon.component';
 import { BackdropComponent } from './shared/components/backdrop/backdrop.component';
 import { ActionModalComponent } from './shared/components/action-modal/action-modal.component';
 import { ConnectivityService } from './core/services/connectivity.service';
@@ -29,8 +27,6 @@ import { ConnectivityService } from './core/services/connectivity.service';
     SsoRedirectModalComponent,
     SsoLoginStepsModalComponent,
     ToastOutletComponent,
-    ButtonComponent,
-    IconComponent,
     BackdropComponent,
     ActionModalComponent
   ],
@@ -70,30 +66,15 @@ import { ConnectivityService } from './core/services/connectivity.service';
 
             <!-- Drawer Slider Panel -->
             <div
-              class="fixed top-0 bottom-0 left-0 z-50 md:hidden flex flex-col bg-white shadow-2xl transition-transform duration-300 w-65 max-w-[85vw]"
+              class="fixed top-0 bottom-0 left-0 z-50 md:hidden flex flex-col bg-[#5E0832] shadow-2xl transition-transform duration-300 w-64 max-w-[85vw]"
               role="dialog"
               aria-label="Mobile Navigation Menu"
             >
-              <!-- Drawer Header -->
-              <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-slate-50">
-                <span class="text-xs font-bold text-navy uppercase tracking-wider">Navigation Menu</span>
-                <button
-                  appButton
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  type="button"
-                  (click)="closeMobileSidebar()"
-                  aria-label="Close menu"
-                >
-                  <app-icon name="close" size="lg" />
-                </button>
-              </div>
-
-              <!-- Drawer Navigation Content -->
-              <div class="flex-1 overflow-y-auto">
-                <app-sidebar class="w-full h-full block" (linkClicked)="closeMobileSidebar()"></app-sidebar>
-              </div>
+              <app-sidebar
+                class="w-full h-full block"
+                (linkClicked)="closeMobileSidebar()"
+                (closeMobileNav)="closeMobileSidebar()"
+              ></app-sidebar>
             </div>
           }
 

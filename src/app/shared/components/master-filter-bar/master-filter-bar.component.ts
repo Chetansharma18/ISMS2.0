@@ -71,7 +71,7 @@ export interface StatusFilterOption {
 
         <!-- Status Filter Dropdown (Unified Design) -->
         @if (showStatusFilter()) {
-          <div class="flex flex-col gap-1 shrink-0 min-w-[140px] sm:w-[155px]">
+          <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[165px]">
             <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">Status</label>
             <app-dropdown
               class="w-full"
@@ -87,7 +87,7 @@ export interface StatusFilterOption {
         <!-- Dynamic Master Filters (e.g. Sector, Scheme, Category, Role dropdowns & Date filters) -->
         @for (filter of filters(); track filter.key) {
           @if (filter.type === 'date') {
-            <div class="flex flex-col gap-1 shrink-0 w-[148px]">
+            <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[148px]">
               <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
               <input
                 appInput
@@ -101,7 +101,7 @@ export interface StatusFilterOption {
               />
             </div>
           } @else {
-            <div class="flex flex-col gap-1 shrink-0 min-w-[165px] max-w-[240px]">
+            <div class="flex flex-col gap-1 shrink-0 w-full sm:w-auto sm:min-w-[175px] sm:max-w-[240px]">
               <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
               <app-dropdown
                 class="w-full"

@@ -230,6 +230,62 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     );
     expect(component.activeStep()).toBe(1);
     expect(component.activeErrors()['panCardDoc']).toContain('only .PDF');
+    expect(errors[errors.length - 1]).toContain('Organisation Details details were saved, but the document upload failed');
+
+    // Retrying with a valid file uploads only the failed document (no redundant PUT/PATCH or reason dialog).
+    const validFile = new File(['%PDF-1.4'], 'pan.pdf', { type: 'application/pdf' });
+    component.uploadDocument(field, validFile);
+    component.nextStep();
+    expect(component.reasonOpen()).toBe(false);
+    backend.expectNone(url('/otr/me/organisation'));
+
+    const retryDocReq = backend.expectOne(url('/otr/me/documents/pan-card'));
+    expect(retryDocReq.request.method).toBe('POST');
+    retryDocReq.flush(org({ panCardFileName: 'pan.pdf' }));
+
+    expect(component.pendingDocuments()['panCardDoc']).toBeUndefined();
+    expect(component.activeErrors()['panCardDoc']).toBeUndefined();
+    expect(component.activeStep()).toBe(2);
+  });
+
+  it('retries only the failed document after Reason + PATCH succeeded in submitted Edit OTR', () => {
+    start({
+      organisation: org({ status: 'Submitted', panCardFileName: 'old_pan.pdf' }),
+      person: person({ status: 'Submitted', identityDocumentFileName: 'id.pdf' }),
+      bank: bank({ status: 'Submitted' })
+    });
+    component.enableEditMode(1);
+    flushStepReads();
+
+    const step = component.form()!.steps[0];
+    const field = stepFields(step).find(f => f.key === 'panCardDoc')!;
+    component.uploadDocument(field, new File(['%PDF-1.4'], 'bad_pan.pdf', { type: 'application/pdf' }));
+    component.nextStep();
+    expect(component.reasonOpen()).toBe(true);
+
+    component.changeReason.set('Replace PAN');
+    component.confirmReason();
+
+    backend.expectOne(url('/otr/me/organisation')).flush(org({ status: 'Submitted', panCardFileName: 'old_pan.pdf' }));
+    backend.expectOne(url('/otr/me/documents/pan-card')).flush(
+      { success: false, code: 'BAD_REQUEST', message: 'Corrupt PDF file.' },
+      { status: 400, statusText: 'Bad Request' }
+    );
+
+    expect(component.activeStep()).toBe(1);
+    expect(component.activeErrors()['panCardDoc']).toContain('Corrupt PDF file.');
+
+    // Replacing and retrying does NOT re-prompt for a second reason or resend PATCH.
+    component.uploadDocument(field, new File(['%PDF-1.4'], 'fixed_pan.pdf', { type: 'application/pdf' }));
+    component.nextStep();
+    expect(component.reasonOpen()).toBe(false);
+    backend.expectNone(url('/otr/me/organisation'));
+
+    const putDocReq = backend.expectOne(url('/otr/me/documents/pan-card'));
+    expect(putDocReq.request.method).toBe('PUT');
+    putDocReq.flush(org({ status: 'Submitted', panCardFileName: 'fixed_pan.pdf' }));
+
+    expect(component.activeStep()).toBe(2);
   });
 
   it('stages replacement documents during submitted Edit OTR without auto-uploading and uploads after Save changes', () => {

@@ -20,6 +20,12 @@ export interface AppEnvironment {
     /** RajSSO login page the Login button sends the user to when AUTH is not mocked. */
     loginUrl: string;
   };
+  aspirantPortal: {
+    /** Enables direct redirection to the dedicated Aspirants registration portal when an approved URL is configured. */
+    enabled: boolean;
+    /** Approved external Aspirants portal URL (set per environment). */
+    registrationUrl: string;
+  };
   /** Master switch: true = centralized mock store, false = real backend APIs. Per-resource flags live in mock.config.ts. */
   useMockData: boolean;
   /** Simulated network latency for mock calls. */

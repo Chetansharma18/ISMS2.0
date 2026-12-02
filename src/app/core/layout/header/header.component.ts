@@ -22,6 +22,7 @@ import { HeaderNotificationComponent } from './header-notification.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { ActionModalComponent } from '../../../shared/components/action-modal/action-modal.component';
+import { ModalService } from '../../../shared/services/modal.service';
 
 @Component({
   selector: 'app-header',
@@ -37,38 +38,162 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
     ActionModalComponent
   ],
   host: {
-    class: 'block w-full sticky top-0 z-40'
+    class: 'block w-full sticky top-0',
+    '[class.z-40]': '!modalService.hasOpenModal()',
+    '[class.z-0]': 'modalService.hasOpenModal()'
   },
   template: `
-    <header
-      class="w-full bg-white border-b border-[#EADCE2] box-border sticky top-0 z-40 select-none shadow-2xs"
-      role="banner"
-    >
-      <div class="w-full h-[64px] sm:h-[76px] lg:h-[80px] px-3 sm:px-8 lg:px-12 flex items-center justify-between gap-2 sm:gap-6 font-sans">
+    @if (isLandingPage()) {
+      <header
+        class="public-header sticky top-0 select-none font-sans"
+        [class.z-40]="!modalService.hasOpenModal()"
+        [class.z-0]="modalService.hasOpenModal()"
+        role="banner"
+      >
+        <!-- Level 1: Government Identification & Accessibility Utility Strip -->
+        <div class="government-utility-bar">
+          <div class="public-header-container utility-inner">
+            <div class="government-identity">
+              राजस्थान सरकार &nbsp;|&nbsp; Government of Rajasthan
+            </div>
 
-        <!-- LEFT SIDE: Mobile Menu Toggle + Emblem + ISMS Logo + Separator + Identity -->
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          @if (currentUser() && !isLandingPage() && !isSsoPage()) {
-            <button
-              appButton
-              variant="ghost"
-              size="sm"
-              iconOnly
-              type="button"
-              (click)="toggleMobileMenu.emit()"
-              class="md:hidden -ml-1 shrink-0"
-              aria-label="Toggle navigation menu"
-              title="Open Navigation Menu"
-            >
-              <app-icon name="menu" size="lg" [stroke]="2" />
-            </button>
-          }
+            <div class="accessibility-actions">
+              <a class="skip-content" href="#main-content" (click)="skipToMainContent($event)">
+                Skip to Main Content
+              </a>
+              <span class="w-px h-3.5 bg-[#EADCE2]" aria-hidden="true"></span>
+              <div class="inline-flex items-center gap-1" role="group" aria-label="Text size">
+                <button
+                  appButton
+                  [variant]="fontScale() === 'sm' ? 'secondary' : 'ghost'"
+                  size="xs"
+                  type="button"
+                  (click)="setFontScale('sm')"
+                  [attr.aria-pressed]="fontScale() === 'sm'"
+                  title="Decrease text size"
+                  aria-label="Decrease text size"
+                >
+                  A-
+                </button>
+                <button
+                  appButton
+                  [variant]="fontScale() === 'md' ? 'secondary' : 'ghost'"
+                  size="xs"
+                  type="button"
+                  (click)="setFontScale('md')"
+                  [attr.aria-pressed]="fontScale() === 'md'"
+                  title="Default text size"
+                  aria-label="Default text size"
+                >
+                  A
+                </button>
+                <button
+                  appButton
+                  [variant]="fontScale() === 'lg' ? 'secondary' : 'ghost'"
+                  size="xs"
+                  type="button"
+                  (click)="setFontScale('lg')"
+                  [attr.aria-pressed]="fontScale() === 'lg'"
+                  title="Increase text size"
+                  aria-label="Increase text size"
+                >
+                  A+
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
 
-          <a [routerLink]="homeRoute()" class="flex items-center gap-2 sm:gap-3.5 md:gap-4 shrink-0 no-underline cursor-pointer group" aria-label="ISMS 2.0 Home">
-          
-          <!-- Logos Group -->
-          <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <!-- Government of Rajasthan Emblem -->
+        <!-- Level 2: Main Institutional Branding Header -->
+        <div class="institutional-header">
+          <div class="public-header-container branding-inner">
+            <a [routerLink]="homeRoute()" class="institutional-brand no-underline cursor-pointer" aria-label="ISMS 2.0 Home">
+              <div class="official-logos">
+                <img
+                  class="government-emblem"
+                  src="/Rajasthan-Sarkar.png"
+                  alt="Government of Rajasthan"
+                />
+                <img
+                  class="rsldc-emblem"
+                  src="/rsldc-logo.png"
+                  alt="Rajasthan Skill and Livelihoods Development Corporation"
+                  onerror="this.src='/Rajasthan-Sarkar.png'"
+                />
+              </div>
+
+              <span class="institutional-divider" aria-hidden="true"></span>
+
+              <div class="public-application-brand">
+                <div class="department-name">
+                  Rajasthan Skill &amp; Livelihoods Development Corporation
+                </div>
+                <div class="application-name">
+                  ISMS <span>2.0</span>
+                </div>
+                <div class="application-subtitle">
+                  Integrated Scheme Management System
+                </div>
+              </div>
+            </a>
+
+            <div class="public-header-actions">
+              @if (currentUser()) {
+                <a
+                  appButton
+                  [routerLink]="homeRoute()"
+                  size="sm"
+                  aria-label="Open Portal"
+                >
+                  <span>Go to Portal</span>
+                  <app-icon name="chevron-right" size="sm" [stroke]="2" />
+                </a>
+              } @else {
+                <button
+                  appButton
+                  type="button"
+                  id="public-portal-login-btn"
+                  [loading]="authService.isRedirecting()"
+                  [disabled]="authService.isRedirecting()"
+                  (click)="onLoginClick()"
+                  aria-label="Login with SSO"
+                >
+                  <app-icon name="shield-check" size="sm" [stroke]="2" />
+                  <span>Login with SSO</span>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      </header>
+    } @else {
+      <header
+        class="app-header w-full box-border sticky top-0 select-none font-sans"
+        [class.z-40]="!modalService.hasOpenModal()"
+        [class.z-0]="modalService.hasOpenModal()"
+        role="banner"
+      >
+      <!-- LEFT SIDE: Mobile Menu Toggle + Emblem + Bilingual Gov Text + RSLDC Logo + ISMS 2.0 -->
+      <div class="header-brand-group">
+        @if (currentUser() && !isLandingPage() && !isSsoPage()) {
+          <button
+            appButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            type="button"
+            (click)="toggleMobileMenu.emit()"
+            class="md:hidden -ml-1 shrink-0"
+            aria-label="Toggle navigation menu"
+            title="Open Navigation Menu"
+          >
+            <app-icon name="menu" size="lg" [stroke]="2" />
+          </button>
+        }
+
+        <a [routerLink]="homeRoute()" class="header-brand-group no-underline cursor-pointer group" aria-label="ISMS 2.0 Home">
+          <!-- Government of Rajasthan Emblem + Bilingual Title -->
+          <div class="government-brand">
             <img
               src="/Rajasthan-Sarkar.png"
               alt="Government of Rajasthan"
@@ -347,10 +472,8 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
           }
 
         </div>
-
-      </div>
-
-    </header>
+      </header>
+    }
 
     <!-- Sign Out Confirmation Modal (outside <header> stacking context) -->
     <app-action-modal
@@ -391,9 +514,10 @@ import { ActionModalComponent } from '../../../shared/components/action-modal/ac
 })
 export class HeaderComponent {
   private router = inject(Router);
-  private authService = inject(AuthService);
+  protected readonly authService = inject(AuthService);
   private permissions = inject(PermissionService);
   private destroyRef = inject(DestroyRef);
+  protected readonly modalService = inject(ModalService);
 
   @Input() isSticky = true;
   @Input() currentLang: 'en' | 'hi' = 'en';
@@ -403,6 +527,7 @@ export class HeaderComponent {
   @Output() toggleMobileMenu = new EventEmitter<void>();
 
   readonly selectedLanguage = signal<'en' | 'hi'>('en');
+  readonly fontScale = signal<'sm' | 'md' | 'lg'>('md');
   readonly isLandingPage = signal<boolean>(true);
   readonly isSsoPage = signal<boolean>(false);
   readonly dropdownOpen = signal<boolean>(false);
@@ -487,6 +612,24 @@ export class HeaderComponent {
   onLanguageChange(lang: 'en' | 'hi'): void {
     this.selectedLanguage.set(lang);
     this.languageChanged.emit(lang);
+  }
+
+  setFontScale(scale: 'sm' | 'md' | 'lg'): void {
+    this.fontScale.set(scale);
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.fontSize =
+        scale === 'sm' ? '14px' : scale === 'lg' ? '18px' : '16px';
+    }
+  }
+
+  skipToMainContent(event: Event): void {
+    event.preventDefault();
+    if (typeof document === 'undefined') return;
+    const target = document.getElementById('main-content');
+    if (target) {
+      target.focus({ preventScroll: false });
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   onLoginClick(): void {

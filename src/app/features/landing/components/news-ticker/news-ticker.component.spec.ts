@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { NewsTickerComponent } from './news-ticker.component';
 
 describe('NewsTickerComponent', () => {
@@ -16,29 +16,26 @@ describe('NewsTickerComponent', () => {
     fixture.detectChanges();
   });
 
-  it('contains announcements with explicit language identification for both Hindi and English', () => {
-    expect(component.announcements.length).toBeGreaterThan(0);
-
-    const hindiItems = component.announcements.filter(item => item.lang === 'hi');
-    const englishItems = component.announcements.filter(item => item.lang === 'en');
-
-    expect(hindiItems.length).toBeGreaterThan(0);
-    expect(englishItems.length).toBeGreaterThan(0);
-    expect(hindiItems.every(i => i.text.length > 0 && i.date.length > 0)).toBe(true);
-    expect(englishItems.every(i => i.text.length > 0 && i.date.length > 0)).toBe(true);
+  afterEach(() => {
+    document.getElementById('isms-popup-portal')?.remove();
+    document.body.classList.remove('overflow-hidden');
   });
 
-  it('renders language badges and lang attributes in the ticker track', () => {
+  it('displays continuous sliding English announcements without HI/EN badges or prev/next buttons', () => {
     const el = fixture.nativeElement as HTMLElement;
-    const links = el.querySelectorAll('.ticker-link');
-    expect(links.length).toBeGreaterThan(0);
+    expect(el.querySelector('.ticker-track')).not.toBeNull();
+    expect(el.textContent).toContain('Latest News');
+    expect(el.textContent).toContain(component.announcements()[0].text);
+    expect(el.textContent).not.toMatch(/\b(HI|EN)\b/);
+    expect(el.querySelector('button[aria-label="Previous announcement"]')).toBeNull();
+    expect(el.querySelector('button[aria-label="Next announcement"]')).toBeNull();
+  });
 
-    const firstLink = links[0] as HTMLElement;
-    expect(firstLink.getAttribute('lang')).toBeDefined();
-
-    const badges = el.querySelectorAll('.ticker-track span');
-    const badgeTexts = Array.from(badges).map(b => b.textContent?.trim());
-    expect(badgeTexts).toContain('HI');
-    expect(badgeTexts).toContain('EN');
+  it('shows empty state when no announcements exist', () => {
+    component.announcements.set([]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('No new announcements at present.');
+    expect(el.querySelector('.ticker-track')).toBeNull();
   });
 });

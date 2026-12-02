@@ -27,6 +27,7 @@ import {
   OtrRecords,
   OtrSectionDef,
   OtrStepDef,
+  OtrStepRecord,
   OtrStepValues,
   OtrUpdateLogDto,
   OtrValue
@@ -417,6 +418,8 @@ export class RegistrationShellComponent implements OnInit {
   readonly changeReason = signal('');
   readonly reasonSubmitted = signal(false);
   private pendingChange: { step: OtrStepDef; state: 'next' | 'draft'; done: () => void } | null = null;
+  /** Steps whose form record already saved in this session while a pending document upload failed and awaits retry. */
+  private readonly pendingDocRetrySteps = new Set<string>();
 
   /** Change history (GET /otr/me/update-logs). */
   readonly historyOpen = signal(false);
@@ -515,6 +518,7 @@ export class RegistrationShellComponent implements OnInit {
               : submitted
           );
           this.pendingDocuments.set({});
+          this.pendingDocRetrySteps.clear();
           this.errors.set({});
           this.activeStep.set(this.startStep(form, records));
           this.loading.set(false);
@@ -596,6 +600,7 @@ export class RegistrationShellComponent implements OnInit {
           this.saving.set(null);
           this.clearLocalDraft();
           this.pendingDocuments.set({});
+          this.pendingDocRetrySteps.clear();
           this.errors.set({});
           this.submittedOpen.set(true);
         },
@@ -743,10 +748,17 @@ export class RegistrationShellComponent implements OnInit {
     }
     const record = this.records()[step.key];
     if (hasSavedStep(step.key, record)) {
-      // A saved step: nothing to send when nothing changed; a change goes by PATCH with its reason.
-      if (!stepPayloadChanged(step, stepValues, record, this.api.lookups()) && !this.hasPendingStepDocuments(step)) {
+      const formChanged = stepPayloadChanged(step, stepValues, record, this.api.lookups());
+      const hasPendingDocs = this.hasPendingStepDocuments(step);
+      // A saved step: nothing to send when nothing changed; if only documents remain (e.g. after a failed upload),
+      // upload them directly without re-saving the step or prompting for a change reason.
+      if (!formChanged && !hasPendingDocs) {
         if (state === 'draft') this.notifications.info('No changes to save.');
         else done();
+        return;
+      }
+      if (!formChanged && hasPendingDocs && (!this.isSubmittedState() || this.pendingDocRetrySteps.has(step.key))) {
+        this.persistPendingDocuments(step, state, done);
         return;
       }
       this.pendingChange = { step, state, done };
@@ -825,55 +837,101 @@ export class RegistrationShellComponent implements OnInit {
     );
   }
 
-  /** PUT for a new step, PATCH with the reason for a change to a saved one. */
-  private persist(step: OtrStepDef, state: 'next' | 'draft', reason: string | undefined, done: () => void): void {
+  /** Uploads only pending documents on an already-saved step (no form fields changed). */
+  private persistPendingDocuments(step: OtrStepDef, state: 'next' | 'draft', done: () => void): void {
     this.saving.set(state);
-    const payload = toStepPayload(step, this.values()[step.key] ?? {}, this.api.lookups());
-    this.api
-      .saveStep(step.key, payload, reason)
-      .pipe(
-        switchMap(record => this.uploadPendingDocuments$(stepFields(step)).pipe(map(() => record))),
-        takeUntilDestroyed(this.destroyRef)
-      )
+    this.uploadPendingDocuments$(stepFields(step))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: record => {
+        next: () => {
           this.saving.set(null);
-          // Show what the backend stored (trimmed, upper-cased PAN / IFSC, copied office address).
-          const latestRecord = this.records()[step.key] ?? record;
-          this.values.update(all => ({ ...all, [step.key]: initialStepValues(step, latestRecord) }));
-          if (this.isSubmittedState()) {
-            this.clearLocalDraftStep(step.key);
-          }
-          this.errors.update(all => {
-            const next = { ...all };
-            delete next[step.key];
-            return next;
-          });
+          this.pendingDocRetrySteps.delete(step.key);
+          this.clearStepErrors(step.key);
           done();
         },
         error: (error: unknown) => {
           this.saving.set(null);
-          if (error instanceof PendingUploadError) {
-            this.setFieldError(step.key, error.fieldKey, this.fieldMessage(error.causeError, error.fieldKey));
-            this.notifications.error(`Please correct the highlighted fields in ${step.title}.`);
-            this.scrollToTop();
-            return;
-          }
-          const form = this.form();
-          if (form && error instanceof ApiError && error.fieldErrors.length > 0) {
-            const mapped = mapFieldErrors(error.fieldErrors, form, step.key);
-            this.errors.update(all => ({ ...all, [step.key]: mapped[step.key] ?? {} }));
-            const general = Object.values(mapped[OTR_GENERAL_ERRORS] ?? {});
-            const count = Object.keys(mapped[step.key] ?? {}).length;
-            this.notifications.error(
-              count > 0 ? `Please correct the highlighted fields in ${step.title}.` : general[0] ?? error.message
-            );
-            this.scrollToTop();
-            return;
-          }
-          this.notifyFailure(error);
+          this.handlePersistError(step, error, false);
         }
       });
+  }
+
+  /** PUT for a new step, PATCH with the reason for a change to a saved one. */
+  private persist(step: OtrStepDef, state: 'next' | 'draft', reason: string | undefined, done: () => void): void {
+    this.saving.set(state);
+    const payload = toStepPayload(step, this.values()[step.key] ?? {}, this.api.lookups());
+    let formSavedInCall = false;
+    this.api
+      .saveStep(step.key, payload, reason)
+      .pipe(
+        tap(record => {
+          formSavedInCall = true;
+          this.applySavedStepRecord(step, record);
+        }),
+        switchMap(record => this.uploadPendingDocuments$(stepFields(step)).pipe(map(() => record))),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: () => {
+          this.saving.set(null);
+          this.pendingDocRetrySteps.delete(step.key);
+          this.clearStepErrors(step.key);
+          done();
+        },
+        error: (error: unknown) => {
+          this.saving.set(null);
+          this.handlePersistError(step, error, formSavedInCall);
+        }
+      });
+  }
+
+  private applySavedStepRecord(step: OtrStepDef, record: OtrStepRecord): void {
+    // Show what the backend stored (trimmed, upper-cased PAN / IFSC, copied office address) so retry checks stay in sync.
+    const latestRecord = this.records()[step.key] ?? record;
+    this.values.update(all => ({ ...all, [step.key]: initialStepValues(step, latestRecord) }));
+    if (this.isSubmittedState()) {
+      this.clearLocalDraftStep(step.key);
+    }
+    this.clearStepErrors(step.key);
+  }
+
+  private clearStepErrors(stepKey: string): void {
+    if (!this.errors()[stepKey]) return;
+    this.errors.update(all => {
+      const next = { ...all };
+      delete next[stepKey];
+      return next;
+    });
+  }
+
+  private handlePersistError(step: OtrStepDef, error: unknown, formJustSaved: boolean): void {
+    if (error instanceof PendingUploadError) {
+      if (formJustSaved) {
+        this.pendingDocRetrySteps.add(step.key);
+      }
+      const docMessage = this.fieldMessage(error.causeError, error.fieldKey);
+      this.setFieldError(step.key, error.fieldKey, docMessage);
+      this.notifications.error(
+        formJustSaved
+          ? `${step.title} details were saved, but the document upload failed: ${docMessage}`
+          : docMessage
+      );
+      this.scrollToTop();
+      return;
+    }
+    const form = this.form();
+    if (form && error instanceof ApiError && error.fieldErrors.length > 0) {
+      const mapped = mapFieldErrors(error.fieldErrors, form, step.key);
+      this.errors.update(all => ({ ...all, [step.key]: mapped[step.key] ?? {} }));
+      const general = Object.values(mapped[OTR_GENERAL_ERRORS] ?? {});
+      const count = Object.keys(mapped[step.key] ?? {}).length;
+      this.notifications.error(
+        count > 0 ? `Please correct the highlighted fields in ${step.title}.` : general[0] ?? error.message
+      );
+      this.scrollToTop();
+      return;
+    }
+    this.notifyFailure(error);
   }
 
   private show(stepNumber: number): void {

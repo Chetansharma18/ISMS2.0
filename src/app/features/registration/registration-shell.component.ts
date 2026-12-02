@@ -2,6 +2,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Observable, catchError, concatMap, finalize, from, map, of, switchMap, tap, throwError, toArray } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { TableAccessService } from '../../core/permissions/table-access.service';
@@ -19,6 +20,7 @@ import {
 } from '../../shared';
 import {
   OTR_GENERAL_ERRORS,
+  OtrDocument,
   OtrErrorMap,
   OtrFieldDef,
   OtrFormDef,
@@ -47,6 +49,7 @@ import {
   setStepValue,
   stepDocumentErrors,
   stepFields,
+  stepOfField,
   stepPayloadChanged,
   toStepPayload
 } from './otr-form.util';
@@ -65,6 +68,13 @@ interface SectionView {
 }
 
 type SavingState = 'next' | 'draft' | 'submit' | null;
+
+class PendingUploadError {
+  constructor(
+    readonly fieldKey: string,
+    readonly causeError: unknown
+  ) {}
+}
 
 interface OtrLocalDraft {
   editMode: boolean;
@@ -397,6 +407,8 @@ export class RegistrationShellComponent implements OnInit {
   readonly errors = signal<OtrErrorMap>({});
   readonly saving = signal<SavingState>(null);
   readonly uploadingField = signal<string | null>(null);
+  /** Documents chosen or replaced locally in the UI; uploaded only when the step/registration is submitted. */
+  readonly pendingDocuments = signal<Record<string, File>>({});
   readonly declarationAccepted = signal(false);
   readonly submittedOpen = signal(false);
 
@@ -434,7 +446,14 @@ export class RegistrationShellComponent implements OnInit {
   readonly referenceNo = computed(() => referenceNumber(this.records()));
   readonly documents = computed(() => {
     const form = this.form();
-    return form ? documentsFrom(form, this.records()) : {};
+    const base = form ? documentsFrom(form, this.records()) : {};
+    const pending = this.pendingDocuments();
+    if (Object.keys(pending).length === 0) return base;
+    const merged: Record<string, OtrDocument> = { ...base };
+    for (const [key, file] of Object.entries(pending)) {
+      merged[key] = { fieldKey: key, fileName: file.name, sizeBytes: file.size, url: null };
+    }
+    return merged;
   });
   readonly stepperSteps = computed<StepperStep[]>(() => (this.form()?.steps ?? []).map(s => ({ label: s.title })));
   readonly completedSteps = computed(() => {
@@ -495,6 +514,7 @@ export class RegistrationShellComponent implements OnInit {
               ? draft.declarationAccepted
               : submitted
           );
+          this.pendingDocuments.set({});
           this.errors.set({});
           this.activeStep.set(this.startStep(form, records));
           this.loading.set(false);
@@ -564,19 +584,31 @@ export class RegistrationShellComponent implements OnInit {
   submit(): void {
     if (this.saving() !== null) return;
     this.saving.set('submit');
-    this.api
-      .submit(this.declarationAccepted())
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    const form = this.form();
+    const allFields = form ? formSteps(form).flatMap(stepFields) : [];
+    this.uploadPendingDocuments$(allFields)
+      .pipe(
+        switchMap(() => this.api.submit(this.declarationAccepted())),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: () => {
           this.saving.set(null);
           this.clearLocalDraft();
+          this.pendingDocuments.set({});
           this.errors.set({});
           this.submittedOpen.set(true);
         },
         error: (error: unknown) => {
           this.saving.set(null);
-          const form = this.form();
+          if (error instanceof PendingUploadError) {
+            const targetStep = form ? stepOfField(form, error.fieldKey)?.key : undefined;
+            if (targetStep) {
+              this.setFieldError(targetStep, error.fieldKey, this.fieldMessage(error.causeError, error.fieldKey));
+            }
+            this.notifyFailure(error.causeError);
+            return;
+          }
           if (form && error instanceof ApiError && error.fieldErrors.length > 0) {
             const errors = mapFieldErrors(error.fieldErrors, form);
             this.errors.set(errors);
@@ -596,25 +628,22 @@ export class RegistrationShellComponent implements OnInit {
   uploadDocument(field: OtrFieldDef, file: File): void {
     const step = this.activeStepDef();
     if (!step || !field.documentType) return;
-    this.uploadingField.set(field.key);
-    this.api
-      .uploadDocument(field.key, field.documentType, file)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.uploadingField.set(null);
-          this.clearError(step.key, field.key);
-        },
-        error: (error: unknown) => {
-          this.uploadingField.set(null);
-          this.setFieldError(step.key, field.key, this.fieldMessage(error, field.key));
-        }
-      });
+    this.pendingDocuments.update(all => ({ ...all, [field.key]: file }));
+    this.clearError(step.key, field.key);
   }
 
   removeDocument(field: OtrFieldDef): void {
     const step = this.activeStepDef();
     if (!step || !field.documentType) return;
+    if (this.pendingDocuments()[field.key]) {
+      this.pendingDocuments.update(all => {
+        const next = { ...all };
+        delete next[field.key];
+        return next;
+      });
+      this.clearError(step.key, field.key);
+      return;
+    }
     this.uploadingField.set(field.key);
     this.api
       .deleteDocument(field.key, field.documentType)
@@ -632,6 +661,14 @@ export class RegistrationShellComponent implements OnInit {
   }
 
   viewDocument(field: OtrFieldDef): void {
+    const staged = this.pendingDocuments()[field.key];
+    if (staged) {
+      if (typeof window !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        const objectUrl = URL.createObjectURL(staged);
+        window.open(objectUrl, '_blank', 'noopener');
+      }
+      return;
+    }
     if (!field.documentType) return;
     const doc = this.documents()[field.key];
     this.api
@@ -707,7 +744,7 @@ export class RegistrationShellComponent implements OnInit {
     const record = this.records()[step.key];
     if (hasSavedStep(step.key, record)) {
       // A saved step: nothing to send when nothing changed; a change goes by PATCH with its reason.
-      if (!stepPayloadChanged(step, stepValues, record, this.api.lookups())) {
+      if (!stepPayloadChanged(step, stepValues, record, this.api.lookups()) && !this.hasPendingStepDocuments(step)) {
         if (state === 'draft') this.notifications.info('No changes to save.');
         else done();
         return;
@@ -757,18 +794,53 @@ export class RegistrationShellComponent implements OnInit {
       });
   }
 
+  private hasPendingStepDocuments(step: OtrStepDef): boolean {
+    const pending = this.pendingDocuments();
+    return stepFields(step).some(f => f.type === 'file' && !!pending[f.key]);
+  }
+
+  private uploadPendingDocuments$(fields: OtrFieldDef[]): Observable<void> {
+    const pending = this.pendingDocuments();
+    const queue = fields.filter(f => f.type === 'file' && !!f.documentType && !!pending[f.key]);
+    if (queue.length === 0) return of(undefined);
+    return from(queue).pipe(
+      concatMap(field => {
+        this.uploadingField.set(field.key);
+        return this.api.uploadDocument(field.key, field.documentType!, pending[field.key]).pipe(
+          tap(() => {
+            this.pendingDocuments.update(all => {
+              const next = { ...all };
+              delete next[field.key];
+              return next;
+            });
+          }),
+          catchError(error => throwError(() => new PendingUploadError(field.key, error))),
+          finalize(() => {
+            if (this.uploadingField() === field.key) this.uploadingField.set(null);
+          })
+        );
+      }),
+      toArray(),
+      map(() => undefined)
+    );
+  }
+
   /** PUT for a new step, PATCH with the reason for a change to a saved one. */
   private persist(step: OtrStepDef, state: 'next' | 'draft', reason: string | undefined, done: () => void): void {
     this.saving.set(state);
     const payload = toStepPayload(step, this.values()[step.key] ?? {}, this.api.lookups());
     this.api
       .saveStep(step.key, payload, reason)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        switchMap(record => this.uploadPendingDocuments$(stepFields(step)).pipe(map(() => record))),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: record => {
           this.saving.set(null);
           // Show what the backend stored (trimmed, upper-cased PAN / IFSC, copied office address).
-          this.values.update(all => ({ ...all, [step.key]: initialStepValues(step, record) }));
+          const latestRecord = this.records()[step.key] ?? record;
+          this.values.update(all => ({ ...all, [step.key]: initialStepValues(step, latestRecord) }));
           if (this.isSubmittedState()) {
             this.clearLocalDraftStep(step.key);
           }
@@ -781,6 +853,12 @@ export class RegistrationShellComponent implements OnInit {
         },
         error: (error: unknown) => {
           this.saving.set(null);
+          if (error instanceof PendingUploadError) {
+            this.setFieldError(step.key, error.fieldKey, this.fieldMessage(error.causeError, error.fieldKey));
+            this.notifications.error(`Please correct the highlighted fields in ${step.title}.`);
+            this.scrollToTop();
+            return;
+          }
           const form = this.form();
           if (form && error instanceof ApiError && error.fieldErrors.length > 0) {
             const mapped = mapFieldErrors(error.fieldErrors, form, step.key);

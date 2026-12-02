@@ -6,4 +6,6 @@ export interface PortalNotification {
   isRead: boolean;
   isNew?: boolean;
   route?: string;
+  actionUrl?: string;
+  category?: string;
 }

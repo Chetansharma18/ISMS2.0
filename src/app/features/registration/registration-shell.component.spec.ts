@@ -182,32 +182,98 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     expect(component.activeErrors()).toEqual({ organisationPan: 'The OrganisationPan field is required.' });
   });
 
-  it('uploads a document by its document type and re-reads the record of its step', () => {
+  it('stages a selected document without uploading immediately, then uploads on Next Step', () => {
     start({ organisation: org() });
     expect(component.activeStep()).toBe(2);
-    const field = stepFields(component.form()!.steps[1]).find(f => f.key === 'identityDocumentDoc')!;
+    const step = component.form()!.steps[1];
+    const field = stepFields(step).find(f => f.key === 'identityDocumentDoc')!;
     const file = new File(['%PDF-1.4'], 'id.pdf', { type: 'application/pdf' });
+    component.onValueChange(step, 'firstName', 'Scheme');
     component.uploadDocument(field, file);
+
+    // Selecting a document only stages it locally; no immediate upload call happens.
+    backend.expectNone(url('/otr/me/documents/identity-document'));
+    expect(component.pendingDocuments()['identityDocumentDoc']).toBe(file);
+    expect(component.documents()['identityDocumentDoc']?.fileName).toBe('id.pdf');
+
+    component.nextStep();
+    const saveReq = backend.expectOne(url('/otr/me/authorized-person'));
+    expect(saveReq.request.method).toBe('POST');
+    saveReq.flush(person());
 
     const upload = backend.expectOne(url('/otr/me/documents/identity-document'));
     expect(upload.request.method).toBe('POST');
     expect((upload.request.body as FormData).get('file')).toBeInstanceOf(File);
     upload.flush(org());
-    backend.expectOne(url('/otr/me/authorized-person')).flush(person({ firstName: '', identityDocumentFileName: 'id.pdf' }));
+    backend.expectOne(url('/otr/me/authorized-person')).flush(person({ identityDocumentFileName: 'id.pdf' }));
 
+    expect(component.pendingDocuments()['identityDocumentDoc']).toBeUndefined();
     expect(component.documents()['identityDocumentDoc']?.fileName).toBe('id.pdf');
     expect(component.uploadingField()).toBeNull();
+    expect(component.activeStep()).toBe(3);
   });
 
-  it('shows an upload error from the backend under the field', () => {
+  it('shows an upload error from the backend under the field when submitting staged documents', () => {
     start();
-    const field = stepFields(component.form()!.steps[0]).find(f => f.key === 'panCardDoc')!;
+    const step = component.form()!.steps[0];
+    const field = stepFields(step).find(f => f.key === 'panCardDoc')!;
+    component.onValueChange(step, 'organisationName', 'Company 1');
+    component.onValueChange(step, 'organisationPan', 'ABCDE1234F');
     component.uploadDocument(field, new File(['x'], 'pan.exe'));
+    backend.expectNone(url('/otr/me/documents/pan-card'));
+
+    component.nextStep();
+    backend.expectOne(url('/otr/me/organisation')).flush(org());
     backend.expectOne(url('/otr/me/documents/pan-card')).flush(
       { success: false, code: 'BAD_REQUEST', message: 'Organisation PAN Card: only .PDF, .JPG, .JPEG, .PNG files are allowed.' },
       { status: 400, statusText: 'Bad Request' }
     );
+    expect(component.activeStep()).toBe(1);
     expect(component.activeErrors()['panCardDoc']).toContain('only .PDF');
+  });
+
+  it('stages replacement documents during submitted Edit OTR without auto-uploading and uploads after Save changes', () => {
+    start({
+      organisation: org({ status: 'Submitted', panCardFileName: 'old_pan.pdf' }),
+      person: person({ status: 'Submitted', identityDocumentFileName: 'id.pdf' }),
+      bank: bank({ status: 'Submitted' })
+    });
+    component.enableEditMode(1);
+    flushStepReads();
+    expect(component.activeStep()).toBe(1);
+
+    const step = component.form()!.steps[0];
+    const field = stepFields(step).find(f => f.key === 'panCardDoc')!;
+    const replacement = new File(['%PDF-1.4'], 'new_pan.pdf', { type: 'application/pdf' });
+    component.uploadDocument(field, replacement);
+
+    // Must not auto-upload on change!
+    backend.expectNone(url('/otr/me/documents/pan-card'));
+    expect(component.documents()['panCardDoc']?.fileName).toBe('new_pan.pdf');
+
+    // Removing the staged replacement discards it locally without deleting the saved server document.
+    component.removeDocument(field);
+    backend.expectNone(url('/otr/me/documents/pan-card'));
+    expect(component.documents()['panCardDoc']?.fileName).toBe('old_pan.pdf');
+
+    // Stage again and commit via Next Step + Reason modal -> PATCH + PUT.
+    component.uploadDocument(field, replacement);
+    backend.expectNone(url('/otr/me/documents/pan-card'));
+    component.nextStep();
+    expect(component.reasonOpen()).toBe(true);
+
+    component.changeReason.set('Updated PAN card');
+    component.confirmReason();
+
+    const patchReq = backend.expectOne(url('/otr/me/organisation'));
+    expect(patchReq.request.method).toBe('PATCH');
+    patchReq.flush(org({ status: 'Submitted', panCardFileName: 'old_pan.pdf' }));
+
+    const putDocReq = backend.expectOne(url('/otr/me/documents/pan-card'));
+    expect(putDocReq.request.method).toBe('PUT');
+    putDocReq.flush(org({ status: 'Submitted', panCardFileName: 'new_pan.pdf' }));
+
+    expect(component.activeStep()).toBe(2);
   });
 
   it('submits the declaration and opens the success dialog', () => {

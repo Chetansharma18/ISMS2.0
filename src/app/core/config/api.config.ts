@@ -356,7 +356,7 @@ export const API_ENDPOINTS = {
   // Portal notifications (bell icon)
   NOTIFICATIONS: {
     LIST: endpoint('GET', '/notifications'),
-    MARK_READ: endpoint('PUT', (id: string | number) => `/notifications/${encodeURIComponent(String(id))}/read`),
+    MARK_READ: endpoint('PATCH', (id: string | number) => `/notifications/${encodeURIComponent(String(id))}/read`),
     MARK_ALL_READ: endpoint('POST', '/notifications/read-all')
   },
 

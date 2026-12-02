@@ -74,6 +74,9 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                   {{ unreadCount() }} New
                 </span>
               }
+              @if (loading()) {
+                <app-icon name="spinner" size="xs" class="animate-spin text-[#7C0E44]" />
+              }
             </div>
 
             @if (unreadCount() > 0) {
@@ -129,7 +132,9 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
               </div>
             } @empty {
               <div class="py-8 px-4 text-center">
-                <p class="text-xs text-slate-500 m-0">No notifications at the moment.</p>
+                <p class="text-xs text-slate-500 m-0">
+                  {{ loading() ? 'Syncing notifications...' : 'No notifications at the moment.' }}
+                </p>
               </div>
             }
           </div>
@@ -146,6 +151,7 @@ export class HeaderNotificationComponent {
   readonly isOpen = signal<boolean>(false);
 
   readonly notifications = this.notificationService.notifications;
+  readonly loading = this.notificationService.loading;
   readonly unreadCount = this.notificationService.unreadCount;
   readonly hasNewArrivals = this.notificationService.hasNewArrivals;
 
@@ -168,7 +174,11 @@ export class HeaderNotificationComponent {
   }
 
   toggleDropdown(): void {
-    this.isOpen.update(v => !v);
+    const willOpen = !this.isOpen();
+    this.isOpen.set(willOpen);
+    if (willOpen) {
+      this.notificationService.refresh();
+    }
   }
 
   closeDropdown(): void {
@@ -184,6 +194,8 @@ export class HeaderNotificationComponent {
     this.closeDropdown();
     if (item.route) {
       this.router.navigateByUrl(item.route);
+    } else if (item.actionUrl && /^https?:\/\//i.test(item.actionUrl)) {
+      window.open(item.actionUrl, '_blank', 'noopener');
     }
   }
 }

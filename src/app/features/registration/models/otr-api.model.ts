@@ -156,6 +156,8 @@ export interface OtrFieldDef {
   colSpan?: number;
   /** The "*" marker, from the backend's isRequired. */
   required?: boolean;
+  /** Dynamically required when the condition holds (e.g. GST/MSME docs when registered). */
+  requiredWhen?: OtrCondition;
   /** Shown only when the condition holds; with a list, when every condition holds. */
   visibleWhen?: OtrCondition | OtrCondition[];
   copyFrom?: string;
@@ -167,6 +169,8 @@ export interface OtrFieldDef {
   optionsByParent?: Record<string, OtrOption[]>;
   /** Shown upper case while typing (PAN, GSTIN, IFSC). The backend stores the value. */
   transform?: string;
+  /** Restricts input to digits only while typing (e.g., mobile number, PIN code, bank account number). */
+  numericOnly?: boolean;
   accept?: string;
   maxSizeMb?: number;
   /** File fields: the backend's document type in /otr/me/documents/{documentType}. */

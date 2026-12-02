@@ -41,8 +41,10 @@ export interface OtrFieldLayout {
   optionsSource?: 'sectors' | 'districts';
   dependsOn?: string;
   visibleWhen?: OtrCondition;
+  requiredWhen?: OtrCondition;
   default?: string;
   transform?: 'upper';
+  numericOnly?: boolean;
   value?: OtrValueKind;
   /** File fields: the document type of /otr/me/documents/{documentType}. */
   documentType?: string;
@@ -64,35 +66,35 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
     preferredSectorIds: { optionsSource: 'sectors', value: 'ids', placeholder: 'Select preferred sector(s)' },
     nsdcPartner: { options: NSDC_PARTNER_TYPES, default: 'Not Applicable', placeholder: 'Select status' },
     isGstRegistered: { options: YES_NO, default: 'No', value: 'yesNo', placeholder: 'Select GST status' },
-    gstNumber: { visibleWhen: GST_YES, transform: 'upper', value: 'optionalText', placeholder: '08ABCDE1234F1Z5' },
-    gstCertificateDoc: { visibleWhen: GST_YES, documentType: 'gst-certificate' },
+    gstNumber: { visibleWhen: GST_YES, requiredWhen: GST_YES, transform: 'upper', value: 'optionalText', placeholder: '08ABCDE1234F1Z5' },
+    gstCertificateDoc: { visibleWhen: GST_YES, requiredWhen: GST_YES, documentType: 'gst-certificate' },
     isMsmeRegistered: { options: YES_NO, default: 'No', value: 'yesNo', placeholder: 'Select MSME status' },
-    udyamNumber: { visibleWhen: MSME_YES, transform: 'upper', value: 'optionalText', placeholder: 'UDYAM-XX-00-0000000' },
-    msmeCertificateDoc: { visibleWhen: MSME_YES, documentType: 'msme-certificate' },
+    udyamNumber: { visibleWhen: MSME_YES, requiredWhen: MSME_YES, transform: 'upper', value: 'optionalText', placeholder: 'UDYAM-XX-00-0000000' },
+    msmeCertificateDoc: { visibleWhen: MSME_YES, requiredWhen: MSME_YES, documentType: 'msme-certificate' },
     registrationNumber: { transform: 'upper', placeholder: 'Enter registration number' },
     dateOfRegistration: { value: 'date' },
     stateOfRegistration: { options: STATES_MASTER, default: 'Rajasthan', placeholder: 'Select state / UT' },
     organisationPan: { transform: 'upper', placeholder: 'Enter PAN number' },
     registrationCertificateDoc: { documentType: 'registration-certificate' },
     panCardDoc: { documentType: 'pan-card' },
-    contactNumber: { placeholder: '10-digit mobile number' },
+    contactNumber: { placeholder: '10-digit mobile number', numericOnly: true },
     organisationEmail: { placeholder: 'Enter official email' },
     website: { value: 'optionalText', placeholder: 'https://www.example.com' },
     registeredAddress: { colSpan: 2, placeholder: 'Address, locality, building name and number' },
     registeredState: { options: STATES_MASTER, default: 'Rajasthan', placeholder: 'Select state' },
     registeredDistrict: { optionsSource: 'districts', dependsOn: 'registeredState', value: 'district', placeholder: 'Select district' },
-    registeredPinCode: { placeholder: '6-digit PIN code' },
+    registeredPinCode: { placeholder: '6-digit PIN code', numericOnly: true },
     officeSameAsRegistered: { value: 'flag', colSpan: 2 },
     officeAddress: { visibleWhen: OFFICE_SEPARATE, colSpan: 2, value: 'optionalText', placeholder: 'Address, locality, building name and number' },
     officeState: { visibleWhen: OFFICE_SEPARATE, options: STATES_MASTER, default: 'Rajasthan', value: 'optionalText', placeholder: 'Select state' },
     officeDistrict: { visibleWhen: OFFICE_SEPARATE, optionsSource: 'districts', dependsOn: 'officeState', value: 'district', placeholder: 'Select district' },
-    officePinCode: { visibleWhen: OFFICE_SEPARATE, value: 'optionalText', placeholder: '6-digit PIN code' }
+    officePinCode: { visibleWhen: OFFICE_SEPARATE, value: 'optionalText', placeholder: '6-digit PIN code', numericOnly: true }
   },
   'authorized-person': {
     firstName: { placeholder: 'Enter first name' },
     lastName: { value: 'optionalText', placeholder: 'Enter last name' },
     designation: { options: DESIGNATIONS_MASTER, value: 'optionalText', placeholder: 'Select designation' },
-    mobileNumber: { placeholder: '10-digit mobile number' },
+    mobileNumber: { placeholder: '10-digit mobile number', numericOnly: true },
     emailAddress: { placeholder: 'Enter email address' },
     state: { options: STATES_MASTER, default: 'Rajasthan', value: 'optionalText', placeholder: 'Select state' },
     residentialAddress: { colSpan: 2, value: 'optionalText', placeholder: 'House / flat no., street, locality, city, PIN code' },
@@ -105,9 +107,9 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
     bankName: { options: BANKS_MASTER, placeholder: 'Select bank' },
     branchName: { placeholder: 'Enter branch name' },
     accountHolderName: { placeholder: 'Enter account holder name' },
-    accountNumber: { placeholder: 'Enter account number' },
+    accountNumber: { placeholder: 'Enter account number', numericOnly: true },
     ifscCode: { transform: 'upper', placeholder: 'Enter IFSC code' },
-    micrCode: { value: 'optionalText', placeholder: 'Enter MICR code (9 digits)' },
+    micrCode: { value: 'optionalText', placeholder: 'Enter MICR code (9 digits)', numericOnly: true },
     cancelledChequeDoc: { colSpan: 2, documentType: 'cancelled-cheque' }
   }
 };

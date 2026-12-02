@@ -311,6 +311,39 @@ export class OtrPdfService {
     // SECTION 4: SUBMITTED DOCUMENTS CHECKLIST
     drawSectionHeader('Attached Verification Documents Checklist', '4');
 
+    const drawDocRow = (docName: string, fileName: string, status: string) => {
+      checkPageBreak(6);
+      doc.setFillColor(250, 250, 250);
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.2);
+
+      // Col 1: Document Name (width: 80mm)
+      doc.rect(10, y, 80, 5.5, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(71, 85, 105);
+      const cleanDocName = doc.splitTextToSize(docName, 76)[0] || '-';
+      doc.text(cleanDocName, 12, y + 3.8);
+
+      // Col 2: File Name (width: 80mm)
+      doc.rect(90, y, 80, 5.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(15, 23, 42);
+      const cleanFileName = doc.splitTextToSize(fileName || '-', 76)[0] || '-';
+      doc.text(cleanFileName, 92, y + 3.8);
+
+      // Col 3: Status (width: 30mm)
+      const isAttached = status === 'Attached';
+      doc.setFillColor(isAttached ? 240 : 254, isAttached ? 253 : 242, isAttached ? 244 : 242);
+      doc.rect(170, y, 30, 5.5, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(isAttached ? 22 : 185, isAttached ? 101 : 28, isAttached ? 52 : 28);
+      doc.text(status, 175, y + 3.8);
+
+      y += 5.5;
+    };
+
     const docs = [
       { label: 'Certificate of Registration / Incorporation', doc: s1.registrationCertDoc },
       { label: 'Organization PAN Card', doc: s1.panCardDoc },
@@ -325,7 +358,7 @@ export class OtrPdfService {
       const isUp = item.doc && item.doc.status === 'uploaded';
       const fileName = isUp ? item.doc!.fileName : 'Not Attached';
       const statusText = isUp ? 'Attached' : 'Pending';
-      drawTableRow(`${idx + 1}. ${item.label}`, fileName, 'Status', statusText);
+      drawDocRow(`${idx + 1}. ${item.label}`, fileName, statusText);
     });
 
     // Save PDF directly to user's device

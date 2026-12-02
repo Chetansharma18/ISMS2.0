@@ -7,6 +7,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { formatCurrencyInr } from '../../../../shared/utils/field-label.util';
 import type { PopupActionConfig } from '../../../../shared/ui/popup/models/popup-config.model';
 import type { PublicTenderItem } from '../../services/public-tender.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.service';
 
 @Component({
@@ -133,34 +134,13 @@ import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.s
               </h3>
               <div class="divide-y divide-slate-100 border border-[#E5E7EB] rounded-lg">
                 @for (doc of item.documents!; track doc.fileName) {
-                  <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="p-3">
                     <div class="min-w-0">
                       <div class="text-[14px] font-medium text-[#1F2937] break-words">{{ doc.title }}</div>
                       <div class="text-[12px] text-[#64748B] break-all">
                         {{ doc.fileName }}@if (doc.documentType) { &bull; {{ doc.documentType }} }
                       </div>
                     </div>
-                    @if (doc.url) {
-                      <div class="flex items-center gap-3 shrink-0">
-                        <a
-                          [href]="doc.url"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="inline-flex items-center gap-1 text-[13px] font-semibold text-[#7C0E44] hover:underline"
-                        >
-                          <app-icon name="eye" size="xs" />
-                          <span>View</span>
-                        </a>
-                        <a
-                          [href]="doc.url"
-                          [download]="doc.fileName"
-                          class="inline-flex items-center gap-1 text-[13px] font-semibold text-[#7C0E44] hover:underline"
-                        >
-                          <app-icon name="download" size="xs" />
-                          <span>Download</span>
-                        </a>
-                      </div>
-                    }
                   </div>
                 }
               </div>
@@ -168,19 +148,34 @@ import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.s
           }
         </div>
       }
+
+      @if (tender()?.status === 'Open' && !isLoggedIn()) {
+        <ng-container popupFooter>
+          <span class="mr-auto text-[13px] font-medium text-[#64748B]">
+            Please login to apply for EOI.
+          </span>
+        </ng-container>
+      }
     </app-popup>
   `
 })
 export class TenderDetailsPopupComponent {
+  private readonly auth = inject(AuthService);
   private readonly continuation = inject(EoiContinuationService);
 
   readonly tender = input<PublicTenderItem | null>(null);
   readonly close = output<void>();
 
+  protected readonly isLoggedIn = computed(() => !!this.auth.currentUser());
+
   protected readonly primaryAction = computed<PopupActionConfig>(() => {
     const item = this.tender();
     if (item?.status === 'Open') {
-      return { label: 'Apply for EOI', variant: 'primary' };
+      return {
+        label: 'Apply for EOI',
+        variant: 'primary',
+        disabled: !this.isLoggedIn()
+      };
     }
     return { label: 'Close', variant: 'primary' };
   });

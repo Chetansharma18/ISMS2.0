@@ -34,6 +34,8 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   EoiResponses: { route: '/admin/eoi-view', icon: 'clipboard', alsoGoverns: ['/admin/responses', '/admin/review', '/admin/result-orders'] },
   /** One Time Registration of the organisation. */
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
+  OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },
+  OtrMeRegistrationStatus: { route: '/registration', icon: 'clipboard' },
   /** OTR form builder: steps, sections and fields of the registration form. */
   OtrForm: { route: '/admin/dynamic-form-builder', icon: 'list' },
   /** Form Manager (/api/form-manager): dynamic forms and their versions, on the Dynamic Form Builder screen. */

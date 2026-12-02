@@ -57,8 +57,8 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
   let errors: string[];
 
   beforeEach(async () => {
-    sessionStorage.clear();
-    localStorage.clear();
+    sessionStorage?.clear?.();
+    globalThis?.localStorage?.clear?.();
     await TestBed.configureTestingModule({
       imports: [RegistrationShellComponent],
       providers: [provideRouter([]), provideApiHttp(), provideHttpClientTesting()]
@@ -129,7 +129,7 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     expect(component.completedSteps()).toEqual([1]);
   });
 
-  it('saves the step with PUT on Next Step and moves on when the backend accepts it', () => {
+  it('saves the step with POST on Next Step and moves on when the backend accepts it', () => {
     start();
     const step = component.form()!.steps[0];
     component.onValueChange(step, 'organisationName', 'Company 1');
@@ -137,7 +137,7 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     component.nextStep();
 
     const req = backend.expectOne(url('/otr/me/organisation'));
-    expect(req.request.method).toBe('PUT');
+    expect(req.request.method).toBe('POST');
     // Sent as typed: the backend trims and upper-cases.
     expect(req.request.body['organisationName']).toBe('Company 1');
     expect(req.request.body['organisationPan']).toBe('abcde1234f');

@@ -21,14 +21,11 @@
 
   /* Centralized Design System Palette - Light Burgundy, Dusty Rose, Soft Peach, White */
   --color-primary: #7C0E44;
-  --color-primary-deep: #520A2E;
   --color-primary-dark: #5E0832;
   --color-primary-light: #F8EDF1;
   --color-secondary: #AA5E7A;
   --color-muted-rose: #D49A9A;
   --color-light-peach: #F2DACE;
-  --color-accent-orange: #E66B22;
-  --color-banner-bg: #FCF0F2;
 
   --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
@@ -105,17 +102,6 @@
   /* Border */
   --color-border: #EADCE2;
   --color-field-border: #E5D6DE;
-
-  /* Centralized Visual Assets (served from public/) */
-  --asset-workspace-waves: url('/screenbackground/workspace-waves.svg');
-  --asset-banner-waves: url('/screenbackground/page-banner-waves.svg');
-  --asset-banner-fort: url('/hero-bg.png');
-  --asset-sidebar-fort: url('/sidebar-fort-transparent.png?v=3');
-
-  /* Header Dimensions */
-  --header-height: 86px;
-  --government-logo-height: 56px;
-  --rsldc-logo-size: 58px;
 
   /* Typography System (Strict Inter Font & Enterprise Scale) */
   --font-family-base: var(--font-sans);
@@ -581,8 +567,21 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
 
   .btn:disabled,
   .btn[aria-disabled='true'] {
-    opacity: 0.55;
+    opacity: 0.65;
+    cursor: not-allowed;
     pointer-events: none;
+  }
+
+  .btn-primary:disabled,
+  .btn-primary[aria-disabled='true'],
+  .btn-secondary:disabled,
+  .btn-secondary[aria-disabled='true'],
+  .btn-danger:disabled,
+  .btn-danger[aria-disabled='true'] {
+    opacity: 1;
+    color: #64748B !important;
+    background-color: #E2E8F0 !important;
+    border-color: #CBD5E1 !important;
   }
 
   .btn-block {
@@ -1198,10 +1197,12 @@ pre {
     stroke-dasharray: 24 201.06;
     stroke-dashoffset: 0;
   }
+
   50% {
     stroke-dasharray: 128 201.06;
     stroke-dashoffset: -46;
   }
+
   100% {
     stroke-dasharray: 24 201.06;
     stroke-dashoffset: -201.06;
@@ -1213,10 +1214,12 @@ pre {
     stroke-dasharray: 18 131.95;
     stroke-dashoffset: 0;
   }
+
   50% {
     stroke-dasharray: 76 131.95;
     stroke-dashoffset: -30;
   }
+
   100% {
     stroke-dasharray: 18 131.95;
     stroke-dashoffset: -131.95;
@@ -1224,10 +1227,12 @@ pre {
 }
 
 @keyframes isms-skeleton-pulse {
+
   0%,
   100% {
     background-color: var(--color-surface-rose);
   }
+
   50% {
     background-color: var(--color-surface-blush);
   }
@@ -1828,6 +1833,7 @@ pre {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .isms-motion-outer-spin,
   .isms-motion-inner-spin {
     animation: none;

@@ -208,14 +208,14 @@ export const API_ENDPOINTS = {
     STEP_FORM: endpoint('GET', byId('/otr/form/steps')),
     /** Organisation details (step 1); empty until saved. Its `status` is the registration status. */
     ME: endpoint('GET', '/otr/me'),
-    SAVE_ORGANISATION: endpoint('PUT', '/otr/me/organisation'),
+    SAVE_ORGANISATION: endpoint('POST', '/otr/me/organisation'),
     /** A change to a saved step, with `reason` in the body; it is recorded in the update logs. */
     UPDATE_ORGANISATION: endpoint('PATCH', '/otr/me/organisation'),
     AUTHORIZED_PERSON: endpoint('GET', '/otr/me/authorized-person'),
-    SAVE_AUTHORIZED_PERSON: endpoint('PUT', '/otr/me/authorized-person'),
+    SAVE_AUTHORIZED_PERSON: endpoint('POST', '/otr/me/authorized-person'),
     UPDATE_AUTHORIZED_PERSON: endpoint('PATCH', '/otr/me/authorized-person'),
     BANK_DETAILS: endpoint('GET', '/otr/me/bank-details'),
-    SAVE_BANK_DETAILS: endpoint('PUT', '/otr/me/bank-details'),
+    SAVE_BANK_DETAILS: endpoint('POST', '/otr/me/bank-details'),
     UPDATE_BANK_DETAILS: endpoint('PATCH', '/otr/me/bank-details'),
     /** Change history of the registration; `?section=OrganisationDetails | AuthorizedPerson | BankDetails`. */
     UPDATE_LOGS: endpoint('GET', '/otr/me/update-logs'),
@@ -224,7 +224,9 @@ export const API_ENDPOINTS = {
     DELETE_DOCUMENT: endpoint('DELETE', byId('/otr/me/documents')),
     DOCUMENT: endpoint('GET', byId('/otr/me/documents')),
     /** Body: `{ declarationAccepted }`. */
-    SUBMIT: endpoint('POST', '/otr/me/submit')
+    SUBMIT: endpoint('POST', '/otr/me/submit'),
+    /** Check whether the authenticated user has an organisation registered (returns `{ isRegistered: boolean }`). */
+    REG_STATUS: endpoint('GET', '/otr/me/reg-status')
   },
 
   // Schemes & Tenders

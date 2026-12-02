@@ -42,6 +42,7 @@ import {
   referenceNumber,
   savedStepNumbers,
   setStepValue,
+  stepDocumentErrors,
   stepFields,
   stepPayloadChanged,
   toStepPayload
@@ -234,15 +235,21 @@ type SavingState = 'next' | 'draft' | 'submit' | null;
                       <app-icon name="chevron-right" />
                     </button>
                   } @else {
-                    <button appButton variant="outline" size="lg" type="button" (click)="downloadPdf()" title="Download complete details in PDF">
-                      <app-icon name="document-download" [stroke]="2" />
-                      <span>Download PDF</span>
-                    </button>
                     @if (readOnly()) {
+                      <button appButton variant="outline" size="lg" type="button" (click)="downloadPdf()" title="Download complete details in PDF">
+                        <app-icon name="document-download" [stroke]="2" />
+                        <span>Download PDF</span>
+                      </button>
                       <button appButton size="lg" type="button" (click)="leave()">
                         <span>Back to Profile</span>
                       </button>
                     } @else {
+                      <!-- Download PDF is commented out before registration is submitted
+                      <button appButton variant="outline" size="lg" type="button" (click)="downloadPdf()" title="Download complete details in PDF">
+                        <app-icon name="document-download" [stroke]="2" />
+                        <span>Download PDF</span>
+                      </button>
+                      -->
                       <button appButton size="lg" type="button" [disabled]="saving() !== null" (click)="submit()">
                         <span>{{ saving() === 'submit' ? 'Submitting...' : 'Register' }}</span>
                       </button>
@@ -439,6 +446,15 @@ export class RegistrationShellComponent implements OnInit {
 
   onValueChange(step: OtrStepDef, key: string, value: OtrValue): void {
     this.values.update(all => ({ ...all, [step.key]: setStepValue(step, all[step.key] ?? {}, key, value) }));
+    // If identityDocumentType changes, clear or update error message on identityDocumentNumber to reflect new document name
+    if (key === 'identityDocumentType') {
+      const numField = stepFields(step).find(f => f.key === 'identityDocumentNumber');
+      if (numField) {
+        const msg = fieldError(numField, this.values()[step.key] ?? {});
+        if (msg) this.setFieldError(step.key, 'identityDocumentNumber', msg);
+        else this.clearError(step.key, 'identityDocumentNumber');
+      }
+    }
     // Check the field as the user types, so the message shows without waiting for "Save & Next".
     const field = stepFields(step).find(f => f.key === key);
     const message = field && field.type !== 'file' ? fieldError(field, this.values()[step.key] ?? {}) : undefined;
@@ -605,11 +621,18 @@ export class RegistrationShellComponent implements OnInit {
   private saveStep(step: OtrStepDef, state: 'next' | 'draft', done: () => void): void {
     if (this.saving() !== null) return;
     const stepValues = this.values()[step.key] ?? {};
-    // The backend stores FormManager answers unchecked: a draft may be incomplete, moving on may not.
+    // When clicking Next, enforce mandatory document uploads and FormManager validation
     const dynamicErrors = state === 'next' ? dynamicFieldErrors(step, stepValues) : {};
-    if (Object.keys(dynamicErrors).length > 0) {
-      this.errors.update(all => ({ ...all, [step.key]: { ...(all[step.key] ?? {}), ...dynamicErrors } }));
-      this.notifications.error(`Please correct the highlighted fields in ${step.title}.`);
+    const docErrors = state === 'next' ? stepDocumentErrors(step, stepValues, this.documents()) : {};
+    const stepErrors = { ...dynamicErrors, ...docErrors };
+
+    if (Object.keys(stepErrors).length > 0) {
+      this.errors.update(all => ({ ...all, [step.key]: { ...(all[step.key] ?? {}), ...stepErrors } }));
+      if (Object.keys(docErrors).length > 0) {
+        this.notifications.error(`Please upload all mandatory documents in ${step.title}.`);
+      } else {
+        this.notifications.error(`Please correct the highlighted fields in ${step.title}.`);
+      }
       this.scrollToTop();
       return;
     }

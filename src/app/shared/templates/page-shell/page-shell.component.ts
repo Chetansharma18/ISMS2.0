@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
- * The frame every normal page sits in: transparent over `.main-workspace` (so workspace waves show through),
- * with consistent padding and vertical spacing between its blocks (header, filters, table, cards).
+ * The frame every normal page sits in: page background, padding and the vertical spacing between
+ * its blocks (header, filters, table, cards). Use it instead of writing the wrapper divs by hand.
  *
  *   <app-page-shell>
  *     <app-page-header title="..." />
@@ -13,11 +13,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   selector: 'app-page-shell',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block w-full min-h-full bg-transparent text-primary font-sans relative' },
+  host: { class: 'block w-full min-h-full bg-background text-primary font-sans' },
   template: `
     <div class="relative p-4 sm:p-6 space-y-5 font-sans pb-12">
       <ng-content />
     </div>
   `
 })
-export class PageShellComponent {}
+export class PageShellComponent { }

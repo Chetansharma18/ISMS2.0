@@ -30,16 +30,9 @@ import { SchemeRequirementsModalComponent } from './scheme-requirements-modal.co
 
 export type { SchemeMasterItem };
 
-// Built-in choices until the Scheme Category and EOI Category masters are loaded ('ALL' and 'na' always stay).
+// Built-in choices until the Scheme Category master is loaded ('ALL' and 'na' always stay).
 const DEFAULT_SCHEME_CATEGORIES = ['Rajvik', 'samarth', 'saksham'];
-const DEFAULT_EOI_CATEGORIES = [
-  'GENERAL',
-  'GOVERNMENT INSTITUTION/PSU',
-  'GOVERNMENT INSTITUTION/INSTITUTION',
-  'SPECIAL TARGET GROUP'
-];
 const schemeCategoryOptions = signal<string[]>(['ALL', ...DEFAULT_SCHEME_CATEGORIES, 'na']);
-const eoiCategoryOptions = signal<string[]>(DEFAULT_EOI_CATEGORIES);
 
 const COLUMNS: TableColumn<SchemeMasterItem>[] = [
   { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-14 min-w-[55px]' },
@@ -76,8 +69,8 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
   dataKey: 'SCHEME_MASTERS',
   entityLabel: 'Scheme',
   title: 'Scheme Master',
-  searchPlaceholder: 'Search by scheme name, category, or EOI category...',
-  searchFields: ['schemeName', 'schemeCategory', 'categoryName'],
+  searchPlaceholder: 'Search by scheme name or category...',
+  searchFields: ['schemeName', 'schemeCategory'],
   itemUnit: 'schemes',
   columns: COLUMNS,
   hasStatus: true,
@@ -91,18 +84,11 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
       placeholder: 'All Scheme Categories',
       // The categories of the Scheme Category master ('ALL' is a choice when adding, not a filter).
       options: () => schemeCategoryOptions().filter(o => o !== 'ALL')
-    },
-    {
-      key: 'categoryName',
-      label: 'EOI Category',
-      placeholder: 'All EOI Categories',
-      options: () => eoiCategoryOptions()
     }
   ],
   fields: [
     { key: 'schemeName', label: 'Scheme Name', type: 'text', required: true, maxLength: 120, placeholder: 'Enter scheme name', colSpan: 1 },
     { key: 'schemeCategory', label: 'Scheme Category', type: 'multiselect', required: true, options: () => schemeCategoryOptions(), colSpan: 1 },
-    { key: 'categoryName', label: 'EOI Category', type: 'select', required: true, options: () => eoiCategoryOptions(), colSpan: 1 },
     { key: 'budget', label: 'Budget (\u20B9)', type: 'number', required: true, min: 0, placeholder: 'Enter budget amount', colSpan: 1 },
     { key: 'amount', label: 'EMD amount (\u20B9)', type: 'number', required: true, min: 0, placeholder: 'Enter amount', colSpan: 1 },
     { key: 'processFees', label: 'Process Fees (\u20B9)', type: 'number', required: true, min: 0, placeholder: 'Enter process fees', colSpan: 1 }
@@ -110,7 +96,6 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
   createDefaults: () => ({
     schemeName: '',
     schemeCategory: [],
-    categoryName: '',
     budget: null,
     amount: null,
     processFees: null
@@ -120,7 +105,6 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
     schemeCategory: Array.isArray(formData.schemeCategory)
       ? formData.schemeCategory.join(', ')
       : String(formData.schemeCategory || '').trim(),
-    categoryName: formData.categoryName.trim(),
     budget: Number(formData.budget) || 0,
     amount: Number(formData.amount),
     processFees: Number(formData.processFees),
@@ -301,17 +285,6 @@ export class SchemeMasterComponent {
         next: rows => {
           const names = activeNames(rows, 'categoryName').filter(n => n !== 'ALL' && n.toLowerCase() !== 'na');
           if (names.length > 0) schemeCategoryOptions.set(['ALL', ...names, 'na']);
-        },
-        error: () => {}
-      });
-    this.dataEngine
-      .for<EoiCategoryItem>('EOI_CATEGORIES')
-      .getAll()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: rows => {
-          const names = activeNames(rows, 'categoryTitle');
-          if (names.length > 0) eoiCategoryOptions.set(names);
         },
         error: () => {}
       });

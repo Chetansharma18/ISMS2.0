@@ -25,11 +25,26 @@ import { IconComponent } from '../../icon/icon.component';
             }
             @if (infoTooltip) {
               <span
-                class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold cursor-help hover:text-slate-800 hover:border-slate-600 transition-colors ml-0.5"
-                [title]="infoTooltip"
+                class="relative group/tip inline-flex items-center justify-center cursor-help ml-0.5"
                 (click)="$event.stopPropagation(); $event.preventDefault()"
               >
-                i
+                <span
+                  class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#7C0E44] hover:border-[#7C0E44] hover:bg-[#7C0E44]/5 transition-colors"
+                >
+                  i
+                </span>
+                <!-- Custom Floating Tooltip Bubble -->
+                <div
+                  role="tooltip"
+                  class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:flex flex-col items-center z-50 pointer-events-none"
+                >
+                  <div
+                    class="bg-slate-700 text-white text-[11px] font-normal px-3 py-1.5 rounded-lg shadow-xl w-max max-w-[320px] sm:max-w-[360px] text-center leading-normal whitespace-normal"
+                  >
+                    {{ infoTooltip }}
+                  </div>
+                  <div class="w-2 h-2 bg-slate-700 rotate-45 -mt-1"></div>
+                </div>
               </span>
             }
           </label>

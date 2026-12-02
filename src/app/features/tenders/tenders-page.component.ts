@@ -8,6 +8,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { StorageService } from '../../core/services/storage.service';
 import { EOI_WIZARD_STEP_COUNT, EoiDraft, EoiDraftService } from '../../core/services/eoi-draft.service';
 import { PermissionService } from '../../core/permissions/permission.service';
+import { TableAccessService } from '../../core/permissions/table-access.service';
 import { SchemeService } from './services/scheme.service';
 import { ApiError } from '../../core/http/api-error';
 import { HttpService } from '../../core/http/http.service';
@@ -432,6 +433,7 @@ export class TendersPageComponent {
   private destroyRef = inject(DestroyRef);
 
   private permissions = inject(PermissionService);
+  private tableAccess = inject(TableAccessService);
   readonly currentUser = this.authService.currentUser;
 
   /** Registered OTR status loaded from GET /otr/me (null = not checked yet). */
@@ -834,12 +836,13 @@ export class TendersPageComponent {
 
   private loadProfileRegistrationStatus(): void {
     if (!this.currentUser() || this.isSuperAdmin()) return;
+    if (!this.tableAccess.can('OtrMeRegistrationStatus', 'GET')) return;
     this.http
-      .call<Record<string, unknown> | null>(API_ENDPOINTS.OTR.ME, { flags: { skipErrorToast: true, skipLoading: true } })
+      .call<{ isRegistered: boolean }>(API_ENDPOINTS.OTR.REG_STATUS, { flags: { skipErrorToast: true, skipLoading: true } })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: record => {
-          this.hasRegisteredProfile.set(this.isOtrRecordRegistered(record));
+        next: response => {
+          this.hasRegisteredProfile.set(Boolean(response?.isRegistered));
         },
         error: () => {
           this.hasRegisteredProfile.set(false);
@@ -991,6 +994,11 @@ export class TendersPageComponent {
   }
 
   handleApplyForScheme(): void {
+    if (this.currentUser() && !this.isSuperAdmin() && !this.tableAccess.can('OtrMeRegistrationStatus', 'GET')) {
+      this.notifications.error('Your user role is not valid as an organisation to apply for EOI or tenders.');
+      return;
+    }
+
     if (this.isProfileIncomplete()) {
       this.pendingApplyAfterOtrDismiss = true;
       this.showOtrPromptModal.set(true);
@@ -999,11 +1007,11 @@ export class TendersPageComponent {
 
     if (this.hasRegisteredProfile() === null && this.currentUser() && !this.isSuperAdmin()) {
       this.http
-        .call<Record<string, unknown> | null>(API_ENDPOINTS.OTR.ME, { flags: { skipErrorToast: true } })
+        .call<{ isRegistered: boolean }>(API_ENDPOINTS.OTR.REG_STATUS, { flags: { skipErrorToast: true } })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: record => {
-            const isRegistered = this.isOtrRecordRegistered(record);
+          next: response => {
+            const isRegistered = Boolean(response?.isRegistered);
             this.hasRegisteredProfile.set(isRegistered);
             if (!isRegistered) {
               this.pendingApplyAfterOtrDismiss = true;
@@ -1012,7 +1020,11 @@ export class TendersPageComponent {
               this.navigateToSchemeForm(this.selectedScheme());
             }
           },
-          error: () => {
+          error: (err: ApiError | unknown) => {
+            if (err instanceof ApiError && (err.status === 403 || err.code === 'FORBIDDEN')) {
+              this.notifications.error('Your user role is not valid as an organisation to apply for EOI or tenders.');
+              return;
+            }
             this.hasRegisteredProfile.set(false);
             this.pendingApplyAfterOtrDismiss = true;
             this.showOtrPromptModal.set(true);
@@ -1034,7 +1046,7 @@ export class TendersPageComponent {
   goToRegistration(): void {
     this.pendingApplyAfterOtrDismiss = false;
     this.dismissOtrPrompt();
-    this.router.navigate(['/registration']);
+    this.router.navigate(['/profile']);
   }
 
   /** Opens one of the EOI's published files (matched by its title) from the backend. */

@@ -58,7 +58,7 @@ export interface StatusFilterOption {
                   iconOnly
                   type="button"
                   (click)="searchQuery.set('')"
-                  class="absolute inset-y-0 right-0 pr-2 flex items-center shrink-0"
+                  class="absolute right-2 top-1/2 -translate-y-1/2 shrink-0"
                   title="Clear search"
                   aria-label="Clear search"
                 >
@@ -118,8 +118,8 @@ export interface StatusFilterOption {
         <!-- Extra projected filters slot (e.g. custom inputs) -->
         <ng-content></ng-content>
 
-        <!-- One-click Reset Filters Button -->
-        @if (isFilterActive()) {
+        <!-- One-click Reset Filters Button (only when additional filters exist alongside Search) -->
+        @if (isFilterActive() && hasOtherFilters()) {
           <button
             appButton
             variant="ghost"

@@ -9,8 +9,11 @@ export function pinError(pin: string, confirm: string): string | null {
   if (!pin) return 'Enter a PIN.';
   if (!/^\d+$/.test(pin)) return 'Use digits only.';
   if (pin.length !== PIN_LENGTH) return `The PIN must be ${PIN_LENGTH} digits.`;
+  if (!confirm) return 'Please enter Confirm PIN.';
+  if (!/^\d+$/.test(confirm)) return 'Use digits only.';
+  if (confirm.length !== PIN_LENGTH) return `Confirm PIN must be ${PIN_LENGTH} digits.`;
+  if (confirm !== pin) return 'PIN does not match. Please enter the same PIN.';
   if (/^(\d)\1+$/.test(pin)) return 'Do not use the same digit only.';
-  if (confirm !== pin) return 'The two PINs do not match.';
   return null;
 }
 

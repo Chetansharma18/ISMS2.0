@@ -11,8 +11,11 @@ describe('security PIN rules', () => {
     expect(pinError('48a2', '48a2')).toBe('Use digits only.');
     expect(pinError('481', '481')).toBe('The PIN must be 4 digits.');
     expect(pinError('48120', '48120')).toBe('The PIN must be 4 digits.');
+    expect(pinError('4812', '')).toBe('Please enter Confirm PIN.');
+    expect(pinError('4812', '48')).toBe('Confirm PIN must be 4 digits.');
+    expect(pinError('1111', '2222')).toBe('PIN does not match. Please enter the same PIN.');
+    expect(pinError('4812', '4813')).toBe('PIN does not match. Please enter the same PIN.');
     expect(pinError('1111', '1111')).toBe('Do not use the same digit only.');
-    expect(pinError('4812', '4813')).toBe('The two PINs do not match.');
   });
 
   it('recognises the backend message for an account without a PIN', () => {

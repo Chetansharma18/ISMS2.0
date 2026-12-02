@@ -20,6 +20,7 @@ describe('SidebarComponent', () => {
         provideRouter([
           { path: '', component: DummyComponent },
           { path: 'tenders', component: DummyComponent },
+          { path: 'registration', component: DummyComponent },
           { path: 'profile', component: DummyComponent },
           { path: 'help-support', component: DummyComponent }
         ])
@@ -85,5 +86,21 @@ describe('SidebarComponent', () => {
     const labels = Array.from(fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLElement>).map(a => a.textContent ?? '');
     expect(labels.some(l => l.includes('Help & Support'))).toBe(false);
     expect(labels.some(l => l.includes('Profile'))).toBe(true);
+  });
+
+  it('does not highlight Profile when visiting /registration in permission-driven mode', async () => {
+    await router.navigateByUrl('/registration');
+    const fixture = TestBed.createComponent(SidebarComponent);
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance;
+    expect(comp.permissionDriven()).toBe(true);
+    expect(comp.activeKey()).toBe('otr-registration');
+    expect(comp.isActive('profile')).toBe(false);
+
+    const profileLink = Array.from(fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLElement>).find(a =>
+      a.textContent?.includes('Profile')
+    );
+    expect(profileLink?.classList.contains('active-link')).toBe(false);
   });
 });

@@ -459,15 +459,15 @@ export class SidebarComponent {
     }
 
     // 1. Profile / Registration / OTR / Dashboard
-    if (
-      url === '/profile' ||
-      url.startsWith('/profile/') ||
-      url === '/registration' ||
-      url.startsWith('/registration/') ||
-      url === '/otr' ||
-      url.startsWith('/otr/') ||
-      url === '/dashboard'
-    ) {
+    if (url === '/registration' || url.startsWith('/registration/') || url === '/otr' || url.startsWith('/otr/')) {
+      if (this.isSuperAdmin() && this.currentUrl().includes('dynamic-form-builder')) {
+        return 'admin-dynamic-form-builder';
+      }
+      // With real sign-in, OTR Registrations has its own sidebar link (highlighted by routerLinkActive),
+      // so it must not also highlight Profile.
+      return this.permissionDriven() ? 'otr-registration' : 'profile';
+    }
+    if (url === '/profile' || url.startsWith('/profile/') || url === '/dashboard') {
       if (this.isSuperAdmin() && this.currentUrl().includes('dynamic-form-builder')) {
         return 'admin-dynamic-form-builder';
       }

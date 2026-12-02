@@ -1,60 +1,89 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { signal } from '@angular/core';
 import { FooterComponent } from './footer.component';
-import { EXTERNAL_LEGAL_URL } from '../sidebar/sidebar-nav.config';
-import { formatDateMedium } from '../../../shared/utils/date.util';
+import { PortalMetadataService, type MetadataLoadState } from '../../services/portal-metadata.service';
+import { UserManualPdfService } from '../../services/user-manual-pdf.service';
 
-describe('FooterComponent - Privacy Policy & Terms and Conditions External Redirect', () => {
-  let fixture: ComponentFixture<FooterComponent>;
-  let component: FooterComponent;
+describe('FooterComponent', () => {
+  const mockManualService = {
+    generateUserManualPdf: vi.fn().mockResolvedValue(undefined)
+  };
+
+  const statusSignal = signal<MetadataLoadState>('unavailable');
+  const visitorsSignal = signal<string | null>(null);
+  const lastUpdatedSignal = signal<string | null>(null);
+
+  const mockMetadataService = {
+    status: statusSignal,
+    totalVisitors: visitorsSignal,
+    lastUpdated: lastUpdatedSignal,
+    loadOnce: vi.fn()
+  };
 
   beforeEach(async () => {
+    mockManualService.generateUserManualPdf.mockClear();
+    mockMetadataService.loadOnce.mockClear();
+    statusSignal.set('unavailable');
+    visitorsSignal.set(null);
+    lastUpdatedSignal.set(null);
+
     await TestBed.configureTestingModule({
       imports: [FooterComponent],
-      providers: [provideRouter([])]
+      providers: [
+        provideRouter([]),
+        { provide: UserManualPdfService, useValue: mockManualService },
+        { provide: PortalMetadataService, useValue: mockMetadataService }
+      ]
     }).compileComponents();
+  });
 
-    fixture = TestBed.createComponent(FooterComponent);
-    component = fixture.componentInstance;
+  it('renders continuous carousel with 4 accessible partner links, duplicate aria-hidden copy, and pause/resume toggle', () => {
+    const fixture = TestBed.createComponent(FooterComponent);
     fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const allRenderedCards = el.querySelectorAll('.footer-partner-link');
+    const accessibleCards = el.querySelectorAll('.footer-partner-link:not([aria-hidden="true"])');
+
+    expect(allRenderedCards.length).toBe(8);
+    expect(accessibleCards.length).toBe(4);
+
+    const pauseBtn = el.querySelector('.footer-pause-btn') as HTMLButtonElement | null;
+    expect(pauseBtn?.textContent).toContain('Pause scrolling');
+    pauseBtn?.click();
+    fixture.detectChanges();
+    expect(pauseBtn?.textContent).toContain('Resume scrolling');
   });
 
-  it('renders Privacy Policy link with external URL opening in a new tab', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const links = Array.from(compiled.querySelectorAll('a'));
-    const privacyLink = links.find(l => l.textContent?.includes('Privacy Policy')) as HTMLAnchorElement;
+  it('renders Total Visitors and Last Updated row with Unavailable fallback and supports formatted values', () => {
+    const fixture = TestBed.createComponent(FooterComponent);
+    fixture.detectChanges();
 
-    expect(privacyLink).toBeDefined();
-    expect(privacyLink.href).toBe(EXTERNAL_LEGAL_URL);
-    expect(privacyLink.getAttribute('target')).toBe('_blank');
-    expect(privacyLink.getAttribute('rel')).toBe('noopener noreferrer');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('0141-xxxxxxx');
+    expect(el.textContent).not.toContain('042,159');
+    expect(el.textContent).toContain('Total Visitors:');
+    expect(el.textContent).toContain('Last Updated:');
+    expect(el.textContent).toContain('Not Available');
+
+    statusSignal.set('ready');
+    visitorsSignal.set('1,24,582');
+    lastUpdatedSignal.set('02 Dec 2026');
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('1,24,582');
+    expect(el.textContent).toContain('02 Dec 2026');
   });
 
-  it('renders Terms & Conditions link with external URL opening in a new tab', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const links = Array.from(compiled.querySelectorAll('a'));
-    const termsLink = links.find(l => l.textContent?.includes('Terms & Conditions')) as HTMLAnchorElement;
+  it('triggers User Manual PDF download', () => {
+    const fixture = TestBed.createComponent(FooterComponent);
+    fixture.detectChanges();
 
-    expect(termsLink).toBeDefined();
-    expect(termsLink.href).toBe(EXTERNAL_LEGAL_URL);
-    expect(termsLink.getAttribute('target')).toBe('_blank');
-    expect(termsLink.getAttribute('rel')).toBe('noopener noreferrer');
-  });
-
-  it('retains internal routing for Help & Support', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const links = Array.from(compiled.querySelectorAll('a'));
-    const helpLink = links.find(l => l.textContent?.includes('Help & Support')) as HTMLAnchorElement;
-
-    expect(helpLink).toBeDefined();
-    const linkTarget = helpLink.getAttribute('href') || helpLink.getAttribute('ng-reflect-router-link') || '';
-    expect(linkTarget).toContain('help-support');
-    expect(helpLink.getAttribute('target')).toBeNull();
-  });
-
-  it('displays today date dynamically for Last Updated', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain(formatDateMedium(new Date()));
+    const el = fixture.nativeElement as HTMLElement;
+    const manualBtn = el.querySelector('.footer-manual-btn') as HTMLButtonElement | null;
+    expect(manualBtn?.textContent).toContain('User Manual (PDF)');
+    manualBtn?.click();
+    expect(mockManualService.generateUserManualPdf).toHaveBeenCalledTimes(1);
   });
 });

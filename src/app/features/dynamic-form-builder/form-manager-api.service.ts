@@ -21,8 +21,8 @@ export class FormManagerApiService {
     );
   }
 
-  /** One form with the schema of its current version, or of `version`. */
-  get(id: number, version?: number): Observable<FormManagerForm> {
+  /** One form with the schema of its current version, or of `version`, by form ID or formKey slug. */
+  get(id: number | string, version?: number): Observable<FormManagerForm> {
     return this.http.call<FormManagerForm>(API_ENDPOINTS.FORM_MANAGER.GET, {
       id,
       params: version ? { version } : undefined

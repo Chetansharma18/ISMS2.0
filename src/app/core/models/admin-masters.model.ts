@@ -85,7 +85,8 @@ export interface SchemeMasterItem {
   id: string;
   schemeName: string;
   schemeCategory: string;
-  categoryName: string;
+  schemeCategoryId?: number;
+  categoryName?: string;
   budget?: number;
   amount: number;
   processFees: number;

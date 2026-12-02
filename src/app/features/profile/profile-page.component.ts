@@ -16,8 +16,8 @@ import { ProfileOtrCardComponent } from './parts/profile-otr-card.component';
 import { SecurityPinCardComponent } from './parts/security-pin-card.component';
 import { ProfileMode, accountFields, hasFilledOtr, isDefaultRole, profileMode, sessionRoleName } from './profile-view.util';
 
-/** Backend table of the One Time Registration (its records need this permission). */
-const OTR_TABLE = 'OtrRegistrations';
+/** Backend table of the One Time Registration check (verified via /api/otr/me/reg-status). */
+const OTR_TABLE = 'OtrMeRegistrationStatus';
 
 /**
  * Profile. Aspirants have their own profile form. For everyone else:
@@ -218,7 +218,7 @@ export class ProfilePageComponent {
   }
 
   /**
-   * The OTR form and the user's records. Only read when the role may use the OTR (OtrRegistrations permission):
+   * The OTR form and the user's records. Only read when the role may use the OTR (OtrMeRegistrationStatus permission):
    * without it the user has no registration and sees the account details. A failure counts as "not filled".
    */
   private loadOtr(): void {

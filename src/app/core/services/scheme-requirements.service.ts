@@ -128,22 +128,25 @@ export class SchemeRequirementsService {
             modified = true;
             continue;
           }
-          const foundSize = typeof found.maxSizeMb === 'number' ? found.maxSizeMb : parseInt(String(found.maxSizeMb || '5').replace(/\D/g, ''), 10) || 5;
+          const foundSize = typeof found.maxFileSizeMb === 'number' ? found.maxFileSizeMb : parseInt(String(found.maxFileSizeMb || '5').replace(/\D/g, ''), 10) || 5;
+          const foundFormats = found.allowedExtensions
+            ? found.allowedExtensions.split(',').map(s => s.trim().replace(/^\./, '').toUpperCase()).filter(Boolean)
+            : (m.acceptedFormats || ['PDF', 'JPEG', 'PNG']);
           if (
             m.masterItemName !== found.docName ||
             m.masterItemId !== found.id ||
             m.status !== found.status ||
-            (found.docType && m.category !== found.docType) ||
-            (found.maxSizeMb && m.maxSizeMb !== foundSize)
+            (found.category && m.category !== found.category) ||
+            (found.maxFileSizeMb && m.maxSizeMb !== foundSize)
           ) {
             modified = true;
             updated.push({
               ...m,
               masterItemId: found.id,
               masterItemName: found.docName,
-              category: found.docType || m.category,
+              category: found.category || m.category,
               maxSizeMb: foundSize,
-              acceptedFormats: found.allowedFormats || m.acceptedFormats || ['PDF', 'JPEG', 'PNG'],
+              acceptedFormats: foundFormats,
               status: found.status || 'Active'
             });
             continue;
@@ -201,12 +204,14 @@ export class SchemeRequirementsService {
             masterItemId: d.id,
             masterItemCode: `DOC-${d.id.toUpperCase()}`,
             masterItemName: d.docName,
-            category: d.docType || 'Compliance & Verification',
+            category: d.category || 'Compliance & Verification',
             isMandatory: true,
             applicantCategory: 'ALL',
             displayOrder: updated.length + 1,
-            maxSizeMb: typeof d.maxSizeMb === 'number' ? d.maxSizeMb : parseInt(String(d.maxSizeMb || '5').replace(/\D/g, ''), 10) || 5,
-            acceptedFormats: d.allowedFormats || ['PDF', 'JPEG', 'PNG'],
+            maxSizeMb: typeof d.maxFileSizeMb === 'number' ? d.maxFileSizeMb : parseInt(String(d.maxFileSizeMb || '5').replace(/\D/g, ''), 10) || 5,
+            acceptedFormats: d.allowedExtensions
+              ? d.allowedExtensions.split(',').map(s => s.trim().replace(/^\./, '').toUpperCase()).filter(Boolean)
+              : ['PDF', 'JPEG', 'PNG'],
             status: 'Active',
             createdAt: Date.now(),
             updatedAt: Date.now()
@@ -283,7 +288,7 @@ export class SchemeRequirementsService {
           requirementType: 'DOCUMENT',
           masterItemId: doc.id,
           masterItemCode: `DOC-${doc.id.toUpperCase()}`,
-          masterItemName: doc.docName,
+          masterItemName: doc.docName || doc.documents || '',
           category: 'Compliance & Verification',
           isMandatory: true,
           applicantCategory: 'ALL',

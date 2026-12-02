@@ -12,6 +12,8 @@ describe('SchemeRequirementsService', () => {
   let service: SchemeRequirementsService;
 
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     const mockHttp = {
       get: () => of([]),
       post: () => of({}),

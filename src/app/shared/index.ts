@@ -1,4 +1,5 @@
 export * from './components';
+export * from './ui/popup';
 export * from './templates';
 export * from './directives';
 export * from './pipes';

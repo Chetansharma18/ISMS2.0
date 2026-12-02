@@ -14,7 +14,9 @@ describe('RemarkMasterComponent', () => {
     expect(columnKeys).toContain('sNo');
     expect(columnKeys).toContain('remarkType');
     expect(columnKeys).toContain('description');
-    expect(columnKeys).toContain('status');
+    // Status is the master page's own Active switch column, not a config column.
+    expect(columnKeys).not.toContain('status');
+    expect(comp.config.hasStatus).toBe(true);
   });
 
   it('configures form fields for remarkType (dropdown) and description', () => {

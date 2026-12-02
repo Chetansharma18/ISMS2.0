@@ -4,8 +4,8 @@ import { ButtonComponent, IconComponent } from '../../../../../shared';
 import type { ApplicantResponse } from '../../../services/eoi-state.service';
 
 /**
- * Top of the applicant review page: back button, applicant title with status,
- * the four review actions (Revert, Remarks, Reject, Approve) and the application summary.
+ * Top of the applicant review page: back button, the review actions (Remark, Reject, Approve)
+ * and, when `showSummary` is set, the application summary.
  */
 @Component({
   selector: 'app-scrutiny-toolbar',
@@ -34,11 +34,11 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
       </div>
 
       <!-- Review actions -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         @if (isRemarked()) {
           <button
             appButton
-            variant="primary"
+            variant="outline"
             size="sm"
             type="button"
             (click)="remark.emit()"
@@ -60,6 +60,8 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
             <span>Add Remark</span>
           </button>
         }
+        <button appButton variant="danger" size="sm" type="button" (click)="reject.emit()" title="Reject application">Reject</button>
+        <button appButton size="sm" type="button" (click)="approve.emit()" title="Approve application">Approve</button>
       </div>
     </div>
 
@@ -93,19 +95,6 @@ export class ScrutinyToolbarComponent {
   readonly isRemarked = input<boolean>(false);
   readonly showSummary = input<boolean>(false);
   readonly remark = output<void>();
-
-  protected statusLabel(): string {
-    const app = this.applicant();
-    if (app?.appeal) {
-      if (app.appeal.status === 'Pending') return 'Appeal Pending Review';
-      if (app.appeal.status === 'Accepted') return 'Appeal Approved';
-      if (app.appeal.status === 'Rejected') return 'Appeal Rejected';
-    }
-    switch (app?.status) {
-      case 'APPROVED': return 'Approved';
-      case 'REJECTED': return 'Rejected';
-      case 'REVERTED': return 'Appeal Request';
-      default: return 'Under Review';
-    }
-  }
+  readonly reject = output<void>();
+  readonly approve = output<void>();
 }

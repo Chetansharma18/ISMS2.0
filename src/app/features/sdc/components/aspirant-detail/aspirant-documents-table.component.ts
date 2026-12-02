@@ -114,7 +114,7 @@ import { ButtonComponent, IconComponent, TableColumn, TableComponent } from '../
             title="Replace Document"
             aria-label="Replace Document"
           >
-            <app-icon name="refresh" size="sm" class="text-amber-600" />
+            <app-icon name="refresh" size="sm" />
           </button>
 
           <!-- 3. Edit Document Details -->

@@ -46,6 +46,18 @@ export interface DistrictBlockMasterItem {
   status: 'Active' | 'Inactive';
 }
 
+/** One district (`/api/master/districts`: `{ id, name, code, state, isActive }`), District tab of the District & Block screen. */
+export interface DistrictMasterItem {
+  sNo: number;
+  id: string;
+  districtName: string;
+  districtCode: string;
+  state: string;
+  /** Blocks of the district, counted from the block list; null when the blocks could not be read. */
+  blockCount: number | null;
+  status: 'Active' | 'Inactive';
+}
+
 export interface EoiCategoryItem {
   sNo: number;
   id: string;
@@ -83,9 +95,32 @@ export interface SchemeMasterItem {
 export interface UserRoleMasterItem {
   sNo: number;
   id: string;
+  /** The role name (backend `name`, e.g. "superAdmin"). */
   roleTypeName: string;
   permissions: string[];
   status: 'Active' | 'Inactive';
+  /** Backend fields (GET /api/roles); absent in mock data. */
+  description?: string;
+  userCount?: number;
+  /** The role's table permissions (backend `permissions`). */
+  tablePermissions?: RoleTablePermission[];
+}
+
+/** One table permission of a role (backend RolePermission, GET /api/roles and /api/roles/{id}/permissions). */
+export interface RoleTablePermission {
+  id: number;
+  roleId: number;
+  tableName: string;
+  /** false: the grant exists but is switched off. */
+  status: boolean;
+  get: boolean;
+  post: boolean;
+  put: boolean;
+  delete: boolean;
+  /** The table gets a sidebar link for this role. */
+  enableInMenu: boolean;
+  /** Sidebar label; null means the table name is shown. */
+  menuCallingName: string | null;
 }
 
 export interface SchemeCategoryMasterItem {
@@ -96,28 +131,45 @@ export interface SchemeCategoryMasterItem {
   status: 'Active' | 'Inactive';
 }
 
-export interface DocMasterItem {
-  id: string;
-  sNo?: number;
-  docName: string;
-  docType?: string;
-  allowedFormats?: string[];
-  maxSizeMb?: string | number;
-  description?: string;
+/** What Doc Master and Annexure Master records share: the schemes they apply to and the upload rules. */
+export interface SchemeLinkedMasterFields {
+  /** Names of the applicable schemes (backend `applicableSchemes[].schemeName`). */
   schemes: string[];
-  documents?: string;
+  /** Their Scheme Master ids (backend `applicableSchemes[].id`). */
+  schemeIds?: number[];
+  /** The scheme names joined with ", " (for code that reads one scheme name). */
   schemeName?: string;
+  schemeCount?: number;
+  /** e.g. ".pdf,.jpg,.jpeg,.png" */
+  allowedExtensions?: string;
+  maxFileSizeMb?: number | null;
+  /** Default "mandatory" when an EOI lists the record. */
+  isMandatory?: boolean;
+  /** isMandatory as the form's Yes / No choice. */
+  mandatory?: 'Yes' | 'No';
+  description?: string;
   status: 'Active' | 'Inactive';
 }
 
-export interface AnnexureMasterItem {
+/** Doc Master (backend `/api/master/doc-masters`): a document an applicant uploads, for one or more schemes. */
+export interface DocMasterItem extends SchemeLinkedMasterFields {
+  id: string;
+  sNo?: number;
+  /** Document name (backend `documentName`). */
+  docName: string;
+  /** Same as docName. */
+  documents?: string;
+  /** Grouping shown to applicants in an EOI (e.g. Statutory / Supporting). */
+  category?: string;
+}
+
+/** Annexure Master (backend `/api/master/annexures`): a prescribed format applicants fill in, for one or more schemes. */
+export interface AnnexureMasterItem extends SchemeLinkedMasterFields {
   id: string;
   sNo?: number;
   annexureName: string;
-  schemes: string[];
+  /** Same as annexureName. */
   annexures?: string;
-  schemeName?: string;
-  status: 'Active' | 'Inactive';
 }
 
 export interface RemarkMasterItem {
@@ -158,6 +210,7 @@ export type DynamicFormFieldType =
   | 'phone'
   | 'datepicker'
   | 'dropdown'
+  | 'multiselect'
   | 'radio'
   | 'checkbox'
   | 'photo'
@@ -204,6 +257,11 @@ export interface DynamicFormField {
   hint?: string;
   helpText?: string;
   defaultValue?: string | number | boolean;
+  /**
+   * EOI "Publish Details" fields: the value the department enters, shown read-only to applicants with the EOI
+   * (a checkbox holds true / false). Not used by fields the applicant fills in.
+   */
+  value?: string | boolean;
   readOnly?: boolean;
   options?: string[]; // for dropdown/radio list (comma-separated or items)
   optionsText?: string; // raw input string helper for comma-separated options

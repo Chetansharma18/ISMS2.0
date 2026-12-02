@@ -68,6 +68,14 @@ describe('HeaderComponent', () => {
     expect(compiled.querySelector('#user-menu-container')).toBeNull();
   });
 
+  it('does not render app-header-notification on landing page', async () => {
+    await router.navigateByUrl('/');
+    const fixture = TestBed.createComponent(HeaderComponent);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('app-header-notification')).toBeNull();
+  });
+
   it('routes emblem logo to role dashboard when logged in and to root when unauthenticated', async () => {
     const fixture = TestBed.createComponent(HeaderComponent);
     fixture.detectChanges();

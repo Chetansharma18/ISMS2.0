@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { Component, signal } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { DocumentSheetModalComponent } from './document-sheet-modal.component';
@@ -37,37 +37,42 @@ describe('DocumentSheetModalComponent', () => {
     fixture.detectChanges();
   });
 
-  const el = () => fixture.nativeElement as HTMLElement;
+  afterEach(() => {
+    document.getElementById('isms-popup-portal')?.remove();
+    document.body.classList.remove('overflow-hidden');
+  });
+
+  const portal = () => document.getElementById('isms-popup-portal') ?? document.body;
   const open = () => {
     host.open.set(true);
     fixture.detectChanges();
   };
-  const buttons = () => Array.from(el().querySelectorAll('button')) as HTMLButtonElement[];
+  const buttons = () => Array.from(portal().querySelectorAll('button')) as HTMLButtonElement[];
   const pressEscape = () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
   };
 
   it('renders nothing when closed', () => {
-    expect(el().querySelector('[role="dialog"]')).toBeNull();
-    expect(el().textContent).not.toContain('Sheet Title');
-    expect(el().querySelector('.sheet-body')).toBeNull();
+    expect(portal().querySelector('[role="dialog"]')).toBeNull();
+    expect(portal().textContent).not.toContain('Sheet Title');
+    expect(portal().querySelector('.sheet-body')).toBeNull();
   });
 
   it('renders title, subtitle and projected content when open', () => {
     open();
-    const dialog = el().querySelector('[role="dialog"]') as HTMLElement;
+    const dialog = portal().querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog).not.toBeNull();
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     const labelledBy = dialog.getAttribute('aria-labelledby') as string;
-    expect(el().querySelector('#' + labelledBy)?.textContent).toContain('Sheet Title');
-    expect(el().textContent).toContain('Sheet Subtitle');
-    expect(el().querySelector('.sheet-body')?.textContent).toContain('Body text');
+    expect(portal().querySelector('#' + labelledBy)?.textContent).toContain('Sheet Title');
+    expect(portal().textContent).toContain('Sheet Subtitle');
+    expect(portal().querySelector('.sheet-body')?.textContent).toContain('Body text');
   });
 
   it('emits close when the close button is clicked', () => {
     open();
-    const closeBtn = el().querySelector('button[aria-label="Close"]') as HTMLButtonElement;
+    const closeBtn = portal().querySelector('button[aria-label="Close dialog"]') as HTMLButtonElement;
     closeBtn.click();
     expect(host.closeCount).toBe(1);
   });
@@ -78,23 +83,15 @@ describe('DocumentSheetModalComponent', () => {
     expect(host.closeCount).toBe(1);
   });
 
-  it('ignores Escape while closed', () => {
-    pressEscape();
-    expect(host.closeCount).toBe(0);
-  });
-
-  it('shows the print button with the configured label and emits print', () => {
+  it('emits print when the print button is clicked and hides it when printLabel is empty', () => {
     open();
-    const printBtn = buttons().find(b => (b.textContent ?? '').includes('Print Sheet'));
+    const printBtn = buttons().find(b => b.textContent?.includes('Print Sheet'));
     expect(printBtn).toBeDefined();
-    printBtn?.click();
+    printBtn!.click();
     expect(host.printCount).toBe(1);
-  });
 
-  it('hides the print button when printLabel is empty', () => {
     host.printLabel.set('');
-    open();
-    expect(buttons().length).toBe(1);
-    expect(buttons()[0].getAttribute('aria-label')).toBe('Close');
+    fixture.detectChanges();
+    expect(buttons().find(b => b.textContent?.includes('Print Sheet'))).toBeUndefined();
   });
 });

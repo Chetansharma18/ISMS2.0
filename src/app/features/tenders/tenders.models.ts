@@ -35,6 +35,10 @@ export interface SchemeTender {
   publishFields?: DynamicFormField[];
   uploadFields?: DynamicFormField[];
   customFields?: DynamicFormField[];
+  /** "Publish Details" information with its values, as applicants see it with the EOI. */
+  publishedInfo?: { label: string; value: string }[];
+  /** "Uploading Details" fields: details applicants fill in when they apply. */
+  requiredFields?: { label: string; mandatory: boolean }[];
   committeeMembers?: string[];
   committeeApprover?: string;
   createdAt?: number;
@@ -45,6 +49,11 @@ export interface SchemeTender {
   isActive?: boolean;
   isFrozen?: boolean;
   isNew?: boolean;
+  /** From the backend: whether Edit is allowed, and why not. */
+  isEditable?: boolean;
+  editDisabledReason?: string | null;
+  /** From the backend list: committee size (approver + members). */
+  committeeCount?: number;
 }
 
 /** A required-information / supporting-document entry for an EOI. */
@@ -103,4 +112,9 @@ export interface EoiFormData {
   documentFiles?: Record<number, EoiDocumentUpload>;
   status?: 'Open' | 'Closed' | 'Draft' | 'Scheduled' | 'Cancelled';
   isFeeExempted?: boolean;
+}
+
+/** A scheme / tender as stored by the SCHEMES resource. */
+export interface SchemeTenderItem extends SchemeTender {
+  id?: string;
 }

@@ -458,11 +458,11 @@ describe('tenders-page.util', () => {
       expect(res.errors['scheme']).toBe('Please select a valid scheme.');
     });
 
-    // 4. Invalid scheme-category combinations
-    it('Scenario 4: rejects invalid scheme-category combinations', () => {
-      const form = { ...validEoi(), schemeCategory: 'Unrelated Category' };
+    // 4. Scheme Category is chosen on the EOI, independently of the scheme
+    it('Scenario 4: accepts any scheme categories chosen on the EOI', () => {
+      const form = { ...validEoi(), schemeCategory: 'Unrelated Category, Rajvik' };
       const res = validateEoiFormComplete(form, standardOptions);
-      expect(res.errors['schemeCategory']).toBe('Scheme Category does not match the selected scheme.');
+      expect(res.errors['schemeCategory']).toBeUndefined();
     });
 
     // 5. Future publication date for Publish Now

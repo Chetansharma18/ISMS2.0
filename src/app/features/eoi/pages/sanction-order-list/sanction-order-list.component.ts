@@ -5,7 +5,7 @@ import { SanctionTargetsModalComponent } from './sanction-targets-modal.componen
 import { ApplicantResponse, EoiStateService, Scheme } from '../../services/eoi-state.service';
 import { SanctionPdfService } from '../eoi-sanction-editor/sanction-pdf.service';
 import { formatDateTime } from '../../../../shared/utils';
-import { TP_SANCTION_ORDERS } from '../../../../core/mock/data/tp-sanction-orders.mock';
+import { TpSanctionOrderService } from '../../services/tp-sanction-order.service';
 import {
   ButtonComponent,
   IconComponent,
@@ -120,6 +120,7 @@ export class SanctionOrderListComponent {
   private eoiStateService = inject(EoiStateService);
   private pdfService = inject(SanctionPdfService);
   private router = inject(Router);
+  private tpSanctionOrders = inject(TpSanctionOrderService);
 
   private schemes = signal<Scheme[]>([]);
   private responses = signal<ApplicantResponse[]>([]);
@@ -132,7 +133,7 @@ export class SanctionOrderListComponent {
   readonly allSanctionRows = computed<SanctionOrderRow[]>(() => {
     const responses = this.responses();
     if (this.viewOnly) {
-      return TP_SANCTION_ORDERS.map(order => ({
+      return this.tpSanctionOrders.orders().map(order => ({
         id: order.id,
         orderNo: order.orderNo,
         schemeTitle: order.schemeTitle,
@@ -285,23 +286,23 @@ export class SanctionOrderListComponent {
     { key: 'category', label: 'Category', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
     ...(this.viewOnly
       ? ([
-          { key: 'district', label: 'Sanctioned District', width: 'min-w-[130px]', cellClass: 'font-normal text-slate-700' },
-          { key: 'sector', label: 'Sanctioned Sector', width: 'min-w-[170px]', cellClass: 'font-normal text-slate-700' },
-          { key: 'grade', label: 'Grade', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
-          { key: 'myTarget', label: 'Target', align: 'center', cellClass: 'whitespace-nowrap tabular-nums font-normal text-slate-700' }
-        ] as TableColumn<SanctionOrderRow>[])
+        { key: 'district', label: 'Sanctioned District', width: 'min-w-[130px]', cellClass: 'font-normal text-slate-700' },
+        { key: 'sector', label: 'Sanctioned Sector', width: 'min-w-[170px]', cellClass: 'font-normal text-slate-700' },
+        { key: 'grade', label: 'Grade', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
+        { key: 'myTarget', label: 'Target', align: 'center', cellClass: 'whitespace-nowrap tabular-nums font-normal text-slate-700' }
+      ] as TableColumn<SanctionOrderRow>[])
       : ([
-          { key: 'approvedCompanies', label: 'Approved TPs', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
-          { key: 'totalTarget', label: 'Total Target', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' }
-        ] as TableColumn<SanctionOrderRow>[])),
+        { key: 'approvedCompanies', label: 'Approved TPs', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
+        { key: 'totalTarget', label: 'Total Target', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' }
+      ] as TableColumn<SanctionOrderRow>[])),
     { key: 'releasedOn', label: 'Released On', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
     ...(this.viewOnly
       ? ([{ key: 'viewSanctionOrder', label: 'Action', align: 'center', width: 'w-32', type: 'custom' }] as TableColumn<SanctionOrderRow>[])
       : ([
-          { key: 'viewSanctionOrder', label: 'Sanction Order', align: 'center', width: 'w-44', type: 'custom' },
-          { key: 'mou', label: 'MoU', align: 'center', width: 'w-36', type: 'custom' },
-          { key: 'action', label: 'Action', align: 'center', width: 'w-36', type: 'custom' }
-        ] as TableColumn<SanctionOrderRow>[]))
+        { key: 'viewSanctionOrder', label: 'Sanction Order', align: 'center', width: 'w-44', type: 'custom' },
+        { key: 'mou', label: 'MoU', align: 'center', width: 'w-36', type: 'custom' },
+        { key: 'action', label: 'Action', align: 'center', width: 'w-36', type: 'custom' }
+      ] as TableColumn<SanctionOrderRow>[]))
   ];
 
   constructor() {

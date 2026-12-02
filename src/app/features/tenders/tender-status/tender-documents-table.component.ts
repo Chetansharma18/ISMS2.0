@@ -95,7 +95,7 @@ import { documentCategoryLabel } from './tender-status.util';
               title="Replace Document"
               aria-label="Replace Document"
             >
-              <app-icon name="refresh" size="sm" class="text-amber-600" />
+              <app-icon name="refresh" size="sm" />
             </button>
             <input #replaceFileInput type="file" (change)="replaceDoc.emit({ event: $event, doc })" class="hidden" accept=".pdf,.doc,.docx" />
           }

@@ -65,7 +65,7 @@ export interface TenderProposalDocReplaceRequest {
             title="Replace Document"
             aria-label="Replace Document"
           >
-            <app-icon name="refresh" size="sm" class="text-amber-600" />
+            <app-icon name="refresh" size="sm" />
           </button>
           <input #replaceFileInput type="file" (change)="replace.emit($event)" class="hidden" accept=".pdf,.png,.jpg,.jpeg" />
         }

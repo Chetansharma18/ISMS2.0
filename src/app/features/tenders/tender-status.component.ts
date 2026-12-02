@@ -15,7 +15,7 @@ import { ShortfallResponseModalComponent, ShortfallSubmission } from './tender-s
 import { openShortfalls, withShortfallResponse } from './tender-status/tender-shortfall.util';
 import { TenderAppealSectionComponent } from './tender-status/tender-appeal-section.component';
 import { AppealModalComponent } from './tender-status/appeal-modal.component';
-import { canAppeal, getAppealDeadline, remainingAppealDaysText, remainingDaysText } from './tender-status/tender-appeal.util';
+import { canAppeal, remainingAppealDaysText, remainingDaysText } from './tender-status/tender-appeal.util';
 import { DataEngineService } from '../../core/services/data-engine.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { TenderListComponent } from './tender-status/tender-list.component';

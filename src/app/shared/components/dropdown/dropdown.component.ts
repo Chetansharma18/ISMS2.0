@@ -116,14 +116,15 @@ let nextDropdownId = 0;
     @if (isOpen()) {
       <div
         #dropdownPanel
-        class="bg-white border border-theme rounded-[6px] overflow-hidden"
+        class="flex flex-col bg-white border border-theme rounded-[6px] overflow-hidden"
         [class.mt-1]="!overlay() || resolvedDirection() === 'down'"
         [class.mb-1]="!overlay() && resolvedDirection() === 'up'"
         [class.shadow-xs]="!overlay()"
         [class.shadow-[0_12px_32px_rgba(31,41,51,0.16)]]="overlay()"
+        (keydown)="onPanelKeydown($event)"
       >
         @if (searchable()) {
-          <div class="p-2 border-b border-theme bg-surface-muted">
+          <div class="shrink-0 p-2 border-b border-theme bg-surface-muted">
             <input
               #search
               appInput
@@ -144,7 +145,7 @@ let nextDropdownId = 0;
         <ul
           [id]="listId"
           role="listbox"
-          class="m-0 py-1 list-none max-h-56 overflow-y-auto divide-y divide-border/40 text-[13px]"
+          class="m-0 py-1 list-none flex-1 min-h-0 max-h-56 overflow-y-auto divide-y divide-border/40 text-[13px]"
           [attr.aria-multiselectable]="multiple() ? 'true' : null"
           [attr.aria-label]="ariaLabel() || null"
         >
@@ -181,7 +182,7 @@ let nextDropdownId = 0;
                     [disabled]="row.disabled"
                   />
                 }
-                <span class="truncate">{{ rowLabel(row) }}</span>
+                <span class="break-words leading-snug">{{ rowLabel(row) }}</span>
                 @if (row.kind === 'all') {
                   <span class="text-[11px] text-slate-500 font-normal shrink-0">({{ selectedEnabledCount() }}/{{ enabledItems().length }})</span>
                 }
@@ -197,9 +198,9 @@ let nextDropdownId = 0;
         </ul>
 
         @if (multiple() && footer()) {
-          <div class="p-2 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-[11px]">
-            <span class="text-slate-500">{{ values().length }} selected</span>
-            <button appButton size="sm" type="button" (mousedown)="$event.preventDefault()" (click)="close(true)">Done</button>
+          <div class="shrink-0 px-3 py-2 border-t border-slate-200 bg-slate-50/90 flex items-center justify-between gap-2 text-xs">
+            <span class="text-slate-600 font-medium">{{ values().length }} selected</span>
+            <button appButton variant="primary" size="sm" type="button" (mousedown)="$event.preventDefault()" (click)="close(true)">Done</button>
           </div>
         }
       </div>
@@ -251,8 +252,10 @@ export class DropdownComponent implements OnDestroy {
   readonly overlay = input<boolean, unknown>(true, {
     transform: (v: unknown) => (v === undefined || v === '' ? true : booleanAttribute(v))
   });
-  /** Multi mode: footer with the selected count and a Done button. */
-  readonly footer = input(false, { transform: booleanAttribute });
+  /** Multi mode: footer with the selected count and a Done button. Defaults to true. */
+  readonly footer = input<boolean, unknown>(true, {
+    transform: (v: unknown) => (v === undefined || v === '' ? true : booleanAttribute(v))
+  });
   /** Opening direction: 'down' (default), 'up' (drop-up), or 'auto' (detects available space in viewport). */
   readonly direction = input<'down' | 'up' | 'auto'>('auto');
   /** `id` of the trigger, so a <label for="..."> points at it. */
@@ -388,7 +391,7 @@ export class DropdownComponent implements OnDestroy {
           this.overlayRef = this.overlayService.attachConnectedOverlay(
             this.trigger().nativeElement,
             this.dropdownPanel()!.nativeElement,
-            { preferredMaxHeight: 280, gap: 4 },
+            { preferredMaxHeight: 360, gap: 4 },
             () => this.close()
           );
         }
@@ -499,6 +502,14 @@ export class DropdownComponent implements OnDestroy {
     }
   }
 
+  /**
+   * Keys typed inside the list (for example in the search box). Once the list is portaled to
+   * document.body (overlay mode) these no longer bubble to the host, so handle them here.
+   */
+  protected onPanelKeydown(event: KeyboardEvent): void {
+    if (this.overlayRef) this.onKeydown(event);
+  }
+
   /** Host listener. */
   onKeyup(event: KeyboardEvent): void {
     // A button clicks itself on Space keyup; the press was already used to pick the active option.
@@ -538,8 +549,10 @@ export class DropdownComponent implements OnDestroy {
   private scrollActiveIntoView(): void {
     const index = this.activeIndex();
     if (index < 0) return;
-    const list = this.host.nativeElement.querySelector(`ul#${this.listId}`) as HTMLElement | null;
-    const row = this.host.nativeElement.querySelector(`[id="${this.rowId(index)}"]`) as HTMLElement | null;
+    // The list may be portaled to document.body (overlay mode), so look inside the panel first.
+    const root: HTMLElement = this.dropdownPanel()?.nativeElement ?? this.host.nativeElement;
+    const list = root.querySelector(`ul#${this.listId}`) as HTMLElement | null;
+    const row = root.querySelector(`[id="${this.rowId(index)}"]`) as HTMLElement | null;
     if (!list || !row) return;
     const listRect = list.getBoundingClientRect();
     const rowRect = row.getBoundingClientRect();

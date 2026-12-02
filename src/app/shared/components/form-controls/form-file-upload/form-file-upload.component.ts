@@ -138,7 +138,7 @@ import { IconComponent } from '../../icon/icon.component';
                 title="Remove Document"
                 aria-label="Remove Document"
               >
-                <app-icon name="trash" size="sm" />
+                <app-icon name="trash" size="sm" class="text-rose-600" />
               </button>
             }
           </div>
@@ -175,8 +175,17 @@ export class FormFileUploadComponent {
   @Input() hint?: string;
   @Input() error?: string;
 
+  /**
+   * The parent uploads to the backend: the control only emits `fileSelected` / `removeRequested` / `viewRequested`,
+   * shows the `fileDoc` the parent passes back and leaves every check (type, size) to the server.
+   */
+  @Input() serverUpload: boolean = false;
+
   @Output() fileChange = new EventEmitter<FileDoc | null>();
   @Output() fileDocChange = new EventEmitter<FileDoc | null>();
+  @Output() fileSelected = new EventEmitter<File>();
+  @Output() removeRequested = new EventEmitter<void>();
+  @Output() viewRequested = new EventEmitter<void>();
 
   triggerFileSelect(input: HTMLInputElement): void {
     if (!this.disabled) {
@@ -185,6 +194,10 @@ export class FormFileUploadComponent {
   }
 
   openPreview(): void {
+    if (this.serverUpload) {
+      this.viewRequested.emit();
+      return;
+    }
     if (this.fileDoc) {
       this.docViewer.openDocument(this.fileDoc, this.label);
     }
@@ -197,6 +210,11 @@ export class FormFileUploadComponent {
     }
 
     const file = input.files[0];
+    if (this.serverUpload) {
+      this.fileSelected.emit(file);
+      input.value = '';
+      return;
+    }
     const sizeInMb = file.size / (1024 * 1024);
 
     if (sizeInMb > this.maxSizeMb) {
@@ -223,6 +241,11 @@ export class FormFileUploadComponent {
   }
 
   removeFile(input: HTMLInputElement): void {
+    input.value = '';
+    if (this.serverUpload) {
+      this.removeRequested.emit();
+      return;
+    }
     this.fileDoc = null;
     this.fileChange.emit(null);
     this.fileDocChange.emit(null);

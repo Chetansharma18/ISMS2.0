@@ -51,14 +51,14 @@ export type {
 export const MOCK_COURSE_MASTER_ITEMS: CourseMasterItem[] = resolveMock(buildCourseCatalogue());
 
 /** Sector Master: the sectors covered by the Course List, see core/config/sector.config.ts. */
-export const MOCK_SECTOR_MASTER_ITEMS: SectorMasterItem[] = resolveMock(
-  SKILL_SECTORS.map((sector, index): SectorMasterItem => ({
+export const MOCK_SECTOR_MASTER_ITEMS: SectorMasterItem[] = SKILL_SECTORS.map(
+  (sector, index): SectorMasterItem => ({
     sNo: index + 1,
     id: `sec-${index + 1}`,
     sectorName: sector.name,
     sectorCode: sector.code,
     status: 'Active'
-  }))
+  })
 );
 export const MOCK_DESIGNATION_MASTER_ITEMS: DesignationMasterItem[] = resolveMock([
   { sNo: 1, id: 'desig-1', designationName: 'Managing Director', designationCode: 'MD', departmentWing: 'Administration', status: 'Active' },
@@ -76,6 +76,15 @@ export const MOCK_DISTRICT_BLOCK_MASTER_ITEMS: DistrictBlockMasterItem[] = resol
   { sNo: 4, id: 'db-4', districtName: 'Udaipur', districtCode: 'UDP', blockName: 'Girwa', blockCode: 'UDP-GRW', status: 'Active' },
   { sNo: 5, id: 'db-5', districtName: 'Ajmer', districtCode: 'AJM', blockName: 'Kishangarh', blockCode: 'AJM-KSG', status: 'Active' },
   { sNo: 6, id: 'db-6', districtName: 'Kota', districtCode: 'KTA', blockName: 'Ladpura', blockCode: 'KTA-LDP', status: 'Active' }
+]);
+
+/** Districts in the backend's shape (`/api/master/districts`), as other screens (OTR, Department Users) read them. */
+export const MOCK_DISTRICT_MASTER_ITEMS: { id: number; name: string; code: string; state: string; isActive: boolean }[] = resolveMock([
+  { id: 1, name: 'Jaipur', code: 'JPR', state: 'Rajasthan', isActive: true },
+  { id: 2, name: 'Jodhpur', code: 'JDH', state: 'Rajasthan', isActive: true },
+  { id: 3, name: 'Udaipur', code: 'UDP', state: 'Rajasthan', isActive: true },
+  { id: 4, name: 'Ajmer', code: 'AJM', state: 'Rajasthan', isActive: true },
+  { id: 5, name: 'Kota', code: 'KTA', state: 'Rajasthan', isActive: true }
 ]);
 
 export const MOCK_EOI_CATEGORY_ITEMS: EoiCategoryItem[] = resolveMock([

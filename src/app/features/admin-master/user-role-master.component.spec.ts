@@ -6,7 +6,7 @@ describe('UserRoleMasterComponent', () => {
   it('configures role management correctly with hidden view action and consistent breadcrumbs', () => {
     const comp = new UserRoleMasterComponent();
     expect(comp.config.title).toBe('Role Management');
-    expect(comp.config.entityLabel).toBe('Role Type');
+    expect(comp.config.entityLabel).toBe('Role');
     expect(comp.config.dataKey).toBe('USER_ROLES');
     expect(comp.config.hideViewAction).toBe(true);
     expect(comp.config.breadcrumbs).toEqual([

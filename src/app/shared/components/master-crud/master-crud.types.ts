@@ -23,7 +23,8 @@ export interface MasterFieldConfig<T = any> {
 export interface MasterFilterConfig {
   key: string;
   label: string;
-  options: string[] | (() => string[]);
+  type?: 'select' | 'date';
+  options?: string[] | (() => string[]);
   placeholder?: string;
 }
 
@@ -75,6 +76,20 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   buildPayload: (formData: any) => Partial<T>;
   /** Optional custom confirmation text for delete */
   deleteConfirmText?: (item: T) => string;
+  /**
+   * Converts one record as the API (or mock store) returns it into the row the screen shows.
+   * Needed when the backend field names differ from the screen's (e.g. `name` / `isActive` vs `roleTypeName` / `status`).
+   */
+  normalizer?: (raw: unknown, index: number) => T;
+  /**
+   * API mode only: builds the request body from the screen payload (`buildPayload`, or `{ status }` for the status
+   * switch) and the row being edited (null when adding). Lets an endpoint that needs the full record (PUT) get it.
+   */
+  toApiPayload?: (payload: Partial<T>, current: T | null) => unknown;
+  /** Completes the loaded rows (e.g. fills in names from another master); runs after every load. */
+  afterLoad?: (rows: T[]) => import('rxjs').Observable<T[]>;
+  /** Reload the list after a save instead of using the saved record from the response (when it lacks joined fields). */
+  reloadAfterSave?: boolean;
   /** Whether to hide the View action button in the table action column */
   hideViewAction?: boolean;
   /** Explicit column width for the Action column (e.g. 'w-44 min-w-[175px]') */
@@ -85,4 +100,15 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   filters?: MasterFilterConfig[];
   /** Whether to hide the default quick Status filter [All, Active, Inactive] (defaults to false if hasStatus=true) */
   hideStatusFilter?: boolean;
+  /**
+   * Reads and writes the records through this repository instead of `DataEngineService.for(dataKey)`. Used by the
+   * generic page of a permitted table, whose endpoint comes from GET /auth/permissions.
+   */
+  repository?: import('../../../core/services/data-engine.service').ResourceRepository<T>;
+  /** Backend table whose permissions (GET /auth/permissions) drive the Add / Edit / Delete buttons, instead of `dataKey`. */
+  permissionTable?: string;
+  /** Shows a Delete button per row (with DELETE permission). */
+  showDeleteAction?: boolean;
+  /** Hides the Active / Inactive switch in the action column (records without a status). */
+  hideStatusToggle?: boolean;
 }

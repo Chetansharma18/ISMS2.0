@@ -1,0 +1,100 @@
+/**
+ * Centralized human-readable label and value formatting helpers for popups, forms, and detail views.
+ */
+
+const EXACT_FIELD_LABELS: Record<string, string> = {
+  ssoid: 'SSO ID',
+  ssoId: 'SSO ID',
+  userId: 'User ID',
+  userid: 'User ID',
+  ifscCode: 'IFSC Code',
+  ifsc: 'IFSC Code',
+  micrCode: 'MICR Code',
+  micr: 'MICR Code',
+  emdAmount: 'EMD Amount (₹)',
+  emdamount: 'EMD Amount (₹)',
+  processFees: 'Processing Fee (₹)',
+  processingFee: 'Processing Fee (₹)',
+  otrBankDetail: 'OTR Bank Details',
+  dynamicFormId: 'Dynamic Form ID',
+  dynamicFormAnswers: 'Submitted Form Details',
+  submittedAt: 'Submission Date & Time',
+  createdAt: 'Created Date & Time',
+  updatedAt: 'Last Updated',
+  mandatory: 'Mandatory by Default',
+  maxFileSizeMb: 'Maximum File Size (MB)',
+  maxSize: 'Maximum File Size (MB)',
+  allowedExtensions: 'Allowed File Types',
+  panNumber: 'PAN Number',
+  gstNumber: 'GSTIN',
+  tanNumber: 'TAN Number',
+  cinNumber: 'CIN Number',
+  aadhaarNumber: 'Aadhaar Number',
+  otp: 'OTP'
+};
+
+const ACRONYMS = new Set(['id', 'sso', 'ifsc', 'micr', 'emd', 'otr', 'eoi', 'gst', 'gstin', 'pan', 'tan', 'cin', 'otp', 'pdf', 'mb', 'url', 'api', 'ist', 'sdc', 'tp', 'pia', 'oic', 'rsldc']);
+
+/** Converts a technical camelCase / snake_case / PascalCase field key into a clean human-readable label. */
+export function humanizeFieldLabel(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+
+  const normalizedKey = trimmed.replace(/[\s_-]+/g, '').toLowerCase();
+  for (const [k, v] of Object.entries(EXACT_FIELD_LABELS)) {
+    if (k.toLowerCase() === normalizedKey) {
+      return v;
+    }
+  }
+  if (EXACT_FIELD_LABELS[trimmed]) {
+    return EXACT_FIELD_LABELS[trimmed];
+  }
+
+  const spaced = trimmed
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return spaced
+    .split(' ')
+    .map(word => {
+      const lower = word.toLowerCase();
+      if (ACRONYMS.has(lower)) {
+        return lower.toUpperCase();
+      }
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(' ');
+}
+
+/** Formats an ISO timestamp or Date in consistent IST format: `30 Nov 2026, 04:27 PM IST`. */
+export function formatIstDateTime(value: string | number | Date | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  try {
+    const formatted = new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }).format(date);
+    return `${formatted.replace(/\bam\b/i, 'AM').replace(/\bpm\b/i, 'PM')} IST`;
+  } catch {
+    return date.toLocaleString('en-IN');
+  }
+}
+
+/** Formats a numeric currency value in Indian Rupees (`₹`). */
+export function formatCurrencyInr(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const num = typeof value === 'number' ? value : Number(String(value).replace(/,/g, ''));
+  if (!Number.isFinite(num)) return String(value);
+  return `₹ ${num.toLocaleString('en-IN')}`;
+}
+

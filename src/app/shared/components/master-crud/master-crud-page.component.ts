@@ -15,11 +15,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { of, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
 import { TableColumn } from '../table/table.types';
-import { ActionModalComponent } from '../action-modal/action-modal.component';
+import { AppPopupComponent } from '../../ui/popup/components/app-popup.component';
+import { DetailViewComponent, DetailViewItem } from '../detail-view/detail-view.component';
 import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
 import { DropdownComponent } from '../dropdown/dropdown.component';
@@ -29,6 +31,8 @@ import { PageShellComponent } from '../../templates/page-shell/page-shell.compon
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
 import { DataEngineService, ResourceRepository } from '../../../core/services/data-engine.service';
 import { SchemeRequirementsService } from '../../../core/services/scheme-requirements.service';
+import { TableAccessService } from '../../../core/permissions/table-access.service';
+import { humanizeFieldLabel } from '../../utils/field-label.util';
 import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 
 /**
@@ -52,7 +56,8 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
     FormsModule,
     PageHeaderComponent,
     TableComponent,
-    ActionModalComponent,
+    AppPopupComponent,
+    DetailViewComponent,
     ButtonComponent,
     IconComponent,
     DropdownComponent,
@@ -81,16 +86,18 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
               <span>Back to {{ config.title }}</span>
             </button>
 
-            <button
-              appButton
-              size="sm"
-              type="button"
-              (click)="openEditFromView()"
-              class="inline-flex items-center gap-1.5"
-            >
-              <app-icon name="edit" size="sm" />
-              <span>Edit {{ config.entityLabel }}</span>
-            </button>
+            @if (canEdit()) {
+              <button
+                appButton
+                size="sm"
+                type="button"
+                (click)="openEditFromView()"
+                class="inline-flex items-center gap-1.5"
+              >
+                <app-icon name="edit" size="sm" />
+                <span>Edit {{ config.entityLabel }}</span>
+              </button>
+            }
           </div>
 
           <!-- Page Title Matching Government Theme -->
@@ -197,18 +204,23 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
           [subtitle]="config.subtitle"
           [breadcrumbs]="config.breadcrumbs || [{ label: 'Home', url: '/' }, { label: config.title }]"
         >
-          <!-- Add Button -->
-          <button
-            appButton
-            size="sm"
-            type="button"
-            (click)="openAddModal()"
-            class="shrink-0"
-          >
-            <app-icon name="plus" size="sm" />
-            <span>Add {{ config.entityLabel }}</span>
-          </button>
+          <!-- Add Button: only with a POST permission on the table (GET /auth/permissions) -->
+          @if (canAdd()) {
+            <button
+              appButton
+              size="sm"
+              type="button"
+              (click)="openAddModal()"
+              class="shrink-0"
+            >
+              <app-icon name="plus" size="sm" />
+              <span>Add {{ config.entityLabel }}</span>
+            </button>
+          }
         </app-page-header>
+
+        <!-- Optional row between the header and the filters, e.g. tabs of a screen with two masters -->
+        <ng-content select="[masterCrudTabs]" />
 
         <!-- Unified Master Filter & Search Bar -->
         <app-master-filter-bar
@@ -240,90 +252,37 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 
         @if (config.displayMode !== 'screen') {
           <!-- Add / Edit Modal -->
-          <app-action-modal
-            [isOpen]="showModal()"
-            [showCloseButton]="true"
+          <app-popup
+            [open]="showModal()"
+            [title]="(editingId() ? 'Edit ' : 'Add New ') + config.entityLabel"
+            [mode]="editingId() ? 'edit' : 'create'"
+            [size]="config.fields.length > 5 ? 'lg' : 'md'"
             [closeOnBackdrop]="false"
-            [reverseButtons]="true"
-            [showAccentBar]="false"
-            [primaryLabel]="config.primaryActionLabel || 'Save'"
-            secondaryLabel=""
-            [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
-            (primaryAction)="submit()"
-            (secondaryAction)="closeModal()"
+            [primaryAction]="{ label: config.primaryActionLabel || (editingId() ? 'Update' : 'Save'), variant: 'primary' }"
+            [secondaryAction]="{ label: 'Cancel', variant: 'secondary' }"
+            (primaryClick)="submit()"
+            (secondaryClick)="closeModal()"
             (close)="closeModal()"
           >
-            <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em;">
-              {{ editingId() ? 'Edit' : 'Add New' }} {{ config.entityLabel }}
-            </h2>
-
-            <div class="mt-4 font-sans text-[13px] space-y-4">
-              <ng-container *ngTemplateOutlet="formFieldsTemplate" />
-            </div>
-          </app-action-modal>
+            <ng-container *ngTemplateOutlet="formFieldsTemplate" />
+          </app-popup>
 
           <!-- View Details Modal -->
-          <app-action-modal
-            [isOpen]="showViewModal()"
-            [showCloseButton]="true"
+          <app-popup
+            [open]="showViewModal()"
+            [title]="config.entityLabel + ' Details'"
+            mode="view"
+            size="md"
             [closeOnBackdrop]="true"
-            [showAccentBar]="false"
-            primaryLabel=""
-            secondaryLabel=""
-            [maxWidthClass]="config.viewModalWidthClass || (config.modalWidthClass ? 'max-w-[620px]' : 'max-w-[540px]')"
-            (secondaryAction)="closeViewModal()"
+            [primaryAction]="{ label: 'Close', variant: 'primary' }"
+            [secondaryAction]="null"
+            (primaryClick)="closeViewModal()"
             (close)="closeViewModal()"
           >
-            <h2 class="m-0 text-brand-dark pb-2.5 border-b border-slate-100" style="font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em;">
-              {{ config.entityLabel }} Details
-            </h2>
-
-            @if (selectedViewItem(); as viewItem) {
-              <div class="mt-2.5 font-sans text-xs divide-y divide-slate-100">
-                @for (col of viewableColumns(); track col.key) {
-                  @if (isLongText(col, viewItem)) {
-                    <div class="py-1.5 flex flex-col gap-0.5 text-xs first:pt-0">
-                      <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                        {{ col.label }}
-                      </span>
-                      <span class="text-xs font-semibold text-slate-800 break-words leading-relaxed">
-                        {{ formatViewValue(col, viewItem) }}
-                      </span>
-                    </div>
-                  } @else {
-                    <div class="py-1.5 flex items-center justify-between gap-4 text-xs first:pt-0">
-                      <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider shrink-0 max-w-[55%]">
-                        {{ col.label }}
-                      </span>
-                      @if (isTagArray(col.key, viewItem)) {
-                        <div class="flex flex-wrap justify-end gap-1.5 max-w-[45%]">
-                          @for (tag of viewItem[col.key]; track tag) {
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-brand border border-sky-200">
-                              {{ tag }}
-                            </span>
-                          }
-                        </div>
-                      } @else {
-                        <span class="text-xs sm:text-[13px] font-semibold text-slate-800 text-right break-words max-w-[45%]">
-                          {{ formatViewValue(col, viewItem) }}
-                        </span>
-                      }
-                    </div>
-                  }
-                }
-
-                <div class="py-1.5 flex items-center justify-between gap-4 text-xs last:pb-0">
-                  <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Status</span>
-                  <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border select-none"
-                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-slate-50 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
-                  >
-                    {{ viewItem.status === 'Inactive' ? 'Inactive' : 'Active' }}
-                  </span>
-                </div>
-              </div>
+            @if (selectedViewItem()) {
+              <app-detail-view [bordered]="false" [items]="viewDetailItems()" />
             }
-          </app-action-modal>
+          </app-popup>
         }
       }
 
@@ -370,47 +329,74 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
               <app-icon name="eye" size="sm" />
             </button>
 
-            <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
+            @if (canEdit() || canDelete()) {
+              <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
+            }
           }
 
-          <!-- Edit Button -->
-          <button
-            appButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            type="button"
-            (click)="$event.stopPropagation(); openEditModal(item)"
-            title="Edit"
-            aria-label="Edit"
-          >
-            <app-icon name="edit" size="sm" />
-          </button>
+          <!-- Edit and status toggle: only with a PUT permission on the table (GET /auth/permissions) -->
+          @if (canEdit()) {
+            <!-- Edit Button -->
+            <button
+              appButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              type="button"
+              (click)="$event.stopPropagation(); openEditModal(item)"
+              title="Edit"
+              aria-label="Edit"
+            >
+              <app-icon name="edit" size="sm" />
+            </button>
 
-          <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
+            @if (!config.hideStatusToggle) {
+              <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
 
-          <!-- Active / Inactive Toggle -->
-          <div
-            class="inline-flex items-center"
-            [title]="item.status === 'Inactive' ? 'Status: Inactive (Click to activate)' : 'Status: Active (Click to deactivate)'"
-            (click)="$event.stopPropagation()"
-          >
-            <app-switch
-              [checked]="item.status !== 'Inactive'"
-              [label]="item.status === 'Inactive' ? 'Inactive' : 'Active'"
-              (toggled)="toggleStatus(item)"
-            />
-          </div>
+              <!-- Active / Inactive Toggle -->
+              <div
+                class="inline-flex items-center"
+                [title]="item.status === 'Inactive' ? 'Status: Inactive (Click to activate)' : 'Status: Active (Click to deactivate)'"
+                (click)="$event.stopPropagation()"
+              >
+                <app-switch
+                  [checked]="item.status !== 'Inactive'"
+                  [label]="item.status === 'Inactive' ? 'Inactive' : 'Active'"
+                  [disabled]="isStatusSaving(item)"
+                  (toggled)="toggleStatus(item)"
+                />
+              </div>
+            }
+          }
+
+          <!-- Delete: only when the screen asks for it and the table allows DELETE -->
+          @if (canDelete()) {
+            @if (canEdit()) {
+              <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
+            }
+            <button
+              appButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              type="button"
+              (click)="$event.stopPropagation(); deleteItem(item)"
+              title="Delete"
+              aria-label="Delete"
+            >
+              <app-icon name="trash" size="sm" />
+            </button>
+          }
         </div>
       </ng-template>
 
       <!-- Shared Form Fields Template -->
       <ng-template #formFieldsTemplate>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           @for (field of config.fields; track field.key) {
-            <div [ngClass]="colSpanClass(field)" class="relative">
-              <label class="block text-slate-700 font-medium mb-1">
-                {{ field.label }}{{ field.required ? '*' : '' }}
+            <div [ngClass]="colSpanClass(field)" class="app-popup__field relative">
+              <label class="app-popup__label">
+                {{ formatFieldLabel(field.label) }}@if (field.required) {<span class="text-[#B42318] ml-0.5">*</span>}
               </label>
 
               @switch (field.type) {
@@ -442,7 +428,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [summary]="getMultiselectLabel(field)"
                     [invalid]="fieldInvalid(field)"
-                    [selectAllLabel]="field.key === 'schemes' ? 'All Schemes' : 'Select All'"
+                    [selectAllLabel]="field.key === 'schemes' ? 'All Schemes' : (field.key === 'allowedExtensions' ? 'All File Types' : 'Select All')"
                     (optionToggled)="toggleMultiselectOption(field, $event)"
                     (selectAllToggled)="toggleAllMultiselect(field)"
                   />
@@ -520,6 +506,22 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 })
 export class MasterCrudPageComponent<T extends { id: string; status?: string } = any> implements OnInit, AfterViewInit {
   @Input({ required: true }) config!: MasterCrudConfig<T>;
+
+  // Table permissions from GET /auth/permissions (always true with mock sign-in).
+  private readonly tableAccess = inject(TableAccessService);
+  protected canAdd(): boolean {
+    return this.can('POST');
+  }
+  protected canEdit(): boolean {
+    return this.can('PUT');
+  }
+  protected canDelete(): boolean {
+    return !!this.config?.showDeleteAction && this.can('DELETE');
+  }
+  private can(method: 'POST' | 'PUT' | 'DELETE'): boolean {
+    const table = this.config?.permissionTable;
+    return table ? this.tableAccess.can(table, method) : this.tableAccess.canDataKey(this.config?.dataKey, method);
+  }
 
   private _extraTemplates?: Record<string, TemplateRef<unknown>>;
 
@@ -636,12 +638,27 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return list;
   });
 
-  tableColumns = signal<TableColumn<T>[]>([]);
+  private readonly configState = signal<MasterCrudConfig<T> | null>(null);
+  readonly tableColumns = computed<TableColumn<T>[]>(() => {
+    const cfg = this.configState();
+    if (!cfg) return [];
+    const cols = [...cfg.columns];
+    if (!cfg.hideViewAction || this.canEdit()) {
+      const actionWidth = cfg.actionColumnWidth || (cfg.hideViewAction ? 'w-36 min-w-[145px]' : 'w-44 min-w-[175px]');
+      cols.push({ key: 'action', label: 'Action', align: 'center', type: 'custom', width: actionWidth });
+    }
+    return cols;
+  });
   customTemplates = signal<Record<string, TemplateRef<unknown>>>({});
 
   ngOnInit(): void {
-    this.repo = this.dataEngine.for<T>(this.config.dataKey, { idKey: 'id' });
-    this.buildColumns();
+    const normalize = this.config.normalizer;
+    let index = 0;
+    this.repo = this.config.repository ?? this.dataEngine.for<T>(this.config.dataKey, {
+      idKey: 'id',
+      normalizer: normalize ? (raw: unknown) => normalize(raw, index++) : undefined
+    });
+    this.configState.set(this.config);
     this.rebuildTemplates();
     this.load();
   }
@@ -666,18 +683,23 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.cdr.markForCheck();
   }
 
-  private buildColumns(): void {
-    const cols = [...this.config.columns];
-    const actionWidth = this.config.actionColumnWidth || (this.config.hideViewAction ? 'w-36 min-w-[145px]' : 'w-44 min-w-[175px]');
-    cols.push({ key: 'action', label: 'Action', align: 'center', type: 'custom', width: actionWidth });
-    this.tableColumns.set(cols);
+  /** The request body for the API: the config's converter when it has one (API mode only). */
+  private apiBody(payload: Partial<T>, current: T | null): Partial<T> {
+    const convert = this.config.toApiPayload;
+    if (!convert || (!this.config.repository && this.dataEngine.isMock(this.config.dataKey))) return payload;
+    return convert(payload, current) as Partial<T>;
   }
 
   load(): void {
     this.loading.set(true);
-    this.repo.getAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const afterLoad = this.config.afterLoad;
+    this.repo.getAll().pipe(
+      switchMap((list: T[]) => (afterLoad ? afterLoad(list) : of(list))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
       next: (list: T[]) => {
-        this.items.set(list);
+        // Row numbers follow the list order, whatever the normalizer counted before.
+        this.items.set(this.config.normalizer ? list.map((it: any, i) => ({ ...it, sNo: i + 1 })) : list);
         this.loading.set(false);
       },
       error: () => this.loading.set(false)
@@ -690,11 +712,42 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   colSpanClass(field: MasterFieldConfig): string {
     switch (field.colSpan) {
-      case 1: return 'sm:col-span-1';
-      case 2: return 'sm:col-span-2';
-      default: return 'sm:col-span-3';
+      case 1: return 'md:col-span-1';
+      case 2: return 'md:col-span-2';
+      default: return 'md:col-span-3';
     }
   }
+
+  formatFieldLabel(label: string): string {
+    return humanizeFieldLabel(label);
+  }
+
+  readonly viewDetailItems = computed<DetailViewItem[]>(() => {
+    const viewItem = this.selectedViewItem();
+    if (!viewItem) return [];
+    const items: DetailViewItem[] = this.viewableColumns().map(col => {
+      if (this.isTagArray(col.key, viewItem)) {
+        return {
+          label: humanizeFieldLabel(col.label),
+          value: viewItem[col.key],
+          type: 'tags',
+          colSpan: 2
+        };
+      }
+      return {
+        label: humanizeFieldLabel(col.label),
+        value: this.formatViewValue(col, viewItem),
+        type: 'text',
+        colSpan: this.isLongText(col, viewItem) ? 2 : 1
+      };
+    });
+    items.push({
+      label: 'Status',
+      value: viewItem.status === 'Inactive' ? 'Inactive' : 'Active',
+      type: 'status'
+    });
+    return items;
+  });
 
   resolveOptions(field: MasterFieldConfig): string[] {
     if (!field.options) return [];
@@ -818,31 +871,17 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
     if (hasAllApplicable) {
       const hasNa = selected.some((o) => o.toLowerCase() === 'na');
-      const allLabel = field.key === 'schemes' ? 'All Schemes' : 'ALL';
+      const allLabel = field.key === 'schemes'
+        ? 'All Schemes'
+        : field.key === 'allowedExtensions'
+          ? 'All File Types'
+          : 'ALL';
       return hasNa ? `${allLabel}, na` : allLabel;
     }
     return selected.join(', ');
   }
 
-  openAddModal(): void {
-    this.editingId.set(null);
-    this.submitted.set(false);
-    this.pendingPermission = '';
-    this.formData = this.config.createDefaults();
-    for (const f of this.config.fields) {
-      if (f.type === 'multiselect' && !Array.isArray(this.formData[f.key])) {
-        this.formData[f.key] = [];
-      }
-    }
-    this.syncAllMultiselectValues();
-    this.showModal.set(true);
-  }
-
-  openEditModal(item: T): void {
-    this.editingId.set(item.id);
-    this.submitted.set(false);
-    this.pendingPermission = '';
-    this.formData = { ...this.config.createDefaults(), ...item };
+  private normalizeMultiselectFields(): void {
     for (const f of this.config.fields) {
       if (f.type === 'multiselect') {
         const val = this.formData[f.key];
@@ -853,6 +892,24 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         }
       }
     }
+  }
+
+  openAddModal(): void {
+    this.editingId.set(null);
+    this.submitted.set(false);
+    this.pendingPermission = '';
+    this.formData = this.config.createDefaults();
+    this.normalizeMultiselectFields();
+    this.syncAllMultiselectValues();
+    this.showModal.set(true);
+  }
+
+  openEditModal(item: T): void {
+    this.editingId.set(item.id);
+    this.submitted.set(false);
+    this.pendingPermission = '';
+    this.formData = { ...this.config.createDefaults(), ...item };
+    this.normalizeMultiselectFields();
     this.syncAllMultiselectValues();
     this.showModal.set(true);
   }
@@ -880,16 +937,23 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     const editId = this.editingId();
 
     if (editId) {
-      this.repo.update(editId, payload).subscribe((updated: T) => {
-        this.items.update(current => current.map(it => (it.id === editId ? updated : it)));
+      const currentItem = this.items().find(it => it.id === editId) ?? null;
+      // Only the Active switch changes the status: an edit keeps it (many payloads default it to 'Active').
+      if (currentItem && 'status' in (payload as object) && currentItem.status) {
+        (payload as any).status = currentItem.status;
+      }
+      this.repo.update(editId, this.apiBody(payload, currentItem)).subscribe((updated: T) => {
         this.showModal.set(false);
-        this.syncRequirementsIfApplicable();
+        if (this.config.reloadAfterSave) return this.load();
+        // Keep the row's place and number; fields the response leaves out keep their current value.
+        const keep = currentItem ? { sNo: (currentItem as any).sNo } : {};
+        this.items.update(current => current.map(it => (it.id === editId ? { ...it, ...updated, ...keep } : it)));
       });
     } else {
-      this.repo.create(payload).subscribe((created: T) => {
-        this.items.update(current => [created, ...current]);
+      this.repo.create(this.apiBody(payload, null)).subscribe((created: T) => {
         this.showModal.set(false);
-        this.syncRequirementsIfApplicable();
+        if (this.config.reloadAfterSave) return this.load();
+        this.items.update(current => [created, ...current].map((it: any, i) => ({ ...it, sNo: i + 1 })));
       });
     }
   }
@@ -960,12 +1024,47 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.openEditModal(item);
   }
 
+  /** Ids of the rows whose Active switch is being saved (the switch is disabled meanwhile). */
+  readonly statusSaving = signal<ReadonlySet<string>>(new Set());
+
+  isStatusSaving(item: T): boolean {
+    return this.statusSaving().has(item.id);
+  }
+
+  /**
+   * The row's Active / Inactive switch. Uses the resource's dedicated status call (PATCH `.../{id}/status`
+   * `{ isActive }`) when it has one, otherwise saves `{ status }` with the normal update. The row changes only once
+   * the backend has saved it; on failure it keeps its state (the switch follows the row) and the HTTP layer shows
+   * the backend's reason (e.g. the parent record is inactive).
+   */
   toggleStatus(item: T): void {
-    const currentStatus = item.status === 'Inactive' ? 'Inactive' : 'Active';
-    const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
-    this.repo.update(item.id, { status: newStatus } as any).subscribe((updated: T) => {
-      this.items.update(current => current.map(it => (it.id === item.id ? { ...it, status: newStatus } : it)));
-      this.syncRequirementsIfApplicable();
+    if (this.isStatusSaving(item)) return;
+    const newStatus = item.status === 'Inactive' ? 'Active' : 'Inactive';
+    const useStatusCall = !this.config.repository && !!this.repo.setStatus && this.dataEngine.hasStatusEndpoint(this.config.dataKey);
+    const request$ = useStatusCall
+      ? this.repo.setStatus!(item.id, newStatus === 'Active')
+      : this.repo.update(item.id, this.apiBody({ status: newStatus } as Partial<T>, item));
+
+    this.setStatusSaving(item.id, true);
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.setStatusSaving(item.id, false);
+        this.items.update(current => current.map(it => (it.id === item.id ? { ...it, status: newStatus } : it)));
+      },
+      error: () => {
+        this.setStatusSaving(item.id, false);
+        // New row objects, so the switch is drawn again from the unchanged status.
+        this.items.update(current => current.map(it => (it.id === item.id ? { ...it } : it)));
+      }
+    });
+  }
+
+  private setStatusSaving(id: string, saving: boolean): void {
+    this.statusSaving.update(current => {
+      const next = new Set(current);
+      if (saving) next.add(id);
+      else next.delete(id);
+      return next;
     });
   }
 

@@ -21,7 +21,8 @@ import {
   PageShellComponent,
   formatInr
 } from '../../shared';
-import { SchemeMasterItem } from '../../core/models/admin-masters.model';
+import { EoiCategoryItem, SchemeCategoryMasterItem, SchemeMasterItem } from '../../core/models/admin-masters.model';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PermissionService } from '../../core/permissions/permission.service';
 import { DataEngineService } from '../../core/services/data-engine.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -29,13 +30,16 @@ import { SchemeRequirementsModalComponent } from './scheme-requirements-modal.co
 
 export type { SchemeMasterItem };
 
-const SCHEME_CATEGORY_OPTIONS = ['ALL', 'Rajvik', 'samarth', 'saksham', 'na'];
-const CATEGORY_NAME_OPTIONS = [
+// Built-in choices until the Scheme Category and EOI Category masters are loaded ('ALL' and 'na' always stay).
+const DEFAULT_SCHEME_CATEGORIES = ['Rajvik', 'samarth', 'saksham'];
+const DEFAULT_EOI_CATEGORIES = [
   'GENERAL',
   'GOVERNMENT INSTITUTION/PSU',
   'GOVERNMENT INSTITUTION/INSTITUTION',
   'SPECIAL TARGET GROUP'
 ];
+const schemeCategoryOptions = signal<string[]>(['ALL', ...DEFAULT_SCHEME_CATEGORIES, 'na']);
+const eoiCategoryOptions = signal<string[]>(DEFAULT_EOI_CATEGORIES);
 
 const COLUMNS: TableColumn<SchemeMasterItem>[] = [
   { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-14 min-w-[55px]' },
@@ -72,8 +76,8 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
   dataKey: 'SCHEME_MASTERS',
   entityLabel: 'Scheme',
   title: 'Scheme Master',
-  searchPlaceholder: 'Search by scheme name or category...',
-  searchFields: ['schemeName', 'schemeCategory'],
+  searchPlaceholder: 'Search by scheme name, category, or EOI category...',
+  searchFields: ['schemeName', 'schemeCategory', 'categoryName'],
   itemUnit: 'schemes',
   columns: COLUMNS,
   hasStatus: true,
@@ -85,19 +89,20 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
       key: 'schemeCategory',
       label: 'Scheme Category',
       placeholder: 'All Scheme Categories',
-      options: ['Rajvik', 'samarth', 'saksham', 'na']
+      // The categories of the Scheme Category master ('ALL' is a choice when adding, not a filter).
+      options: () => schemeCategoryOptions().filter(o => o !== 'ALL')
     },
     {
       key: 'categoryName',
       label: 'EOI Category',
       placeholder: 'All EOI Categories',
-      options: CATEGORY_NAME_OPTIONS
+      options: () => eoiCategoryOptions()
     }
   ],
   fields: [
     { key: 'schemeName', label: 'Scheme Name', type: 'text', required: true, maxLength: 120, placeholder: 'Enter scheme name', colSpan: 1 },
-    { key: 'schemeCategory', label: 'Scheme Category', type: 'multiselect', required: true, options: SCHEME_CATEGORY_OPTIONS, colSpan: 1 },
-    { key: 'categoryName', label: 'EOI Category', type: 'select', required: true, options: CATEGORY_NAME_OPTIONS, colSpan: 1 },
+    { key: 'schemeCategory', label: 'Scheme Category', type: 'multiselect', required: true, options: () => schemeCategoryOptions(), colSpan: 1 },
+    { key: 'categoryName', label: 'EOI Category', type: 'select', required: true, options: () => eoiCategoryOptions(), colSpan: 1 },
     { key: 'budget', label: 'Budget (\u20B9)', type: 'number', required: true, min: 0, placeholder: 'Enter budget amount', colSpan: 1 },
     { key: 'amount', label: 'EMD amount (\u20B9)', type: 'number', required: true, min: 0, placeholder: 'Enter amount', colSpan: 1 },
     { key: 'processFees', label: 'Process Fees (\u20B9)', type: 'number', required: true, min: 0, placeholder: 'Enter process fees', colSpan: 1 }
@@ -146,6 +151,7 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
     } @else {
       <app-page-shell>
         <app-scheme-requirements-modal
+          [isOpen]="true"
           [scheme]="selectedSchemeForReq()"
           (close)="closeRequirementsModal()"
         />
@@ -238,7 +244,7 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
           size="sm"
           iconOnly
           type="button"
-          (click)="$event.stopPropagation(); openEditModal(item)"
+          (click)="$event.stopPropagation(); masterCrud?.openEditModal(item)"
           title="Edit"
           aria-label="Edit"
         >
@@ -256,7 +262,8 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
           <app-switch
             [checked]="item.status !== 'Inactive'"
             [label]="item.status === 'Inactive' ? 'Inactive' : 'Active'"
-            (toggled)="toggleStatus(item)"
+            [disabled]="!!masterCrud?.isStatusSaving(item)"
+            (toggled)="masterCrud?.toggleStatus(item)"
           />
         </div>
       </div>
@@ -281,6 +288,35 @@ export class SchemeMasterComponent {
   readonly editingItemId = signal<string | null>(null);
   readonly editingBudgetValue = signal<number>(0);
 
+  constructor() {
+    // The dropdowns offer the active records of the Scheme Category and EOI Category masters.
+    const activeNames = (rows: { status?: string }[], key: string): string[] =>
+      [...new Set(rows.filter(r => r.status !== 'Inactive').map(r => String((r as Record<string, unknown>)[key] ?? '').trim()).filter(Boolean))];
+
+    this.dataEngine
+      .for<SchemeCategoryMasterItem>('SCHEME_CATEGORIES')
+      .getAll()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: rows => {
+          const names = activeNames(rows, 'categoryName').filter(n => n !== 'ALL' && n.toLowerCase() !== 'na');
+          if (names.length > 0) schemeCategoryOptions.set(['ALL', ...names, 'na']);
+        },
+        error: () => {}
+      });
+    this.dataEngine
+      .for<EoiCategoryItem>('EOI_CATEGORIES')
+      .getAll()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: rows => {
+          const names = activeNames(rows, 'categoryTitle');
+          if (names.length > 0) eoiCategoryOptions.set(names);
+        },
+        error: () => {}
+      });
+  }
+
   readonly isReqModalOpen = signal<boolean>(false);
   readonly selectedSchemeForReq = signal<SchemeMasterItem | null>(null);
 
@@ -301,14 +337,6 @@ export class SchemeMasterComponent {
     this.isReqModalOpen.set(false);
     this.selectedSchemeForReq.set(null);
     this.cdr.markForCheck();
-  }
-
-  openEditModal(item: SchemeMasterItem): void {
-    this.masterCrud?.openEditModal(item);
-  }
-
-  toggleStatus(item: SchemeMasterItem): void {
-    this.masterCrud?.toggleStatus(item);
   }
 
   formatBudget(val: number | undefined | null): string {

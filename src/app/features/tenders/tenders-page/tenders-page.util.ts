@@ -6,6 +6,7 @@ import {
   EoiFormData,
   SchemeTender
 } from '../tenders.models';
+import { publishValueErrors } from './publish-fields.util';
 
 /** File extensions accepted for EOI attachments and corrigenda. */
 export const ALLOWED_UPLOAD_EXTENSIONS: readonly string[] = [
@@ -157,6 +158,8 @@ export function isSchemeClosed(scheme: SchemeTender | null | undefined, now: num
 
 /** Edits are only allowed within 24 hours of scheme creation. */
 export function isEditDisabled(scheme: SchemeTender, now: number = Date.now()): boolean {
+  // The backend decides when it sends the flag (drafts stay editable; frozen EOIs never are).
+  if (scheme.isEditable !== undefined) return !scheme.isEditable;
   if (!scheme.createdAt) return false;
   return now - scheme.createdAt > TWENTY_FOUR_HOURS_MS;
 }
@@ -629,13 +632,7 @@ export function validateEoiFormComplete(
     s => s.schemeName?.trim().toLowerCase() === schemeName.toLowerCase()
   );
 
-  // 3. Scheme Category
-  if (schemeItem?.schemeCategory && d.schemeCategory) {
-    const validCats = schemeItem.schemeCategory.split(',').map(c => c.trim().toLowerCase());
-    if (!validCats.includes(d.schemeCategory.trim().toLowerCase())) {
-      errors['schemeCategory'] = 'Scheme Category does not match the selected scheme.';
-    }
-  }
+  // 3. Scheme Category: chosen on the EOI (one or more Scheme Category Master entries), not tied to the scheme.
 
   // 4. EOI Category
   const eoiCat = (d.eoiCategory ?? '').trim();
@@ -734,9 +731,12 @@ export function validatePublishDetailsStep(
   options?: EoiValidationOptions
 ): { isValid: boolean; errors: Record<string, string> } {
   const complete = validateEoiFormComplete(d, options);
+  // Publish Details custom fields carry the value applicants are shown (checked like the backend does).
+  const errors: Record<string, string> = { ...complete.errors };
+  for (const { index, message } of publishValueErrors(d.publishFields)) errors[`publishFields.${index}`] = message;
   return {
-    isValid: Object.keys(complete.errors).length === 0,
-    errors: complete.errors
+    isValid: Object.keys(errors).length === 0,
+    errors
   };
 }
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { Component, signal } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { NewUserCategoryModalComponent } from './new-user-category-modal.component';
@@ -33,7 +33,12 @@ describe('NewUserCategoryModalComponent', () => {
     fixture.detectChanges();
   });
 
-  const el = () => fixture.nativeElement as HTMLElement;
+  afterEach(() => {
+    document.getElementById('isms-popup-portal')?.remove();
+    document.body.classList.remove('overflow-hidden');
+  });
+
+  const el = () => (document.getElementById('isms-popup-portal') ?? fixture.nativeElement) as HTMLElement;
   const openModal = () => {
     host.open.set(true);
     fixture.detectChanges();
@@ -110,11 +115,9 @@ describe('NewUserCategoryModalComponent', () => {
     expect(host.aspirantCount).toBe(1);
   });
 
-  it('emits cancelled on clicking close button', () => {
+  it('emits cancelled when the dialog is closed with Escape', () => {
     openModal();
-    const closeBtn = el().querySelector('button[aria-label="Close"]') as HTMLButtonElement;
-    expect(closeBtn).not.toBeNull();
-    closeBtn.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
 
     expect(host.cancelCount).toBe(1);

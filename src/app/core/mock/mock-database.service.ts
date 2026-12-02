@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { StorageService } from '../services/storage.service';
 import { MOCK_CONFIG, isMockEnabled } from './mock.config';
-import { PaginatedResponse } from '../models/common.model';
+import { PaginatedResponse, QueryOptions } from '../models/common.model';
 import {
   MOCK_SCHEMES,
   MOCK_USERS,
@@ -22,6 +22,7 @@ import {
   MOCK_SECTOR_MASTER_ITEMS,
   MOCK_DESIGNATION_MASTER_ITEMS,
   MOCK_DISTRICT_BLOCK_MASTER_ITEMS,
+  MOCK_DISTRICT_MASTER_ITEMS,
   MOCK_EOI_CATEGORY_ITEMS,
   MOCK_PERMISSION_MASTER_ITEMS,
   MOCK_SCHEME_MASTER_ITEMS,
@@ -36,14 +37,8 @@ import {
   MOCK_DYNAMIC_FORM_BUILDER_ITEMS
 } from './data';
 
-export interface QueryOptions {
-  page?: number;
-  pageSize?: number;
-  search?: string;
-  searchFields?: string[];
-  filter?: Record<string, unknown>;
-  sort?: { key: string; direction: 'asc' | 'desc' };
-}
+/** Canonical definition lives in core/models; re-exported for existing callers. */
+export type { QueryOptions };
 
 /** Same shape as the canonical PaginatedResponse in core/models; kept as an alias for existing callers. */
 export type QueryResult<T> = PaginatedResponse<T>;
@@ -77,6 +72,7 @@ export class MockDatabaseService {
     SECTORS: MOCK_SECTOR_MASTER_ITEMS,
     COURSES: MOCK_COURSE_MASTER_ITEMS,
     DISTRICTS: MOCK_DISTRICT_BLOCK_MASTER_ITEMS,
+    DISTRICT_MASTERS: MOCK_DISTRICT_MASTER_ITEMS,
     SANCTION_ORDERS: MOCK_SANCTION_ORDERS,
     GRIEVANCES: MOCK_GRIEVANCES,
     ADMIN_GRIEVANCES: MOCK_ADMIN_GRIEVANCES,

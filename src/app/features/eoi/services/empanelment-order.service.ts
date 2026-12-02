@@ -346,7 +346,7 @@ export class EmpanelmentOrderService {
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(8);
     pdf.setTextColor(30, 41, 59);
-    pdf.text(`File No: ${order.fileNo || 'F () RSLDC/Skills/EOI/2026/1709-15'}`, 14, 35);
+    pdf.text(`File No: ${order.fileNo || '-'}`, 14, 35);
     pdf.text(`Date: ${order.orderDate || formatDate(new Date())}`, 196, 35, { align: 'right' });
 
     // Document Main Title (Centered & Underlined)
@@ -495,7 +495,7 @@ export class EmpanelmentOrderService {
     }
 
     // Signatory Name & Designation (Right side)
-    const sigName = isEmp ? (order.issuingAuthority?.name || 'Rishav Mandal, I.A.S.') : 'Shivkesh Jareda';
+    const sigName = isEmp ? (order.issuingAuthority?.name || 'Managing Director') : 'Scheme OIC';
     const sigDesig = isEmp ? 'Managing Director' : 'Scheme Officer In-Charge (OIC)';
     const sigDept = 'RSLDC (Govt. of Rajasthan)';
 
@@ -530,7 +530,9 @@ export class EmpanelmentOrderService {
     pdf.text(`Reason: Approved & Issued`, 145, y + 21);
     pdf.setFont('helvetica', 'bold');
     pdf.setTextColor(6, 95, 70);
-    pdf.text(`RajKaj: ${order.rajKajRefNo || '23898348'}`, 193, y + 21, { align: 'right' });
+    if (order.rajKajRefNo) {
+      pdf.text(`RajKaj: ${order.rajKajRefNo}`, 193, y + 21, { align: 'right' });
+    }
 
     // Copy To Distribution List
     y += 28;

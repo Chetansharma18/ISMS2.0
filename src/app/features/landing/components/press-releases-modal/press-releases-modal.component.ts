@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ButtonComponent, ModalComponent } from '../../../../shared';
+import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 
 interface PressRelease {
   date: string;
@@ -15,7 +14,7 @@ interface PressRelease {
   selector: 'app-press-releases-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ModalComponent],
+  imports: [ModalComponent],
   template: `
     <app-modal
       title="Press Releases & Official Statements"

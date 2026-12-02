@@ -7,6 +7,7 @@
    1. TAILWIND CORE
    --------------------------------------------------------- */
 @import "tailwindcss";
+@import "./app/shared/ui/popup/styles/popup.tokens.css";
 
 /* ---------------------------------------------------------
    2. TAILWIND @THEME DEFINITION
@@ -20,11 +21,14 @@
 
   /* Centralized Design System Palette - Light Burgundy, Dusty Rose, Soft Peach, White */
   --color-primary: #7C0E44;
+  --color-primary-deep: #520A2E;
   --color-primary-dark: #5E0832;
   --color-primary-light: #F8EDF1;
   --color-secondary: #AA5E7A;
   --color-muted-rose: #D49A9A;
   --color-light-peach: #F2DACE;
+  --color-accent-orange: #E66B22;
+  --color-banner-bg: #FCF0F2;
 
   --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
@@ -101,6 +105,17 @@
   /* Border */
   --color-border: #EADCE2;
   --color-field-border: #E5D6DE;
+
+  /* Centralized Visual Assets (served from public/) */
+  --asset-workspace-waves: url('/screenbackground/workspace-waves.svg');
+  --asset-banner-waves: url('/screenbackground/page-banner-waves.svg');
+  --asset-banner-fort: url('/hero-bg.png');
+  --asset-sidebar-fort: url('/sidebar-fort-transparent.png?v=3');
+
+  /* Header Dimensions */
+  --header-height: 86px;
+  --government-logo-height: 56px;
+  --rsldc-logo-size: 58px;
 
   /* Typography System (Strict Inter Font & Enterprise Scale) */
   --font-family-base: var(--font-sans);
@@ -201,6 +216,26 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
 }
 
 html {
@@ -406,272 +441,304 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
    7. BUTTON SYSTEM
    --------------------------------------------------------- */
 @layer components {
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--height-button);
-  padding: 0 var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  font-family: var(--font-family-base);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-medium);
-  line-height: 20px;
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--height-button);
+    padding: 0 var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    font-family: var(--font-family-base);
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-medium);
+    line-height: 20px;
+    cursor: pointer;
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast);
+  }
 
-/* Primary action: deep burgundy, white text. */
-.btn-primary {
-  color: #FFFFFF !important;
-  background-color: #7C0E44;
-  border-color: #7C0E44;
-}
+  /* Primary action: deep burgundy, white text. */
+  .btn-primary {
+    color: #FFFFFF !important;
+    background-color: #7C0E44;
+    border-color: #7C0E44;
+  }
 
-.btn-primary:hover {
-  background-color: #5E0832;
-  border-color: #5E0832;
-}
+  .btn-primary:hover {
+    background-color: #5E0832;
+    border-color: #5E0832;
+  }
 
-.btn-secondary {
-  color: #FFFFFF !important;
-  background-color: #AA5E7A;
-  border-color: #AA5E7A;
-}
+  .btn-secondary {
+    color: #FFFFFF !important;
+    background-color: #AA5E7A;
+    border-color: #AA5E7A;
+  }
 
-.btn-secondary:hover {
-  background-color: #8C4B64;
-  border-color: #8C4B64;
-}
+  .btn-secondary:hover {
+    background-color: #8C4B64;
+    border-color: #8C4B64;
+  }
 
-/* Secondary action next to a primary one: white with a dusty rose border (Back, View, Cancel, Close). */
-.btn-outline {
-  color: #7C0E44;
-  background-color: #FFFFFF;
-  border-color: #AA5E7A;
-  box-shadow: 0 1px 2px rgba(124, 14, 68, 0.05);
-}
+  /* Secondary action next to a primary one: white with a dusty rose border (Back, View, Cancel, Close). */
+  .btn-outline {
+    color: #7C0E44;
+    background-color: #FFFFFF;
+    border-color: #AA5E7A;
+    box-shadow: 0 1px 2px rgba(124, 14, 68, 0.05);
+  }
 
-.btn-outline:hover {
-  background-color: #F8EDF1;
-  border-color: #7C0E44;
-  color: #5E0832;
-}
+  .btn-outline:hover {
+    background-color: #F8EDF1;
+    border-color: #7C0E44;
+    color: #5E0832;
+  }
 
-.btn-reset {
-  color: #7C0E44;
-  background-color: #FFFFFF;
-  border-color: #EADCE2;
-}
+  .btn-reset {
+    color: #7C0E44;
+    background-color: #FFFFFF;
+    border-color: #EADCE2;
+  }
 
-.btn-reset:hover {
-  background-color: #F8EDF1;
-  border-color: #AA5E7A;
-}
+  .btn-reset:hover {
+    background-color: #F8EDF1;
+    border-color: #AA5E7A;
+  }
 
-.btn-sm {
-  height: 32px;
-  padding: 0 var(--space-3);
-  font-size: var(--font-size-small);
-  line-height: 18px;
-}
+  .btn-sm {
+    height: 32px;
+    padding: 0 var(--space-3);
+    font-size: var(--font-size-small);
+    line-height: 18px;
+  }
 
-.btn-lg {
-  height: 44px;
-  padding: 0 var(--space-6);
-  font-size: var(--font-size-body);
-  line-height: 22px;
-}
+  .btn-lg {
+    height: 44px;
+    padding: 0 var(--space-6);
+    font-size: var(--font-size-body);
+    line-height: 22px;
+  }
 
-.btn-danger {
-  color: #FFFFFF !important;
-  background-color: #C5221F;
-  border-color: #C5221F;
-}
+  .btn-danger {
+    color: #FFFFFF !important;
+    background-color: #C5221F;
+    border-color: #C5221F;
+  }
 
-.btn-danger:hover {
-  background-color: #A51D1A;
-  border-color: #A51D1A;
-}
+  .btn-danger:hover {
+    background-color: #A51D1A;
+    border-color: #A51D1A;
+  }
 
-.btn-ghost {
-  color: var(--color-primary);
-  background-color: transparent;
-  border-color: transparent;
-}
+  .btn-ghost {
+    color: var(--color-primary);
+    background-color: transparent;
+    border-color: transparent;
+  }
 
-.btn-ghost:hover {
-  background-color: var(--color-primary-light);
-}
+  .btn-ghost:hover {
+    background-color: var(--color-primary-light);
+  }
 
-/* Quiet text action on a dark background (footer links) */
-.btn-inverse {
-  color: #CBD5E1 !important;
-  background-color: transparent;
-  border-color: transparent;
-}
+  /* Quiet text action on a dark background (footer links) */
+  .btn-inverse {
+    color: #CBD5E1 !important;
+    background-color: transparent;
+    border-color: transparent;
+  }
 
-.btn-inverse:hover {
-  color: #FFFFFF !important;
-  text-decoration: underline;
-}
+  .btn-inverse:hover {
+    color: #FFFFFF !important;
+    text-decoration: underline;
+  }
 
-/* Smallest size: a remove (x) inside a chip, a thumbnail or a dense row */
-.btn-xs {
-  height: 22px;
-  padding: 0 var(--space-2);
-  font-size: 11px;
-  line-height: 14px;
-}
+  /* Smallest size: a remove (x) inside a chip, a thumbnail or a dense row */
+  .btn-xs {
+    height: 22px;
+    padding: 0 var(--space-2);
+    font-size: 11px;
+    line-height: 14px;
+  }
 
-.btn-icon.btn-xs {
-  width: 22px;
-  padding: 0;
-}
+  .btn-icon.btn-xs {
+    width: 22px;
+    padding: 0;
+  }
 
-/* Modifiers shared by every variant */
-.btn {
-  gap: var(--space-2);
-  white-space: nowrap;
-  user-select: none;
-}
+  /* Modifiers shared by every variant */
+  .btn {
+    gap: var(--space-2);
+    white-space: nowrap;
+    user-select: none;
+  }
 
-.btn:focus:not(:focus-visible) {
-  outline: none;
-}
+  .btn:focus:not(:focus-visible) {
+    outline: none;
+  }
 
-.btn:disabled,
-.btn[aria-disabled='true'] {
-  opacity: 0.55;
-  pointer-events: none;
-}
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    opacity: 0.55;
+    pointer-events: none;
+  }
 
-.btn-block {
-  display: flex;
-  width: 100%;
-}
+  .btn-block {
+    display: flex;
+    width: 100%;
+  }
 
-/* Square button that holds only an icon (close, delete, print) */
-.btn-icon {
-  width: var(--height-button);
-  padding: 0;
-}
+  .btn-square {
+    border-radius: 0;
+  }
 
-.btn-icon.btn-sm {
-  width: 32px;
-}
+  /* Vertical tile button (e.g. role picker cards: icon above single-line label) */
+  .btn-tile {
+    position: relative;
+    height: auto;
+    min-height: 92px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px var(--space-3);
+    white-space: nowrap;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(124, 14, 68, 0.14);
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      box-shadow var(--transition-fast),
+      transform var(--transition-fast);
+  }
+
+  .btn-tile:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(94, 8, 50, 0.24);
+  }
+
+  .btn-tile:active {
+    transform: translateY(0);
+  }
+
+  /* Square button that holds only an icon (close, delete, print) */
+  .btn-icon {
+    width: var(--height-button);
+    padding: 0;
+  }
+
+  .btn-icon.btn-sm {
+    width: 32px;
+  }
 }
 
 /* ---------------------------------------------------------
    8. FORM CONTROLS & INPUTS
    --------------------------------------------------------- */
 @layer components {
-.form-label {
-  display: block;
-  margin-bottom: var(--space-2);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-medium);
-  line-height: 20px;
-}
+  .form-label {
+    display: block;
+    margin-bottom: var(--space-2);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    line-height: 20px;
+  }
 
-.form-control {
-  width: 100%;
-  height: var(--height-input);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-field-border, #E5D6DE);
-  border-radius: var(--radius-control);
-  outline: none;
-  background-color: var(--color-surface, #FFFFFF);
-  color: var(--color-text-primary, #25212A);
-  font-family: var(--font-family-base);
-  font-size: var(--font-size-body);
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
+  .form-control {
+    width: 100%;
+    height: var(--height-input);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-field-border, #E5D6DE);
+    border-radius: var(--radius-control);
+    outline: none;
+    background-color: var(--color-surface, #FFFFFF);
+    color: var(--color-text-primary, #25212A);
+    font-family: var(--font-family-base);
+    font-size: var(--font-size-body);
+    transition:
+      border-color var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
 
-select.form-control {
-  transition: none;
-}
+  select.form-control {
+    transition: none;
+  }
 
-.form-control:focus {
-  border-color: #AA5E7A;
-  box-shadow: 0 0 0 2px rgba(170, 94, 122, 0.2);
-  outline: none !important;
-}
+  .form-control:focus {
+    border-color: #AA5E7A;
+    box-shadow: 0 0 0 2px rgba(170, 94, 122, 0.2);
+    outline: none !important;
+  }
 
-.form-control::placeholder {
-  color: var(--color-text-muted, #89818A);
-}
+  .form-control::placeholder {
+    color: var(--color-text-muted, #89818A);
+  }
 
-/* Compact field for filters, toolbars and table cells */
-.form-control-sm {
-  height: 32px;
-  padding: 0 var(--space-2);
-  font-size: var(--font-size-small);
-}
+  /* Compact field for filters, toolbars and table cells */
+  .form-control-sm {
+    height: 32px;
+    padding: 0 var(--space-2);
+    font-size: var(--font-size-small);
+  }
 
-/* A text area grows with its rows instead of keeping the single-line height */
-textarea.form-control {
-  height: auto;
-  min-height: var(--height-input);
-  padding: var(--space-2) var(--space-3);
-  line-height: 1.5;
-  resize: vertical;
-}
+  /* A text area grows with its rows instead of keeping the single-line height */
+  textarea.form-control {
+    height: auto;
+    min-height: var(--height-input);
+    padding: var(--space-2) var(--space-3);
+    line-height: 1.5;
+    resize: vertical;
+  }
 
-.form-control.is-invalid {
-  border-color: #E11D48;
-}
+  .form-control.is-invalid {
+    border-color: #E11D48;
+  }
 
-.form-control.is-invalid:focus {
-  border-color: #E11D48;
-  box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.15);
-}
+  .form-control.is-invalid:focus {
+    border-color: #E11D48;
+    box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.15);
+  }
 
-.form-control:disabled,
-.form-control[readonly] {
-  background-color: #F8FAFC;
-  cursor: not-allowed;
-}
+  .form-control:disabled,
+  .form-control[readonly] {
+    background-color: #F8FAFC;
+    cursor: not-allowed;
+  }
 
-/* Text typed straight into a printed letter or a table cell: no box around it */
-.form-control.form-control-plain {
-  height: auto;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  font-size: inherit;
-}
+  /* Text typed straight into a printed letter or a table cell: no box around it */
+  .form-control.form-control-plain {
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: inherit;
+  }
 
-/* Only a bottom line (sign-in forms) */
-.form-control.form-control-underline {
-  height: auto;
-  padding: var(--space-2) 0;
-  border: 0;
-  border-bottom: 1px solid #94A3B8;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
+  /* Only a bottom line (sign-in forms) */
+  .form-control.form-control-underline {
+    height: auto;
+    padding: var(--space-2) 0;
+    border: 0;
+    border-bottom: 1px solid #94A3B8;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
 
-.form-control.form-control-underline:focus {
-  border-bottom-color: var(--color-navy);
-  box-shadow: none;
-}
+  .form-control.form-control-underline:focus {
+    border-bottom-color: var(--color-navy);
+    box-shadow: none;
+  }
 
-.form-control.form-control-plain:focus {
-  box-shadow: none;
-  background-color: rgba(23, 74, 110, 0.06);
-}
+  .form-control.form-control-plain:focus {
+    box-shadow: none;
+    background-color: rgba(23, 74, 110, 0.06);
+  }
 }
 
 /* =========================================================
@@ -775,7 +842,8 @@ app-table td {
   color: #25212A;
   border-bottom: 1px solid var(--color-border, #EADCE2);
   font-size: 13px !important;
-  font-weight: 400 !important; /* Uniform normal font inside all table data cells matching Active Schemes / Tender Status */
+  font-weight: 400 !important;
+  /* Uniform normal font inside all table data cells matching Active Schemes / Tender Status */
 }
 
 /* Ensure data cell spans, links, divs inside portal tables default to 13px text size and strictly normal font weight */
@@ -825,10 +893,13 @@ table.table tbody tr:hover {
 
 /* Government Portal Style Blinking Badge Animation */
 @keyframes isms-blink {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 1;
     filter: drop-shadow(0 0 2px rgba(220, 38, 38, 0.45));
   }
+
   50% {
     opacity: 0.28;
     filter: none;
@@ -1110,5 +1181,676 @@ pre {
   td {
     border: 1px solid #111827 !important;
     color: #000000 !important;
+  }
+}
+
+/* =========================================================
+   UNIVERSAL SIGNATURE MOTION LOADER & SKELETON SYSTEM
+   ========================================================= */
+@keyframes isms-ribbon-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes isms-ribbon-outer-flow {
+  0% {
+    stroke-dasharray: 24 201.06;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 128 201.06;
+    stroke-dashoffset: -46;
+  }
+  100% {
+    stroke-dasharray: 24 201.06;
+    stroke-dashoffset: -201.06;
+  }
+}
+
+@keyframes isms-ribbon-inner-flow {
+  0% {
+    stroke-dasharray: 18 131.95;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 76 131.95;
+    stroke-dashoffset: -30;
+  }
+  100% {
+    stroke-dasharray: 18 131.95;
+    stroke-dashoffset: -131.95;
+  }
+}
+
+@keyframes isms-skeleton-pulse {
+  0%,
+  100% {
+    background-color: var(--color-surface-rose);
+  }
+  50% {
+    background-color: var(--color-surface-blush);
+  }
+}
+
+.isms-motion-outer-spin {
+  transform-origin: 38px 38px;
+  animation: isms-ribbon-rotate 2s linear infinite;
+  will-change: transform;
+}
+
+.isms-motion-outer-arc {
+  stroke-linecap: round;
+  animation: isms-ribbon-outer-flow 2s ease-in-out infinite;
+}
+
+.isms-motion-inner-spin {
+  transform-origin: 38px 38px;
+  animation: isms-ribbon-rotate 2s linear infinite reverse;
+  will-change: transform;
+}
+
+.isms-motion-inner-arc {
+  stroke-linecap: round;
+  animation: isms-ribbon-inner-flow 2s ease-in-out infinite;
+}
+
+.isms-loader-fade {
+  transition: opacity 180ms ease-out, visibility 180ms ease-out;
+}
+
+.isms-skeleton {
+  background-color: var(--color-surface-rose);
+  border-radius: 6px;
+  animation: isms-skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+.isms-skeleton-card {
+  background-color: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+/* Authenticated Main Workspace Wave Background */
+.main-workspace {
+  position: relative;
+  background-color: var(--color-background);
+}
+
+.workspace-content {
+  position: relative;
+  background-color: transparent;
+  background-image: var(--asset-workspace-waves);
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% 200px;
+}
+
+@media (max-width: 768px) {
+  .workspace-content {
+    background-size: 100% 120px;
+  }
+
+  .sidebar-decoration {
+    display: none;
+  }
+}
+
+/* Sidebar Navigation & Non-Overlapping Bottom Illustration */
+.sidebar-navigation {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.sidebar-navigation::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-navigation::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-navigation::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+}
+
+.sidebar-navigation::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.sidebar-decoration {
+  position: relative;
+  flex: 0 0 116px;
+  width: 100%;
+  min-height: 0;
+  background-image: var(--asset-sidebar-fort);
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: contain;
+  opacity: 0.65;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+@media (max-height: 850px) {
+  .sidebar-decoration {
+    flex-basis: 100px;
+  }
+}
+
+@media (max-height: 720px) {
+  .sidebar-decoration {
+    flex-basis: 75px;
+  }
+}
+
+@media (max-height: 600px) {
+  .sidebar-decoration {
+    display: none;
+  }
+}
+
+/* =========================================================
+   INSTITUTIONAL PORTAL HEADER
+   ========================================================= */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: var(--header-height);
+  padding: 10px 32px;
+  box-sizing: border-box;
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 2px 6px rgba(124, 14, 68, 0.03);
+}
+
+.header-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.government-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.government-logo {
+  display: block;
+  width: auto;
+  height: var(--government-logo-height);
+  max-width: none;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.rsldc-logo {
+  display: block;
+  width: var(--rsldc-logo-size);
+  height: var(--rsldc-logo-size);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.government-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.government-title-hindi {
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.government-title-english {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.header-divider {
+  width: 1px;
+  height: 46px;
+  flex-shrink: 0;
+  background: var(--color-border);
+}
+
+.application-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.brand-title {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.brand-version {
+  color: var(--color-accent-orange);
+}
+
+.brand-subtitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+#portal-notification-bell-btn {
+  width: 44px;
+  height: 44px;
+  border-color: var(--color-secondary);
+  border-radius: 8px;
+}
+
+#user-menu-btn {
+  min-height: 46px;
+  padding: 6px 14px;
+  gap: 10px;
+  border-color: var(--color-secondary);
+  border-radius: 8px;
+}
+
+.profile-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+
+@media (max-width: 1366px) {
+  :root {
+    --header-height: 82px;
+    --government-logo-height: 52px;
+    --rsldc-logo-size: 54px;
+  }
+
+  .app-header {
+    padding-inline: 24px;
+    gap: 16px;
+  }
+
+  .header-brand-group {
+    gap: 14px;
+  }
+
+  .brand-title {
+    font-size: 28px;
+  }
+
+  .brand-subtitle {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --government-logo-height: 48px;
+    --rsldc-logo-size: 48px;
+  }
+
+  .header-brand-group {
+    gap: 10px;
+  }
+
+  .brand-title {
+    font-size: 25px;
+  }
+
+  .header-divider {
+    height: 36px;
+  }
+
+  .header-actions {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --header-height: 68px;
+    --government-logo-height: 40px;
+    --rsldc-logo-size: 42px;
+  }
+
+  .app-header {
+    padding-inline: 14px;
+    gap: 10px;
+  }
+
+  .header-brand-group {
+    gap: 8px;
+  }
+
+  .brand-title {
+    font-size: 22px;
+  }
+
+  .brand-subtitle {
+    font-size: 11px;
+  }
+
+  .header-divider {
+    height: 30px;
+  }
+}
+
+/* =========================================================
+   PUBLIC LANDING PAGE GOVERNMENT HEADER (GIGW 3.0 / UX4G)
+   ========================================================= */
+.public-header {
+  width: 100%;
+  background: var(--color-background);
+  border-top: 3px solid var(--color-primary);
+  border-bottom: 2px solid var(--color-light-peach);
+}
+
+.public-header-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 32px;
+  box-sizing: border-box;
+}
+
+.government-utility-bar {
+  background: var(--color-surface-soft);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.utility-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 34px;
+  gap: 8px 20px;
+}
+
+.government-identity {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.accessibility-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.skip-content {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.skip-content:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.institutional-header {
+  background: var(--color-background);
+}
+
+.branding-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 90px;
+  padding-block: 12px;
+  gap: 24px;
+}
+
+.institutional-brand {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.official-logos {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+
+.government-emblem {
+  display: block;
+  height: 60px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.rsldc-emblem {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.institutional-divider {
+  height: 52px;
+  width: 1px;
+  flex-shrink: 0;
+  background: var(--color-border);
+}
+
+.public-application-brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.department-name {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.application-name {
+  color: var(--color-primary);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.application-name span {
+  color: var(--color-accent-orange);
+}
+
+.application-subtitle {
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.public-header-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+#public-portal-login-btn {
+  min-height: 46px;
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.public-header a:focus-visible,
+.public-header button:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1024px) {
+  .public-header-container {
+    padding-inline: 24px;
+  }
+
+  .institutional-brand {
+    gap: 14px;
+  }
+
+  .official-logos {
+    gap: 12px;
+  }
+
+  .government-emblem {
+    height: 54px;
+  }
+
+  .rsldc-emblem {
+    width: 56px;
+    height: 56px;
+  }
+
+  .application-name {
+    font-size: 28px;
+  }
+
+  .application-subtitle {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 768px) {
+  .public-header-container {
+    padding-inline: 16px;
+  }
+
+  .utility-inner {
+    padding-block: 6px;
+  }
+
+  .branding-inner {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .institutional-brand {
+    flex: 1 1 100%;
+    gap: 12px;
+  }
+
+  .government-emblem {
+    height: 44px;
+  }
+
+  .rsldc-emblem {
+    width: 46px;
+    height: 46px;
+  }
+
+  .institutional-divider {
+    height: 42px;
+  }
+
+  .department-name {
+    font-size: 11px;
+  }
+
+  .application-name {
+    font-size: 24px;
+  }
+
+  .application-subtitle {
+    font-size: 12px;
+  }
+
+  #public-portal-login-btn {
+    min-height: 42px;
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 400px) {
+  .institutional-brand {
+    gap: 8px;
+  }
+
+  .official-logos {
+    gap: 8px;
+  }
+
+  .government-emblem {
+    height: 36px;
+  }
+
+  .rsldc-emblem {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isms-motion-outer-spin,
+  .isms-motion-inner-spin {
+    animation: none;
+  }
+
+  .isms-motion-outer-arc {
+    animation: none;
+    stroke-dasharray: 112 201.06;
+    stroke-dashoffset: 0;
+  }
+
+  .isms-motion-inner-arc {
+    animation: none;
+    stroke-dasharray: 70 131.95;
+    stroke-dashoffset: -18;
+  }
+
+  .isms-skeleton {
+    animation: none;
+    background-color: var(--color-surface-rose);
+  }
+
+  .isms-loader-fade {
+    transition: none;
   }
 }

@@ -15,8 +15,6 @@ import {
   ListPageComponent,
   TableColumn
 } from '../../../../shared';
-import { AuthService } from '../../../../core/auth/auth.service';
-import { PermissionService } from '../../../../core/permissions/permission.service';
 import type { EmpanelmentOrder } from '../../models/empanelment-order.model';
 import { EmpanelmentOrderService } from '../../services/empanelment-order.service';
 
@@ -45,7 +43,7 @@ import { EmpanelmentOrderService } from '../../services/empanelment-order.servic
       [data]="filteredOrders()"
       [pagination]="true"
       [pageSize]="10"
-      emptyMessage="No empanelment orders found for your assigned schemes."
+      emptyMessage="No empanelment orders found."
       [customTemplates]="{
         schemeName: schemeNameTemplate,
         committeeMembers: committeeTemplate,
@@ -125,8 +123,6 @@ import { EmpanelmentOrderService } from '../../services/empanelment-order.servic
 })
 export class EmpanelmentOrdersPageComponent {
   private empanelmentOrderService = inject(EmpanelmentOrderService);
-  private authService = inject(AuthService);
-  private permissions = inject(PermissionService);
   private destroyRef = inject(DestroyRef);
 
   orders = signal<EmpanelmentOrder[]>([]);
@@ -146,48 +142,9 @@ export class EmpanelmentOrdersPageComponent {
     });
   }
 
-  /**
-   * Only displays schemes for which the current user has review / scrutiny permission
-   * or is an assigned committee member (Super Admins retain full visibility).
-   */
-  readonly userAssignedOrders = computed(() => {
-    const list = this.orders();
-    const user = this.authService.currentUser();
-
-    // Super Admin has full administrative visibility across all schemes
-    if (this.permissions.hasRole('super_admin')) {
-      return list;
-    }
-
-    if (!user) return [];
-
-    const userName = (((user as any).name || (user as any).fullName || user.label) || '').toLowerCase().trim();
-    const userSso = (user.ssoId || user.id || '').toLowerCase().trim();
-
-    return list.filter(order => {
-      // Check if user is an assigned committee signatory/reviewer on this scheme
-      const isCommitteeMember = (order.committeeMembers || []).some(m => {
-        const memName = (m.name || '').toLowerCase();
-        const memRole = (m.role || '').toLowerCase();
-        const memEmail = (m.email || '').toLowerCase();
-        return (
-          (userName && memName.includes(userName)) ||
-          (userSso && (memEmail.includes(userSso) || memRole.includes(userSso)))
-        );
-      });
-
-      // Department user/admin with scrutiny permissions
-      const isDeptReviewer = this.permissions.hasRole('dept_admin') && (
-        userSso === 'dept_admin' || userSso === 'dept_user' || userSso === 'admin'
-      );
-
-      return isCommitteeMember || isDeptReviewer;
-    });
-  });
-
   readonly filteredOrders = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
-    const list = this.userAssignedOrders();
+    const list = this.orders();
     if (!query) return list;
     return list.filter(o =>
       o.schemeName.toLowerCase().includes(query) ||

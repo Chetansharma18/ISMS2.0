@@ -1380,7 +1380,10 @@ export class TableModulePageComponent {
     return this.liveFormErrors()[key];
   }
 
+  protected readonly todayIso = localTodayIso();
+
   private validateLiveField(field: StepFieldSummary, val: unknown): void {
+    const isRegDate = field.fieldType === 'date' && field.key === 'dateOfRegistration';
     const err = validateFormFieldInput(
       {
         key: field.key,
@@ -1398,7 +1401,8 @@ export class TableModulePageComponent {
           maxFileSizeMb: field.maxFileSizeMb ?? null
         }
       },
-      val
+      val,
+      isRegDate ? { minDate: '1900-01-01', maxDate: this.todayIso } : {}
     );
     this.liveFormErrors.update(curr => {
       const next = { ...curr };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { localTodayIso } from '../../shared/utils/field-validation.util';
 import { OTR_GENERAL_ERRORS, OtrDynamicFieldDto, OtrFullFormResponse, OtrLookups, OtrRecords } from './models/otr-api.model';
 import {
   buildFormDef,
@@ -13,6 +14,7 @@ import {
   isSubmitted,
   mapFieldErrors,
   parseVisibilityCondition,
+  resolveOtrDateBound,
   savedStepNumbers,
   setStepValue,
   stepFields,
@@ -385,5 +387,16 @@ describe('otr-form.util (backend OTR form)', () => {
     expect(data.step3.pan).toBe('ABCPK1234F');
     expect(data.step4.accountNo).toBe('3948201948201');
     expect(BANK.key).toBe('bank-details');
+  });
+
+  it('enforces 1900-01-01 to current date bounds on Date of Registration', () => {
+    const regDate = field(ORG, 'dateOfRegistration');
+    expect(resolveOtrDateBound(regDate.minDate)).toBe('1900-01-01');
+    expect(resolveOtrDateBound(regDate.maxDate)).toBe(localTodayIso());
+
+    expect(fieldError(regDate, { dateOfRegistration: '1899-12-31' })).toBe('Date of Registration must be on or after 01-01-1900.');
+    expect(fieldError(regDate, { dateOfRegistration: '2999-01-01' })).toBe('Date of Registration cannot be in the future.');
+    expect(fieldError(regDate, { dateOfRegistration: '1900-01-01' })).toBeUndefined();
+    expect(fieldError(regDate, { dateOfRegistration: localTodayIso() })).toBeUndefined();
   });
 });

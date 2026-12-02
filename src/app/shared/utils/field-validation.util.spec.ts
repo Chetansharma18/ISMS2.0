@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   compileValidationRegex,
+  localTodayIso,
   normalizeAllowedExtensions,
+  normalizeDateIso,
   validateFormFieldInput
 } from './field-validation.util';
 
@@ -85,5 +87,20 @@ describe('field-validation.util', () => {
     expect(unicodeRe).not.toBeNull();
     expect(unicodeRe!.test('Abc 123')).toBe(true);
     expect(compileValidationRegex('[unclosed')).toBeNull();
+  });
+
+  it('validates date inputs strictly against calendar validity and minDate..maxDate bounds', () => {
+    const today = localTodayIso();
+    const dateField = { key: 'dateOfRegistration', label: 'Date of Registration', type: 'date', required: true };
+    const bounds = { minDate: '1900-01-01', maxDate: today };
+
+    expect(validateFormFieldInput(dateField, '', bounds)).toBe('Date of Registration is required.');
+    expect(validateFormFieldInput(dateField, '2026-02-30', bounds)).toBe('Enter a valid date for Date of Registration.');
+    expect(validateFormFieldInput(dateField, '1899-12-31', bounds)).toBe('Date of Registration must be on or after 01-01-1900.');
+    expect(validateFormFieldInput(dateField, '2999-01-01', bounds)).toBe('Date of Registration cannot be in the future.');
+    expect(validateFormFieldInput(dateField, '1900-01-01', bounds)).toBeUndefined();
+    expect(validateFormFieldInput(dateField, today, bounds)).toBeUndefined();
+    expect(normalizeDateIso('2024-02-29')).toBe('2024-02-29');
+    expect(normalizeDateIso('2025-02-29')).toBeNull();
   });
 });

@@ -459,7 +459,9 @@ export function setStepValue(step: OtrStepDef, values: OtrStepValues, key: strin
     const current = next[field.key];
     const options = fieldOptions(field, next);
     if (typeof current === 'string' && current && options.length > 0) {
-      next[field.key] = sameOption(options, current)?.value ?? '';
+      next[field.key] = sameOption(options, current)?.value ?? (options.length === 1 ? options[0].value : '');
+    } else if ((!current || current === '') && options.length === 1) {
+      next[field.key] = options[0].value;
     }
   }
   return next;
@@ -516,12 +518,24 @@ export function initialStepValues(step: OtrStepDef, record: OtrStepRecord | null
     // A record created only by an upload holds the backend's empty defaults: show the screen defaults instead.
     values[field.key] = saved ? fromRecordValue(valueKind(step.key, field), field, record?.[field.key]) : emptyValue(field);
   }
-  // A saved district written in another case than the master's name ("jaipur") shows as the master option ("Jaipur").
+  // A saved district written in another case than the master's name ("jaipur") shows as the master option ("Jaipur"),
+  // and any select/multiselect with only one enabled option auto-selects when empty.
   for (const field of stepFields(step)) {
     const current = values[field.key];
-    if (!field.optionsByParent || typeof current !== 'string' || !current) continue;
-    const match = sameOption(fieldOptions(field, values), current);
-    if (match) values[field.key] = match.value;
+    if (field.optionsByParent && typeof current === 'string' && current) {
+      const match = sameOption(fieldOptions(field, values), current);
+      if (match) values[field.key] = match.value;
+    }
+    if (field.type === 'select' || field.type === 'multiselect') {
+      const enabled = fieldOptions(field, values);
+      if (enabled.length === 1) {
+        if (field.type === 'select' && (!values[field.key] || values[field.key] === '')) {
+          values[field.key] = enabled[0].value;
+        } else if (field.type === 'multiselect' && Array.isArray(values[field.key]) && (values[field.key] as string[]).length === 0) {
+          values[field.key] = [enabled[0].value];
+        }
+      }
+    }
   }
   return values;
 }

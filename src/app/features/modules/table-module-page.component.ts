@@ -1417,14 +1417,7 @@ export class TableModulePageComponent {
     }
     if (field.key === 'stateOfRegistration' || field.key === 'registeredState' || field.key === 'officeState' || field.key === 'state') {
       return [
-        { value: 'Rajasthan', label: 'Rajasthan' },
-        { value: 'Delhi', label: 'Delhi' },
-        { value: 'Gujarat', label: 'Gujarat' },
-        { value: 'Haryana', label: 'Haryana' },
-        { value: 'Punjab', label: 'Punjab' },
-        { value: 'Uttar Pradesh', label: 'Uttar Pradesh' },
-        { value: 'Madhya Pradesh', label: 'Madhya Pradesh' },
-        { value: 'Maharashtra', label: 'Maharashtra' }
+        { value: 'Rajasthan', label: 'Rajasthan' }
       ];
     }
     if (field.key === 'registeredDistrict' || field.key === 'officeDistrict') {

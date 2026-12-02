@@ -63,4 +63,16 @@ describe('FormSelectComponent (Bugs 1 & 6)', () => {
     expect(preventDefaultSpy).toHaveBeenCalled();
     expect(component.isOpen()).toBe(false);
   });
+
+  it('auto-selects when only one enabled option is available', async () => {
+    const emitSpy = vi.fn();
+    component.value = '';
+    component.options = ['Rajasthan'];
+    component.valueChange.subscribe(emitSpy);
+    component.ngOnInit();
+
+    await Promise.resolve();
+    expect(component.value).toBe('Rajasthan');
+    expect(emitSpy).toHaveBeenCalledWith('Rajasthan');
+  });
 });

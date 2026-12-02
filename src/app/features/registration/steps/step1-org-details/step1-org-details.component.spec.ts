@@ -126,35 +126,38 @@ describe('Step1OrgDetailsComponent - Heading-wise Grouping', () => {
     expect(component.data().stateOfLegalReg).toBe('');
   });
 
-  it('verifies Bug 2: State / UT of Registration search input has a working clear option', () => {
-    const selectDebugEls = fixture.debugElement.queryAll(By.directive(FormSelectComponent));
-    const stateSelectDebugEl = selectDebugEls.find(de => de.componentInstance.label === 'State / UT of Registration');
-    expect(stateSelectDebugEl).toBeDefined();
-
-    const stateSelect = stateSelectDebugEl!.componentInstance as FormSelectComponent;
-    stateSelect.isOpen.set(true);
+  it('verifies Bug 2: District dropdown search input has a working clear option when options exceed 6', () => {
+    component.onRegisteredStateChange('Rajasthan');
     fixture.detectChanges();
 
-    expect(stateSelect.shouldShowSearch()).toBe(true);
-    const searchInputEl = stateSelectDebugEl!.nativeElement.querySelector('input[placeholder="Search options..."]') as HTMLInputElement;
+    const selectDebugEls = fixture.debugElement.queryAll(By.directive(FormSelectComponent));
+    const districtSelectDebugEl = selectDebugEls.find(de => de.componentInstance.label === 'District');
+    expect(districtSelectDebugEl).toBeDefined();
+
+    const districtSelect = districtSelectDebugEl!.componentInstance as FormSelectComponent;
+    districtSelect.isOpen.set(true);
+    fixture.detectChanges();
+
+    expect(districtSelect.shouldShowSearch()).toBe(true);
+    const searchInputEl = districtSelectDebugEl!.nativeElement.querySelector('input[placeholder="Search options..."]') as HTMLInputElement;
     expect(searchInputEl).not.toBeNull();
 
-    expect(stateSelectDebugEl!.nativeElement.querySelector('.form-select-search-clear')).toBeNull();
+    expect(districtSelectDebugEl!.nativeElement.querySelector('.form-select-search-clear')).toBeNull();
 
-    stateSelect.searchQuery.set('Delhi');
+    districtSelect.searchQuery.set('Jaipur');
     fixture.detectChanges();
 
-    const clearBtn = stateSelectDebugEl!.nativeElement.querySelector('.form-select-search-clear') as HTMLButtonElement;
+    const clearBtn = districtSelectDebugEl!.nativeElement.querySelector('.form-select-search-clear') as HTMLButtonElement;
     expect(clearBtn).not.toBeNull();
     expect(clearBtn.getAttribute('aria-label')).toBe('Clear search');
-    expect(stateSelect.filteredEntries().length).toBe(1);
+    expect(districtSelect.filteredEntries().length).toBeGreaterThanOrEqual(1);
 
     clearBtn.click();
     fixture.detectChanges();
 
-    expect(stateSelect.searchQuery()).toBe('');
-    expect(stateSelect.filteredEntries().length).toBeGreaterThan(1);
-    expect(stateSelect.isOpen()).toBe(true);
+    expect(districtSelect.searchQuery()).toBe('');
+    expect(districtSelect.filteredEntries().length).toBeGreaterThan(1);
+    expect(districtSelect.isOpen()).toBe(true);
   });
 
   it('verifies Bug 5: Preferred Sector label has no "for" attribute linking to toggle button', () => {
@@ -260,8 +263,8 @@ describe('Step1OrgDetailsComponent - Heading-wise Grouping', () => {
     expect(component.getFieldError('registeredPincode')).toBeUndefined();
   });
 
-  it('verifies Bug 11 & 12: All 36 States/UTs populate districts for Registered and Office Address', () => {
-    expect(STATES_MASTER.length).toBe(36);
+  it('verifies Bug 11 & 12: States list contains only Rajasthan and populates its districts for Registered and Office Address', () => {
+    expect(STATES_MASTER).toEqual(['Rajasthan']);
 
     for (const state of STATES_MASTER) {
       expect(DISTRICTS_BY_STATE[state]).toBeDefined();

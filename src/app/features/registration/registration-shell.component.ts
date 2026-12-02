@@ -554,7 +554,11 @@ export class RegistrationShellComponent implements OnInit {
     const step = this.activeStepDef();
     if (!step || step.kind !== 'form' || this.readOnly() || this.saving() !== null) return;
     this.saveLocalDraft();
-    this.notifications.success(`${step.title} saved locally.`);
+    this.notifications.success(
+      `${step.title} data is saved in your browser on this system. Click "Next Step" to save it properly to the portal.`,
+      'Saved in Browser',
+      7000
+    );
   }
 
   submit(): void {

@@ -41,20 +41,20 @@ export class NotificationService {
     }
   }
 
-  success(message: string, title?: string): void {
-    this.show({ type: 'success', message, title });
+  success(message: string, title?: string, duration?: number): void {
+    this.show({ type: 'success', message, title, duration });
   }
 
-  error(message: string, title?: string): void {
-    this.show({ type: 'error', message, title });
+  error(message: string, title?: string, duration?: number): void {
+    this.show({ type: 'error', message, title, duration });
   }
 
-  warning(message: string, title?: string): void {
-    this.show({ type: 'warning', message, title });
+  warning(message: string, title?: string, duration?: number): void {
+    this.show({ type: 'warning', message, title, duration });
   }
 
-  info(message: string, title?: string): void {
-    this.show({ type: 'info', message, title });
+  info(message: string, title?: string, duration?: number): void {
+    this.show({ type: 'info', message, title, duration });
   }
 
   dismiss(id: string): void {

@@ -363,7 +363,7 @@ export class ResultOrderEditorComponent implements OnInit {
   save(): void {
     if (!this.form || this.busy()) return;
     this.storage.setItem(this.draftKey(), this.form);
-    this.showToast('Draft saved locally.');
+    this.showToast('Draft data is saved in your browser on this system. Click "E-Sign" to save it properly to the portal.', 6000);
   }
 
   /** Persists the current draft to the backend right before opening the e-sign flow. */
@@ -437,8 +437,8 @@ export class ResultOrderEditorComponent implements OnInit {
     return `isms_result_order_draft_${this.eoiId}_${this.orderId}`;
   }
 
-  private showToast(message: string): void {
+  private showToast(message: string, durationMs = 2500): void {
     this.toast.set(message);
-    setTimeout(() => this.toast.set(''), 2500);
+    setTimeout(() => this.toast.set(''), durationMs);
   }
 }

@@ -345,7 +345,7 @@ export class IpaEditorComponent implements OnInit {
     const sId = this.schemeId() || 'MMKVY-01';
     const aId = this.appId() || 'APP-004661';
     this.storage.setItem(this.draftKey(sId, aId), this.documentData(sId, aId));
-    this.showToast('Draft saved locally.');
+    this.showToast('Draft data is saved in your browser on this system. Click "E-Sign" to save it properly to the portal.', undefined, 6000);
   }
 
   /**
@@ -370,12 +370,12 @@ export class IpaEditorComponent implements OnInit {
     return `isms_ipa_local_draft_${sId}_${aId}`;
   }
 
-  private showToast(message: string, afterwards?: () => void): void {
+  private showToast(message: string, afterwards?: () => void, durationMs?: number): void {
     this.toastMessage.set(message);
     setTimeout(() => {
       this.toastMessage.set('');
       afterwards?.();
-    }, afterwards ? 1200 : 1500);
+    }, durationMs ?? (afterwards ? 1200 : 1500));
   }
 
   private documentData(sId: string, aId: string): IpaDocumentData {

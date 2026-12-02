@@ -273,7 +273,7 @@ export class EoiSanctionEditorComponent implements OnInit {
   saveDraft(): void {
     const sId = this.schemeId() || 'MMKVY-01';
     this.storage.setItem(this.draftKey(sId), this.documentData(sId));
-    this.showToast('Draft saved locally.');
+    this.showToast('Draft data is saved in your browser on this system. Click "E-Sign" to save it properly to the portal.', undefined, 6000);
   }
 
   /**
@@ -297,12 +297,12 @@ export class EoiSanctionEditorComponent implements OnInit {
     return `isms_sanction_local_draft_${sId}`;
   }
 
-  private showToast(message: string, afterwards?: () => void): void {
+  private showToast(message: string, afterwards?: () => void, durationMs?: number): void {
     this.toastMessage.set(message);
     setTimeout(() => {
       this.toastMessage.set('');
       afterwards?.();
-    }, afterwards ? 1200 : 1500);
+    }, durationMs ?? (afterwards ? 1200 : 1500));
   }
 
   private documentData(sId: string): SanctionOrderDocumentData {

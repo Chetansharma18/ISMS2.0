@@ -1248,7 +1248,11 @@ export class FormSdcComponent implements OnInit, OnChanges {
   /** Triggered on save draft: stores details in localStorage until submit succeeds */
   onSaveDraft(): void {
     this.storage.setItem(this.resolvedDraftKey(), this.model ?? {});
-    this.notifications.success('Draft saved locally.');
+    this.notifications.success(
+      'Your draft data is saved in your browser on this system. Click "Next" or "Submit" to save it properly to the portal.',
+      'Saved in Browser',
+      7000
+    );
     this.formDraft.emit(this.model);
   }
 

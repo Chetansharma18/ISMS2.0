@@ -616,7 +616,10 @@ export class RegistrationShellComponent implements OnInit {
       .deleteDocument(field.key, field.documentType)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.uploadingField.set(null),
+        next: () => {
+          this.uploadingField.set(null);
+          this.clearError(step.key, field.key);
+        },
         error: (error: unknown) => {
           this.uploadingField.set(null);
           this.setFieldError(step.key, field.key, this.fieldMessage(error, field.key));

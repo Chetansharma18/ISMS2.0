@@ -8,40 +8,91 @@ import { AuthService } from '../../core/auth/auth.service';
 import { PermissionService } from '../../core/permissions/permission.service';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { OtrRegistrationService } from '../registration/services/otr-registration.service';
-import { OtrRegistrationStatusDto } from '../registration/models/otr-api.model';
+import { buildFormDef } from '../registration/otr-form.util';
+import { OtrFormDef, OtrFullFormResponse, OtrRecords, OtrRegistrationStatusDto } from '../registration/models/otr-api.model';
 import { SecurityPinCardComponent } from './parts/security-pin-card.component';
 
 /** Stands in for the Security PIN card, which needs auth services the AuthService stub does not have. */
 @Component({ selector: 'app-security-pin-card', standalone: true, template: '' })
 class SecurityPinCardStubComponent {}
 
-describe('ProfilePageComponent (reg-status only)', () => {
+const FORM_RESPONSE: OtrFullFormResponse = {
+  version: 1,
+  title: 'Organization Registration',
+  description: 'Provide the details.',
+  steps: [
+    {
+      stepKey: 'organisation',
+      stepTitle: 'Organisation Details',
+      stepSubtitle: 'Step 1',
+      dynamicFormId: null,
+      dynamicFormVersion: null,
+      hasDynamicForm: false,
+      dynamicSchema: null,
+      fixedFields: [{ fieldKey: 'organisationName', label: 'Organisation Name', fieldType: 'text', isRequired: true, sectionName: 'Basic' }]
+    },
+    {
+      stepKey: 'authorized-person',
+      stepTitle: 'Authorized Person Details',
+      stepSubtitle: 'Step 2',
+      dynamicFormId: null,
+      dynamicFormVersion: null,
+      hasDynamicForm: false,
+      dynamicSchema: null,
+      fixedFields: [{ fieldKey: 'firstName', label: 'First Name', fieldType: 'text', isRequired: true, sectionName: 'Person' }]
+    },
+    {
+      stepKey: 'bank-details',
+      stepTitle: 'Bank Details',
+      stepSubtitle: 'Step 3',
+      dynamicFormId: null,
+      dynamicFormVersion: null,
+      hasDynamicForm: false,
+      dynamicSchema: null,
+      fixedFields: [{ fieldKey: 'bankName', label: 'Bank Name', fieldType: 'text', isRequired: true, sectionName: 'Bank' }]
+    }
+  ]
+};
+const FORM = buildFormDef(FORM_RESPONSE, { sectors: [], districts: [] });
+
+describe('ProfilePageComponent (OTR completion + inline full details + permissions)', () => {
   let fixture: ComponentFixture<ProfilePageComponent>;
   let loadProfileSpy: ReturnType<typeof vi.fn>;
   let getRegistrationStatusSpy: ReturnType<typeof vi.fn>;
+  let loadForProfileSpy: ReturnType<typeof vi.fn>;
   let loadSpy: ReturnType<typeof vi.fn>;
+  let navigateSpy: ReturnType<typeof vi.fn>;
 
   function create(opts: {
     role: string;
     backendRole: string;
     regStatus: OtrRegistrationStatusDto;
+    records?: OtrRecords;
     canOtr?: boolean;
+    canFn?: (table: string, method?: string) => boolean;
     me?: Record<string, unknown>;
   }) {
     loadProfileSpy = vi.fn();
     getRegistrationStatusSpy = vi.fn((): Observable<OtrRegistrationStatusDto> => of(opts.regStatus));
+    loadForProfileSpy = vi.fn(
+      (_keys: readonly string[]): Observable<{ form: OtrFormDef; records: OtrRecords }> =>
+        of({ form: FORM, records: opts.records ?? {} })
+    );
     loadSpy = vi.fn();
+    navigateSpy = vi.fn(() => Promise.resolve(true));
 
     const otr = {
       getRegistrationStatus: getRegistrationStatusSpy,
+      loadForProfile: loadForProfileSpy,
       load: loadSpy,
-      documentBlob: () => of(new Blob())
+      documentBlob: () => of(new Blob()),
+      openDocumentInNewTab: () => of(void 0)
     };
 
     TestBed.configureTestingModule({
       imports: [ProfilePageComponent],
       providers: [
-        { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
+        { provide: Router, useValue: { navigate: navigateSpy } },
         {
           provide: AuthService,
           useValue: {
@@ -60,8 +111,13 @@ describe('ProfilePageComponent (reg-status only)', () => {
             sessionRoles: signal({ roles: [], activeRoleId: null })
           }
         },
-        { provide: PermissionService, useValue: { hasRole: () => false } },
-        { provide: TableAccessService, useValue: { can: () => opts.canOtr ?? true } },
+        {
+          provide: PermissionService,
+          useValue: {
+            hasRole: (r: string | string[]) => (Array.isArray(r) ? r.includes(opts.role) : r === opts.role)
+          }
+        },
+        { provide: TableAccessService, useValue: { can: opts.canFn ?? (() => opts.canOtr ?? true) } },
         { provide: OtrRegistrationService, useValue: otr }
       ]
     });
@@ -76,72 +132,178 @@ describe('ProfilePageComponent (reg-status only)', () => {
 
   beforeEach(() => TestBed.resetTestingModule());
 
-  it('calls only getRegistrationStatus (/api/otr/me/reg-status) and shows per-step completion', () => {
+  it('shows OTR Profile Completion card in draft without loading full details until View Details is clicked', () => {
     const comp = create({
       role: 'existing_user',
       backendRole: 'Tp',
-      regStatus: { isRegistered: false, organisation: true, authPerson: true, bank: false }
+      regStatus: {
+        isRegistered: false,
+        organisation: true,
+        authPerson: false,
+        bank: true,
+        status: 'Draft',
+        isDraft: true,
+        isSubmissionDue: false,
+        completionPercentage: 50
+      },
+      records: {
+        organisation: { id: 1, status: 'Draft', organisationName: 'Skill Org Pvt Ltd' },
+        'bank-details': { id: 2, status: 'Draft', bankName: 'SBI' }
+      },
+      canFn: (table, method = 'GET') => {
+        if (table === 'OtrMeRegistrationStatus') return true;
+        if (table === 'OtrMeOrganisation') return method === 'GET' || method === 'PUT';
+        if (table === 'OtrMeAuthorizedPerson') return false;
+        if (table === 'OtrMeBankDetails') return method === 'GET';
+        return false;
+      },
+      me: { mailOfficial: 'tp@example.gov.in' }
     });
 
     expect(getRegistrationStatusSpy).toHaveBeenCalledTimes(1);
+    expect(loadProfileSpy).toHaveBeenCalledTimes(1);
+    expect(loadForProfileSpy).not.toHaveBeenCalled();
     expect(loadSpy).not.toHaveBeenCalled();
-    expect(loadProfileSpy).not.toHaveBeenCalled();
     expect(comp.mode()).toBe('otr');
 
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Organisation Details');
-    expect(text).toContain('Authorized Person Details');
-    expect(text).toContain('Bank Details');
-    expect(text).toContain('Continue Registration');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('OTR Profile Completion');
+    expect(el.textContent).toContain('In Draft');
+    expect(el.textContent).toContain('50%');
+    expect(el.textContent).toContain('Account Details');
+    expect(el.textContent).not.toContain('Skill Org Pvt Ltd');
+
+    // Click View Details -> loads ONLY permitted sections inline on /profile
+    const viewBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('View Details'));
+    expect(viewBtn).toBeTruthy();
+    viewBtn!.click();
+    fixture.detectChanges();
+
+    expect(loadForProfileSpy).toHaveBeenCalledWith(['organisation', 'bank-details']);
+    expect(el.textContent).toContain('OTR Full Details');
+    expect(el.textContent).toContain('Skill Org Pvt Ltd');
+    expect(el.textContent).toContain('SBI');
+    // Only Organisation has edit permission; Authorized Person and Bank do not
+    expect(el.textContent).toContain('Update Organisation');
+    expect(el.textContent).not.toContain('Update Authorized Person');
+    expect(el.textContent).not.toContain('Update Bank Details');
   });
 
-  it('shows submitted state when isRegistered is true', () => {
+  it('shows Submission Due and Submit Registration button when all 3 steps are done but not submitted', () => {
+    create({
+      role: 'existing_user',
+      backendRole: 'Tp',
+      regStatus: {
+        isRegistered: false,
+        organisation: true,
+        authPerson: true,
+        bank: true,
+        status: 'Draft',
+        isDraft: true,
+        isSubmissionDue: true,
+        completionPercentage: 75
+      }
+    });
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Submission Due');
+    expect(el.textContent).toContain('75%');
+    const submitBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Submit Registration'));
+    expect(submitBtn).toBeTruthy();
+    submitBtn!.click();
+    expect(navigateSpy).toHaveBeenCalledWith(['/registration'], { queryParams: { step: 4 } });
+  });
+
+  it('shows Submitted state and hides Update buttons when isRegistered is true', () => {
     const comp = create({
       role: 'existing_user',
       backendRole: 'Tp',
-      regStatus: { isRegistered: true, organisation: true, authPerson: true, bank: true }
+      regStatus: {
+        isRegistered: true,
+        organisation: true,
+        authPerson: true,
+        bank: true,
+        status: 'Submitted',
+        isDraft: false,
+        isSubmissionDue: false,
+        completionPercentage: 100,
+        referenceNo: 'OTR/20261202/00001'
+      },
+      records: {
+        organisation: { id: 1, status: 'Submitted', organisationName: 'Submitted Org', referenceNo: 'OTR/20261202/00001' }
+      }
     });
 
     expect(comp.mode()).toBe('otr');
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('View Registration');
-    expect(text).toContain('Your registration has been submitted.');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Submitted');
+    expect(el.textContent).toContain('100%');
+    expect(el.textContent).toContain('OTR/20261202/00001');
+
+    const viewBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('View Details'));
+    viewBtn!.click();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Submitted Org');
+    expect(el.textContent).not.toContain('Update Organisation');
   });
 
-  it('offers the OTR steps to a new user (default role) who has not filled it', () => {
+  it('offers Start Registration to a new user (default role) who has not started', () => {
     const comp = create({
       role: 'new_user',
       backendRole: 'User',
-      regStatus: { isRegistered: false, organisation: false, authPerson: false, bank: false }
+      regStatus: { isRegistered: false, organisation: false, authPerson: false, bank: false, status: 'NotStarted', completionPercentage: 0 }
     });
     expect(comp.mode()).toBe('otr-start');
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Not Started');
     expect(text).toContain('Start Registration');
-    expect(text).toContain('Bank Details');
   });
 
-  it('shows the account details to other roles without an OTR', () => {
+  it('calls loadProfile (/api/auth/me) for admins and does not call reg-status', () => {
+    const comp = create({
+      role: 'super_admin',
+      backendRole: 'superAdmin',
+      regStatus: { isRegistered: false, organisation: false, authPerson: false, bank: false },
+      canOtr: true,
+      me: { mailOfficial: 'superadmin@example.gov.in', department: 'RSLDC' }
+    });
+    expect(loadProfileSpy).toHaveBeenCalledTimes(1);
+    expect(getRegistrationStatusSpy).not.toHaveBeenCalled();
+    expect(comp.mode()).toBe('account');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Account Details');
+    expect(text).toContain('superadmin@example.gov.in');
+    expect(text).not.toContain('OTR Profile Completion');
+  });
+
+  it('calls loadProfile (/api/auth/me) for dept_admin without OTR', () => {
     const comp = create({
       role: 'dept_admin',
       backendRole: 'admin',
       regStatus: { isRegistered: false, organisation: false, authPerson: false, bank: false },
-      me: { mailOfficial: 'office@example.gov.in', designation: 'Scheme OIC' }
+      me: { mailOfficial: 'office@example.gov.in', postalAddress: 'Jaipur HQ', designation: 'Scheme OIC', employeeNumber: 'EMP1000' }
     });
+    expect(loadProfileSpy).toHaveBeenCalledTimes(1);
+    expect(getRegistrationStatusSpy).not.toHaveBeenCalled();
     expect(comp.mode()).toBe('account');
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Account Details');
     expect(text).toContain('KYC Pending');
-    expect(text).toContain('Scheme OIC');
-    expect(text).not.toContain('Start Registration');
+    expect(text).toContain('office@example.gov.in');
+    expect(text).not.toContain('Jaipur HQ');
+    expect(text).not.toContain('Scheme OIC');
+    expect(text).not.toContain('EMP1000');
   });
 
-  it('does not call reg-status without the OtrMeRegistrationStatus permission', () => {
+  it('calls loadProfile (/api/auth/me) and not reg-status without OtrMeRegistrationStatus permission', () => {
     const comp = create({
-      role: 'dept_admin',
-      backendRole: 'admin',
+      role: 'existing_user',
+      backendRole: 'Reviewer',
       regStatus: { isRegistered: true, organisation: true, authPerson: true, bank: true },
       canOtr: false
     });
+    expect(loadProfileSpy).toHaveBeenCalledTimes(1);
     expect(getRegistrationStatusSpy).not.toHaveBeenCalled();
     expect(comp.mode()).toBe('account');
   });

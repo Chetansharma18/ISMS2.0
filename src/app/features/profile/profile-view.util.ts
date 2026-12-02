@@ -27,11 +27,31 @@ export function hasFilledOtr(form: OtrFormDef | null, records: OtrRecords): bool
   return !!form && formSteps(form).some(s => hasSavedStep(s.key, records[s.key]));
 }
 
-/** True when `/api/otr/me/reg-status` reports the registration or any OTR step is completed. */
+/** True when `/api/otr/me/reg-status` reports the registration is submitted, in draft, or any OTR step is completed. */
 export function hasFilledOtrFromRegStatus(status: OtrRegistrationStatusDto | null | undefined): boolean {
   if (!status) return false;
-  return Boolean(status.isRegistered || status.organisation || status.authPerson || status.bank);
+  return Boolean(status.isRegistered || status.isDraft || status.organisation || status.authPerson || status.bank);
 }
+
+export interface OtrProfilePermissions {
+  canViewOrganisation: boolean;
+  canEditOrganisation: boolean;
+  canViewAuthPerson: boolean;
+  canEditAuthPerson: boolean;
+  canViewBank: boolean;
+  canEditBank: boolean;
+  canSubmit: boolean;
+}
+
+export const DEFAULT_OTR_PROFILE_PERMISSIONS: OtrProfilePermissions = {
+  canViewOrganisation: true,
+  canEditOrganisation: true,
+  canViewAuthPerson: true,
+  canEditAuthPerson: true,
+  canViewBank: true,
+  canEditBank: true,
+  canSubmit: true
+};
 
 export function profileMode(hasOtr: boolean, defaultRole: boolean): ProfileMode {
   if (hasOtr) return 'otr';
@@ -114,15 +134,8 @@ const ACCOUNT_FIELDS: [key: string, label: string][] = [
   ['mailPersonal', 'Personal Email'],
   ['mobile', 'Mobile'],
   ['telephoneNumber', 'Telephone'],
-  ['designation', 'Designation'],
-  ['department', 'Department'],
-  ['employeeNumber', 'Employee Number'],
   ['gender', 'Gender'],
   ['dateOfBirth', 'Date of Birth'],
-  ['postalAddress', 'Address'],
-  ['l', 'City'],
-  ['st', 'State'],
-  ['postalCode', 'PIN Code'],
   ['aadhaarId', 'Aadhaar'],
   ['bhamashahId', 'Bhamashah ID']
 ];

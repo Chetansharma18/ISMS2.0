@@ -561,15 +561,11 @@ export class RegistrationShellComponent implements OnInit {
 
   viewDocument(field: OtrFieldDef): void {
     if (!field.documentType) return;
+    const doc = this.documents()[field.key];
     this.api
-      .documentBlob(field.documentType)
+      .openDocumentInNewTab(field.documentType, doc?.fileName)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: blob => {
-          const url = URL.createObjectURL(blob);
-          window.open(url, '_blank', 'noopener');
-          setTimeout(() => URL.revokeObjectURL(url), 60_000);
-        },
         error: (error: unknown) => this.notifyFailure(error)
       });
   }

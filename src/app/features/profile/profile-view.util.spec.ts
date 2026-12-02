@@ -46,7 +46,7 @@ describe('profile-view.util', () => {
 
   it('lists the non-empty /auth/me fields once, with the Aadhaar masked', () => {
     // /auth/me sends more SSO fields than CurrentUserResponse declares (e.g. aadhaarId); accountFields reads them by key.
-    const me = { id: 1, SSOID: 'COMPANY1', displayName: 'Company 1', name: 'Other', mobile: ' ', aadhaarId: '123456789012', roles: ['admin'] };
+    const me = { id: 1, SSOID: 'COMPANY1', displayName: 'Company 1', name: 'Other', mobile: ' ', designation: 'Admin', department: 'RSLDC', postalAddress: 'Jaipur', l: 'Jaipur', st: 'Rajasthan', postalCode: '302005', employeeNumber: 'EMP1000', aadhaarId: '123456789012', roles: ['admin'] };
     const fields = accountFields(me as CurrentUserResponse);
     expect(fields).toEqual([
       { label: 'Name', value: 'Company 1' },

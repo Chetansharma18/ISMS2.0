@@ -58,6 +58,15 @@ export function toLookups(response: unknown): OtrLookups {
 const asRecord = (value: unknown): OtrStepRecord | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as OtrStepRecord) : null;
 
+function resolveInlineMimeType(blobType: string, fileName?: string | null): string | null {
+  if (blobType && blobType !== 'application/octet-stream') return blobType;
+  const ext = (fileName ?? '').trim().toLowerCase().split('.').pop();
+  if (ext === 'pdf') return 'application/pdf';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  return blobType || null;
+}
+
 /**
  * The signed-in organisation's One Time Registration on the backend (`/api/otr`): the form definition, the master
  * lookups it needs (sectors, districts) and one saved record per step. Errors reach the caller as `ApiError`.
@@ -83,10 +92,19 @@ export class OtrRegistrationService {
 
   /** The form definition, the lookups and every step record. */
   load(): Observable<{ form: OtrFormDef; records: OtrRecords }> {
+    return this.loadSteps(OTR_STEP_KEYS);
+  }
+
+  /** Loads the form definition, lookups, and only the specified permitted step keys (used by /profile View Details). */
+  loadForProfile(allowedStepKeys: readonly string[]): Observable<{ form: OtrFormDef; records: OtrRecords }> {
+    return this.loadSteps(allowedStepKeys);
+  }
+
+  private loadSteps(stepKeys: readonly string[]): Observable<{ form: OtrFormDef; records: OtrRecords }> {
     return forkJoin({
       response: this.http.call<OtrFullFormResponse>(API_ENDPOINTS.OTR.FORM, { flags: QUIET }),
       lookups: this.loadLookups(),
-      records: this.loadRecords()
+      records: this.loadRecords(stepKeys)
     }).pipe(
       map(({ response, lookups, records }) => {
         this._lookups.set(lookups);
@@ -168,6 +186,33 @@ export class OtrRegistrationService {
     return this.http.blob(API_ENDPOINTS.OTR.DOCUMENT, { id: documentType, flags: QUIET });
   }
 
+  /**
+   * Opens an uploaded OTR document inline in a single new browser tab (like government portals)
+   * without triggering a file download.
+   */
+  openDocumentInNewTab(documentType: string, fileName?: string | null): Observable<void> {
+    const previewTab = typeof window !== 'undefined' ? window.open('', '_blank') : null;
+    if (previewTab) previewTab.opener = null;
+
+    return this.documentBlob(documentType).pipe(
+      map(rawBlob => {
+        const mime = resolveInlineMimeType(rawBlob.type, fileName);
+        const typedBlob = mime && rawBlob.type !== mime ? new Blob([rawBlob], { type: mime }) : rawBlob;
+        const url = URL.createObjectURL(typedBlob);
+        if (previewTab && !previewTab.closed) {
+          previewTab.location.replace(url);
+        } else if (typeof window !== 'undefined') {
+          window.open(url, '_blank', 'noopener');
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }),
+      catchError(err => {
+        if (previewTab && !previewTab.closed) previewTab.close();
+        throw err;
+      })
+    );
+  }
+
   /** Submits the registration; the answer is the organisation record with its new status. */
   submit(declarationAccepted: boolean): Observable<OtrRecords> {
     return this.http
@@ -188,11 +233,14 @@ export class OtrRegistrationService {
     return reread.pipe(tap(records => this.setRecords(records)));
   }
 
-  private loadRecords(): Observable<OtrRecords> {
+  private loadRecords(stepKeys: readonly string[] = OTR_STEP_KEYS): Observable<OtrRecords> {
+    if (stepKeys.length === 0) return of({});
     const calls = Object.fromEntries(
-      OTR_STEP_KEYS.map(key => [key, this.http.call<unknown>(READ[key], { flags: QUIET }).pipe(map(asRecord))])
+      stepKeys
+        .filter(key => !!READ[key])
+        .map(key => [key, this.http.call<unknown>(READ[key], { flags: QUIET }).pipe(map(asRecord), catchError(() => of(null)))])
     ) as Record<string, Observable<OtrStepRecord | null>>;
-    return forkJoin(calls);
+    return Object.keys(calls).length > 0 ? forkJoin(calls) : of({});
   }
 
   /**

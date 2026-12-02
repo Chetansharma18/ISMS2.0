@@ -40,7 +40,7 @@ interface ReviewStep {
                 <span class="ml-2 text-xs font-semibold text-rose-600">{{ item.errorCount }} to correct</span>
               }
             </h3>
-            @if (!readOnly()) {
+            @if (canEditStep(item.step.key)) {
               <button appButton variant="outline" size="sm" type="button" (click)="editStep.emit(item.step.number)">
                 <app-icon name="edit" size="sm" />
                 <span>Edit</span>
@@ -119,6 +119,8 @@ export class OtrReviewComponent {
   readonly accepted = input(false);
   readonly declarationError = input<string | undefined>(undefined);
   readonly readOnly = input(false);
+  /** Optional explicit list of step keys that can show the Edit button (overrides !readOnly when provided). */
+  readonly editableStepKeys = input<readonly string[] | null>(null);
   /** Show only these steps (by step key); null shows every step. */
   readonly stepKeys = input<readonly string[] | null>(null);
   /** The "1. Organisation Details" bar above each step; off when the page already titles the step. */
@@ -152,6 +154,11 @@ export class OtrReviewComponent {
       return { step, sections, errorCount: Object.keys(stepErrors).length };
     });
   });
+
+  canEditStep(stepKey: string): boolean {
+    const editable = this.editableStepKeys();
+    return editable !== null ? editable.includes(stepKey) : !this.readOnly();
+  }
 
   size(bytes: number): string {
     return formatFileSize(bytes);

@@ -21,7 +21,7 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
   // Block, so the page's vertical spacing applies (a custom element is inline by default).
   host: { class: 'block' },
   template: `
-    <app-section-card title="Security PIN" subtitle="Used to sign in when your role asks for a second check.">
+    <app-section-card title="Security PIN" subtitle="Used for two-step verification during sign-in.">
       <div class="flex flex-col gap-5">
         @if (!editing()) {
           <div class="flex items-start justify-between gap-4 flex-wrap">
@@ -37,24 +37,27 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
                 <div class="flex items-center gap-2 flex-wrap">
                   <p class="m-0 text-sm font-semibold text-slate-900">
                     @switch (status()) {
-                      @case (true) { You have a security PIN }
-                      @case (false) { You do not have a security PIN }
+                      @case (true) { Security PIN Configured }
+                      @case (false) { Security PIN Not Set }
                       @default { Security PIN }
                     }
                   </p>
                   @switch (status()) {
-                    @case (true) { <app-status-badge variant="success">Set</app-status-badge> }
-                    @case (false) { <app-status-badge variant="warning">Not set</app-status-badge> }
-                    @default { <app-status-badge variant="neutral">Not known yet</app-status-badge> }
+                    @case (true) { <app-status-badge variant="success">Configured</app-status-badge> }
+                    @case (false) { <app-status-badge variant="warning">Not Set</app-status-badge> }
+                    @default { <app-status-badge variant="neutral">Manage PIN</app-status-badge> }
                   }
                 </div>
                 <p class="m-0 mt-1 text-[13px] leading-5 text-slate-600">
                   @switch (status()) {
-                    @case (true) { You can sign in with your {{ pinLength }}-digit PIN. If you have forgotten it, reset it here. }
-                    @case (false) { Set a {{ pinLength }}-digit PIN to use PIN sign-in. }
+                    @case (true) {
+                      You can use your {{ pinLength }}-digit Security PIN for two-step verification during sign-in. You may reset it here anytime.
+                    }
+                    @case (false) {
+                      Set a {{ pinLength }}-digit Security PIN to enable PIN-based two-step verification during sign-in.
+                    }
                     @default {
-                      Whether you have a PIN is checked when you sign in with a role that asks for a second check. You can still set
-                      a PIN now; it replaces any PIN you set before.
+                      Set or update a {{ pinLength }}-digit Security PIN for two-step verification when required by your role. Setting a new PIN replaces any previously configured PIN.
                     }
                   }
                 </p>
@@ -62,17 +65,17 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
             </div>
             <button appButton size="sm" type="button" [variant]="status() === true ? 'outline' : 'primary'" (click)="open()">
               <app-icon [name]="status() === true ? 'refresh' : 'plus'" size="sm" />
-              <span>{{ status() === true ? 'Reset PIN' : 'Set PIN now' }}</span>
+              <span>{{ status() === true ? 'Reset PIN' : 'Set Security PIN' }}</span>
             </button>
           </div>
         } @else {
           <!-- PIN entry: centred, the two PINs side by side with clear space between them -->
           <div class="w-full max-w-2xl mx-auto flex flex-col items-center gap-6 py-2">
             <div class="text-center space-y-1">
-              <p class="m-0 text-sm font-semibold text-slate-900">{{ status() === true ? 'Reset your security PIN' : 'Set your security PIN' }}</p>
+              <p class="m-0 text-sm font-semibold text-slate-900">{{ status() === true ? 'Reset Security PIN' : 'Set Security PIN' }}</p>
               <p class="m-0 text-[13px] leading-5 text-slate-600">
-                {{ status() === true ? 'Enter a new' : 'Choose a' }} {{ pinLength }}-digit PIN and type it again to confirm.
-                {{ status() === true ? 'It replaces your current PIN.' : '' }}
+                Enter a new {{ pinLength }}-digit Security PIN and re-enter it to confirm.
+                {{ status() === true ? 'This will replace your existing PIN.' : '' }}
               </p>
             </div>
 

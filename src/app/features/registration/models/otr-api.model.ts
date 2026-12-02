@@ -113,6 +113,15 @@ export interface OtrRegistrationStatusDto {
   organisation: boolean;
   authPerson: boolean;
   bank: boolean;
+  status?: 'NotStarted' | 'Draft' | 'Submitted' | string;
+  isDraft?: boolean;
+  isSubmissionDue?: boolean;
+  completionPercentage?: number;
+  organisationStatus?: string;
+  authPersonStatus?: string;
+  bankStatus?: string;
+  referenceNo?: string | null;
+  submittedAt?: string | null;
 }
 
 /** The user's records per step key; null when the step has not been saved yet. */

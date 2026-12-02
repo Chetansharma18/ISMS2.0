@@ -1,19 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
-import { AuthService } from '../../../../core/auth/auth.service';
-import { ButtonComponent } from '../../../../shared/components/button/button.component';
-import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-hero-section',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HeroTendersComponent, ButtonComponent, IconComponent],
+  imports: [HeroTendersComponent],
   host: {
     class: 'block w-full'
   },
   template: `
-    <section class="relative w-full overflow-hidden flex items-center min-h-120 sm:min-h-125 lg:min-h-130">
+    <section class="relative w-full overflow-hidden flex items-center min-h-112 sm:min-h-120 lg:min-h-128">
       <!-- Authentic Panoramic Rajasthan Heritage Architecture Background -->
       <img
         src="/raj.png"
@@ -24,39 +21,26 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
         class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
       />
 
+      <!-- Restrained contrast overlay for readable government typography -->
+      <div
+        class="absolute inset-0 bg-gradient-to-r from-[#1A0410]/75 via-[#1A0410]/50 to-[#1A0410]/25 pointer-events-none"
+        aria-hidden="true"
+      ></div>
+
       <!-- Centered Inner Container (Max-Width ~1440px) -->
       <div class="max-w-360 mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-12 lg:py-14 relative">
-        <div class="flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-12 xl:gap-14 w-full">
+        <div class="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12 xl:gap-14 w-full">
           <!-- LEFT COLUMN (~55% width on desktop) -->
           <div class="w-full lg:w-[55%] text-left flex flex-col justify-center">
-            <h1 class="hero-title font-bold text-white tracking-tight leading-[1.14] drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
+            <h1 class="hero-title font-bold text-white tracking-tight leading-[1.16] m-0">
               Integrated Scheme Management System
             </h1>
 
-            <div class="w-10.5 h-[3.5px] bg-[#EA580C] rounded-full my-4 shadow-sm" aria-hidden="true"></div>
+            <div class="w-11 h-[3.5px] bg-[#EA580C] rounded-full my-4" aria-hidden="true"></div>
 
-            <p class="hero-desc font-normal text-white leading-[1.6] drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)]">
-              A unified, transparent digital ecosystem empowering skill development schemes, training operations, biometric verification, assessments, certifications, and sustainable placements across Rajasthan.
+            <p class="hero-desc font-normal text-white/95 leading-[1.65] m-0">
+              A unified digital platform for the administration and monitoring of skill development schemes, training operations, assessments, certifications and employment outcomes across Rajasthan.
             </p>
-
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5 mt-6 sm:mt-8">
-              <button appButton size="lg" type="button" (click)="onLoginClick()" aria-label="Login to Portal">
-                <span>Login to Portal</span>
-                <app-icon name="forward" />
-              </button>
-
-              <button
-                appButton
-                variant="outline"
-                size="lg"
-                type="button"
-                (click)="onViewTendersClick()"
-                aria-label="View Tenders"
-              >
-                <span>View Tenders</span>
-                <app-icon name="forward" />
-              </button>
-            </div>
           </div>
 
           <!-- RIGHT COLUMN (~45% width on desktop) -->
@@ -71,56 +55,32 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
     .hero-title {
       font-family: var(--font-sans, 'Inter', sans-serif);
       font-size: 24px;
-      max-width: 650px;
+      max-width: 640px;
     }
     @media (min-width: 480px) {
-      .hero-title {
-        font-size: 30px;
-      }
+      .hero-title { font-size: 30px; }
     }
     @media (min-width: 640px) {
-      .hero-title {
-        font-size: 38px;
-      }
+      .hero-title { font-size: 36px; }
     }
     @media (min-width: 1024px) {
-      .hero-title {
-        font-size: 46px;
-      }
+      .hero-title { font-size: 42px; }
     }
     @media (min-width: 1280px) {
-      .hero-title {
-        font-size: 48px;
-      }
+      .hero-title { font-size: 44px; }
     }
 
     .hero-desc {
       font-family: var(--font-sans, 'Inter', sans-serif);
       font-size: 15px;
-      max-width: 620px;
+      max-width: 600px;
     }
     @media (min-width: 640px) {
-      .hero-desc {
-        font-size: 16px;
-      }
+      .hero-desc { font-size: 16px; }
     }
     @media (min-width: 1024px) {
-      .hero-desc {
-        font-size: 17px;
-      }
+      .hero-desc { font-size: 17px; }
     }
   `]
 })
-export class HeroSectionComponent {
-  private readonly authService = inject(AuthService);
-
-  @ViewChild(HeroTendersComponent) heroTendersComponent?: HeroTendersComponent;
-
-  onLoginClick(): void {
-    this.authService.triggerSsoRedirect();
-  }
-
-  onViewTendersClick(): void {
-    this.heroTendersComponent?.openModal();
-  }
-}
+export class HeroSectionComponent {}

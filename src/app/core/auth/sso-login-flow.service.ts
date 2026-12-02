@@ -5,6 +5,7 @@ import { NotificationService } from '../services/notification.service';
 import type { BackendRoleSummary, BackendUser, LoginStepResponse, TwoStepMethod } from './auth-api.models';
 import { AuthApiService } from './auth-api.service';
 import { AuthService } from './auth.service';
+import { EoiContinuationService } from './eoi-continuation.service';
 import { PinStatusStore } from './pin-status.store';
 import {
   humanizeRoleName,
@@ -40,6 +41,7 @@ const TOKEN_PARAMS = ['token', 'loginCallbackToken', 'logincallback'] as const;
 export class SsoLoginFlowService {
   private readonly authApi = inject(AuthApiService);
   private readonly auth = inject(AuthService);
+  private readonly eoiContinuation = inject(EoiContinuationService);
   private readonly notifications = inject(NotificationService);
   private readonly pinStatus = inject(PinStatusStore);
   /** The method of the two-step verification in progress (a successful PIN sign-in proves a PIN exists). */
@@ -364,7 +366,10 @@ export class SsoLoginFlowService {
       this.auth.setSessionRoles(allRoles, activeRoleId);
     }
     // "Forgot PIN": open the profile, where the signed-in user can set a new PIN.
-    const redirectTo = this.resettingPin() ? '/profile' : undefined;
+    // Otherwise, resume any pending EOI application started before SSO login.
+    const redirectTo = this.resettingPin()
+      ? '/profile'
+      : this.eoiContinuation.resolvePostLoginRedirect(role);
     const switched = this.switching;
     this.reset();
     if (switched && chosenName) this.notifications.success(`You are now working as ${humanizeRoleName(chosenName)}.`, 'Role switched');

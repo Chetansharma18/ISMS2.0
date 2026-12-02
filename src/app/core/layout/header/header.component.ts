@@ -145,11 +145,13 @@ import { ModalService } from '../../../shared/services/modal.service';
                   appButton
                   type="button"
                   id="public-portal-login-btn"
+                  [loading]="authService.isRedirecting()"
+                  [disabled]="authService.isRedirecting()"
                   (click)="onLoginClick()"
-                  aria-label="Login to Portal"
+                  aria-label="Login with SSO"
                 >
-                  <span>Login to Portal</span>
-                  <app-icon name="forward" size="sm" [stroke]="2" />
+                  <app-icon name="shield-check" size="sm" [stroke]="2" />
+                  <span>Login with SSO</span>
                 </button>
               }
             </div>
@@ -480,7 +482,7 @@ import { ModalService } from '../../../shared/services/modal.service';
 })
 export class HeaderComponent {
   private router = inject(Router);
-  private authService = inject(AuthService);
+  protected readonly authService = inject(AuthService);
   private permissions = inject(PermissionService);
   private destroyRef = inject(DestroyRef);
   protected readonly modalService = inject(ModalService);

@@ -113,7 +113,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
               <app-icon name="back" />
               <span>Back</span>
             </button>
-            @if (!loading() && !loadError() && hasSavedSteps()) {
+            @if (!loading() && !loadError() && hasSavedSteps() && canViewHistory()) {
               <button appButton variant="outline" size="sm" type="button" (click)="openHistory()">
                 <app-icon name="clock" />
                 <span>Change History</span>
@@ -411,7 +411,10 @@ export class RegistrationShellComponent implements OnInit {
   readonly historyLoading = signal(false);
   readonly historyError = signal<string | null>(null);
   readonly historyLogs = signal<OtrUpdateLogDto[]>([]);
-  /** The history button shows once any step is saved. */
+  /** The history button shows when permitted (`OtrMeUpdateLogs` GET) and at least one step is saved. */
+  readonly canViewHistory = computed(() =>
+    !this.tableAccess.loaded() || this.tableAccess.can('OtrMeUpdateLogs', 'GET')
+  );
   readonly hasSavedSteps = computed(() => this.completedSteps().length > 0);
 
   readonly isSubmittedState = computed(() => isSubmitted(this.records()));
@@ -728,6 +731,7 @@ export class RegistrationShellComponent implements OnInit {
   }
 
   openHistory(): void {
+    if (!this.canViewHistory()) return;
     this.historyOpen.set(true);
     this.historyLoading.set(true);
     this.historyError.set(null);

@@ -1,9 +1,11 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApiUrl } from '../../core/config/api.config';
 import { provideApiHttp } from '../../core/http/http.providers';
+import { TableAccessService } from '../../core/permissions/table-access.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { OtrFullFormResponse, OtrStepRecord } from './models/otr-api.model';
 import { RegistrationShellComponent } from './registration-shell.component';
@@ -337,6 +339,31 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     ]);
     expect(component.historyOpen()).toBe(true);
     expect(component.historyLogs().length).toBe(1);
+  });
+
+  it('hides Change History and skips /otr/me/update-logs when OtrMeUpdateLogs view permission is denied', () => {
+    const allowLogs = signal(false);
+    const tableAccess = TestBed.inject(TableAccessService) as unknown as {
+      loaded: () => boolean;
+      can: (table: string, method?: string) => boolean;
+    };
+    tableAccess.loaded = signal(true);
+    tableAccess.can = (table: string, method?: string) =>
+      table === 'OtrMeUpdateLogs' && method === 'GET' ? allowLogs() : true;
+
+    start({ organisation: org() });
+    expect(component.hasSavedSteps()).toBe(true);
+    expect(component.canViewHistory()).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('Change History');
+
+    component.openHistory();
+    backend.expectNone(url('/otr/me/update-logs'));
+    expect(component.historyOpen()).toBe(false);
+
+    allowLogs.set(true);
+    fixture.detectChanges();
+    expect(component.canViewHistory()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Change History');
   });
 
   it('explains a missing permission instead of showing an empty form', () => {

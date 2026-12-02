@@ -634,7 +634,7 @@ export function currentStepNumber(form: OtrFormDef, records: OtrRecords): number
 }
 
 export function isSubmitted(records: OtrRecords): boolean {
-  return String(records['organisation']?.status ?? '').toLowerCase() === 'submitted';
+  return Object.values(records).some(r => String(r?.status ?? '').toLowerCase() === 'submitted');
 }
 
 /** The reference number, when the backend sends one with the organisation record. */

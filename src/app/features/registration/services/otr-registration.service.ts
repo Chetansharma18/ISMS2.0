@@ -82,6 +82,7 @@ export class OtrRegistrationService {
   private readonly _records = signal<OtrRecords>({});
   private readonly _lookups = signal<OtrLookups>({ sectors: [], districts: [] });
   private readonly uploadedByFingerprint = new Map<string, { fileName: string; contentHash?: string; documentType: string }>();
+  private loadedStepKeys: readonly string[] = OTR_STEP_KEYS;
 
   readonly form = this._form.asReadonly();
   readonly records = this._records.asReadonly();
@@ -92,9 +93,10 @@ export class OtrRegistrationService {
     return this.http.call<OtrRegistrationStatusDto>(API_ENDPOINTS.OTR.REG_STATUS, { flags: QUIET });
   }
 
-  /** The form definition, the lookups and every step record. */
-  load(): Observable<{ form: OtrFormDef; records: OtrRecords }> {
-    return this.loadSteps(OTR_STEP_KEYS);
+  /** The form definition, the lookups and permitted step records (defaults to all OTR steps). */
+  load(stepKeys: readonly string[] = OTR_STEP_KEYS): Observable<{ form: OtrFormDef; records: OtrRecords }> {
+    this.loadedStepKeys = stepKeys;
+    return this.loadSteps(stepKeys);
   }
 
   /** Loads the form definition, lookups, and only the specified permitted step keys (used by /profile View Details). */
@@ -278,7 +280,7 @@ export class OtrRegistrationService {
     return this.http
       .call<unknown>(API_ENDPOINTS.OTR.SUBMIT, { body: { declarationAccepted }, flags: QUIET })
       .pipe(
-        switchMap(() => this.loadRecords()),
+        switchMap(() => this.loadRecords(this.loadedStepKeys)),
         tap(records => this.setRecords(records))
       );
   }

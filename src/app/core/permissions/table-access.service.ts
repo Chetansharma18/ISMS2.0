@@ -156,6 +156,10 @@ export class TableAccessService {
     if (moduleTable !== null) return this.can(moduleTable, 'GET');
     const route = this.governingRoute(url);
     if (!route) return false;
+    if (route === '/registration') {
+      const otrTables = [...(this.routeTables.get(route) ?? []), 'OtrMeAuthorizedPerson', 'OtrMeBankDetails'];
+      return otrTables.some(t => this.can(t, 'GET') || this.can(t, 'PUT') || this.can(t, 'POST'));
+    }
     return (this.routeTables.get(route) ?? []).some(t => this.can(t, 'GET'));
   }
 

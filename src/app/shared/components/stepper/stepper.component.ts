@@ -5,6 +5,7 @@ import { IconComponent } from '../icon/icon.component';
 export interface StepperStep {
   label: string;
   description?: string;
+  disabled?: boolean;
 }
 
 /**
@@ -81,9 +82,13 @@ export interface StepperStep {
             <li class="contents">
               <button
                 type="button"
-                (click)="stepClick.emit(i + 1)"
+                [disabled]="!!step.disabled"
+                (click)="!step.disabled && stepClick.emit(i + 1)"
                 [attr.title]="step.label"
-                class="flex items-center transition-all cursor-pointer bg-transparent border-0 p-0 text-left min-w-0"
+                class="flex items-center transition-all bg-transparent border-0 p-0 text-left min-w-0"
+                [class.cursor-pointer]="!step.disabled"
+                [class.cursor-not-allowed]="!!step.disabled"
+                [class.opacity-45]="!!step.disabled"
                 [ngClass]="wizardButtonLayoutClass(i + 1)"
                 [attr.aria-current]="isCurrent(i + 1) ? 'step' : null"
               >

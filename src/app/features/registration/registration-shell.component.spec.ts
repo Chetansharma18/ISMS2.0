@@ -495,4 +495,73 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     backend.match(() => true).filter(r => !r.cancelled).forEach(r => r.flush(null));
     expect(component.loadError()).toContain('does not have access');
   });
+
+  it('enables only sections permitted for update in edit mode and skips unpermitted sections on Next/Previous', () => {
+    const tableAccess = TestBed.inject(TableAccessService) as unknown as {
+      loaded: () => boolean;
+      can: (table: string, method?: string) => boolean;
+    };
+    tableAccess.loaded = signal(true);
+    tableAccess.can = (table: string, method = 'GET') => {
+      if (table === 'OtrMeOrganisation') return method === 'GET' || method === 'PUT';
+      if (table === 'OtrMeAuthorizedPerson') return false; // neither GET nor PUT permitted
+      if (table === 'OtrMeBankDetails') return method === 'GET' || method === 'PUT';
+      return true;
+    };
+
+    fixture.detectChanges();
+    backend.expectOne(url('/otr/form')).flush(FORM);
+    backend.expectOne(url('/otr/lookups')).flush({ sectors: [], districts: [] });
+    backend.expectOne(url('/otr/me')).flush(org({ status: 'Submitted', panCardFileName: 'pan.pdf' }));
+    backend.expectNone(url('/otr/me/authorized-person'));
+    backend.expectOne(url('/otr/me/bank-details')).flush(bank({ status: 'Submitted' }));
+    fixture.detectChanges();
+
+    expect(component.activeStep()).toBe(4);
+    expect(component.viewableStepKeys()).toEqual(['organisation', 'bank-details']);
+
+    component.enableEditMode();
+    flushStepReads();
+    expect(component.activeStep()).toBe(1);
+    expect(component.stepperSteps().map(s => !!s.disabled)).toEqual([false, true, false, false]);
+    expect(component.hasPreviousNavigableStep()).toBe(false);
+
+    // Clicking Next Step from Organisation skips unpermitted Step 2 (Authorized Person) and moves to Bank Details (3).
+    component.nextStep();
+    flushStepReads();
+    expect(component.activeStep()).toBe(3);
+    expect(component.hasPreviousNavigableStep()).toBe(true);
+
+    // Clicking Previous from Bank Details (3) skips Step 2 and returns to Organisation (1).
+    component.previousStep();
+    flushStepReads();
+    expect(component.activeStep()).toBe(1);
+  });
+
+  it('opens the first permitted editable section when Edit OTR is clicked and step 1 has no PUT permission', () => {
+    const tableAccess = TestBed.inject(TableAccessService) as unknown as {
+      loaded: () => boolean;
+      can: (table: string, method?: string) => boolean;
+    };
+    tableAccess.loaded = signal(true);
+    tableAccess.can = (table: string, method = 'GET') => {
+      if (table === 'OtrMeOrganisation') return method === 'GET';
+      if (table === 'OtrMeAuthorizedPerson') return method === 'GET';
+      if (table === 'OtrMeBankDetails') return method === 'GET' || method === 'PUT';
+      return true;
+    };
+
+    start({
+      organisation: org({ status: 'Submitted' }),
+      person: person({ status: 'Submitted' }),
+      bank: bank({ status: 'Submitted' })
+    });
+
+    component.enableEditMode();
+    flushStepReads();
+    expect(component.activeStep()).toBe(3);
+    expect(component.readOnly()).toBe(false);
+    expect(component.hasPreviousNavigableStep()).toBe(false);
+    expect(component.stepperSteps().map(s => !!s.disabled)).toEqual([true, true, false, false]);
+  });
 });

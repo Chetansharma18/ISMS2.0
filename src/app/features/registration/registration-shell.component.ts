@@ -33,6 +33,7 @@ import {
   OtrValue
 } from './models/otr-api.model';
 import {
+  OTR_STEP_KEYS,
   currentStepNumber,
   documentsFrom,
   dynamicFieldErrors,
@@ -137,7 +138,11 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
           @if (form(); as f) {
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
               @if (isSubmittedState() && editMode()) {
-                Editing your saved registration details. Changes require a reason and are recorded in the change history.
+                @if (activeStepDef()?.kind === 'form' && readOnly()) {
+                  This section is read-only for your role.
+                } @else {
+                  Editing your saved registration details. Changes require a reason and are recorded in the change history.
+                }
                 @if (referenceNo(); as ref) {
                   Reference number: <span class="font-semibold text-navy tabular-nums">{{ ref }}</span>
                 }
@@ -236,6 +241,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
                   [accepted]="declarationAccepted()"
                   [declarationError]="generalErrors()['declarationAccepted']"
                   [readOnly]="readOnly()"
+                  [stepKeys]="viewableStepKeys()"
                   [editableStepKeys]="editableReviewStepKeys()"
                   (editStep)="goToStep($event)"
                   (viewDocument)="viewDocumentByKey($event)"
@@ -245,7 +251,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
 
               <div class="pt-4 border-t border-[#E8EEF5] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                 <div class="w-full sm:w-auto flex justify-start">
-                  @if (activeStep() === 1) {
+                  @if (!hasPreviousNavigableStep()) {
                     <button appButton variant="outline" size="lg" type="button" (click)="leave()">
                       <app-icon name="chevron-left" />
                       <span>Back to Profile</span>
@@ -276,7 +282,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
                         <span>Download PDF</span>
                       </button>
                       @if (!editMode() && canEditAnyStep()) {
-                        <button appButton variant="outline" size="lg" type="button" (click)="enableEditMode(1)">
+                        <button appButton variant="outline" size="lg" type="button" (click)="enableEditMode()">
                           <app-icon name="edit" size="sm" />
                           <span>Edit OTR</span>
                         </button>
@@ -291,9 +297,11 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
                         <span>Download PDF</span>
                       </button>
                       -->
-                      <button appButton size="lg" type="button" [disabled]="saving() !== null" (click)="submit()">
-                        <span>{{ saving() === 'submit' ? 'Submitting...' : 'Register' }}</span>
-                      </button>
+                      @if (canSubmit()) {
+                        <button appButton size="lg" type="button" [disabled]="saving() !== null" (click)="submit()">
+                          <span>{{ saving() === 'submit' ? 'Submitting...' : 'Register' }}</span>
+                        </button>
+                      }
                     }
                   }
                 </div>
@@ -433,12 +441,14 @@ export class RegistrationShellComponent implements OnInit {
   readonly hasSavedSteps = computed(() => this.completedSteps().length > 0);
 
   readonly isSubmittedState = computed(() => isSubmitted(this.records()));
+  readonly canSubmit = computed(() => !this.tableAccess.loaded() || this.tableAccess.can('OtrMeSubmit', 'POST'));
+  readonly viewableStepKeys = computed(() => OTR_STEP_KEYS.filter(key => this.canViewStepKey(key)));
   readonly canEditAnyStep = computed(() =>
-    ['organisation', 'authorized-person', 'bank-details'].some(key => this.canEditStepKey(key))
+    OTR_STEP_KEYS.some(key => this.canEditStepKey(key))
   );
   readonly editableReviewStepKeys = computed(() => {
     if (this.isSubmittedState() && !this.editMode()) return [];
-    return ['organisation', 'authorized-person', 'bank-details'].filter(key => this.canEditStepKey(key));
+    return OTR_STEP_KEYS.filter(key => this.canEditStepKey(key));
   });
   readonly readOnly = computed(() => {
     if (this.isSubmittedState() && !this.editMode()) return true;
@@ -458,7 +468,13 @@ export class RegistrationShellComponent implements OnInit {
     }
     return merged;
   });
-  readonly stepperSteps = computed<StepperStep[]>(() => (this.form()?.steps ?? []).map(s => ({ label: s.title })));
+  readonly stepperSteps = computed<StepperStep[]>(() =>
+    (this.form()?.steps ?? []).map(s => ({
+      label: s.title,
+      disabled: !this.isStepNavigable(s)
+    }))
+  );
+  readonly hasPreviousNavigableStep = computed(() => this.previousNavigableStepNumber() !== null);
   readonly completedSteps = computed(() => {
     const form = this.form();
     if (!form) return [];
@@ -498,7 +514,7 @@ export class RegistrationShellComponent implements OnInit {
     this.loading.set(true);
     this.loadError.set(null);
     this.api
-      .load()
+      .load(this.viewableStepKeys())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ form, records }) => {
@@ -557,7 +573,8 @@ export class RegistrationShellComponent implements OnInit {
   /** Stepper click: back at any time; forward saves the current step and stops at the first unsaved step. */
   goToStep(target: number): void {
     const current = this.activeStep();
-    if (target === current || this.saving() !== null) return;
+    const targetStep = this.form()?.steps.find(s => s.number === target);
+    if (!targetStep || !this.isStepNavigable(targetStep) || target === current || this.saving() !== null) return;
     if (target < current || this.readOnly()) {
       this.show(target);
       return;
@@ -566,11 +583,13 @@ export class RegistrationShellComponent implements OnInit {
   }
 
   nextStep(): void {
-    this.goToStep(this.activeStep() + 1);
+    const next = this.nextNavigableStepNumber();
+    if (next !== null) this.goToStep(next);
   }
 
   previousStep(): void {
-    if (this.activeStep() > 1) this.show(this.activeStep() - 1);
+    const prev = this.previousNavigableStepNumber();
+    if (prev !== null) this.show(prev);
   }
 
   /** Saves the current details to localStorage only (submitted to the backend on Next/Submit). */
@@ -696,7 +715,7 @@ export class RegistrationShellComponent implements OnInit {
   }
 
   goBack(): void {
-    if (this.activeStep() > 1 && !this.loading() && !this.loadError()) {
+    if (this.hasPreviousNavigableStep() && !this.loading() && !this.loadError()) {
       this.previousStep();
     } else {
       this.leave();
@@ -722,9 +741,16 @@ export class RegistrationShellComponent implements OnInit {
       return;
     }
     this.saveStep(step, 'next', () => {
-      // Never move past a step the backend holds no saved record for.
+      if (this.isSubmittedState() && this.editMode()) {
+        this.show(target);
+        return;
+      }
+      // Never move past a navigable step the backend holds no saved record for.
       const form = this.form();
-      this.show(form ? Math.min(target, currentStepNumber(form, this.records())) : target);
+      const firstUnsavedNavigable = form
+        ? formSteps(form).find(s => this.isStepNavigable(s) && !hasSavedStep(s.key, this.records()[s.key]))?.number
+        : undefined;
+      this.show(firstUnsavedNavigable !== undefined ? Math.min(target, firstUnsavedNavigable) : target);
     });
   }
 
@@ -1034,10 +1060,18 @@ export class RegistrationShellComponent implements OnInit {
   }
 
   /** Unlocks edit mode on a submitted registration (when Edit permission is granted) and opens the step prefilled. */
-  enableEditMode(stepNumber = 1): void {
+  enableEditMode(stepNumber?: number): void {
     if (!this.canEditAnyStep()) return;
     this.editMode.set(true);
-    this.show(stepNumber);
+    const requested = stepNumber !== undefined ? this.form()?.steps.find(s => s.number === stepNumber) : undefined;
+    const target = requested && this.isStepNavigable(requested) ? requested.number : this.firstEditableStepNumber();
+    this.show(target);
+  }
+
+  private canViewStepKey(stepKey: string): boolean {
+    if (!this.tableAccess.loaded()) return true;
+    const table = STEP_PERMISSION_TABLE[stepKey];
+    return !!table && this.tableAccess.can(table, 'GET');
   }
 
   /** True when the current user's role permits creating or editing this step (`PUT` for saved steps). */
@@ -1051,18 +1085,49 @@ export class RegistrationShellComponent implements OnInit {
     return this.tableAccess.can(table, 'POST') || this.tableAccess.can(table, 'PUT');
   }
 
+  private isStepNavigable(step: OtrStepDef): boolean {
+    if (step.kind === 'review') return true;
+    if (!this.tableAccess.loaded()) return true;
+    if (this.isSubmittedState() && this.editMode()) {
+      return this.canEditStepKey(step.key);
+    }
+    return this.canViewStepKey(step.key) || this.canEditStepKey(step.key);
+  }
+
+  private firstEditableStepNumber(form: OtrFormDef | null = this.form()): number {
+    if (!form) return 1;
+    return formSteps(form).find(s => this.canEditStepKey(s.key))?.number ?? 1;
+  }
+
+  private nextNavigableStepNumber(fromStep = this.activeStep()): number | null {
+    return this.form()?.steps.find(s => s.number > fromStep && this.isStepNavigable(s))?.number ?? null;
+  }
+
+  private previousNavigableStepNumber(fromStep = this.activeStep()): number | null {
+    const steps = this.form()?.steps ?? [];
+    return [...steps].reverse().find(s => s.number < fromStep && this.isStepNavigable(s))?.number ?? null;
+  }
+
   /** Submitted: the review unless opened in edit mode. Otherwise ?step= when reachable, else the first unsaved step. */
   private startStep(form: OtrFormDef, records: OtrRecords): number {
     const last = form.steps[form.steps.length - 1]?.number ?? 1;
     const asked = Number.parseInt(this.route.snapshot.queryParamMap.get('step') ?? '', 10);
     if (isSubmitted(records)) {
       if (this.editMode() && this.canEditAnyStep()) {
-        return Number.isInteger(asked) && asked >= 1 && asked <= last ? asked : 1;
+        const askedStep = Number.isInteger(asked) ? form.steps.find(s => s.number === asked) : undefined;
+        if (askedStep && (askedStep.kind === 'review' || this.canEditStepKey(askedStep.key))) {
+          return askedStep.number;
+        }
+        return this.firstEditableStepNumber(form);
       }
       return last;
     }
-    const current = currentStepNumber(form, records);
-    return Number.isInteger(asked) && asked >= 1 && asked <= current ? asked : current;
+    const openNavigable = formSteps(form).find(s => this.isStepNavigable(s) && !hasSavedStep(s.key, records[s.key]));
+    const current = this.tableAccess.loaded()
+      ? (openNavigable?.number ?? last)
+      : currentStepNumber(form, records);
+    const askedStep = Number.isInteger(asked) ? form.steps.find(s => s.number === asked) : undefined;
+    return askedStep && askedStep.number <= current && this.isStepNavigable(askedStep) ? askedStep.number : current;
   }
 
   private clearError(stepKey: string, fieldKey: string): void {

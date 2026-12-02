@@ -225,7 +225,7 @@ export const API_ENDPOINTS = {
     DOCUMENT: endpoint('GET', byId('/otr/me/documents')),
     /** Body: `{ declarationAccepted }`. */
     SUBMIT: endpoint('POST', '/otr/me/submit'),
-    /** Check whether the authenticated user has an organisation registered (returns `{ isRegistered: boolean }`). */
+    /** Check whether the authenticated user has an organisation registered and which OTR steps are completed (`{ isRegistered, organisation, authPerson, bank }`). */
     REG_STATUS: endpoint('GET', '/otr/me/reg-status')
   },
 

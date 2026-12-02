@@ -107,6 +107,14 @@ export interface OtrUpdateLogDto {
   createdAt: string;
 }
 
+/** Response of GET /api/otr/me/reg-status. */
+export interface OtrRegistrationStatusDto {
+  isRegistered: boolean;
+  organisation: boolean;
+  authPerson: boolean;
+  bank: boolean;
+}
+
 /** The user's records per step key; null when the step has not been saved yet. */
 export type OtrRecords = Record<string, OtrStepRecord | null>;
 

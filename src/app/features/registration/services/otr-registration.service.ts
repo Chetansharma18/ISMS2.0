@@ -9,6 +9,7 @@ import {
   OtrFullFormResponse,
   OtrLookups,
   OtrRecords,
+  OtrRegistrationStatusDto,
   OtrStepDef,
   OtrStepFormDto,
   OtrStepRecord,
@@ -74,6 +75,11 @@ export class OtrRegistrationService {
   readonly form = this._form.asReadonly();
   readonly records = this._records.asReadonly();
   readonly lookups = this._lookups.asReadonly();
+
+  /** Checks registration and per-step completion status via GET /api/otr/me/reg-status. */
+  getRegistrationStatus(): Observable<OtrRegistrationStatusDto> {
+    return this.http.call<OtrRegistrationStatusDto>(API_ENDPOINTS.OTR.REG_STATUS, { flags: QUIET });
+  }
 
   /** The form definition, the lookups and every step record. */
   load(): Observable<{ form: OtrFormDef; records: OtrRecords }> {

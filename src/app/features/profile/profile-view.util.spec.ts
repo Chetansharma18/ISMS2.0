@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CurrentUserResponse } from '../../core/auth/auth-api.models';
 import { buildFormDef } from '../registration/otr-form.util';
 import { OtrFullFormResponse } from '../registration/models/otr-api.model';
-import { accountFields, hasFilledOtr, isDefaultRole, maskId, profileCompletion, profileMode, profileSteps } from './profile-view.util';
+import { accountFields, hasFilledOtr, hasFilledOtrFromRegStatus, isDefaultRole, maskId, profileCompletion, profileMode, profileSteps, profileStepsFromRegStatus } from './profile-view.util';
 
 const step = (stepKey: string, title: string, fieldKey: string) => ({
   stepKey, stepTitle: title, stepSubtitle: '', dynamicFormId: null, dynamicFormVersion: null, hasDynamicForm: false, dynamicSchema: null,
@@ -55,5 +55,20 @@ describe('profile-view.util', () => {
     ]);
     expect(maskId('1234')).toBe('1234');
     expect(accountFields(null)).toEqual([]);
+  });
+
+  it('derives step completion and filled state from reg-status booleans', () => {
+    expect(hasFilledOtrFromRegStatus(null)).toBe(false);
+    expect(hasFilledOtrFromRegStatus({ isRegistered: false, organisation: false, authPerson: false, bank: false })).toBe(false);
+    expect(hasFilledOtrFromRegStatus({ isRegistered: false, organisation: true, authPerson: false, bank: false })).toBe(true);
+
+    const partial = profileStepsFromRegStatus({ isRegistered: false, organisation: true, authPerson: false, bank: true });
+    expect(partial.map(s => [s.title, s.completed, s.current])).toEqual([
+      ['Organisation Details', true, false],
+      ['Authorized Person Details', false, true],
+      ['Bank Details', true, false],
+      ['Preview & Submit', false, false]
+    ]);
+    expect(profileCompletion(partial)).toBe(50);
   });
 });

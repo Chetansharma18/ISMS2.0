@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { ProgressRingComponent } from '../../../shared/components/progress-ring/progress-ring.component';
-import { OtrFormDef, OtrRecords, OtrStepValues } from '../../registration/models/otr-api.model';
+import { OtrFormDef, OtrRecords, OtrRegistrationStatusDto, OtrStepValues } from '../../registration/models/otr-api.model';
 import { documentsFrom, formSteps, hasSavedStep, initialStepValues, isSubmitted, referenceNumber } from '../../registration/otr-form.util';
 import { OtrReviewComponent } from '../../registration/parts/otr-review.component';
-import { profileCompletion, profileSteps } from '../profile-view.util';
+import { profileCompletion, profileSteps, profileStepsFromRegStatus } from '../profile-view.util';
 
 /**
  * The organisation's One Time Registration on the profile, built from the backend form definition (GET /otr/form)
@@ -47,8 +47,8 @@ import { profileCompletion, profileSteps } from '../profile-view.util';
       </div>
     </div>
 
-    @if (f) {
-      <!-- Steps of the backend form -->
+    @if (steps().length > 0) {
+      <!-- Steps of the registration -->
       <div class="space-y-3 pt-1">
         <h3 class="text-base sm:text-lg font-bold text-slate-900 m-0">Registration Steps</h3>
         <div class="space-y-3">
@@ -92,8 +92,8 @@ import { profileCompletion, profileSteps } from '../profile-view.util';
         </div>
       </div>
 
-      <!-- What the organisation has filled (only saved steps) -->
-      @if (savedStepKeys().length > 0) {
+      <!-- What the organisation has filled (only when full form & saved steps are loaded) -->
+      @if (f && savedStepKeys().length > 0) {
         <div class="space-y-3 pt-1">
           <h3 class="text-base sm:text-lg font-bold text-slate-900 m-0">Registration Details</h3>
           <app-otr-review
@@ -112,15 +112,21 @@ import { profileCompletion, profileSteps } from '../profile-view.util';
 export class ProfileOtrCardComponent {
   readonly form = input<OtrFormDef | null>(null);
   readonly records = input<OtrRecords>({});
+  readonly regStatus = input<OtrRegistrationStatusDto | null>(null);
 
   /** Opens the registration at this step number. */
   readonly openStep = output<number>();
   /** "View" on a document: its field key. */
   readonly viewDocument = output<string>();
 
-  readonly submitted = computed(() => isSubmitted(this.records()));
+  readonly submitted = computed(() => Boolean(this.regStatus()?.isRegistered) || isSubmitted(this.records()));
   readonly reference = computed(() => referenceNumber(this.records()));
-  readonly steps = computed(() => (this.form() ? profileSteps(this.form()!, this.records()) : []));
+  readonly steps = computed(() => {
+    const f = this.form();
+    if (f) return profileSteps(f, this.records());
+    const status = this.regStatus();
+    return status ? profileStepsFromRegStatus(status) : [];
+  });
   readonly completion = computed(() => (this.submitted() ? 100 : profileCompletion(this.steps())));
   readonly nextStep = computed(() => this.steps().find(s => s.current)?.number ?? this.steps().at(-1)?.number ?? 1);
   readonly ctaText = computed(() => {

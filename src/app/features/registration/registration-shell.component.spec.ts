@@ -564,4 +564,38 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     expect(component.hasPreviousNavigableStep()).toBe(false);
     expect(component.stepperSteps().map(s => !!s.disabled)).toEqual([true, true, false, false]);
   });
+
+  it('does not prompt for Reason for change when moving to another section or clicking Next without changes despite stale local draft', () => {
+    const storage = TestBed.inject(StorageService);
+    const backing = new Map<string, unknown>();
+    backing.set('isms_otr_local_draft_guest', {
+      editMode: true,
+      steps: { organisation: { organisationName: 'Old Unsaved Name' } },
+      savedAt: '2026-01-01T09:00:00Z'
+    });
+    storage.getItem = <T>(key: string) => (backing.has(key) ? (backing.get(key) as T) : null);
+    storage.setItem = (key: string, value: unknown) => { backing.set(key, value); };
+    storage.removeItem = (key: string) => { backing.delete(key); };
+
+    start({
+      organisation: org({ status: 'Submitted', panCardFileName: 'pan.pdf', updatedAt: '2026-01-02T10:00:00Z' }),
+      person: person({ status: 'Submitted', identityDocumentFileName: 'id.pdf', updatedAt: '2026-01-02T10:00:00Z' }),
+      bank: bank({ status: 'Submitted', updatedAt: '2026-01-02T10:00:00Z' })
+    });
+
+    component.enableEditMode(1);
+    flushStepReads();
+    expect(component.values()['organisation']['organisationName']).toBe('Company 1');
+
+    // Clicking Next Step or another section without changes must not open Reason modal.
+    component.nextStep();
+    flushStepReads();
+    expect(component.reasonOpen()).toBe(false);
+    expect(component.activeStep()).toBe(2);
+
+    component.goToStep(3);
+    flushStepReads();
+    expect(component.reasonOpen()).toBe(false);
+    expect(component.activeStep()).toBe(3);
+  });
 });

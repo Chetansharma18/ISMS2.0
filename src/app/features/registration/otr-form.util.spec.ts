@@ -18,6 +18,7 @@ import {
   savedStepNumbers,
   setStepValue,
   stepFields,
+  stepPayloadChanged,
   toOtrFormData,
   toStepPayload
 } from './otr-form.util';
@@ -398,5 +399,31 @@ describe('otr-form.util (backend OTR form)', () => {
     expect(fieldError(regDate, { dateOfRegistration: '2999-01-01' })).toBe('Date of Registration cannot be in the future.');
     expect(fieldError(regDate, { dateOfRegistration: '1900-01-01' })).toBeUndefined();
     expect(fieldError(regDate, { dateOfRegistration: localTodayIso() })).toBeUndefined();
+  });
+
+  it('ignores whitespace, uppercase formatting, and ID order differences in stepPayloadChanged', () => {
+    const record = {
+      id: 1,
+      status: 'Submitted',
+      organisationName: 'Company 1',
+      preferredSectorIds: [9, 2],
+      organisationPan: 'ABCDE1234F',
+      registeredState: 'Rajasthan',
+      registeredDistrict: 'Jaipur',
+      officeSameAsRegistered: true
+    };
+    const baseValues = initialStepValues(ORG, record);
+    expect(stepPayloadChanged(ORG, baseValues, record, LOOKUPS)).toBe(false);
+    expect(
+      stepPayloadChanged(
+        ORG,
+        { ...baseValues, organisationName: ' Company 1 ', preferredSectorIds: ['2', '9'], organisationPan: 'abcde1234f' },
+        record,
+        LOOKUPS
+      )
+    ).toBe(false);
+    expect(
+      stepPayloadChanged(ORG, { ...baseValues, organisationName: 'Company 2' }, record, LOOKUPS)
+    ).toBe(true);
   });
 });

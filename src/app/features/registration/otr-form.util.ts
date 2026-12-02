@@ -265,6 +265,38 @@ export function mergeStepValues(step: OtrStepDef, typed: OtrStepValues, record: 
   return merged;
 }
 
+function normalizeCompareValue(value: unknown, uppercase = false): unknown {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return uppercase ? trimmed.toUpperCase() : trimmed;
+  }
+  if (Array.isArray(value)) {
+    const items = value.map(item => normalizeCompareValue(item));
+    return items.every(item => typeof item === 'number')
+      ? [...(items as number[])].sort((a, b) => a - b)
+      : items;
+  }
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const normalized: Record<string, unknown> = {};
+    for (const key of Object.keys(record).sort()) {
+      normalized[key] = normalizeCompareValue(record[key]);
+    }
+    return normalized;
+  }
+  return value;
+}
+
+function normalizeComparablePayload(step: OtrStepDef, payload: Record<string, unknown>): Record<string, unknown> {
+  const upperKeys = new Set(stepFields(step).filter(f => f.transform === 'upper').map(f => f.key));
+  const normalized: Record<string, unknown> = {};
+  for (const key of Object.keys(payload).sort()) {
+    normalized[key] = normalizeCompareValue(payload[key], upperKeys.has(key));
+  }
+  return normalized;
+}
+
 /** True when the request body of the step differs from the body of what the backend holds. */
 export function stepPayloadChanged(
   step: OtrStepDef,
@@ -272,8 +304,8 @@ export function stepPayloadChanged(
   record: OtrStepRecord | null | undefined,
   lookups: OtrLookups
 ): boolean {
-  const saved = toStepPayload(step, initialStepValues(step, record), lookups);
-  const current = toStepPayload(step, values, lookups);
+  const saved = normalizeComparablePayload(step, toStepPayload(step, initialStepValues(step, record), lookups));
+  const current = normalizeComparablePayload(step, toStepPayload(step, values, lookups));
   return JSON.stringify(saved) !== JSON.stringify(current);
 }
 

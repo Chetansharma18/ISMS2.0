@@ -81,6 +81,7 @@ export class OtrRegistrationService {
   private readonly _form = signal<OtrFormDef | null>(null);
   private readonly _records = signal<OtrRecords>({});
   private readonly _lookups = signal<OtrLookups>({ sectors: [], districts: [] });
+  private readonly uploadedByFingerprint = new Map<string, { fileName: string; contentHash?: string; documentType: string }>();
 
   readonly form = this._form.asReadonly();
   readonly records = this._records.asReadonly();
@@ -168,16 +169,68 @@ export class OtrRegistrationService {
     );
   }
 
-  /** Uploads a document, then re-reads the record of the step it belongs to (the answer is always step 1). */
+  /**
+   * Attaches a document by sending only `{ fileName, contentHash }` JSON if this exact file was already uploaded
+   * in the session; otherwise uploads the file bytes once via multipart/form-data and caches its fingerprint/hash.
+   */
   uploadDocument(fieldKey: string, documentType: string, file: File): Observable<OtrRecords> {
-    const body = new FormData();
-    body.append('file', file, file.name);
     const endpoint = isSubmitted(this._records())
       ? API_ENDPOINTS.OTR.REPLACE_DOCUMENT
       : API_ENDPOINTS.OTR.UPLOAD_DOCUMENT;
-    return this.http
-      .call<unknown>(endpoint, { id: documentType, body, flags: QUIET })
-      .pipe(switchMap(org => this.afterDocumentChange(fieldKey, org)));
+    const fingerprint = `${file.size}:${file.lastModified}:${file.name}`;
+    const cached = this.uploadedByFingerprint.get(fingerprint);
+
+    if (cached) {
+      return this.http
+        .call<unknown>(endpoint, {
+          id: documentType,
+          body: {
+            fileName: file.name,
+            contentHash: cached.contentHash ?? null,
+            sourceDocumentType: cached.documentType,
+            sizeBytes: file.size
+          },
+          flags: QUIET
+        })
+        .pipe(
+          catchError(() => this.sendMultipartUpload(endpoint, documentType, file, fingerprint)),
+          switchMap(org => this.afterDocumentChange(fieldKey, org))
+        );
+    }
+
+    return this.sendMultipartUpload(endpoint, documentType, file, fingerprint).pipe(
+      switchMap(org => this.afterDocumentChange(fieldKey, org))
+    );
+  }
+
+  private sendMultipartUpload(endpoint: EndpointDef, documentType: string, file: File, fingerprint: string): Observable<unknown> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.call<unknown>(endpoint, { id: documentType, body, flags: QUIET }).pipe(
+      tap(() => {
+        const entry: { fileName: string; contentHash?: string; documentType: string } = {
+          fileName: file.name,
+          documentType
+        };
+        this.uploadedByFingerprint.set(fingerprint, entry);
+        void this.computeSha256Hex(file).then(hash => {
+          if (hash) entry.contentHash = hash;
+        });
+      })
+    );
+  }
+
+  private async computeSha256Hex(file: File): Promise<string | null> {
+    try {
+      if (typeof crypto === 'undefined' || !crypto.subtle || typeof file.arrayBuffer !== 'function') return null;
+      const buf = await file.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    } catch {
+      return null;
+    }
   }
 
   deleteDocument(fieldKey: string, documentType: string): Observable<OtrRecords> {

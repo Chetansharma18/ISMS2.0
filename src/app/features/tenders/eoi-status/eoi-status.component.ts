@@ -570,7 +570,14 @@ export class EoiStatusComponent implements OnInit {
   viewOtrDocument(fieldKey: string): void {
     const form = this.otrForm();
     const field = form ? formSteps(form).flatMap(stepFields).find(f => f.key === fieldKey) : undefined;
-    if (field?.documentType) this.openBlob(this.otrApi.documentBlob(field.documentType));
+    if (!field?.documentType) return;
+    const doc = this.profileDocuments()[field.key];
+    this.otrApi
+      .openDocumentInNewTab(field.documentType, doc?.fileName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: (e: unknown) => this.notifications.error(errorText(e, 'The document could not be opened.'))
+      });
   }
 
   // ---- clarification ----------------------------------------------------------------------------

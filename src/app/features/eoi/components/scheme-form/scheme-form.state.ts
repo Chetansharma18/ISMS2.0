@@ -467,10 +467,11 @@ export class SchemeFormState {
     const form = this.otrForm();
     const field = form ? formSteps(form).flatMap(stepFields).find(f => f.key === fieldKey) : undefined;
     if (!field?.documentType) return;
+    const doc = form ? documentsFrom(form, this.profileRecords())[field.key] : undefined;
     this.otrApi
-      .documentBlob(field.documentType)
+      .openDocumentInNewTab(field.documentType, doc?.fileName)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: blob => this.openBlob(blob), error: () => undefined });
+      .subscribe({ error: () => undefined });
   }
 
   isDocBusy(doc: EoiApplyDocument): boolean {

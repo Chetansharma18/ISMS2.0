@@ -48,6 +48,8 @@ export interface OtrFieldLayout {
   value?: OtrValueKind;
   /** File fields: the document type of /otr/me/documents/{documentType}. */
   documentType?: string;
+  accept?: string;
+  maxSizeMb?: number;
 }
 
 const YES_NO = ['Yes', 'No'];
@@ -67,16 +69,36 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
     nsdcPartner: { options: NSDC_PARTNER_TYPES, default: 'Not Applicable', placeholder: 'Select status' },
     isGstRegistered: { options: YES_NO, default: 'No', value: 'yesNo', placeholder: 'Select GST status' },
     gstNumber: { visibleWhen: GST_YES, requiredWhen: GST_YES, transform: 'upper', value: 'optionalText', placeholder: '08ABCDE1234F1Z5' },
-    gstCertificateDoc: { visibleWhen: GST_YES, requiredWhen: GST_YES, documentType: 'gst-certificate' },
+    gstCertificateDoc: {
+      visibleWhen: GST_YES,
+      requiredWhen: GST_YES,
+      documentType: 'gst-certificate',
+      placeholder: 'Upload GST Registration Certificate',
+      ...DOCS
+    },
     isMsmeRegistered: { options: YES_NO, default: 'No', value: 'yesNo', placeholder: 'Select MSME status' },
     udyamNumber: { visibleWhen: MSME_YES, requiredWhen: MSME_YES, transform: 'upper', value: 'optionalText', placeholder: 'UDYAM-XX-00-0000000' },
-    msmeCertificateDoc: { visibleWhen: MSME_YES, requiredWhen: MSME_YES, documentType: 'msme-certificate' },
+    msmeCertificateDoc: {
+      visibleWhen: MSME_YES,
+      requiredWhen: MSME_YES,
+      documentType: 'msme-certificate',
+      placeholder: 'Upload MSME / Udyam Certificate',
+      ...DOCS
+    },
     registrationNumber: { transform: 'upper', placeholder: 'Enter registration number' },
     dateOfRegistration: { value: 'date' },
     stateOfRegistration: { options: STATES_MASTER, default: 'Rajasthan', placeholder: 'Select state / UT' },
     organisationPan: { transform: 'upper', placeholder: 'Enter PAN number' },
-    registrationCertificateDoc: { documentType: 'registration-certificate' },
-    panCardDoc: { documentType: 'pan-card' },
+    registrationCertificateDoc: {
+      documentType: 'registration-certificate',
+      placeholder: 'Upload Certificate of Registration / Incorporation',
+      ...DOCS
+    },
+    panCardDoc: {
+      documentType: 'pan-card',
+      placeholder: 'Upload Organisation PAN Card',
+      ...DOCS
+    },
     contactNumber: { placeholder: '10-digit mobile number', numericOnly: true },
     organisationEmail: { placeholder: 'Enter official email' },
     website: { value: 'optionalText', placeholder: 'https://www.example.com' },
@@ -100,8 +122,16 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
     residentialAddress: { colSpan: 2, value: 'optionalText', placeholder: 'House / flat no., street, locality, city, PIN code' },
     identityDocumentType: { options: IDENTITY_DOCUMENT_TYPES, default: 'Aadhaar Card', placeholder: 'Select identity document' },
     identityDocumentNumber: { transform: 'upper', placeholder: 'Enter document number' },
-    identityDocumentDoc: { documentType: 'identity-document' },
-    authorizationLetterDoc: { documentType: 'authorization-letter' }
+    identityDocumentDoc: {
+      documentType: 'identity-document',
+      placeholder: 'Upload Authorized Person Identity Document',
+      ...DOCS
+    },
+    authorizationLetterDoc: {
+      documentType: 'authorization-letter',
+      placeholder: 'Upload Authorization Letter / Board Resolution',
+      ...DOCS
+    }
   },
   'bank-details': {
     bankName: { options: BANKS_MASTER, placeholder: 'Select bank' },
@@ -110,7 +140,12 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
     accountNumber: { placeholder: 'Enter account number', numericOnly: true },
     ifscCode: { transform: 'upper', placeholder: 'Enter IFSC code' },
     micrCode: { value: 'optionalText', placeholder: 'Enter MICR code (9 digits)', numericOnly: true },
-    cancelledChequeDoc: { colSpan: 2, documentType: 'cancelled-cheque' }
+    cancelledChequeDoc: {
+      colSpan: 2,
+      documentType: 'cancelled-cheque',
+      placeholder: 'Upload Cancelled Cheque / Bank Passbook',
+      ...DOCS
+    }
   }
 };
 

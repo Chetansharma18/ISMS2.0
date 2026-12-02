@@ -62,9 +62,23 @@ interface ReviewStep {
                           @if (row.document; as doc) {
                             <div class="mt-1 flex items-center justify-between gap-3 rounded-lg border border-[#D6E3F0] bg-slate-50/70 px-3 py-2">
                               <div class="flex items-center gap-2.5 min-w-0">
-                                <span class="w-8 h-8 rounded-md bg-[#FCF0F2] text-[#7C0E44] flex items-center justify-center shrink-0">
-                                  <app-icon name="document" size="sm" />
-                                </span>
+                                @switch (fileKind(doc.fileName)) {
+                                  @case ('pdf') {
+                                    <span class="w-8 h-8 rounded-md bg-rose-50 flex items-center justify-center shrink-0" title="PDF Document">
+                                      <app-icon name="pdf-badge" solid size="auto" class="w-5 h-5 text-[#E5252A] select-none" />
+                                    </span>
+                                  }
+                                  @case ('image') {
+                                    <span class="w-8 h-8 rounded-md bg-sky-50 text-sky-700 flex items-center justify-center shrink-0" title="Image Document">
+                                      <app-icon name="camera" size="sm" />
+                                    </span>
+                                  }
+                                  @default {
+                                    <span class="w-8 h-8 rounded-md bg-[#FCF0F2] text-[#7C0E44] flex items-center justify-center shrink-0" title="Document">
+                                      <app-icon name="document" size="sm" />
+                                    </span>
+                                  }
+                                }
                                 <div class="min-w-0">
                                   <div class="text-[12.5px] font-medium text-slate-900 truncate" [title]="doc.fileName">{{ doc.fileName }}</div>
                                   @if (doc.sizeBytes) {
@@ -172,5 +186,12 @@ export class OtrReviewComponent {
 
   size(bytes: number): string {
     return formatFileSize(bytes);
+  }
+
+  fileKind(fileName: string): 'pdf' | 'image' | 'other' {
+    const ext = fileName.trim().toLowerCase().split('.').pop();
+    if (ext === 'pdf') return 'pdf';
+    if (ext === 'png' || ext === 'jpg' || ext === 'jpeg') return 'image';
+    return 'other';
   }
 }

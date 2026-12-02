@@ -191,15 +191,19 @@ export class OtrRegistrationService {
   }
 
   /**
-   * Requests a short-lived single-use viewing URL for the authenticated user and opens the document
-   * inline in a single new browser tab.
+   * Requests a short-lived single-use viewing URL for the authenticated user (passing only the file name)
+   * and opens the document inline in a single new browser tab.
    */
-  openDocumentInNewTab(documentType: string, _fileName?: string | null): Observable<void> {
+  openDocumentInNewTab(documentType: string, fileName?: string | null): Observable<void> {
     const previewTab = typeof window !== 'undefined' ? window.open('', '_blank') : null;
     if (previewTab) previewTab.opener = null;
 
     return this.http
-      .call<unknown>(API_ENDPOINTS.OTR.DOCUMENT_VIEW_TOKEN, { id: documentType, body: {}, flags: QUIET })
+      .call<unknown>(API_ENDPOINTS.OTR.DOCUMENT_VIEW_TOKEN, {
+        id: documentType,
+        body: { fileName: fileName ?? null },
+        flags: QUIET
+      })
       .pipe(
         map(answer => {
           const viewUrl = resolveOneTimeViewUrl(answer);

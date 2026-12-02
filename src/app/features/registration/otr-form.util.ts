@@ -92,9 +92,17 @@ function fixedField(stepKey: string, dto: OtrFixedFieldDto, lookups: OtrLookups)
   else if (layout.optionsSource === 'districts') field.optionsByParent = districtsByState(lookups);
   else field.options = toOptions(layout.options);
   if (type === 'file') {
-    field.accept = OTR_DOCUMENT_ACCEPT;
-    field.maxSizeMb = OTR_DOCUMENT_MAX_MB;
-    field.hint = `PDF, JPG, PNG • Max ${OTR_DOCUMENT_MAX_MB} MB`;
+    const accept = layout.accept ?? OTR_DOCUMENT_ACCEPT;
+    const maxMb = layout.maxSizeMb ?? OTR_DOCUMENT_MAX_MB;
+    const allowedLabel = accept
+      .split(',')
+      .map(s => s.trim().replace(/^\./, '').toUpperCase())
+      .filter(Boolean)
+      .join(', ');
+    field.accept = accept;
+    field.maxSizeMb = maxMb;
+    field.placeholder = layout.placeholder ?? `Upload ${dto.label.replace(/^Upload\s+/i, '')}`;
+    field.hint = `Allowed: ${allowedLabel} • Max ${maxMb} MB`;
   }
   return field;
 }

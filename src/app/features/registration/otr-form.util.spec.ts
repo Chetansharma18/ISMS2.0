@@ -94,6 +94,10 @@ describe('otr-form.util (backend OTR form)', () => {
     expect(field(ORG, 'organisationName').required).toBe(true);
     expect(field(ORG, 'gstNumber').required).toBe(false);
     expect(field(ORG, 'panCardDoc').documentType).toBe('pan-card');
+    expect(field(ORG, 'panCardDoc').placeholder).toBe('Upload Organisation PAN Card');
+    expect(field(ORG, 'panCardDoc').accept).toBe('.pdf,.jpg,.jpeg,.png');
+    expect(field(ORG, 'panCardDoc').maxSizeMb).toBe(25);
+    expect(field(ORG, 'panCardDoc').hint).toBe('Allowed: PDF, JPG, JPEG, PNG • Max 25 MB');
     expect(field(ORG, 'preferredSectorIds').options).toEqual([{ value: '3', label: 'Agriculture' }, { value: '9', label: 'IT Services' }]);
   });
 

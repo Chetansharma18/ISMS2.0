@@ -1,9 +1,15 @@
 import { ApiFieldError } from '../../core/http/api-error';
 import {
+  BackendFieldValidationRule,
+  normalizeAllowedExtensions,
+  validateFormFieldInput
+} from '../../shared/utils/field-validation.util';
+import {
   OTR_GENERAL_ERRORS,
   OtrCondition,
   OtrDocument,
   OtrDynamicFieldDto,
+  OtrDynamicValidationDto,
   OtrErrorMap,
   OtrFieldDef,
   OtrFieldRules,
@@ -73,27 +79,29 @@ function fixedField(stepKey: string, dto: OtrFixedFieldDto, lookups: OtrLookups)
   const mapped = FIELD_TYPES[dto.fieldType?.toLowerCase()] ?? 'text';
   // Fixed number fields (PIN code, account number) stay text inputs so leading digits and length are kept as typed.
   const type = layout.type ?? (mapped === 'number' ? 'text' : mapped);
+  const rules = toRules(dto);
   const field: OtrFieldDef = {
     key: dto.fieldKey,
     label: dto.label,
     type,
     required: dto.isRequired,
-    placeholder: layout.placeholder,
+    placeholder: layout.placeholder ?? dto.placeholder ?? undefined,
     colSpan: layout.colSpan ?? (type === 'textarea' ? 2 : 1),
-    visibleWhen: layout.visibleWhen,
+    visibleWhen: layout.visibleWhen ?? parseVisibilityCondition(dto.visibilityCondition),
     requiredWhen: layout.requiredWhen,
-    default: layout.default,
+    default: layout.default ?? dto.defaultValue ?? undefined,
     dependsOn: layout.dependsOn,
     transform: layout.transform,
     numericOnly: layout.numericOnly ?? (type === 'tel'),
-    documentType: layout.documentType
+    documentType: layout.documentType,
+    rules
   };
   if (layout.optionsSource === 'sectors') field.options = sectorOptions(lookups);
   else if (layout.optionsSource === 'districts') field.optionsByParent = districtsByState(lookups);
-  else field.options = toOptions(layout.options);
+  else field.options = toOptions(layout.options) ?? dto.options ?? undefined;
   if (type === 'file') {
-    const accept = layout.accept ?? OTR_DOCUMENT_ACCEPT;
-    const maxMb = layout.maxSizeMb ?? OTR_DOCUMENT_MAX_MB;
+    const accept = layout.accept ?? (rules?.allowedExtensions?.length ? rules.allowedExtensions.join(',') : OTR_DOCUMENT_ACCEPT);
+    const maxMb = layout.maxSizeMb ?? rules?.maxSizeMb ?? OTR_DOCUMENT_MAX_MB;
     const allowedLabel = accept
       .split(',')
       .map(s => s.trim().replace(/^\./, '').toUpperCase())
@@ -111,16 +119,19 @@ function num(value: number | null | undefined): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
-function toRules(dto: OtrDynamicFieldDto): OtrFieldRules | undefined {
+function toRules(dto: { validation?: OtrDynamicValidationDto | null }): OtrFieldRules | undefined {
   const v = dto.validation;
   if (!v) return undefined;
+  const exts = normalizeAllowedExtensions(v.allowedExtensions);
   const rules: OtrFieldRules = {
     minLength: num(v.minLength),
     maxLength: num(v.maxLength),
     min: num(v.minValue),
     max: num(v.maxValue),
     pattern: v.regexPattern?.trim() || undefined,
-    message: v.customErrorMessage?.trim() || undefined
+    message: v.customErrorMessage?.trim() || undefined,
+    allowedExtensions: exts.length > 0 ? exts : undefined,
+    maxSizeMb: num(v.maxFileSizeMb)
   };
   return Object.values(rules).some(x => x !== undefined) ? rules : undefined;
 }
@@ -333,17 +344,6 @@ export function isFieldVisible(field: OtrFieldDef, values: OtrStepValues): boole
   return conditionsOf(field).every(c => conditionHolds(c, values));
 }
 
-function isBlank(value: OtrValue | undefined): boolean {
-  return value === null || value === undefined || value === false
-    || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && value.length === 0);
-}
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function ruleMessage(field: OtrFieldDef, fallback: string): string {
-  return field.rules?.message ?? fallback;
-}
-
 /**
  * Validates all mandatory document uploads for a step based on visibility conditions.
  * Returns a map of fieldKey -> error message for missing required documents.
@@ -382,8 +382,8 @@ export function dynamicFieldErrors(step: OtrStepDef, values: OtrStepValues): Rec
 }
 
 /**
- * The message for one visible field (required, number, e-mail, length, range and pattern from the schema), or
- * undefined when the value is fine. The screen also runs it on each change, so the message shows while typing.
+ * The message for one visible field (required, number, e-mail, length, range, pattern and customErrorMessage from the
+ * schema), or undefined when the value is fine. The screen also runs it on each change for both static & dynamic fields.
  */
 export function fieldError(field: OtrFieldDef, values: OtrStepValues): string | undefined {
   if (!isFieldVisible(field, values)) return undefined;
@@ -391,33 +391,27 @@ export function fieldError(field: OtrFieldDef, values: OtrStepValues): string | 
   const fieldLabel = field.key === 'identityDocumentNumber' && values['identityDocumentType']
     ? `${String(values['identityDocumentType']).trim()} Number`
     : field.label;
-  const required = isFieldRequired(field, values);
-  if (isBlank(value)) return required ? `${fieldLabel} is required.` : undefined;
-  if (Array.isArray(value) || typeof value === 'boolean') return undefined;
-  const text = String(value).trim();
-  const rules = field.rules ?? {};
-  if (field.type === 'number') {
-    const n = Number(text);
-    if (!Number.isFinite(n)) return `${fieldLabel} must be a number.`;
-    if (rules.min !== undefined && n < rules.min) return ruleMessage(field, `${fieldLabel} must be at least ${rules.min}.`);
-    if (rules.max !== undefined && n > rules.max) return ruleMessage(field, `${fieldLabel} must be at most ${rules.max}.`);
-  } else if (field.type === 'email' && !EMAIL.test(text)) {
-    return ruleMessage(field, `Enter a valid e-mail address for ${fieldLabel}.`);
-  } else if (rules.minLength !== undefined && text.length < rules.minLength) {
-    return ruleMessage(field, `${fieldLabel} must have at least ${rules.minLength} characters.`);
-  } else if (rules.maxLength !== undefined && text.length > rules.maxLength) {
-    return ruleMessage(field, `${fieldLabel} must have at most ${rules.maxLength} characters.`);
-  }
-  if (rules.pattern) {
-    let re: RegExp | null = null;
-    try {
-      re = new RegExp(rules.pattern);
-    } catch {
-      re = null; // A pattern the browser cannot read is not applied.
+  const rules = field.rules;
+  const validation: BackendFieldValidationRule | undefined = rules
+    ? {
+        minLength: rules.minLength ?? null,
+        maxLength: rules.maxLength ?? null,
+        minValue: rules.min ?? null,
+        maxValue: rules.max ?? null,
+        regexPattern: rules.pattern ?? null,
+        customErrorMessage: rules.message ?? null,
+        allowedExtensions: rules.allowedExtensions ?? null,
+        maxFileSizeMb: rules.maxSizeMb ?? null
+      }
+    : undefined;
+  return validateFormFieldInput(
+    { key: field.key, label: fieldLabel, type: field.type, validation },
+    value,
+    {
+      required: isFieldRequired(field, values),
+      transform: field.transform === 'upper' ? 'upper' : undefined
     }
-    if (re && !re.test(text)) return ruleMessage(field, `${fieldLabel} is not in the expected format.`);
-  }
-  return undefined;
+  );
 }
 
 /** The "*" marker: the backend's isRequired flag or dynamic requiredWhen condition. */

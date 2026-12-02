@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, WritableSignal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { validateFormFieldInput } from '../../../../shared/utils/field-validation.util';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, catchError, forkJoin, of, switchMap } from 'rxjs';
 import { OtrFormService } from '../../../registration/services/otr-form.service';
@@ -324,13 +325,19 @@ export class SchemeFormState {
 
   updateCustomAnswer(fieldKey: string, value: EoiAnswerValue): void {
     this.customFieldAnswers.update(curr => ({ ...curr, [fieldKey]: value }));
-    if (this.customFieldErrors()[fieldKey]) {
-      this.customFieldErrors.update(curr => {
-        const next = { ...curr };
-        delete next[fieldKey];
-        return next;
-      });
-    }
+    const field = this.schemeCustomFields().find(f => f.key === fieldKey);
+    const err = field
+      ? validateFormFieldInput(
+          { key: field.key, label: field.label, type: field.type, required: field.mandatory, validation: field.validation },
+          value
+        )
+      : undefined;
+    this.customFieldErrors.update(curr => {
+      const next = { ...curr };
+      if (err) next[fieldKey] = err;
+      else delete next[fieldKey];
+      return next;
+    });
   }
 
   // ---- Step: EOI Form, built-in sections (proposal details) ----------------------------------
@@ -382,6 +389,21 @@ export class SchemeFormState {
     if (Object.keys(clientErrors).length) {
       this.proposalErrors.set({ ...clientErrors, _form: 'Some details are missing or not valid. Correct the highlighted fields.' });
       return;
+    }
+    if (this.hasCustomFields()) {
+      const answers = this.customFieldAnswers();
+      const customErrors: Record<string, string> = {};
+      for (const field of this.schemeCustomFields()) {
+        const err = validateFormFieldInput(
+          { key: field.key, label: field.label, type: field.type, required: field.mandatory, validation: field.validation },
+          answers[field.key]
+        );
+        if (err) customErrors[field.key] = err;
+      }
+      if (Object.keys(customErrors).length > 0) {
+        this.customFieldErrors.set(customErrors);
+        return;
+      }
     }
     this.proposalErrors.set({});
     this.savingAnswers.set(true);

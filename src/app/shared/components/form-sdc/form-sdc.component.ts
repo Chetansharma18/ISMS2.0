@@ -49,6 +49,7 @@ import {
   resolveFlag,
   resolveText,
   validateFields,
+  validateSdcField,
   writeModelValue
 } from './form-sdc.util';
 
@@ -908,8 +909,13 @@ export class FormSdcComponent implements OnInit, OnChanges {
 
     writeModelValue(this.model, key, value);
 
-    // Clear error for this field
-    delete this.internalErrors[key];
+    // Input-time validation driven by field rules and backend FormFieldValidationRule metadata.
+    const liveError = field ? validateSdcField(field, this.model) : undefined;
+    if (liveError) {
+      this.internalErrors[key] = liveError;
+    } else {
+      delete this.internalErrors[key];
+    }
     if (this.errors && this.errors[key]) {
       delete this.errors[key];
     }

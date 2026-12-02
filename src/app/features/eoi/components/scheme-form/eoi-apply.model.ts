@@ -3,6 +3,7 @@
  * (EoiApplicationDto and friends in EoiDtos.cs).
  */
 import type { EoiOpenNotice } from '../../../tenders/services/eoi-config.model';
+import type { BackendFieldValidationRule } from '../../../../shared/utils/field-validation.util';
 
 export interface EoiApplyFile {
   fileName: string;
@@ -38,6 +39,7 @@ export interface EoiCustomField {
   helpText: string | null;
   options: string[];
   section: string;
+  validation?: BackendFieldValidationRule | null;
 }
 
 export interface EoiStepStatus {

@@ -18,6 +18,13 @@ export interface OtrFixedFieldDto {
   fieldType: string;
   isRequired: boolean;
   sectionName?: string | null;
+  placeholder?: string | null;
+  tooltip?: string | null;
+  defaultValue?: string | null;
+  colSpan?: number;
+  validation?: OtrDynamicValidationDto | null;
+  options?: { label: string; value: string }[] | null;
+  visibilityCondition?: string | null;
 }
 
 /** A field of a FormManager schema attached to a step (`otr-<stepKey>`). */
@@ -47,7 +54,7 @@ export interface OtrDynamicValidationDto {
   maxValue?: number | null;
   regexPattern?: string | null;
   customErrorMessage?: string | null;
-  allowedExtensions?: string[] | null;
+  allowedExtensions?: string | string[] | null;
   maxFileSizeMb?: number | null;
 }
 
@@ -148,7 +155,7 @@ export interface OtrCondition {
   notEqual?: boolean;
 }
 
-/** Checks the screen applies to a FormManager field before saving (the backend does not check them). */
+/** Validation rules attached to a static or dynamic OTR field from backend schema. */
 export interface OtrFieldRules {
   minLength?: number;
   maxLength?: number;
@@ -156,6 +163,8 @@ export interface OtrFieldRules {
   max?: number;
   pattern?: string;
   message?: string;
+  allowedExtensions?: string[];
+  maxSizeMb?: number;
 }
 
 export interface OtrOption {

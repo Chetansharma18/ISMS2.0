@@ -236,6 +236,34 @@ describe('otr-form.util (backend OTR form)', () => {
       expect(fieldError(turnover, { ...startup, 'dynamic.annualTurnoverLakhs': '250' })).toBeUndefined();
     });
 
+    it('validates static fixedFields using backend validation rules at input time', () => {
+      const staticStep = buildFormDef({
+        ...RESPONSE,
+        steps: [{
+          ...RESPONSE.steps[0],
+          fixedFields: [
+            {
+              fieldKey: 'organisationPan',
+              label: 'Organisation PAN',
+              fieldType: 'text',
+              isRequired: true,
+              sectionName: '2. Registration & Documents',
+              validation: {
+                minLength: 10,
+                maxLength: 10,
+                regexPattern: '^[A-Z]{5}[0-9]{4}[A-Z]$',
+                customErrorMessage: 'Enter a valid PAN, e.g. ABCDE1234F.'
+              }
+            }
+          ]
+        }]
+      }, LOOKUPS).steps[0];
+      const pan = field(staticStep, 'organisationPan');
+      expect(fieldError(pan, { organisationPan: '' })).toBe('Organisation PAN is required.');
+      expect(fieldError(pan, { organisationPan: 'badpan' })).toBe('Enter a valid PAN, e.g. ABCDE1234F.');
+      expect(fieldError(pan, { organisationPan: 'abcde1234f' })).toBeUndefined();
+    });
+
     it('sends every answer key, numbers as numbers and hidden answers as null', () => {
       const values = { ...base, 'dynamic.orgCategory': 'large', 'dynamic.annualTurnoverLakhs': '250', 'dynamic.cinNumber': 'X' };
       const body = toStepPayload(DYN, values, LOOKUPS);

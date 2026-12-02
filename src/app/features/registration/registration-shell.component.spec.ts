@@ -8,6 +8,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { OtrFullFormResponse, OtrStepRecord } from './models/otr-api.model';
 import { RegistrationShellComponent } from './registration-shell.component';
 import { OtrRegistrationService } from './services/otr-registration.service';
+import { StorageService } from '../../core/services/storage.service';
 import { stepFields } from './otr-form.util';
 
 const fx = (fieldKey: string, label: string, fieldType: string, isRequired: boolean, sectionName: string) =>
@@ -221,6 +222,42 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
 
     expect(component.submittedOpen()).toBe(true);
     expect(component.readOnly()).toBe(true);
+  });
+
+  it('saves step details to localStorage on Save and removes them when submit succeeds', () => {
+    const storage = TestBed.inject(StorageService);
+    const backing = new Map<string, unknown>();
+    storage.getItem = <T>(key: string) => (backing.has(key) ? (backing.get(key) as T) : null);
+    storage.setItem = (key: string, value: unknown) => { backing.set(key, value); };
+    storage.removeItem = (key: string) => { backing.delete(key); };
+
+    start();
+    const step = component.form()!.steps[0];
+    component.onValueChange(step, 'organisationName', 'Draft Org Name');
+    component.saveDraft();
+    backend.expectNone(url('/otr/me/organisation'));
+
+    const storedKey = Array.from(backing.keys()).find(k => k.startsWith('isms_otr_local_draft'));
+    expect(storedKey).toBeDefined();
+    expect(JSON.stringify(backing.get(storedKey!))).toContain('Draft Org Name');
+
+    // Simulate closing and reopening the registration: local draft restores the unsaved fields.
+    component.load();
+    backend.expectOne(url('/otr/form')).flush(FORM);
+    backend.expectOne(url('/otr/lookups')).flush({ sectors: [], districts: [] });
+    backend.expectOne(url('/otr/me')).flush(null, { status: 204, statusText: 'No Content' });
+    backend.expectOne(url('/otr/me/authorized-person')).flush(null, { status: 204, statusText: 'No Content' });
+    backend.expectOne(url('/otr/me/bank-details')).flush(null, { status: 204, statusText: 'No Content' });
+    expect(component.values()['organisation']['organisationName']).toBe('Draft Org Name');
+
+    // Final submit removes the local draft once the backend accepts the registration.
+    component.onDeclarationChange(true);
+    component.submit();
+    backend.expectOne(url('/otr/me/submit')).flush(org({ status: 'Submitted' }));
+    backend.expectOne(url('/otr/me')).flush(org({ status: 'Submitted' }));
+    backend.expectOne(url('/otr/me/authorized-person')).flush(person({ status: 'Submitted' }));
+    backend.expectOne(url('/otr/me/bank-details')).flush(bank({ status: 'Submitted' }));
+    expect(backing.has(storedKey!)).toBe(false);
   });
 
   it('shows the declaration error the backend returns on submit', () => {

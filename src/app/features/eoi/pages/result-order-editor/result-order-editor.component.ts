@@ -2,6 +2,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { StorageService } from '../../../../core/services/storage.service';
 import {
   ButtonComponent,
   DocTableDirective,
@@ -249,7 +250,7 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
           }
           @if (eSignAction(); as a) {
             @if (!a.done) {
-              <button appButton size="lg" [disabled]="busy() || !a.canSign" [attr.title]="a.note || null" (click)="showESign.set(true)">
+              <button appButton size="lg" [disabled]="busy() || !a.canSign" [attr.title]="a.note || null" (click)="openESign()">
                 <app-icon name="shield-check" size="sm" />
                 <span>{{ a.label }}</span>
               </button>
@@ -268,6 +269,7 @@ export class ResultOrderEditorComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ResultOrdersService);
+  private readonly storage = inject(StorageService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly leftLogo = DEFAULT_LEFT_LOGO_URL;
@@ -345,9 +347,10 @@ export class ResultOrderEditorComponent implements OnInit {
     this.form = applySigner(this.form, options.find(o => o.ssoId === ssoId) ?? null, previous);
   }
 
-  /** This order was e-signed by its signing authority: reload it (now Signed, read-only). */
+  /** This order was e-signed by its signing authority: clear local draft and reload it (now Signed, read-only). */
   onSigned(): void {
     this.showESign.set(false);
+    this.storage.removeItem(this.draftKey());
     this.showToast('The order is e-signed.');
     this.load();
   }
@@ -356,21 +359,32 @@ export class ResultOrderEditorComponent implements OnInit {
     this.form?.paragraphs.splice(index, 1);
   }
 
+  /** Saves the draft locally to localStorage only (submitted when e-signed). */
   save(): void {
     if (!this.form || this.busy()) return;
+    this.storage.setItem(this.draftKey(), this.form);
+    this.showToast('Draft saved locally.');
+  }
+
+  /** Persists the current draft to the backend right before opening the e-sign flow. */
+  openESign(): void {
+    if (this.busy()) return;
+    if (!this.form || !this.canEdit()) {
+      this.showESign.set(true);
+      return;
+    }
     this.saving.set(true);
     this.api
       .saveContent(this.eoiId, this.orderId, toContentRequest(this.form))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: dto => {
+        next: () => {
           this.saving.set(false);
-          this.apply(dto);
-          this.showToast('Draft saved. The PDF has been updated.');
+          this.showESign.set(true);
         },
         error: (e: unknown) => {
           this.saving.set(false);
-          this.showToast(errorText(e, 'The draft could not be saved.'));
+          this.showToast(errorText(e, 'The draft could not be prepared for signing.'));
         }
       });
   }
@@ -414,7 +428,13 @@ export class ResultOrderEditorComponent implements OnInit {
 
   private apply(dto: OrderEditorDto): void {
     this.editor.set(dto);
-    this.form = toDraftForm(dto);
+    const base = toDraftForm(dto);
+    const localDraft = dto.canEdit ? this.storage.getItem<OrderDraftForm>(this.draftKey()) : null;
+    this.form = localDraft ? { ...base, ...localDraft } : base;
+  }
+
+  private draftKey(): string {
+    return `isms_result_order_draft_${this.eoiId}_${this.orderId}`;
   }
 
   private showToast(message: string): void {

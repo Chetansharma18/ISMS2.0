@@ -2,9 +2,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { StorageService } from '../../core/services/storage.service';
 import {
   ActionModalComponent,
   ButtonComponent,
@@ -63,6 +65,15 @@ interface SectionView {
 }
 
 type SavingState = 'next' | 'draft' | 'submit' | null;
+
+interface OtrLocalDraft {
+  editMode: boolean;
+  steps: Record<string, OtrStepValues>;
+  declarationAccepted?: boolean;
+  savedAt: string;
+}
+
+const OTR_DRAFT_KEY_PREFIX = 'isms_otr_local_draft';
 
 const STEP_PERMISSION_TABLE: Record<string, string> = {
   organisation: 'OtrMeOrganisation',
@@ -157,7 +168,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
 
           @if (activeStepDef(); as step) {
             <div class="bg-white rounded-xl border border-[#D6E3F0] shadow-xs p-5 sm:p-7 space-y-6">
-              <div class="pb-3.5 border-b border-[#E8EEF5] flex items-center justify-between gap-3">
+              <div class="pb-3.5 border-b border-[#E8EEF5] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
                 <div class="min-w-0">
                   <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] m-0 leading-tight">{{ step.title }}</h2>
                   <p class="text-xs text-slate-500 m-0 mt-0.5">{{ step.subtitle }}</p>
@@ -221,8 +232,8 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
                 />
               }
 
-              <div class="pt-4 border-t border-[#E8EEF5] flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div>
+              <div class="pt-4 border-t border-[#E8EEF5] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+                <div class="w-full sm:w-auto flex justify-start">
                   @if (activeStep() === 1) {
                     <button appButton variant="outline" size="lg" type="button" (click)="leave()">
                       <app-icon name="chevron-left" />
@@ -236,7 +247,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
                   }
                 </div>
 
-                <div class="flex items-center gap-2.5 sm:gap-3 ml-auto justify-end">
+                <div class="w-full sm:w-auto flex flex-wrap items-center gap-2.5 sm:gap-3 sm:ml-auto justify-end">
                   @if (step.kind === 'form') {
                     @if (!readOnly()) {
                       <button appButton variant="outline" size="lg" type="button" [disabled]="saving() !== null" (click)="saveDraft()">
@@ -369,6 +380,8 @@ export class RegistrationShellComponent implements OnInit {
   private readonly pdf = inject(OtrPdfService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
+  private readonly storage = inject(StorageService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly form = this.api.form;
@@ -464,8 +477,21 @@ export class RegistrationShellComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ form, records }) => {
-          this.values.set(this.valuesFrom(form, records));
-          this.declarationAccepted.set(isSubmitted(records));
+          const base = this.valuesFrom(form, records);
+          const draft = this.readLocalDraft();
+          const submitted = isSubmitted(records);
+          if (draft && !draft.editMode && submitted && !this.editMode()) {
+            this.clearLocalDraft();
+          }
+          const applyDraft =
+            !!draft &&
+            ((!submitted && !draft.editMode) || (submitted && this.editMode() && draft.editMode));
+          this.values.set(applyDraft ? this.mergeLocalDraft(form, base, draft.steps) : base);
+          this.declarationAccepted.set(
+            applyDraft && !submitted && typeof draft.declarationAccepted === 'boolean'
+              ? draft.declarationAccepted
+              : submitted
+          );
           this.errors.set({});
           this.activeStep.set(this.startStep(form, records));
           this.loading.set(false);
@@ -520,11 +546,12 @@ export class RegistrationShellComponent implements OnInit {
     if (this.activeStep() > 1) this.show(this.activeStep() - 1);
   }
 
-  /** Saves the step and stays on it. */
+  /** Saves the current details to localStorage only (submitted to the backend on Next/Submit). */
   saveDraft(): void {
     const step = this.activeStepDef();
-    if (!step || step.kind !== 'form') return;
-    this.saveStep(step, 'draft', () => this.notifications.success(`${step.title} saved.`));
+    if (!step || step.kind !== 'form' || this.readOnly() || this.saving() !== null) return;
+    this.saveLocalDraft();
+    this.notifications.success(`${step.title} saved locally.`);
   }
 
   submit(): void {
@@ -536,6 +563,7 @@ export class RegistrationShellComponent implements OnInit {
       .subscribe({
         next: () => {
           this.saving.set(null);
+          this.clearLocalDraft();
           this.errors.set({});
           this.submittedOpen.set(true);
         },
@@ -730,6 +758,9 @@ export class RegistrationShellComponent implements OnInit {
           this.saving.set(null);
           // Show what the backend stored (trimmed, upper-cased PAN / IFSC, copied office address).
           this.values.update(all => ({ ...all, [step.key]: initialStepValues(step, record) }));
+          if (this.isSubmittedState()) {
+            this.clearLocalDraftStep(step.key);
+          }
           this.errors.update(all => {
             const next = { ...all };
             delete next[step.key];
@@ -792,6 +823,67 @@ export class RegistrationShellComponent implements OnInit {
     const values: Record<string, OtrStepValues> = {};
     for (const step of formSteps(form)) values[step.key] = initialStepValues(step, records[step.key]);
     return values;
+  }
+
+  private localDraftKey(): string {
+    const owner = this.auth.currentUser()?.id ?? 'guest';
+    return `${OTR_DRAFT_KEY_PREFIX}_${owner}`;
+  }
+
+  private saveLocalDraft(): void {
+    const payload: OtrLocalDraft = {
+      editMode: this.editMode(),
+      steps: this.values(),
+      declarationAccepted: this.declarationAccepted(),
+      savedAt: new Date().toISOString()
+    };
+    this.storage.setItem(this.localDraftKey(), payload);
+  }
+
+  private readLocalDraft(): OtrLocalDraft | null {
+    const draft = this.storage.getItem<OtrLocalDraft>(this.localDraftKey());
+    if (!draft || typeof draft !== 'object' || !draft.steps || typeof draft.steps !== 'object') {
+      return null;
+    }
+    return draft;
+  }
+
+  private mergeLocalDraft(
+    form: OtrFormDef,
+    base: Record<string, OtrStepValues>,
+    draftSteps: Record<string, OtrStepValues>
+  ): Record<string, OtrStepValues> {
+    const merged: Record<string, OtrStepValues> = { ...base };
+    for (const step of formSteps(form)) {
+      const saved = draftSteps[step.key];
+      if (!saved || typeof saved !== 'object') continue;
+      let nextStepValues = { ...(merged[step.key] ?? {}) };
+      for (const field of stepFields(step)) {
+        if (field.type === 'file') continue;
+        if (Object.prototype.hasOwnProperty.call(saved, field.key)) {
+          nextStepValues = setStepValue(step, nextStepValues, field.key, saved[field.key]);
+        }
+      }
+      merged[step.key] = nextStepValues;
+    }
+    return merged;
+  }
+
+  private clearLocalDraft(): void {
+    this.storage.removeItem(this.localDraftKey());
+  }
+
+  private clearLocalDraftStep(stepKey: string): void {
+    const draft = this.readLocalDraft();
+    if (!draft) return;
+    if (!(stepKey in draft.steps)) return;
+    const nextSteps = { ...draft.steps };
+    delete nextSteps[stepKey];
+    if (Object.keys(nextSteps).length === 0) {
+      this.clearLocalDraft();
+      return;
+    }
+    this.storage.setItem(this.localDraftKey(), { ...draft, steps: nextSteps });
   }
 
   /** Unlocks edit mode on a submitted registration (when Edit permission is granted) and opens the step prefilled. */

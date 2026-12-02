@@ -1,6 +1,7 @@
 import { ApiFieldError } from '../../core/http/api-error';
 import {
   BackendFieldValidationRule,
+  localTodayIso,
   normalizeAllowedExtensions,
   validateFormFieldInput
 } from '../../shared/utils/field-validation.util';
@@ -94,6 +95,8 @@ function fixedField(stepKey: string, dto: OtrFixedFieldDto, lookups: OtrLookups)
     transform: layout.transform,
     numericOnly: layout.numericOnly ?? (type === 'tel'),
     documentType: layout.documentType,
+    minDate: layout.minDate,
+    maxDate: layout.maxDate,
     rules
   };
   if (layout.optionsSource === 'sectors') field.options = sectorOptions(lookups);
@@ -381,6 +384,12 @@ export function dynamicFieldErrors(step: OtrStepDef, values: OtrStepValues): Rec
   return errors;
 }
 
+/** Resolves `'today'` (or an explicit `YYYY-MM-DD` date bound) for HTML date inputs and validators. */
+export function resolveOtrDateBound(bound: string | undefined): string | undefined {
+  if (!bound) return undefined;
+  return bound === 'today' ? localTodayIso() : bound;
+}
+
 /**
  * The message for one visible field (required, number, e-mail, length, range, pattern and customErrorMessage from the
  * schema), or undefined when the value is fine. The screen also runs it on each change for both static & dynamic fields.
@@ -409,7 +418,9 @@ export function fieldError(field: OtrFieldDef, values: OtrStepValues): string | 
     value,
     {
       required: isFieldRequired(field, values),
-      transform: field.transform === 'upper' ? 'upper' : undefined
+      transform: field.transform === 'upper' ? 'upper' : undefined,
+      minDate: resolveOtrDateBound(field.minDate),
+      maxDate: resolveOtrDateBound(field.maxDate)
     }
   );
 }

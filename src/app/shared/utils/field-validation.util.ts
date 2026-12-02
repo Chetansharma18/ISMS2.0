@@ -36,9 +36,49 @@ export interface FieldValidationOptions {
   allowedExtensions?: string[];
   /** Pre-computed max file size in MB (overrides `field.validation.maxFileSizeMb`). */
   maxSizeMb?: number;
+  /** Inclusive lower date bound (`YYYY-MM-DD`) when validating `date` inputs. */
+  minDate?: string;
+  /** Inclusive upper date bound (`YYYY-MM-DD`) when validating `date` inputs. */
+  maxDate?: string;
 }
 
 const DEFAULT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Returns the local calendar date in `YYYY-MM-DD` form. */
+export function localTodayIso(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Parses `YYYY-MM-DD` (or `DD/MM/YYYY` / `DD-MM-YYYY`) into a strict `YYYY-MM-DD` calendar date, or null if invalid. */
+export function normalizeDateIso(raw: string): string | null {
+  const text = raw.trim();
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  const dmyMatch = !isoMatch ? /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text) : null;
+  if (!isoMatch && !dmyMatch) return null;
+
+  const year = Number(isoMatch ? isoMatch[1] : dmyMatch![3]);
+  const month = Number(isoMatch ? isoMatch[2] : dmyMatch![2]);
+  const day = Number(isoMatch ? isoMatch[3] : dmyMatch![1]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function formatDisplayDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : iso;
+}
 
 export function normalizeAllowedExtensions(raw: string | string[] | null | undefined): string[] {
   if (!raw) return [];
@@ -136,8 +176,8 @@ export function validateFormFieldInput(
 
   if (isBlankValue(value, type)) {
     if (!required) return undefined;
-    // When only customErrorMessage is configured (no separate length/regex rule), show it on blank required input too.
-    if (!hasFormatConstraints(rule) && customMessage) {
+    // When only customErrorMessage is configured (no separate length/regex/date rule), show it on blank required input too.
+    if (!hasFormatConstraints(rule) && options.minDate == null && options.maxDate == null && customMessage) {
       return customMessage;
     }
     return type === 'file' ? `Please upload ${label}.` : `${label} is required.`;
@@ -156,6 +196,24 @@ export function validateFormFieldInput(
   let text = String(value).trim();
   if (options.transform === 'upper') text = text.toUpperCase();
   else if (options.transform === 'lower') text = text.toLowerCase();
+
+  if (type === 'date') {
+    const iso = normalizeDateIso(text);
+    if (!iso) {
+      return customMessage ?? `Enter a valid date for ${label}.`;
+    }
+    if (options.minDate && iso < options.minDate) {
+      return customMessage ?? `${label} must be on or after ${formatDisplayDate(options.minDate)}.`;
+    }
+    if (options.maxDate && iso > options.maxDate) {
+      return customMessage ?? (
+        options.maxDate === localTodayIso()
+          ? `${label} cannot be in the future.`
+          : `${label} must be on or before ${formatDisplayDate(options.maxDate)}.`
+      );
+    }
+    return undefined;
+  }
 
   if (type === 'number' || type === 'currency') {
     const cleanNumText = type === 'currency' ? text.replace(/[₹,\s]/g, '') : text;

@@ -381,10 +381,12 @@ export class FormSelectComponent implements OnInit, OnChanges, OnDestroy {
     if (this.multiple) {
       const list = this.selectedValues();
       if (list.length === 0) return '';
-      if (list.length <= 2) {
-        return list.join(', ');
+      const entryMap = new Map(this.entries().map(entry => [entry.value, entry.label]));
+      const labels = list.map(val => entryMap.get(val) ?? val);
+      if (labels.length <= 2) {
+        return labels.join(', ');
       }
-      return `${list[0]}, ${list[1]} (+${list.length - 2} more)`;
+      return `${labels[0]}, ${labels[1]} (+${labels.length - 2} more)`;
     }
     if (!this.value) return '';
     return this.entries().find(entry => entry.value === this.value)?.label ?? this.value;

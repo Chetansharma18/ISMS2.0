@@ -5,11 +5,14 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { ActivatedRoute } from '@angular/router';
 import { Observable, catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { ApiError } from '../../core/http/api-error';
+import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
+import { OtrLookups } from '../registration/models/otr-api.model';
+import { toLookups } from '../registration/services/otr-registration.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { humanizeTableName, menuLabel, tableApiPath } from '../../core/permissions/permitted-tables.util';
-import { validateFormFieldInput } from '../../shared/utils/field-validation.util';
+import { localTodayIso, validateFormFieldInput } from '../../shared/utils/field-validation.util';
 import type { ResourceRepository } from '../../core/services/data-engine.service';
 import {
   ButtonComponent,
@@ -486,6 +489,8 @@ interface FormStepSummary {
                                       [placeholder]="field.placeholder ?? ('Enter ' + field.label.toLowerCase())"
                                       [required]="field.required"
                                       [maxLength]="field.maxLength ?? undefined"
+                                      [min]="field.fieldType === 'date' && field.key === 'dateOfRegistration' ? '1900-01-01' : undefined"
+                                      [max]="field.fieldType === 'date' && field.key === 'dateOfRegistration' ? todayIso : undefined"
                                       [error]="getFieldError(field.key)"
                                       [infoTooltip]="field.tooltip"
                                     />
@@ -1144,21 +1149,28 @@ export class TableModulePageComponent {
   );
 
   protected readonly reloadTrigger = signal<number>(0);
+  protected readonly otrLookups = signal<OtrLookups>({ sectors: [], districts: [] });
 
   protected readonly load = toSignal(
     toObservable(computed(() => ({ path: this.path(), reload: this.reloadTrigger() }))).pipe(
       distinctUntilChanged((a, b) => a.path === b.path && a.reload === b.reload),
-      switchMap(({ path }) =>
-        !path
-          ? of<LoadState>({ status: 'idle' })
-          : this.get(path).pipe(
-            map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res) })),
-            catchError((error: unknown) =>
-              of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' })
-            ),
-            startWith<LoadState>({ status: 'loading' })
-          )
-      )
+      switchMap(({ path }) => {
+        if (!path) return of<LoadState>({ status: 'idle' });
+        if (path.startsWith('/otr/')) {
+          this.http.call<unknown>(API_ENDPOINTS.OTR.LOOKUPS, { flags: { skipErrorToast: true } }).pipe(
+            map(res => toLookups(res)),
+            catchError(() => of<OtrLookups>({ sectors: [], districts: [] })),
+            takeUntilDestroyed(this.destroyRef)
+          ).subscribe(lookups => this.otrLookups.set(lookups));
+        }
+        return this.get(path).pipe(
+          map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res) })),
+          catchError((error: unknown) =>
+            of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' })
+          ),
+          startWith<LoadState>({ status: 'loading' })
+        );
+      })
     ),
     { initialValue: { status: 'idle' } as LoadState }
   );
@@ -1470,24 +1482,19 @@ export class TableModulePageComponent {
       ];
     }
     if (field.key === 'registeredDistrict' || field.key === 'officeDistrict') {
-      return [
-        { value: 'Jaipur', label: 'Jaipur' },
-        { value: 'Jodhpur', label: 'Jodhpur' },
-        { value: 'Udaipur', label: 'Udaipur' },
-        { value: 'Kota', label: 'Kota' },
-        { value: 'Bikaner', label: 'Bikaner' },
-        { value: 'Ajmer', label: 'Ajmer' },
-        { value: 'Alwar', label: 'Alwar' }
-      ];
+      const districts = this.otrLookups().districts;
+      if (districts.length > 0) {
+        const stateKey = field.key === 'officeDistrict' ? 'officeState' : 'registeredState';
+        const selectedState = String(this.liveFormValues()[stateKey] ?? '').trim().toLowerCase();
+        const filtered = selectedState
+          ? districts.filter(d => d.state.toLowerCase() === selectedState)
+          : districts;
+        return filtered.map(d => ({ value: d.name, label: d.name }));
+      }
+      return [];
     }
-    if (field.key === 'preferredSectorIds') {
-      return [
-        { value: '1', label: 'Electronics & Hardware' },
-        { value: '2', label: 'Healthcare & Life Sciences' },
-        { value: '3', label: 'Automotive' },
-        { value: '4', label: 'IT & IT-ES' },
-        { value: '5', label: 'Apparel & Handlooms' }
-      ];
+    if (field.key === 'preferredSectorIds' || field.key === 'preferredSector') {
+      return this.otrLookups().sectors.map(s => ({ value: String(s.id), label: s.name }));
     }
     if (field.key === 'designation') {
       return [

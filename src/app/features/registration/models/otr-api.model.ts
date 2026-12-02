@@ -201,6 +201,9 @@ export interface OtrFieldDef {
   maxSizeMb?: number;
   /** File fields: the backend's document type in /otr/me/documents/{documentType}. */
   documentType?: string;
+  /** Date bounds (`YYYY-MM-DD` or `'today'`). */
+  minDate?: string;
+  maxDate?: string;
   /** An extra field from the step's FormManager schema, saved in dynamicFormAnswers. */
   dynamic?: boolean;
   /** FormManager validation of a dynamic field. */

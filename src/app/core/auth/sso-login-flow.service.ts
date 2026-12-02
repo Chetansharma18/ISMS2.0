@@ -71,8 +71,6 @@ export class SsoLoginFlowService {
   private chosenRoleId: number | null = null;
   /** True while switching the role of an existing session (not a fresh sign-in). */
   private switching = false;
-  /** switch-role succeeded: the old session is gone, so giving up now means signing out of the portal. */
-  private sessionEnded = false;
   /** Name of the role being switched to (null when not switching); the dialogs word their text with it. */
   readonly switchTargetName = signal<string | null>(null);
   /** Setup token of the 2FA challenge (only when nothing is set up yet); lets the user set a PIN during sign-in. */
@@ -215,30 +213,24 @@ export class SsoLoginFlowService {
   }
 
   /**
-   * Abandons the sign-in. During a role switch the previous session has already ended on the server, so the user is
-   * signed out of the portal (RajSSO stays signed in: Login brings them back without credentials).
+   * Abandons the sign-in or role-switch dialog and closes the modal. During a role switch the existing session stays
+   * active on the server until verification finishes, so cancelling simply returns the user to their current session.
    */
   cancel(): void {
-    const ended = this.sessionEnded;
     this.reset();
-    if (ended) {
-      this.auth.endSessionLocally();
-      this.notifications.info('Role switch cancelled. You have been signed out of the portal; sign in again to continue.');
-    }
   }
 
   /**
    * Switches the signed-in user to another of their roles, without going back to RajSSO:
    *
-   * 1. `POST /auth/switch-role { roleId }`. The backend checks the role, ends the current session (clears the access
-   *    and refresh cookies) and returns a fresh one-time login token scoped to that role (`loginCallbackToken`; web
-   *    also gets it as the login_callback_token cookie).
+   * 1. `POST /auth/switch-role { roleId }`. The backend checks the role and returns a fresh one-time login token
+   *    scoped to that role (`loginCallbackToken`; web also gets it as the `login_callback_token` cookie) while keeping
+   *    the current session cookies intact until the switch succeeds.
    * 2. `verify-login-token` with that token: the same steps as after RajSSO follow. When the new role needs 2FA the
    *    "Two-Factor Authentication (2FA)" dialog appears; otherwise the new session opens at once.
    * 3. The session, permissions and sidebar follow the new role, and the user lands on its first screen.
    *
-   * If switch-role fails, the current session is untouched. Once it succeeded the old session no longer exists, so
-   * cancelling the 2FA step (or a failure after it) signs the user out of the portal (RajSSO stays signed in).
+   * Cancelling the 2FA step (or a failure during the switch) simply closes the modal and leaves the current session active.
    */
   switchRole(roleId: number): void {
     const { roles, activeRoleId } = this.auth.sessionRoles();
@@ -256,13 +248,9 @@ export class SsoLoginFlowService {
     this.authApi.switchRole(roleId).subscribe({
       next: res => {
         if (res.success === false) {
-          // Refused before anything changed: the current session is still valid.
           this.abort(res.message ?? 'Could not switch role. Please try again.');
           return;
         }
-        // From here on the old session is gone; the new one opens with the login token, as after RajSSO.
-        this.sessionEnded = true;
-        this.authApi.sessionPaused = true;
         if (res.user) this.user = res.user;
         if (res.selectedRoleId) this.chosenRoleId = res.selectedRoleId;
         this.run(this.authApi.verifyLoginToken(res.loginCallbackToken ?? null), true);
@@ -383,17 +371,7 @@ export class SsoLoginFlowService {
 
   private abort(message?: string | null): void {
     const switching = this.switching;
-    const ended = this.sessionEnded;
     this.reset();
-    if (ended) {
-      // The previous session was already closed by switch-role and the new one could not be opened.
-      this.auth.endSessionLocally();
-      this.notifications.error(
-        `${message || 'The new role could not be opened.'} You have been signed out of the portal; sign in again to continue.`,
-        'Role switch failed'
-      );
-      return;
-    }
     this.notifications.error(
       message || (switching ? 'Could not switch role. Please try again.' : 'Sign-in failed. Please sign in again.'),
       switching ? 'Role switch failed' : 'Sign-in failed'
@@ -417,7 +395,6 @@ export class SsoLoginFlowService {
     this.setupToken.set(null);
     this.resettingPin.set(false);
     this.switching = false;
-    this.sessionEnded = false;
     this.authApi.sessionPaused = false;
     this.switchTargetName.set(null);
   }

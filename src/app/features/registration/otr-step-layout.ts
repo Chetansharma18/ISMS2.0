@@ -50,6 +50,9 @@ export interface OtrFieldLayout {
   documentType?: string;
   accept?: string;
   maxSizeMb?: number;
+  /** Date bounds (`YYYY-MM-DD` or `'today'`). */
+  minDate?: string;
+  maxDate?: string;
 }
 
 const YES_NO = ['Yes', 'No'];
@@ -86,7 +89,7 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
       ...DOCS
     },
     registrationNumber: { transform: 'upper', placeholder: 'Enter registration number' },
-    dateOfRegistration: { value: 'date' },
+    dateOfRegistration: { value: 'date', minDate: '1900-01-01', maxDate: 'today' },
     stateOfRegistration: { options: STATES_MASTER, default: 'Rajasthan', placeholder: 'Select state / UT' },
     organisationPan: { transform: 'upper', placeholder: 'Enter PAN number' },
     registrationCertificateDoc: {

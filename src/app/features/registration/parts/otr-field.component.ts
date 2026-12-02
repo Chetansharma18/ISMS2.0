@@ -4,7 +4,7 @@ import { FormSelectComponent, SelectItem } from '../../../shared/components/form
 import { FormTextareaComponent } from '../../../shared/components/form-controls/form-textarea/form-textarea.component';
 import { FormFileUploadComponent } from '../../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { OtrDocument, OtrFieldDef, OtrStepValues, OtrValue } from '../models/otr-api.model';
-import { fieldOptions, isFieldCopied, isFieldRequired, toFileDoc } from '../otr-form.util';
+import { fieldOptions, isFieldCopied, isFieldRequired, resolveOtrDateBound, toFileDoc } from '../otr-form.util';
 
 /**
  * One field of the backend's OTR form definition, drawn with the kit form controls. It shows the value, the "*"
@@ -119,8 +119,8 @@ import { fieldOptions, isFieldCopied, isFieldRequired, toFileDoc } from '../otr-
           [numericOnly]="isNumericOnly()"
           [uppercase]="f.transform === 'upper'"
           [maxLength]="maxLength()"
-          [min]="f.type === 'number' ? numberText(f.rules?.min) : undefined"
-          [max]="f.type === 'number' ? numberText(f.rules?.max) : undefined"
+          [min]="minInputAttr()"
+          [max]="maxInputAttr()"
           [hint]="f.hint"
           [error]="displayError()"
         />
@@ -237,6 +237,20 @@ export class OtrFieldComponent {
     if (f.type === 'number') return undefined;
     if (f.rules?.maxLength) return f.rules.maxLength;
     if (f.type === 'tel') return 10;
+    return undefined;
+  });
+
+  readonly minInputAttr = computed<string | undefined>(() => {
+    const f = this.field();
+    if (f.type === 'date') return resolveOtrDateBound(f.minDate);
+    if (f.type === 'number') return this.numberText(f.rules?.min);
+    return undefined;
+  });
+
+  readonly maxInputAttr = computed<string | undefined>(() => {
+    const f = this.field();
+    if (f.type === 'date') return resolveOtrDateBound(f.maxDate);
+    if (f.type === 'number') return this.numberText(f.rules?.max);
     return undefined;
   });
 

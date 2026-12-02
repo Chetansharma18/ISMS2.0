@@ -52,9 +52,9 @@ export class AuthApiService {
   }
 
   /**
-   * Starts a role switch for the signed-in user. On success the backend has already ended the current session and
-   * returns a fresh login token for the new role (`loginCallbackToken`, also set as a cookie for web), which
-   * `verifyLoginToken` exchanges: the sign-in steps after RajSSO then run again (2FA when the new role needs it).
+   * Starts a role switch for the signed-in user. On success the backend keeps the current session intact until
+   * verification finishes and returns a fresh login token for the new role (`loginCallbackToken`, also set as a cookie
+   * for web), which `verifyLoginToken` exchanges (running 2FA when the new role needs it).
    */
   switchRole(roleId: number): Observable<LoginStepResponse> {
     return this.http.call<LoginStepResponse>(API_ENDPOINTS.AUTH.SWITCH_ROLE, {

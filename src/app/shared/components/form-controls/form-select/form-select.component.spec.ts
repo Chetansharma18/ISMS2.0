@@ -75,4 +75,25 @@ describe('FormSelectComponent (Bugs 1 & 6)', () => {
     expect(component.value).toBe('Rajasthan');
     expect(emitSpy).toHaveBeenCalledWith('Rajasthan');
   });
+
+  it('displays option labels instead of raw values in multiple selection mode', () => {
+    fixture.componentRef.setInput('multiple', true);
+    fixture.componentRef.setInput('options', []);
+    fixture.componentRef.setInput('items', [
+      { value: '1', label: 'Aerospace and Aviation' },
+      { value: '2', label: 'Agriculture' },
+      { value: '3', label: 'Apparel' }
+    ]);
+    fixture.componentRef.setInput('values', ['1', '2']);
+    fixture.detectChanges();
+
+    expect(component.selectedLabel()).toBe('Aerospace and Aviation, Agriculture');
+    const triggerText = (fixture.nativeElement.querySelector('button[aria-haspopup="listbox"]') as HTMLElement).textContent?.trim();
+    expect(triggerText).toContain('Aerospace and Aviation, Agriculture');
+    expect(triggerText).not.toContain('1, 2');
+
+    fixture.componentRef.setInput('values', ['1', '2', '3']);
+    fixture.detectChanges();
+    expect(component.selectedLabel()).toBe('Aerospace and Aviation, Agriculture (+1 more)');
+  });
 });

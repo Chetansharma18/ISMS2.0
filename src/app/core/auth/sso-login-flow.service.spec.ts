@@ -154,7 +154,7 @@ describe('SsoLoginFlowService', () => {
     expect(flow.switchTargetName()).toBe('admin');
     const sw = expectPost('/auth/switch-role');
     expect(sw.request.body).toEqual({ roleId: 2, client: 'web' });
-    // The backend ends the old session and hands back a fresh login token scoped to the new role.
+    // The backend keeps the current session active and hands back a fresh login token scoped to the new role.
     sw.flush({ success: true, requires2FA: false, selectedRoleId: 2, loginCallbackToken: 'switch.token' });
 
     // The sign-in steps after RajSSO run again with that token (no RajSSO round trip).
@@ -210,7 +210,7 @@ describe('SsoLoginFlowService', () => {
     expect(TestBed.inject(NotificationService).notifications().some(n => n.message.includes('not assigned'))).toBe(true);
   });
 
-  it('signs out of the portal when the 2FA of the new role is cancelled (the old session has ended)', () => {
+  it('closes the 2FA modal and keeps the current session when a role switch is cancelled', () => {
     const auth = TestBed.inject(AuthService);
     const endSession = vi.spyOn(auth, 'endSessionLocally').mockImplementation(() => {});
     auth.setSessionRoles([{ id: 1, name: 'superAdmin' }, { id: 2, name: 'admin' }], 1);
@@ -220,13 +220,14 @@ describe('SsoLoginFlowService', () => {
     expect(flow.step()).toBe('two-step');
 
     flow.cancel();
-    expect(endSession).toHaveBeenCalledTimes(1);
+    expect(endSession).not.toHaveBeenCalled();
     expect(flow.step()).toBe('idle');
     expect(flow.switchTargetName()).toBeNull();
+    expect(auth.sessionRoles().activeRoleId).toBe(1);
     expect(completeSignIn).not.toHaveBeenCalled();
   });
 
-  it('signs out of the portal when the new login token is rejected', () => {
+  it('keeps the current session when the new login token is rejected during role switch', () => {
     const auth = TestBed.inject(AuthService);
     const endSession = vi.spyOn(auth, 'endSessionLocally').mockImplementation(() => {});
     auth.setSessionRoles([{ id: 1, name: 'superAdmin' }, { id: 2, name: 'admin' }], 1);
@@ -236,8 +237,9 @@ describe('SsoLoginFlowService', () => {
       { verified: false, message: 'Invalid or expired login token. Please sign in again.' },
       { status: 400, statusText: 'Bad Request' }
     );
-    expect(endSession).toHaveBeenCalledTimes(1);
+    expect(endSession).not.toHaveBeenCalled();
     expect(flow.step()).toBe('idle');
+    expect(auth.sessionRoles().activeRoleId).toBe(1);
   });
 
   it('explains when the backend has no switch-role endpoint yet', () => {

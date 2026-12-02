@@ -1,54 +1,60 @@
 import { Component, DestroyRef, inject, signal, computed, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin, map } from 'rxjs';
 import { CommonModule } from '@angular/common';
+import { NotificationService } from '../../core/services/notification.service';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { StorageService } from '../../core/services/storage.service';
 import { EOI_WIZARD_STEP_COUNT, EoiDraft, EoiDraftService } from '../../core/services/eoi-draft.service';
 import { PermissionService } from '../../core/permissions/permission.service';
-import { NotificationService } from '../../core/services/notification.service';
 import { SchemeService } from './services/scheme.service';
-import { SchemeRequirementsService } from '../../core/services/scheme-requirements.service';
+import { ApiError } from '../../core/http/api-error';
+import { HttpService } from '../../core/http/http.service';
+import { API_ENDPOINTS } from '../../core/config/api.config';
+import { EoiDetail } from './services/eoi-config.model';
+import {
+  annexureItemsFrom,
+  committeeErrorText,
+  mergeCommitteePeople,
+  toCommitteeAdmin,
+  detailToForm,
+  detailToScheme,
+  docItemsFrom,
+  mapSaveErrors,
+  noticeDetailToScheme,
+  schemeItemsFrom
+} from './services/eoi-config.util';
 import {
   TableComponent,
   ActionModalComponent,
   ButtonComponent,
   IconComponent,
+  PageHeaderComponent,
   TableColumn,
   formatInr,
   MasterFilterBarComponent,
   MasterFilterConfig,
   StatusFilterOption
 } from '../../shared';
-import { DataEngineService } from '../../core/services/data-engine.service';
 import {
   SchemeMasterItem,
   SchemeCategoryMasterItem,
-  EoiCategoryItem,
   DocMasterItem,
   AnnexureMasterItem
 } from '../../core/models/admin-masters.model';
-import {
-  MOCK_SCHEME_MASTER_ITEMS,
-  MOCK_SCHEME_CATEGORY_MASTER_ITEMS
-} from '../../core/mock/data/admin-masters.mock';
-import { DOC_MASTER_STORAGE_KEY, INITIAL_DOC_ITEMS } from '../admin-master/doc-master.component';
-import { ANNEXURE_MASTER_STORAGE_KEY, INITIAL_ANNEXURE_ITEMS } from '../admin-master/annexure-master.component';
+import { DataEngineService } from '../../core/services/data-engine.service';
+
 import { SchemeDetailViewComponent } from './scheme-detail-view.component';
-import { EoiAttachment, EoiDocumentItem, EoiFormData, EoiRequiredInfoItem, SchemeTender } from './tenders.models';
+import { CommitteeAdmin, EoiAttachment, EoiDocumentItem, EoiFormData, EoiRequiredInfoItem, SchemeTender } from './tenders.models';
 import {
-  buildCorrigendumDoc,
-  buildSchemeFromForm,
   createEmptyEoiForm,
-  eoiFormFromScheme,
-  filterActiveSchemes,
-  isEoiFormValid,
   isSchemeClosed,
   parseMasterEntriesByScheme,
-  validateEoiFormComplete,
-  validatePublishDetailsStep,
-  validateUploadingDetailsStep
+  toInputDate,
+  validateEoiFormComplete
 } from './tenders-page/tenders-page.util';
+import { publishValueErrors } from './tenders-page/publish-fields.util';
 import { StepperComponent, StepperStep } from '../../shared/components/stepper/stepper.component';
 import { ConfigureEoiFormComponent } from './tenders-page/configure-eoi-form.component';
 import { CommitteeAssignmentModalComponent } from './tenders-page/committee-assignment-modal.component';
@@ -71,6 +77,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
     ActionModalComponent,
     ButtonComponent,
     IconComponent,
+    PageHeaderComponent,
     StepperComponent,
     SchemeDetailViewComponent,
     ConfigureEoiFormComponent,
@@ -89,48 +96,38 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
            VIEW 1: CONFIGURE / EDIT EOI SCREEN (Full Page View)
            ==================================================================== -->
       @if (showConfigureScreen()) {
-        <div class="p-4 sm:p-6 lg:p-7 font-sans" style="background-color: #ffffff;">
+        <div class="w-full font-sans" style="background-color: #ffffff;">
+          <!-- Sticky Top Header & Stepper Bar -->
+          <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 sm:px-5 pt-4 sm:pt-5 pb-3 space-y-3">
+            <app-page-header
+              [title]="editingSchemeRefNo() ? 'Edit EOI Configuration' : 'Configure New EOI'"
+              [breadcrumbs]="[
+                { label: 'Home', url: '/' },
+                { label: 'Active EOI', url: '/admin/eoi-configuration' },
+                { label: editingSchemeRefNo() ? 'Edit EOI' : 'Configure New EOI' }
+              ]"
+              [showBack]="true"
+              (back)="closeConfigureScreen()"
+              backTitle="Back to Active EOI"
+            >
+            </app-page-header>
 
-          <!-- 1. Header with Back button and Page Title (Matching scheme-form pattern) -->
-          <div class="mb-3.5 space-y-2">
-            <div>
-              <button
-                appButton
-                variant="outline"
-                size="sm"
-                type="button"
-                (click)="closeConfigureScreen()"
-              >
-                <app-icon name="back" />
-                <span>Back</span>
-              </button>
+            <!-- Step progress card -->
+            <div class="w-full">
+              <app-stepper
+                variant="wizard"
+                ariaLabel="EOI Configuration Steps"
+                [steps]="eoiWizardSteps"
+                [currentStep]="eoiCurrentStep()"
+                [completedSteps]="completedEoiSteps()"
+                (stepClick)="goToEoiStep($event)"
+              ></app-stepper>
             </div>
-
-            <div>
-              <h1 class="text-2xl sm:text-[26px] font-bold text-[#7C0E44] tracking-tight m-0">
-                {{ editingSchemeRefNo() ? 'Edit EOI Configuration' : 'Configure New EOI' }}
-              </h1>
-            </div>
-
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
-              {{ editingSchemeRefNo() ? 'Update the scheme parameters, required documents, and custom fields below.' : 'Complete the two steps below to configure and publish an Expression of Interest application.' }}
-            </p>
           </div>
 
-          <!-- 2. Step progress card (Wizard Stepper - Full width border with centered steps) -->
-          <div class="mb-3.5 w-full">
-            <app-stepper
-              variant="wizard"
-              ariaLabel="EOI Configuration Steps"
-              [steps]="eoiWizardSteps"
-              [currentStep]="eoiCurrentStep()"
-              [completedSteps]="completedEoiSteps()"
-              (stepClick)="goToEoiStep($event)"
-            ></app-stepper>
-          </div>
-
-          <!-- Main Form Card Container - Styled exactly like Registration Form Box -->
-          <div class="bg-white rounded-xl border border-[#D6E3F0] shadow-xs p-5 sm:p-7 space-y-6">
+          <div class="p-4 sm:p-5">
+            <!-- Main Form Card Container - Styled exactly like Registration Form Box -->
+            <div class="bg-white rounded-xl border border-[#D6E3F0] shadow-xs p-5 sm:p-7 space-y-6">
 
             <!-- Card Header Strip -->
             <div class="pb-4 border-b border-[#E8EEF5] flex items-center justify-between gap-3">
@@ -182,7 +179,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
               [currentRefNo]="editingSchemeRefNo()"
               [externalVersion]="eoiFormVersion()"
               (schemeChange)="onSchemeSelected($event)"
-              (formChange)="autoSaveDraft()"
+              (formChange)="onFormChange()"
               (attach)="openAttachmentModal()"
               (removeAttachment)="removeAttachment($event)"
               (addDocument)="addEoiDocument()"
@@ -234,6 +231,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
               }
             </div>
 
+            </div>
           </div>
         </div>
       } @else if (selectedScheme(); as s) {
@@ -242,7 +240,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
              ==================================================================== -->
         <app-scheme-detail-view
           [scheme]="s"
-          [rfpDocs]="rfpDocuments"
+          [rfpDocs]="rfpDocsFor(s)"
           [annexures]="getSchemeAnnexures(s)"
           [requiredInfo]="getSchemeRequiredDocs(s)"
           [hideApplyButton]="isSuperAdmin()"
@@ -314,38 +312,38 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
           >
           </app-table>
 
-          <!-- Scheme name, with Government-style Blinking "NEW" / "Expired" badge and "pending" tag when the applicant left this application unfinished -->
+          <!-- Scheme name centered, with static top-right "NEW" / "Expired" / "Pending" status tags -->
           <ng-template #schemeNameTemplate let-item>
-            <div class="flex items-start justify-between gap-2">
-              <span class="text-slate-800 font-medium text-[13px] leading-snug">{{ item.schemeName }}</span>
-              <div class="inline-flex items-center gap-1.5 shrink-0 pt-0.5">
-                @if (isSchemeExpired(item)) {
-                  <span
-                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase bg-rose-50 text-rose-700 border border-rose-200 shrink-0 shadow-2xs"
-                    title="Scheme Expired &bull; Closing Date: {{ item.closingDate }}"
-                  >
-                    <app-icon name="clock" size="xs" class="text-rose-500 shrink-0" />
-                    <span class="animate-blink font-extrabold text-rose-700">Expired</span>
-                  </span>
-                } @else if (isNewScheme(item)) {
-                  <span
-                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase bg-[#DC2626] text-white shadow-xs animate-blink shrink-0"
-                    title="Newly Added Scheme"
-                  >
-                    <app-icon name="bell" size="xs" class="text-white shrink-0" />
-                    <span>NEW</span>
-                  </span>
-                }
-                @if (draftFor(item.refNo); as draft) {
-                  <span
-                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-amber-300 bg-amber-100 text-amber-800 text-[10px] font-semibold shrink-0"
-                    title="Application Pending &bull; Step {{ draft.step }} of {{ draftStepCount }}"
-                  >
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
-                    Pending
-                  </span>
-                }
-              </div>
+            <div class="relative flex items-center justify-center min-h-[28px] px-10">
+              <span class="text-slate-800 font-medium text-[13px] leading-snug text-center">{{ item.schemeName }}</span>
+              @if (isSchemeExpired(item) || isNewScheme(item) || draftFor(item.refNo)) {
+                <div class="absolute -top-1 -right-1.5 inline-flex items-center gap-1 shrink-0">
+                  @if (isSchemeExpired(item)) {
+                    <span
+                      class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wide uppercase bg-rose-50 text-rose-700 border border-rose-200 leading-none"
+                      title="Scheme Expired &bull; Closing Date: {{ item.closingDate }}"
+                    >
+                      Expired
+                    </span>
+                  } @else if (isNewScheme(item)) {
+                    <span
+                      class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase bg-[#DC2626] text-white leading-none"
+                      title="Newly Added Scheme"
+                    >
+                      NEW
+                    </span>
+                  }
+                  @if (draftFor(item.refNo); as draft) {
+                    <span
+                      class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-amber-300 bg-amber-100 text-amber-800 text-[9px] font-semibold leading-none"
+                      title="Application Pending &bull; Step {{ draft.step }} of {{ draftStepCount }}"
+                    >
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+                      Pending
+                    </span>
+                  }
+                </div>
+              }
             </div>
           </ng-template>
 
@@ -380,7 +378,9 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
       <app-committee-assignment-modal
         [isOpen]="showCommitteeModal()"
         [scheme]="selectedSchemeForCommittee()"
-        [admins]="availableAdmins"
+        [admins]="availableAdmins()"
+        [serverError]="committeeError()"
+        [saving]="committeeSaving()"
         (save)="saveCommittee($event)"
         (close)="closeCommitteeModal()"
       ></app-committee-assignment-modal>
@@ -430,14 +430,26 @@ export class TendersPageComponent {
   private schemeService = inject(SchemeService);
   private storage = inject(StorageService);
   private destroyRef = inject(DestroyRef);
-  private notificationService = inject(NotificationService);
 
   private permissions = inject(PermissionService);
   readonly currentUser = this.authService.currentUser;
 
-  readonly isProfileIncomplete = computed(() => this.permissions.hasRole('new_user'));
+  /** Registered OTR status loaded from GET /otr/me (null = not checked yet). */
+  private readonly hasRegisteredProfile = signal<boolean | null>(null);
 
-  readonly isSuperAdmin = computed(() => this.permissions.hasRole('super_admin'));
+  readonly isProfileIncomplete = computed(() => {
+    const registered = this.hasRegisteredProfile();
+    if (registered !== null) return !registered;
+    const user = this.currentUser();
+    if (user?.isProfileComplete === true) return false;
+    if (user?.isProfileComplete === false) return true;
+    return this.permissions.hasRole('new_user');
+  });
+
+  private readonly http = inject(HttpService);
+  private readonly dataEngine = inject(DataEngineService);
+  /** EOI administration: the EOI Configuration route and the EoiNotices permission (from the backend). */
+  readonly isSuperAdmin = computed(() => this.router.url.startsWith('/admin/eoi-configuration') && this.schemeService.isAdmin());
   readonly isNewOrExistingUser = computed(() => this.permissions.hasRole(['new_user', 'existing_user']));
 
   // Schemes reactive state managed via SchemeService (connected to central Mock/API engine)
@@ -467,30 +479,20 @@ export class TendersPageComponent {
     return res;
   });
 
-  private dataEngine = inject(DataEngineService);
-
-  readonly availableAdmins = this.schemeService.getAvailableAdmins();
+  /** People who can sit on a committee (backend committee-candidates), loaded when the dialog opens. */
+  readonly availableAdmins = signal<CommitteeAdmin[]>([]);
+  /** The backend's message when Save Committee was rejected (shown inside the dialog). */
+  readonly committeeError = signal('');
+  readonly committeeSaving = signal(false);
+  private readonly notifications = inject(NotificationService);
   private promptDismissed = false;
 
-  readonly schemeMasterItems = signal<SchemeMasterItem[]>(MOCK_SCHEME_MASTER_ITEMS);
-  readonly docMasterItems = signal<DocMasterItem[]>(INITIAL_DOC_ITEMS);
-  readonly annexureMasterItems = signal<AnnexureMasterItem[]>(INITIAL_ANNEXURE_ITEMS);
-  readonly schemeMasterNames = signal<string[]>(
-    MOCK_SCHEME_MASTER_ITEMS.filter((s) => s.status !== 'Inactive').map((s) => s.schemeName!.trim())
-  );
-  readonly schemeCategoryNames = signal<string[]>(
-    Array.from(new Set([
-      'Rajvik',
-      'samarth',
-      'saksham',
-      'MMKVY',
-      'Special Initiatives',
-      'na',
-      'ALL',
-      ...MOCK_SCHEME_CATEGORY_MASTER_ITEMS.map((c) => (c.categoryName || c.schemeName)!.trim())
-    ]))
-  );
-  readonly eoiCategoryNames = signal<string[]>(['General', 'Special', 'Empanelment']);
+  readonly schemeMasterItems = signal<SchemeMasterItem[]>([]);
+  readonly docMasterItems = signal<DocMasterItem[]>([]);
+  readonly annexureMasterItems = signal<AnnexureMasterItem[]>([]);
+  readonly schemeMasterNames = signal<string[]>([]);
+  readonly schemeCategoryNames = signal<string[]>([]);
+  readonly eoiCategoryNames = signal<string[]>([]);
 
   /** Scheme names available in the "Configure New EOI" scheme dropdown (sourced from Scheme Master). */
   readonly schemeNameOptions = computed(() => {
@@ -504,10 +506,11 @@ export class TendersPageComponent {
 
   /** Scheme Category options for the "Configure New EOI" form (sourced from Scheme Category Master). */
   readonly schemeCategoryOptions = computed(() => {
+    this.eoiFormVersion();
     const list = [...this.schemeCategoryNames()];
-    const current = this.newEoiData?.schemeCategory;
-    if (current && !list.includes(current)) {
-      list.unshift(current);
+    // An EOI saved with a category that is no longer active still shows it.
+    for (const current of (this.newEoiData?.schemeCategory ?? '').split(',').map(s => s.trim()).filter(Boolean)) {
+      if (!list.includes(current)) list.unshift(current);
     }
     return list;
   });
@@ -522,9 +525,9 @@ export class TendersPageComponent {
     return list;
   });
 
-  static readonly EOI_DRAFT_STORAGE_KEY = 'isms_eoi_configure_draft';
-
   newEoiData: EoiFormData = createEmptyEoiForm();
+  /** The backend EOI being edited (its id, documents and attachments). */
+  private editingDetail: EoiDetail | null = null;
   readonly eoiFormVersion = signal<number>(0);
   newEoiSubmitted = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
@@ -534,14 +537,14 @@ export class TendersPageComponent {
 
   readonly showAttachmentModal = signal<boolean>(false);
   readonly showCorrigendumModal = signal<boolean>(false);
-  private pendingEditScheme: SchemeTender | null = null;
+  /** Edit confirmed, waiting for the optional corrigendum before it is saved. */
+  private pendingEditSave = false;
   private pendingApplyAfterOtrDismiss = false;
 
   pageSize = 10;
   searchQuery = signal<string>('');
 
   private readonly draftService = inject(EoiDraftService);
-  private readonly schemeReqService = inject(SchemeRequirementsService);
   protected readonly draftStepCount = EOI_WIZARD_STEP_COUNT;
 
   /** Unfinished applications for schemes that are still listed. Admins do not apply, so they never see any. */
@@ -557,7 +560,8 @@ export class TendersPageComponent {
   readonly statusFilterOptions = computed<StatusFilterOption[]>(() => [
     { value: 'ALL', label: 'All Status' },
     { value: 'Active', label: 'Active' },
-    { value: 'Expired', label: 'Expired' }
+    { value: 'Expired', label: 'Expired' },
+    { value: 'Inactive', label: 'Inactive' }
   ]);
 
   readonly schemeFilters = computed<MasterFilterConfig[]>(() => [
@@ -572,6 +576,18 @@ export class TendersPageComponent {
       label: 'EOI Category',
       options: () => this.eoiCategoryOptions(),
       placeholder: 'All EOI Categories'
+    },
+    {
+      key: 'datePublished',
+      label: 'Published Date',
+      type: 'date',
+      placeholder: 'Filter by Publication Date'
+    },
+    {
+      key: 'closingDate',
+      label: 'Closing Date',
+      type: 'date',
+      placeholder: 'Filter by Closing Date'
     }
   ]);
 
@@ -600,9 +616,11 @@ export class TendersPageComponent {
 
     const st = this.statusFilter();
     if (st === 'Active') {
-      list = list.filter(s => !isSchemeClosed(s));
-    } else if (st === 'Expired' || st === 'Inactive') {
+      list = list.filter(s => s.isActive !== false && !isSchemeClosed(s));
+    } else if (st === 'Expired') {
       list = list.filter(s => isSchemeClosed(s));
+    } else if (st === 'Inactive') {
+      list = list.filter(s => s.isActive === false);
     }
 
     const schemeCat = this.filterValues()['schemeCategory'];
@@ -619,6 +637,16 @@ export class TendersPageComponent {
         const c = s.eoiCategory || (s as any).category || '';
         return c.toLowerCase().includes(eoiCat.toLowerCase());
       });
+    }
+
+    const pubDate = this.filterValues()['datePublished'];
+    if (pubDate) {
+      list = list.filter(s => toInputDate(s.datePublished) === pubDate);
+    }
+
+    const closeDate = this.filterValues()['closingDate'];
+    if (closeDate) {
+      list = list.filter(s => toInputDate(s.closingDate) === closeDate);
     }
 
     // Sort: New schemes at top, and current (newest) to old (oldest)
@@ -666,8 +694,22 @@ export class TendersPageComponent {
 
   isNewScheme(item: SchemeTender): boolean {
     if (item.isNew) return true;
-    if (item.createdAt && (Date.now() - item.createdAt < 7 * 24 * 60 * 60 * 1000)) {
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    if (item.createdAt && now - item.createdAt < sevenDaysMs) {
       return true;
+    }
+    if (item.publishedAt && item.publishedAt <= now && now - item.publishedAt < sevenDaysMs) {
+      return true;
+    }
+    if (item.datePublished) {
+      const iso = toInputDate(item.datePublished);
+      if (iso) {
+        const pubMs = new Date(`${iso}T00:00:00`).getTime();
+        if (!isNaN(pubMs) && pubMs <= now && now - pubMs < sevenDaysMs) {
+          return true;
+        }
+      }
     }
     return false;
   }
@@ -719,6 +761,7 @@ export class TendersPageComponent {
   constructor() {
     this.schemeService.loadSchemes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.loadMasterOptions();
+    this.loadProfileRegistrationStatus();
 
     this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const fromLogin = params['fromLogin'] === 'true';
@@ -778,12 +821,41 @@ export class TendersPageComponent {
     });
   }
 
+  private isOtrRecordRegistered(record: Record<string, unknown> | null): boolean {
+    if (!record) return false;
+    const status = String(record['status'] ?? '').trim().toLowerCase();
+    return (
+      status === 'submitted' ||
+      status === 'approved' ||
+      status === 'verified' ||
+      (!!record['id'] && status !== 'draft' && status !== 'incomplete' && status !== '')
+    );
+  }
+
+  private loadProfileRegistrationStatus(): void {
+    if (!this.currentUser() || this.isSuperAdmin()) return;
+    this.http
+      .call<Record<string, unknown> | null>(API_ENDPOINTS.OTR.ME, { flags: { skipErrorToast: true, skipLoading: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: record => {
+          this.hasRegisteredProfile.set(this.isOtrRecordRegistered(record));
+        },
+        error: () => {
+          this.hasRegisteredProfile.set(false);
+        }
+      });
+  }
+
   private evaluateOtrModalPrompt(): void {
-    const isNewUser = this.permissions.hasRole('new_user');
+    if (this.isSuperAdmin()) {
+      this.showOtrPromptModal.set(false);
+      return;
+    }
     const isDismissed = this.storage.getSessionString('isms_otr_prompt_dismissed') === 'true' || this.promptDismissed;
 
-    // Show popup strictly for new_user role on their first visit / fresh login
-    if (isNewUser && !isDismissed) {
+    // Show popup when the API confirms the signed-in user does not have a registered profile.
+    if (this.hasRegisteredProfile() === false && !isDismissed) {
       this.showOtrPromptModal.set(true);
     } else {
       this.showOtrPromptModal.set(false);
@@ -793,45 +865,43 @@ export class TendersPageComponent {
   dismissOtrPrompt(): void {
     this.showOtrPromptModal.set(false);
     this.promptDismissed = true;
+    this.pendingApplyAfterOtrDismiss = false;
     this.storage.setSessionString('isms_otr_prompt_dismissed', 'true');
     this.storage.setString('isms_eoi_prompt_shown_new_user', 'true');
-    if (this.pendingApplyAfterOtrDismiss) {
-      this.pendingApplyAfterOtrDismiss = false;
-      this.navigateToSchemeForm(this.selectedScheme());
-    }
   }
 
-  // Documents & requirements sourced from centralized mock/API store via SchemeService
-  readonly rfpDocuments: EoiDocumentItem[] = this.schemeService.getRfpDocuments();
-  readonly annexureDocuments: EoiDocumentItem[] = this.schemeService.getAnnexures();
-  readonly eoiRequiredInfo = this.schemeService.getRequiredInfo();
+  /** The EOI's published files (RFP, SOP, corrigenda) for the detail view. */
+  rfpDocsFor(scheme: SchemeTender): EoiDocumentItem[] {
+    return scheme.attachedDocs ?? [];
+  }
+
+  /** No fixed list of "required information" rows: the EOI's documents come from the backend. */
+  readonly eoiRequiredInfo: EoiRequiredInfoItem[] = [];
 
   readonly schemeColumns = computed<TableColumn<SchemeTender>[]>(() => [
-    { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-14 min-w-[50px] max-w-[60px]' },
+    { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-14 whitespace-nowrap' },
     {
       key: 'refNo',
       label: 'EOI Reference No.',
-      width: 'w-36 min-w-[120px]',
-      cellClass: 'text-[12.5px] font-normal text-slate-800 break-words'
+      cellClass: 'text-[12.5px] font-normal text-slate-800 whitespace-nowrap'
     },
     {
       key: 'schemeName',
       label: 'Scheme Name',
+      align: 'center',
       type: 'custom',
-      cellClass: 'text-[13px] font-medium text-slate-800'
+      cellClass: 'relative text-[13px] font-medium text-slate-800'
     },
     {
       key: 'schemeCategory',
       label: 'Scheme Category',
       align: 'center',
-      width: 'w-28 min-w-[90px]',
       cellClass: 'text-[12.5px] font-normal text-slate-700'
     },
     {
       key: 'datePublished',
       label: 'EOI Publication Date',
       align: 'center',
-      width: 'w-28 min-w-[100px]',
       cellClass: 'whitespace-nowrap text-[12.5px] font-normal text-slate-700'
     },
     {
@@ -839,21 +909,19 @@ export class TendersPageComponent {
       label: 'Date of Closing',
       align: 'center',
       type: 'custom',
-      width: 'w-28 min-w-[100px]',
       cellClass: 'whitespace-nowrap text-[12.5px] font-normal text-slate-700'
     },
     {
       key: 'eoiCategory',
       label: 'EOI Category',
       align: 'center',
-      width: 'w-24 min-w-[80px]',
       cellClass: 'whitespace-nowrap text-[12.5px] font-normal text-slate-700'
     },
     {
       key: 'viewAction',
       label: 'Action',
       align: 'center',
-      width: this.isSuperAdmin() ? 'w-40 min-w-[145px]' : 'w-20 min-w-[65px]',
+      width: 'w-px whitespace-nowrap',
       type: 'custom'
     }
   ]);
@@ -887,6 +955,25 @@ export class TendersPageComponent {
   viewSchemeDetails(scheme: SchemeTender): void {
     this.selectedScheme.set(scheme);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    const id = this.backendId(scheme);
+    if (id === null) return;
+    // The list rows carry no documents. Administrators read the full EOI from the configuration API;
+    // applicants (TP / User) from the apply API, which returns the same required documents, annexures and files.
+    const detail$ = this.schemeService.isAdmin()
+      ? this.schemeService.getDetail(id).pipe(map(detailToScheme))
+      : this.schemeService.getNoticeDetail(id).pipe(map(noticeDetailToScheme));
+    detail$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: full => {
+        if (this.selectedScheme()?.refNo === scheme.refNo) this.selectedScheme.set({ ...full, sNo: scheme.sNo });
+      },
+      error: (error: unknown) => this.fileError.set(error instanceof ApiError ? error.message : 'The EOI details could not be loaded.')
+    });
+  }
+
+  /** The backend EOI id of a list row. */
+  private backendId(scheme: SchemeTender | null | undefined): number | null {
+    const id = Number((scheme as { id?: string } | null)?.id);
+    return Number.isInteger(id) && id > 0 ? id : null;
   }
 
   backToList(): void {
@@ -896,28 +983,41 @@ export class TendersPageComponent {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /** Opens the Apply for EOI wizard; it starts (or resumes) the application on the backend from the EOI id. */
   private navigateToSchemeForm(scheme: SchemeTender | null): void {
-    this.router.navigate(['/scheme-form'], {
-      queryParams: {
-        refNo: scheme?.refNo || 'RSLDC/EOI/VYUPY/2026-27/01',
-        title: scheme?.schemeTitle || scheme?.schemeName || 'Vishwakarma Yuva Udyami Protsahan Yojana',
-        schemeName: scheme?.schemeName || 'Vishwakarma Yuva Udyami Protsahan Yojana',
-        category: scheme?.schemeCategory || scheme?.category || 'Rajvik',
-        eoiCategory: scheme?.eoiCategory || 'General',
-        datePublished: scheme?.datePublished || '15/09/2026',
-        closingDate: scheme?.closingDate || '30/11/2026',
-        emdFee: scheme?.emdFee || '₹50,000',
-        processFee: scheme?.processFee || '₹10,000',
-        eoiDescription: scheme?.eoiDescription || 'Expression of Interest for submission of proposal to undertake Skill Training under Vishwakarma Yuva Udyami Protsahan Yojana'
-      }
-    });
+    const eoiId = this.backendId(scheme);
+    if (!scheme || eoiId === null) return;
+    this.router.navigate(['/scheme-form'], { queryParams: { eoiId, refNo: scheme.refNo } });
   }
 
   handleApplyForScheme(): void {
-    // Check if profile is incomplete
     if (this.isProfileIncomplete()) {
       this.pendingApplyAfterOtrDismiss = true;
       this.showOtrPromptModal.set(true);
+      return;
+    }
+
+    if (this.hasRegisteredProfile() === null && this.currentUser() && !this.isSuperAdmin()) {
+      this.http
+        .call<Record<string, unknown> | null>(API_ENDPOINTS.OTR.ME, { flags: { skipErrorToast: true } })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: record => {
+            const isRegistered = this.isOtrRecordRegistered(record);
+            this.hasRegisteredProfile.set(isRegistered);
+            if (!isRegistered) {
+              this.pendingApplyAfterOtrDismiss = true;
+              this.showOtrPromptModal.set(true);
+            } else {
+              this.navigateToSchemeForm(this.selectedScheme());
+            }
+          },
+          error: () => {
+            this.hasRegisteredProfile.set(false);
+            this.pendingApplyAfterOtrDismiss = true;
+            this.showOtrPromptModal.set(true);
+          }
+        });
       return;
     }
 
@@ -937,237 +1037,119 @@ export class TendersPageComponent {
     this.router.navigate(['/registration']);
   }
 
+  /** Opens one of the EOI's published files (matched by its title) from the backend. */
   downloadDoc(docType: string): void {
-    const s = this.selectedScheme();
-    console.log(`Downloading ${docType} for ${s?.schemeTitle || s?.schemeName} (${s?.refNo})`);
+    const id = this.backendId(this.selectedScheme());
+    if (id === null) return;
+    this.schemeService
+      .openAttachment(id, docType)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(blob => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      });
   }
 
   getSchemeDescription(scheme: SchemeTender | null): string {
-    if (!scheme) return '';
-    if (scheme.eoiDescription) return scheme.eoiDescription;
-    return `Expression of Interest for Empanelment of Training Providers / PIAs to implement state skill development initiatives under ${scheme.schemeTitle || scheme.schemeName}.`;
+    return scheme?.eoiDescription ?? '';
   }
 
   // ---- Configure / edit EOI ------------------------------------------------
 
+  /** The form's dropdowns from GET /eoi/configurations/options (only what the backend accepts for an EOI). */
   private loadMasterOptions(): void {
-    // 1. Load active schemes from Scheme Master
-    this.dataEngine
-      .for<SchemeMasterItem>('SCHEME_MASTERS', { idKey: 'id' })
-      .getAll()
+    if (!this.schemeService.isAdmin()) return;
+    this.loadSchemeCategories();
+    this.schemeService
+      .loadOptions()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (items) => {
-          if (items && items.length > 0) {
-            this.schemeMasterItems.set(items);
-            const names = items
-              .filter((s) => s.status !== 'Inactive')
-              .map((s) => s.schemeName?.trim())
-              .filter((name): name is string => !!name);
-            if (names.length > 0) {
-              this.schemeMasterNames.set(Array.from(new Set(names)));
-            }
+        next: options => {
+          const schemes = schemeItemsFrom(options);
+          this.schemeMasterItems.set(schemes);
+          this.schemeMasterNames.set(Array.from(new Set(schemes.map(s => s.schemeName))));
+          // Scheme Categories come from Scheme Category Master (loadSchemeCategories); the options list is used
+          // only when the master could not be read.
+          if (this.schemeCategoryNames().length === 0 && options.schemeCategories?.length) {
+            this.schemeCategoryNames.set(options.schemeCategories.map(c => c.name));
           }
+          this.eoiCategoryNames.set(options.eoiCategories.map(c => c.name));
+          this.docMasterItems.set(docItemsFrom(options));
+          this.annexureMasterItems.set(annexureItemsFrom(options));
+          this.eoiFormVersion.update(v => v + 1);
         },
         error: () => {
-          // Keep mock fallback so lookups never fail
+          this.schemeMasterItems.set([]);
+          this.schemeMasterNames.set([]);
+          this.eoiCategoryNames.set([]);
+          this.docMasterItems.set([]);
+          this.annexureMasterItems.set([]);
         }
       });
+  }
 
-    // 2. Load active scheme categories from Scheme Category Master
+  /** Active Scheme Category Master entries (GET /api/master/scheme-categories) for the multi-select. */
+  private loadSchemeCategories(): void {
     this.dataEngine
       .for<SchemeCategoryMasterItem>('SCHEME_CATEGORIES', { idKey: 'id' })
       .getAll()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (items) => {
-          if (items && items.length > 0) {
-            const cats = items
-              .filter((c) => c.status !== 'Inactive')
-              .map((c) => (c.categoryName || c.schemeName)?.trim())
-              .filter((name): name is string => !!name);
-            if (cats.length > 0) {
-              this.schemeCategoryNames.set(Array.from(new Set(cats)));
-            }
+        next: items => {
+          const names = (items ?? [])
+            .filter(c => c.status !== 'Inactive')
+            .map(c => c.categoryName?.trim())
+            .filter((n): n is string => !!n);
+          if (names.length > 0) {
+            this.schemeCategoryNames.set(Array.from(new Set(names)));
+            this.eoiFormVersion.update(v => v + 1);
           }
         },
-        error: () => this.schemeCategoryNames.set([])
-      });
-
-    // 3. Load active EOI categories from EOI Category Master
-    this.dataEngine
-      .for<EoiCategoryItem>('EOI_CATEGORIES', { idKey: 'id' })
-      .getAll()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (items) => {
-          const cats = (items || [])
-            .filter((e) => e.status !== 'Inactive')
-            .map((e) => e.categoryTitle?.trim())
-            .filter((title): title is string => !!title);
-          this.eoiCategoryNames.set(Array.from(new Set(cats)));
-        },
-        error: () => this.eoiCategoryNames.set([])
-      });
-
-    // 4. Load Doc Master items (via dataEngine with storage fallback)
-    this.dataEngine
-      .for<DocMasterItem>('DOC_MASTERS', { idKey: 'id' })
-      .getAll()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (items) => {
-          if (items && items.length > 0) {
-            this.docMasterItems.set(items);
-            this.storage.setItem(DOC_MASTER_STORAGE_KEY, items);
-          } else {
-            const cached = this.storage.getItem<DocMasterItem[]>(DOC_MASTER_STORAGE_KEY);
-            this.docMasterItems.set(cached?.length ? cached : INITIAL_DOC_ITEMS);
-          }
-        },
-        error: () => {
-          const cached = this.storage.getItem<DocMasterItem[]>(DOC_MASTER_STORAGE_KEY);
-          this.docMasterItems.set(cached?.length ? cached : INITIAL_DOC_ITEMS);
-        }
-      });
-
-    // 5. Load Annexure Master items (via dataEngine with storage fallback)
-    this.dataEngine
-      .for<AnnexureMasterItem>('ANNEXURE_MASTERS', { idKey: 'id' })
-      .getAll()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (items) => {
-          if (items && items.length > 0) {
-            this.annexureMasterItems.set(items);
-            this.storage.setItem(ANNEXURE_MASTER_STORAGE_KEY, items);
-          } else {
-            const cached = this.storage.getItem<AnnexureMasterItem[]>(ANNEXURE_MASTER_STORAGE_KEY);
-            this.annexureMasterItems.set(cached?.length ? cached : INITIAL_ANNEXURE_ITEMS);
-          }
-        },
-        error: () => {
-          const cached = this.storage.getItem<AnnexureMasterItem[]>(ANNEXURE_MASTER_STORAGE_KEY);
-          this.annexureMasterItems.set(cached?.length ? cached : INITIAL_ANNEXURE_ITEMS);
-        }
+        error: () => { /* the options list (loadMasterOptions) is the fallback */ }
       });
   }
 
   onSchemeSelected(schemeName: string): void {
     if (!schemeName) {
-      this.newEoiData.scheme = '';
-      this.newEoiData.schemeCategory = '';
       this.newEoiData.emdFee = '';
       this.newEoiData.processFee = '';
       this.newEoiData.documents = [];
       this.newEoiData.annexures = [];
       this.newEoiData.documentFiles = {};
-      this.eoiFormVersion.update((v) => v + 1);
+      this.eoiFormVersion.update(v => v + 1);
       return;
     }
 
-    this.newEoiData.scheme = schemeName;
-
-    // 1. Auto-fill EMD Fee, Process Fee & Scheme Category from Scheme Master
-    const masterList = this.schemeMasterItems().length > 0 ? this.schemeMasterItems() : MOCK_SCHEME_MASTER_ITEMS;
-    const schemeItem = masterList.find(
-      (s) => s.schemeName?.trim().toLowerCase() === schemeName.trim().toLowerCase()
-    );
+    // Fees, scheme category and EOI category of the chosen scheme (backend options).
+    const schemeItem = this.schemeMasterItems().find(s => s.schemeName?.trim().toLowerCase() === schemeName.trim().toLowerCase());
+    // Only the fees come from the scheme; Scheme Category and EOI Category are chosen on the form.
     if (schemeItem) {
-      if (schemeItem.amount != null) {
-        this.newEoiData.emdFee = formatInr(schemeItem.amount);
-      }
-      if (schemeItem.processFees != null) {
-        this.newEoiData.processFee = formatInr(schemeItem.processFees);
-      }
-      if (schemeItem.schemeCategory) {
-        this.newEoiData.schemeCategory = schemeItem.schemeCategory.split(',')[0].trim();
-      }
+      if (schemeItem.amount != null) this.newEoiData.emdFee = formatInr(schemeItem.amount);
+      if (schemeItem.processFees != null) this.newEoiData.processFee = formatInr(schemeItem.processFees);
     }
 
-    // 2. Auto-fill required documents from Scheme Requirements / Doc Master
-    const reqs = this.schemeReqService.getRequirementsForScheme(schemeName);
-    if (reqs.documents.length > 0) {
-      this.newEoiData.documents = reqs.documents.map((d) => d.masterItemName);
-    } else {
-      const masterList = this.docMasterItems().length > 0 ? this.docMasterItems() : INITIAL_DOC_ITEMS;
-      const docs = parseMasterEntriesByScheme(masterList, schemeName, (d) => d.docName || d.documents);
-      this.newEoiData.documents = [...docs];
-    }
+    // Doc Master documents and Annexure Master annexures that apply to the scheme.
+    this.newEoiData.documents = parseMasterEntriesByScheme(this.docMasterItems(), schemeName, d => d.docName || d.documents);
+    this.newEoiData.annexures = parseMasterEntriesByScheme(this.annexureMasterItems(), schemeName, a => a.annexureName || a.annexures);
     this.newEoiData.documentFiles = {};
-
-    // 3. Auto-fill annexures from Scheme Requirements / Annexure Master
-    if (reqs.annexures.length > 0) {
-      this.newEoiData.annexures = reqs.annexures.map((a) => a.masterItemName);
-    } else {
-      const annexList: AnnexureMasterItem[] = this.annexureMasterItems().length > 0 ? this.annexureMasterItems() : INITIAL_ANNEXURE_ITEMS;
-      const annexures = parseMasterEntriesByScheme<AnnexureMasterItem>(annexList, schemeName, (a) => a.annexureName || a.annexures);
-      this.newEoiData.annexures = [...annexures];
-    }
-
-    this.eoiFormVersion.update((v) => v + 1);
-    this.autoSaveDraft();
+    this.eoiFormVersion.update(v => v + 1);
   }
 
-  autoSaveDraft(): void {
-    if (this.editingSchemeRefNo()) return; // Don't overwrite new EOI draft when editing an existing scheme
-    const hasInput =
-      !!this.newEoiData.refNo ||
-      !!this.newEoiData.scheme ||
-      !!this.newEoiData.eoiCategory ||
-      !!this.newEoiData.publishedDate ||
-      !!this.newEoiData.submissionDate ||
-      !!this.newEoiData.eoiDurationValue ||
-      !!this.newEoiData.description;
-
-    if (hasInput) {
-      this.storage.setItem(TendersPageComponent.EOI_DRAFT_STORAGE_KEY, {
-        ...this.newEoiData,
-        documentFiles: {}
-      });
-    }
+  /** Clears a backend error once the form changes. */
+  onFormChange(): void {
+    if (this.fileError()) this.fileError.set('');
   }
 
   openConfigureScreen(updateUrl = true): void {
     this.loadMasterOptions();
     this.editingSchemeRefNo.set(null);
+    this.editingDetail = null;
     this.newEoiSubmitted.set(false);
     this.fileError.set('');
     this.eoiCurrentStep.set(1);
-
-    const savedDraft = this.storage.getItem<EoiFormData>(TendersPageComponent.EOI_DRAFT_STORAGE_KEY);
-    if (savedDraft) {
-      this.newEoiData = {
-        ...createEmptyEoiForm(),
-        ...savedDraft,
-        documentFiles: {}
-      };
-      if (this.newEoiData.scheme) {
-        const masterList = this.schemeMasterItems().length > 0 ? this.schemeMasterItems() : MOCK_SCHEME_MASTER_ITEMS;
-        const schemeItem = masterList.find(
-          (s) => s.schemeName?.trim().toLowerCase() === this.newEoiData.scheme?.trim().toLowerCase()
-        );
-        if (schemeItem) {
-          const validCats = (schemeItem.schemeCategory || '').split(',').map((c) => c.trim().toLowerCase());
-          if (schemeItem.schemeCategory && (!this.newEoiData.schemeCategory || !validCats.includes(this.newEoiData.schemeCategory.trim().toLowerCase()))) {
-            this.newEoiData.schemeCategory = schemeItem.schemeCategory.split(',')[0].trim();
-          }
-          if (schemeItem.amount != null && !this.newEoiData.emdFee) {
-            this.newEoiData.emdFee = formatInr(schemeItem.amount);
-          }
-          if (schemeItem.processFees != null && !this.newEoiData.processFee) {
-            this.newEoiData.processFee = formatInr(schemeItem.processFees);
-          }
-        }
-        if (!this.newEoiData.documents?.length || !this.newEoiData.annexures?.length) {
-          this.onSchemeSelected(this.newEoiData.scheme);
-        }
-      }
-    } else {
-      this.newEoiData = createEmptyEoiForm();
-    }
-
-    this.eoiFormVersion.update((v) => v + 1);
+    this.newEoiData = createEmptyEoiForm();
+    this.eoiFormVersion.update(v => v + 1);
     this.selectedScheme.set(null);
     this.showConfigureScreen.set(true);
     if (updateUrl) {
@@ -1180,51 +1162,7 @@ export class TendersPageComponent {
     this.openConfigureScreen();
   }
 
-  private focusField(fieldKey: string): void {
-    const fieldMap: Record<string, string> = {
-      refNo: 'eoiRefNoInput',
-      scheme: 'eoiSchemeSelect',
-      schemeCategory: 'eoiSchemeCategorySelect',
-      eoiCategory: 'eoiCategorySelect',
-      publishedDate: 'eoiPublishedDateInput',
-      submissionDate: 'eoiSubmissionDateInput',
-      eoiDurationValue: 'eoiDurationInput',
-      description: 'eoiDescriptionInput',
-      emdFee: 'eoiEmdFeeInput',
-      processFee: 'eoiProcessFeeInput'
-    };
-    const elId = fieldMap[fieldKey];
-    if (elId) {
-      setTimeout(() => {
-        const el = document.getElementById(elId);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el?.focus();
-      }, 60);
-    }
-  }
-
   nextEoiStep(): void {
-    this.newEoiSubmitted.set(true);
-
-    const step1Validation = validatePublishDetailsStep(this.newEoiData, {
-      existingRefNos: this.existingRefNos(),
-      currentRefNo: this.editingSchemeRefNo(),
-      activeSchemeNames: this.schemeNameOptions(),
-      activeEoiCategories: [...this.eoiCategoryOptions()],
-      schemeMasterItems: this.schemeMasterItems()
-    });
-
-    if (!step1Validation.isValid) {
-      const firstInvalidKey = Object.keys(step1Validation.errors)[0];
-      if (firstInvalidKey) {
-        this.focusField(firstInvalidKey);
-        this.notificationService.error(
-          step1Validation.errors[firstInvalidKey] || 'Please complete all required Publish Details fields.'
-        );
-      }
-      return;
-    }
-
     this.eoiCurrentStep.set(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1235,34 +1173,41 @@ export class TendersPageComponent {
   }
 
   goToEoiStep(step: number): void {
-    if (step === 2) {
-      this.nextEoiStep();
-      return;
-    }
-    if (step === 1) {
-      this.prevEoiStep();
+    if (step >= 1 && step <= 2) {
+      this.eoiCurrentStep.set(step);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
+  /** Opens the form with the EOI as the backend has it (documents, attachments, custom fields). */
   editScheme(scheme: SchemeTender, updateUrl = true): void {
+    const id = this.backendId(scheme);
+    if (id === null) return;
     this.loadMasterOptions();
-    this.editingSchemeRefNo.set(scheme.refNo);
-    this.newEoiSubmitted.set(false);
-    this.fileError.set('');
-    this.eoiCurrentStep.set(1);
-    this.newEoiData = eoiFormFromScheme(scheme);
-    this.eoiFormVersion.update((v) => v + 1);
-    this.selectedScheme.set(null);
-    this.showConfigureScreen.set(true);
-    if (updateUrl) {
-      this.router.navigate([], { relativeTo: this.route, queryParams: { action: 'edit', refNo: scheme.refNo } });
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.schemeService
+      .getDetail(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(detail => {
+        this.editingDetail = detail;
+        this.editingSchemeRefNo.set(detail.refNo);
+        this.newEoiSubmitted.set(false);
+        this.fileError.set('');
+        this.eoiCurrentStep.set(1);
+        this.newEoiData = detailToForm(detail);
+        this.eoiFormVersion.update(v => v + 1);
+        this.selectedScheme.set(null);
+        this.showConfigureScreen.set(true);
+        if (updateUrl) {
+          this.router.navigate([], { relativeTo: this.route, queryParams: { action: 'edit', refNo: detail.refNo } });
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
   }
 
   closeConfigureScreen(): void {
     this.showConfigureScreen.set(false);
     this.editingSchemeRefNo.set(null);
+    this.editingDetail = null;
     this.newEoiSubmitted.set(false);
     this.fileError.set('');
     this.eoiCurrentStep.set(1);
@@ -1278,8 +1223,7 @@ export class TendersPageComponent {
 
   addEoiDocument(): void {
     this.newEoiData.documents.push('');
-    this.eoiFormVersion.update((v) => v + 1);
-    this.autoSaveDraft();
+    this.eoiFormVersion.update(v => v + 1);
   }
 
   removeEoiDocument(index: number): void {
@@ -1288,108 +1232,106 @@ export class TendersPageComponent {
       const newFiles: Record<number, any> = {};
       for (const [key, val] of Object.entries(this.newEoiData.documentFiles)) {
         const k = Number(key);
-        if (k < index) {
-          newFiles[k] = val;
-        } else if (k > index) {
-          newFiles[k - 1] = val;
-        }
+        if (k < index) newFiles[k] = val;
+        else if (k > index) newFiles[k - 1] = val;
       }
       this.newEoiData.documentFiles = newFiles;
     }
-    this.eoiFormVersion.update((v) => v + 1);
-    this.autoSaveDraft();
+    this.eoiFormVersion.update(v => v + 1);
   }
 
   addEoiAnnexure(): void {
-    if (!this.newEoiData.annexures) {
-      this.newEoiData.annexures = [];
-    }
+    if (!this.newEoiData.annexures) this.newEoiData.annexures = [];
     this.newEoiData.annexures.push('');
-    this.eoiFormVersion.update((v) => v + 1);
-    this.autoSaveDraft();
+    this.eoiFormVersion.update(v => v + 1);
   }
 
   removeEoiAnnexure(index: number): void {
     if (this.newEoiData.annexures && index >= 0 && index < this.newEoiData.annexures.length) {
       this.newEoiData.annexures.splice(index, 1);
-      this.eoiFormVersion.update((v) => v + 1);
-      this.autoSaveDraft();
+      this.eoiFormVersion.update(v => v + 1);
     }
-  }
-
-  private resolveMasterSchemeList<T extends { schemeName?: string; schemes?: string[]; status?: string }>(
-    explicitItems: string[] | undefined,
-    masterList: T[],
-    scheme: SchemeTender,
-    fieldExtractor: (item: T) => string | undefined
-  ): string[] | null {
-    if (explicitItems && explicitItems.length > 0) {
-      return explicitItems;
-    }
-    const target = (scheme.schemeName || scheme.schemeTitle || '').trim();
-    if (!target) return null;
-    const items = parseMasterEntriesByScheme(masterList, target, fieldExtractor);
-    return items.length > 0 ? items : null;
   }
 
   getSchemeAnnexures(scheme: SchemeTender): EoiDocumentItem[] {
-    const masterList: AnnexureMasterItem[] = this.annexureMasterItems().length > 0 ? this.annexureMasterItems() : INITIAL_ANNEXURE_ITEMS;
-    const items = this.resolveMasterSchemeList(scheme.annexures, masterList, scheme, (a: AnnexureMasterItem) => a.annexureName || a.annexures);
-    if (items) {
-      return items.map((ann, idx) => ({
-        sNo: idx + 1,
-        name: ann,
-        size: '250 KB'
-      }));
-    }
-    return this.annexureDocuments;
+    return (scheme.annexures ?? []).map((ann, idx) => ({ sNo: idx + 1, name: ann, size: '' }));
   }
 
+  /** What the EOI requires from applicants: its documents, then the details they fill in (Uploading Details fields). */
   getSchemeRequiredDocs(scheme: SchemeTender): EoiRequiredInfoItem[] {
-    const masterList = this.docMasterItems().length > 0 ? this.docMasterItems() : INITIAL_DOC_ITEMS;
-    const items = this.resolveMasterSchemeList(scheme.requiredDocs, masterList, scheme, (d) => d.docName || d.documents);
-    if (items) {
-      return items.map((doc, idx) => ({
-        sNo: idx + 1,
-        name: doc,
-        note: 'Upload required'
-      }));
-    }
-    return this.eoiRequiredInfo;
+    const docs = (scheme.requiredDocs ?? []).map(name => ({ name, note: '' }));
+    const details = (scheme.requiredFields ?? []).map(f => ({ name: f.label, note: f.mandatory ? 'Details to fill in, mandatory' : 'Details to fill in' }));
+    return [...docs, ...details].map((item, idx) => ({ sNo: idx + 1, ...item }));
   }
 
   // ---- Row actions ---------------------------------------------------------
 
   toggleActiveStatus(scheme: SchemeTender): void {
-    if (!this.isSuperAdmin() || scheme.isFrozen) return;
-    const newActive = scheme.isActive === false ? true : false;
-    scheme.isActive = newActive;
-    this.schemeService.updateScheme(scheme.refNo, { isActive: newActive }).subscribe();
+    const id = this.backendId(scheme);
+    if (!this.isSuperAdmin() || scheme.isFrozen || id === null) return;
+    const newActive = scheme.isActive === false;
+    this.schemeService
+      .setActive(id, newActive)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: (error: unknown) => this.fileError.set(this.errorText(error)) });
   }
 
   // ---- Committee assignment ------------------------------------------------
 
+  /**
+   * Loads the eligible people (GET /eoi/configurations/committee-candidates) and the EOI's current committee
+   * (GET /eoi/configurations/{id}/committee) together, then opens the dialog. People are keyed by SSO ID.
+   */
   openAddCommitteeModal(scheme: SchemeTender): void {
-    if (!this.isSuperAdmin()) return;
-    this.selectedSchemeForCommittee.set(scheme);
-    this.showCommitteeModal.set(true);
+    const id = this.backendId(scheme);
+    if (!this.isSuperAdmin() || id === null) return;
+    this.committeeError.set('');
+    forkJoin({ candidates: this.schemeService.committeeCandidates(), committee: this.schemeService.getCommittee(id) })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ candidates, committee }) => {
+          const current = [committee.approver, ...committee.members].filter((u): u is NonNullable<typeof u> => !!u);
+          this.availableAdmins.set(mergeCommitteePeople(candidates, current.map(toCommitteeAdmin)));
+          this.selectedSchemeForCommittee.set({
+            ...scheme,
+            eoiDescription: committee.description ?? scheme.eoiDescription,
+            committeeApprover: committee.approver?.ssoid ?? '',
+            committeeMembers: committee.members.map(m => m.ssoid)
+          });
+          this.showCommitteeModal.set(true);
+        },
+        error: (error: unknown) => this.fileError.set(error instanceof ApiError ? error.message : 'The committee could not be loaded.')
+      });
   }
 
   closeCommitteeModal(): void {
+    if (this.committeeSaving()) return;
     this.showCommitteeModal.set(false);
     this.selectedSchemeForCommittee.set(null);
+    this.committeeError.set('');
   }
 
-  saveCommittee(payload: { approver?: string; members: string[] } | string[]): void {
+  /** PUT /eoi/configurations/{id}/committee with the selected SSO IDs; the backend validates eligibility. */
+  saveCommittee(payload: { approver?: string; members: string[] }): void {
     const scheme = this.selectedSchemeForCommittee();
-    if (!scheme) return;
-
-    if (Array.isArray(payload)) {
-      this.schemeService.assignCommittee(scheme.refNo, [...payload]).subscribe();
-    } else {
-      this.schemeService.assignCommittee(scheme.refNo, [...payload.members], payload.approver).subscribe();
-    }
-    this.closeCommitteeModal();
+    const id = this.backendId(scheme);
+    if (!scheme || id === null || this.committeeSaving()) return;
+    this.committeeSaving.set(true);
+    this.committeeError.set('');
+    this.schemeService
+      .saveCommittee(id, payload.approver ?? '', payload.members)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.committeeSaving.set(false);
+          this.closeCommitteeModal();
+          this.notifications.success('Committee saved.');
+        },
+        error: (error: unknown) => {
+          this.committeeSaving.set(false);
+          this.committeeError.set(committeeErrorText(error));
+        }
+      });
   }
 
   // ---- Attachments ---------------------------------------------------------
@@ -1405,47 +1347,28 @@ export class TendersPageComponent {
   onAttachmentAdded(attachment: EoiAttachment): void {
     this.newEoiData.attachments.push(attachment);
     this.showAttachmentModal.set(false);
-    this.eoiFormVersion.update((v) => v + 1);
-    this.autoSaveDraft();
+    this.eoiFormVersion.update(v => v + 1);
   }
 
   removeAttachment(index: number): void {
     this.newEoiData.attachments.splice(index, 1);
-    this.eoiFormVersion.update((v) => v + 1);
-    this.autoSaveDraft();
+    this.eoiFormVersion.update(v => v + 1);
   }
 
   // ---- Corrigendum (edit mode) ---------------------------------------------
 
+  /** Saves the confirmed edit, then issues the corrigendum when one was given. */
   submitCorrigendumAndSave(submission: CorrigendumSubmission): void {
-    if (!this.pendingEditScheme) return;
-
-    const targetScheme = { ...this.pendingEditScheme };
-    if (submission.file) {
-      const corrigendumDoc = buildCorrigendumDoc(
-        submission.title,
-        submission.file.size,
-        targetScheme.attachedDocs?.length || 0
-      );
-      targetScheme.attachedDocs = [...(targetScheme.attachedDocs || []), corrigendumDoc];
-    }
-
-    const targetRef = this.editingSchemeRefNo();
-    if (targetRef) {
-      this.schemeService.updateScheme(targetRef, targetScheme).subscribe();
-    }
-
-    this.pendingEditScheme = null;
-    this.editingSchemeRefNo.set(null);
+    if (!this.pendingEditSave) return;
+    this.pendingEditSave = false;
     this.showCorrigendumModal.set(false);
-    this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    this.saveToBackend(false, submission);
   }
 
   closeCorrigendumModal(): void {
-    this.pendingEditScheme = null;
-    this.editingSchemeRefNo.set(null);
+    this.pendingEditSave = false;
     this.showCorrigendumModal.set(false);
-    this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    this.showConfigureScreen.set(true);
   }
 
   // ---- Submit --------------------------------------------------------------
@@ -1453,140 +1376,131 @@ export class TendersPageComponent {
   submitNewEoi(): void {
     this.newEoiSubmitted.set(true);
 
-    // 1. Validate Step 1 (Publish Details)
-    const step1Validation = validatePublishDetailsStep(this.newEoiData, {
-      existingRefNos: this.existingRefNos(),
-      currentRefNo: this.editingSchemeRefNo(),
-      activeSchemeNames: this.schemeNameOptions(),
-      activeEoiCategories: [...this.eoiCategoryOptions()],
-      schemeMasterItems: this.schemeMasterItems()
-    });
-
-    if (!step1Validation.isValid) {
-      this.eoiCurrentStep.set(1);
-      const firstInvalidKey = Object.keys(step1Validation.errors)[0];
-      if (firstInvalidKey) {
-        this.focusField(firstInvalidKey);
-        this.notificationService.error(
-          step1Validation.errors[firstInvalidKey] || 'Please complete all required Publish Details fields.'
-        );
-      }
-      return;
-    }
-
-    // 2. Validate Step 2 (Uploading Details)
-    const step2Validation = validateUploadingDetailsStep(this.newEoiData);
-    if (!step2Validation.isValid) {
-      const firstDocErr = Object.values(step2Validation.docErrors)[0];
-      const firstAnnexErr = Object.values(step2Validation.annexureErrors)[0];
-      this.notificationService.error(
-        firstDocErr || firstAnnexErr || 'Please check supporting document and annexure requirements.'
-      );
-      return;
-    }
-
-    // 3. Complete validation check
     const validation = validateEoiFormComplete(this.newEoiData, {
       existingRefNos: this.existingRefNos(),
       currentRefNo: this.editingSchemeRefNo(),
       activeSchemeNames: this.schemeNameOptions(),
       activeEoiCategories: [...this.eoiCategoryOptions()],
-      schemeMasterItems: this.schemeMasterItems()
+      schemeMasterItems: this.schemeMasterItems(),
+      isScheduled: true
     });
 
     if (!validation.isValid) {
       const firstInvalidKey = Object.keys(validation.errors)[0];
-      if (firstInvalidKey) {
-        this.eoiCurrentStep.set(1);
-        this.focusField(firstInvalidKey);
-        this.notificationService.error(
-          validation.errors[firstInvalidKey] || 'Please check all required fields.'
-        );
-      } else {
-        this.notificationService.error('Please check all required EOI configuration fields.');
-      }
+      if (firstInvalidKey) this.focusField(firstInvalidKey);
+      return;
+    }
+
+    // Publish Details information needs its values (shown to applicants); the errors show under the fields.
+    if (publishValueErrors(this.newEoiData.publishFields).length > 0) {
+      this.goToEoiStep(1);
+      this.notifications.error('Enter the values of the Additional EOI Information on Publish Details.');
       return;
     }
 
     this.showConfirmSubmitEoiModal.set(true);
   }
 
+  /** "Save as Draft": the backend only needs the reference number and the scheme. */
   saveDraftEoi(): void {
-    if (!this.newEoiData.refNo?.trim()) {
-      this.newEoiSubmitted.set(true);
-      return;
-    }
-    this.newEoiData.status = 'Draft';
-    const targetRef = this.editingSchemeRefNo();
-    const existingScheme = targetRef ? this.schemes().find(s => s.refNo === targetRef) : null;
-    const draftScheme = buildSchemeFromForm(this.newEoiData, existingScheme);
-    draftScheme.status = 'Draft';
-
-    this.isSubmitting.set(true);
-    if (targetRef) {
-      this.schemeService.updateScheme(targetRef, draftScheme).subscribe({
-        next: () => {
-          this.isSubmitting.set(false);
-          this.closeConfigureScreen();
-        },
-        error: (err: any) => {
-          this.isSubmitting.set(false);
-          this.fileError.set(err?.message || 'Failed to save draft');
-        }
-      });
-    } else {
-      this.schemeService.createScheme(draftScheme).subscribe({
-        next: () => {
-          this.isSubmitting.set(false);
-          this.closeConfigureScreen();
-        },
-        error: (err: any) => {
-          this.isSubmitting.set(false);
-          this.fileError.set(err?.message || 'Failed to save draft');
-        }
-      });
-    }
+    this.saveToBackend(true, null);
   }
 
   confirmSubmitNewEoi(): void {
-    const targetRef = this.editingSchemeRefNo();
-    const existingScheme = targetRef ? this.schemes().find(s => s.refNo === targetRef) : null;
-    const newScheme = buildSchemeFromForm(this.newEoiData, existingScheme);
-
-    // Freeze immutable EOI requirement snapshot to protect published tenders against master edits
-    this.schemeReqService.createEoiSnapshot(newScheme.refNo, newScheme.schemeName);
-
-    this.isSubmitting.set(true);
-    if (targetRef) {
-      // Edit mode: save updated scheme object into pendingEditScheme & open optional Corrigendum modal
-      this.pendingEditScheme = newScheme;
-      this.isSubmitting.set(false);
+    this.showConfirmSubmitEoiModal.set(false);
+    if (this.editingDetail) {
+      // Edit: offer an optional corrigendum first; the edit is saved when that dialog is submitted.
+      this.pendingEditSave = true;
       this.showConfigureScreen.set(false);
       this.showCorrigendumModal.set(true);
-      this.notificationService.success('EOI configuration updated successfully.');
-    } else {
-      // New EOI mode: save directly via SchemeService
-      this.schemeService.createScheme(newScheme).subscribe({
-        next: () => {
-          this.storage.removeItem(TendersPageComponent.EOI_DRAFT_STORAGE_KEY);
-          this.isSubmitting.set(false);
-          this.showConfigureScreen.set(false);
-          this.editingSchemeRefNo.set(null);
-          this.notificationService.success('EOI configuration published successfully.');
-          this.router.navigate([], { relativeTo: this.route, queryParams: {} });
-        },
-        error: (err: any) => {
-          this.isSubmitting.set(false);
-          this.fileError.set(err?.message || 'Failed to configure EOI');
-          this.notificationService.error(err?.message || 'Failed to configure EOI');
-        }
-      });
+      return;
     }
-
-    this.showConfirmSubmitEoiModal.set(false);
+    this.saveToBackend(false, null);
   }
 
   closeConfirmSubmitEoiModal(): void {
     this.showConfirmSubmitEoiModal.set(false);
+  }
+
+  private saveToBackend(saveAsDraft: boolean, corrigendum: CorrigendumSubmission | null): void {
+    if (this.isSubmitting()) return;
+    this.isSubmitting.set(true);
+    this.fileError.set('');
+    const editing = this.editingDetail;
+    const save$ = editing
+      ? this.schemeService.updateEoi(editing.id, this.newEoiData, saveAsDraft)
+      : this.schemeService.createEoi(this.newEoiData, saveAsDraft);
+
+    save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: saved => {
+        const finish = () => {
+          this.isSubmitting.set(false);
+          this.showConfigureScreen.set(false);
+          this.editingSchemeRefNo.set(null);
+          this.editingDetail = null;
+          this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+        };
+        if (corrigendum?.file && corrigendum.title?.trim()) {
+          this.schemeService
+            .addCorrigendum(saved.id, corrigendum.title.trim(), corrigendum.file)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: finish,
+              error: (error: unknown) => {
+                finish();
+                this.fileError.set(this.errorText(error));
+              }
+            });
+        } else {
+          finish();
+        }
+      },
+      error: (error: unknown) => {
+        this.isSubmitting.set(false);
+        this.showConfigureScreen.set(true);
+        this.fileError.set(this.errorText(error));
+        if (error instanceof ApiError && error.fieldErrors.length > 0) {
+          const first = Object.keys(mapSaveErrors(error.fieldErrors))[0];
+          if (first) this.focusField(first);
+        }
+      }
+    });
+  }
+
+  /** The backend's messages, one per line (field errors first). */
+  private errorText(error: unknown): string {
+    if (!(error instanceof ApiError)) return 'The EOI could not be saved. Please try again.';
+    const fields = Object.values(mapSaveErrors(error.fieldErrors));
+    return fields.length > 0 ? fields.join(' ') : error.message;
+  }
+
+  /** Shows the wizard step of a form field and focuses it. */
+  private focusField(key: string): void {
+    const fieldMap: Record<string, string> = {
+      refNo: 'eoiRefNoInput',
+      scheme: 'eoiSchemeSelect',
+      schemeCategory: 'eoiSchemeCategorySelect',
+      eoiCategory: 'eoiCategorySelect',
+      publishedDate: 'eoiPublishedDateInput',
+      submissionDate: 'eoiSubmissionDateInput',
+      eoiDurationValue: 'eoiDurationInput',
+      description: 'eoiDescriptionInput',
+      emdFee: 'eoiEmdFeeInput',
+      processFee: 'eoiProcessFeeInput'
+    };
+    const elId = fieldMap[key];
+    const step = elId ? 1 : 2;
+    const focus = () => {
+      if (!elId || typeof document === 'undefined') return;
+      const el = document.getElementById(elId);
+      el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      el?.focus();
+    };
+    if (this.eoiCurrentStep() !== step) {
+      this.eoiCurrentStep.set(step);
+      setTimeout(focus);
+    } else {
+      focus();
+    }
   }
 }

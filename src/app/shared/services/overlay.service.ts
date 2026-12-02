@@ -40,7 +40,7 @@ export class OverlayService {
         this.container.style.height = '0';
         this.container.style.overflow = 'visible';
         this.container.style.pointerEvents = 'none';
-        this.container.style.zIndex = '99999';
+        this.container.style.zIndex = 'var(--popup-z-overlay, 1050)';
         document.body.appendChild(this.container);
       }
     }
@@ -56,7 +56,7 @@ export class OverlayService {
     const container = this.getContainer();
     panel.style.position = 'fixed';
     panel.style.pointerEvents = 'auto';
-    panel.style.zIndex = '99999';
+    panel.style.zIndex = 'var(--popup-z-overlay, 1050)';
 
     if (panel.parentElement !== container) {
       container.appendChild(panel);

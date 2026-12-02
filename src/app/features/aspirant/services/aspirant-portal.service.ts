@@ -1,5 +1,6 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { StorageService } from '../../../core/services/storage.service';
+import { createPersistedStore } from '../../../core/services/persisted-store';
 import { UserPersona } from '../../../core/models/user.model';
 import { AspirantFormData } from '../../sdc/config/aspirant-form.config';
 import { createEmptyAspirantFormData } from '../../sdc/components/aspirant-mapping/aspirant-form-data.factory';
@@ -28,83 +29,6 @@ export const INITIAL_TRAINING_CALENDAR: TrainingCalendarItem[] = [
     batchDate: '05/08/2026 - 01/01/2027',
     batchTime: '10:00 AM - 05:00 PM',
     status: 'Admissions Open'
-  },
-  {
-    id: 'tc-002',
-    district: 'Jodhpur',
-    sector: 'IT-ITeS',
-    course: 'Domestic Data Entry Operator',
-    trainingPartner: 'Marwar Skill Foundation',
-    sdcName: 'Marwar Kaushal Kendra - Mandore',
-    batchDate: '10/08/2026 - 15/12/2026',
-    batchTime: '09:30 AM - 04:30 PM',
-    status: 'Admissions Open'
-  },
-  {
-    id: 'tc-003',
-    district: 'Kota',
-    sector: 'Healthcare',
-    course: 'General Duty Assistant (GDA)',
-    trainingPartner: 'Hadoti Skill & Allied Services',
-    sdcName: 'Hadoti Technical Training Centre - Vigyan Nagar',
-    batchDate: '15/08/2026 - 20/01/2027',
-    batchTime: '10:00 AM - 05:00 PM',
-    status: 'Admissions Open'
-  },
-  {
-    id: 'tc-004',
-    district: 'Udaipur',
-    sector: 'Tourism & Hospitality',
-    course: 'Food & Beverage Service Associate',
-    trainingPartner: 'Mewar Skill Development Trust',
-    sdcName: 'Mewar Skill Academy - Sukher',
-    batchDate: '01/09/2026 - 28/02/2027',
-    batchTime: '09:00 AM - 04:00 PM',
-    status: 'Admissions Open'
-  },
-  {
-    id: 'tc-005',
-    district: 'Bikaner',
-    sector: 'Apparel & Made-Ups',
-    course: 'Self Employed Tailor',
-    trainingPartner: 'Desert Livelihood Society',
-    sdcName: 'Bikaner Kaushal Vikas Kendra - Karni Nagar',
-    batchDate: '20/08/2026 - 15/01/2027',
-    batchTime: '10:00 AM - 05:00 PM',
-    status: 'Admissions Open'
-  },
-  {
-    id: 'tc-006',
-    district: 'Ajmer',
-    sector: 'Automotive',
-    course: 'Two Wheeler Service Technician',
-    trainingPartner: 'Rajasthan Technical Training Institute',
-    sdcName: 'Ajmer District Kaushal Centre - Vaishali Nagar',
-    batchDate: '25/08/2026 - 10/01/2027',
-    batchTime: '10:00 AM - 05:00 PM',
-    status: 'Admissions Open'
-  },
-  {
-    id: 'tc-007',
-    district: 'Alwar',
-    sector: 'Capital Goods',
-    course: 'CNC Operator Turning',
-    trainingPartner: 'Matsya Industrial Skill Foundation',
-    sdcName: 'Matsya Skill Development Centre - MIA Alwar',
-    batchDate: '05/09/2026 - 15/02/2027',
-    batchTime: '09:00 AM - 04:30 PM',
-    status: 'Admissions Open'
-  },
-  {
-    id: 'tc-008',
-    district: 'Bharatpur',
-    sector: 'Agriculture',
-    course: 'Micro Irrigation Technician',
-    trainingPartner: 'Brij Kisan Skill Trust',
-    sdcName: 'Brij Kaushal Kendra - Kumher',
-    batchDate: '10/09/2026 - 20/01/2027',
-    batchTime: '10:00 AM - 05:00 PM',
-    status: 'Admissions Open'
   }
 ];
 
@@ -118,7 +42,14 @@ export class AspirantPortalService {
   private readonly PROFILE_DATA_KEY = 'isms_aspirant_profile_data';
   private readonly EXPRESSED_INTERESTS_KEY = 'isms_aspirant_expressed_interests';
 
-  readonly calendarItems = signal<TrainingCalendarItem[]>(INITIAL_TRAINING_CALENDAR);
+  /** Resource `TRAINING_CALENDAR` (read-only): the open batches an aspirant can express interest in. */
+  private readonly calendarStore = createPersistedStore<TrainingCalendarItem>({
+    dataKey: 'TRAINING_CALENDAR',
+    seed: INITIAL_TRAINING_CALENDAR,
+    writable: false
+  });
+
+  readonly calendarItems = this.calendarStore.items.asReadonly();
   readonly isProfileComplete = signal<boolean>(false);
   readonly profileData = signal<AspirantFormData>(createEmptyAspirantFormData());
   readonly expressedInterests = signal<TrainingCalendarItem[]>([]);

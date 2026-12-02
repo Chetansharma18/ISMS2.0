@@ -8,6 +8,7 @@ import { PermissionService } from '../../permissions/permission.service';
 import { AspirantPortalService } from '../../../features/aspirant/services/aspirant-portal.service';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
+import type { IconName } from '../../../shared/components/icon/icons';
 import {
   ADMIN_TOOL_NAV,
   ASPIRANT_NAV,
@@ -22,10 +23,12 @@ import {
   NavItem,
   NEW_USER_NAV,
   PRIVACY_POLICY_NAV,
+  PROFILE_NAV,
   TERMS_AND_CONDITIONS_NAV,
   USER_MANAGEMENT_ICON,
   USER_MANAGEMENT_NAV
 } from './sidebar-nav.config';
+import { TableAccessService } from '../../permissions/table-access.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -38,8 +41,8 @@ import {
   template: `
     <!-- Premium Sidebar -->
     <aside
-      class="relative shrink-0 text-white border-r border-[#4A0626] h-full flex flex-col select-none overflow-hidden font-sans w-57 max-w-full"
-      style="background: linear-gradient(180deg, #5E0832 0%, #7C0E44 50%, #4A0626 100%);"
+      class="app-sidebar relative shrink-0 text-white border-r border-[#520A2E] h-full min-h-0 flex flex-col select-none overflow-hidden font-sans w-[252px] max-w-full"
+      style="background: linear-gradient(165deg, #7C0E44 0%, #680B39 55%, #520A2E 100%);"
       (click)="onNavClick($event)"
       aria-label="Portal Navigation Sidebar"
     >
@@ -62,12 +65,87 @@ import {
         </button>
       </div>
 
-      <!-- Scrollable Nav Container: menu scrolls smoothly behind the fixed bottom fort -->
-      <div class="flex-1 min-h-0 overflow-y-auto flex flex-col relative z-0">
+      <!-- Scrollable Nav Container: independently bounded above the bottom fort illustration -->
+      <div class="sidebar-navigation flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col">
         <!-- Navigation Links -->
-        <nav class="flex flex-col gap-1 px-2.5 py-3 pb-32" aria-label="Main Navigation">
+        <nav class="flex flex-col gap-0.5 px-2.5 py-2.5" aria-label="Main Navigation">
           @if (activeContextItem(); as contextItem) {
+            <!-- Help & Support / legal pages: the sidebar shows only that page's link -->
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: contextItem }" />
+          } @else if (permissionDriven()) {
+            <!-- Real sign-in: links come from GET /auth/permissions, grouped by the backend's table categories -->
+            @for (group of navGroups(); track group.label) {
+              @if (group.standalone) {
+                <!-- "Own" category: top-level links, no parent group -->
+                @for (item of group.items; track item.key) {
+                  <a
+                    [routerLink]="item.route"
+                    [queryParams]="item.query"
+                    [title]="item.title"
+                    routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                    #ownRla="routerLinkActive"
+                    [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
+                    [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'"
+                    class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+                  >
+                    <app-icon [name]="parentIcon" [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'" />
+                    <span class="tracking-tight truncate" [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ item.label }}</span>
+                  </a>
+                }
+              } @else {
+              <div class="flex flex-col">
+                <!-- ui-guard-allow: a section header is a navigation row, not a button -->
+                <button
+                  appButton
+                  variant="ghost"
+                  block
+                  type="button"
+                  (click)="toggleGroup(group.label)"
+                  [attr.aria-expanded]="isGroupOpen(group.label)"
+                  [class.bg-white/10]="isGroupOpen(group.label)"
+                  class="justify-between min-h-[40px] h-auto px-3.5 py-2 rounded-lg text-[13.5px] leading-5 text-white/95 hover:bg-white/10 hover:text-white transition-colors duration-150 group"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <app-icon [name]="parentIcon" class="text-white/80 group-hover:text-white transition-colors" />
+                    <span class="tracking-tight font-medium text-white truncate">{{ group.label }}</span>
+                  </div>
+                  <app-icon
+                    name="chevron-down"
+                    size="sm"
+                    [stroke]="2"
+                    class="text-white/70 group-hover:text-white transition-transform duration-200 shrink-0"
+                    [ngClass]="{ 'transform rotate-180': isGroupOpen(group.label) }"
+                  />
+                </button>
+
+                @if (isGroupOpen(group.label)) {
+                  <div class="flex flex-col gap-0.5 pl-3.5 pr-1 pt-1 pb-1">
+                    @for (item of group.items; track item.key) {
+                      <a
+                        [routerLink]="item.route"
+                        [queryParams]="item.query"
+                        [title]="item.title"
+                        routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-semibold active-link"
+                        #permRla="routerLinkActive"
+                        [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
+                        [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'"
+                        class="px-3 py-1.5 min-h-[36px] rounded-[7px] text-[13px] leading-snug text-white/85 hover:bg-white/10 hover:text-white transition-colors duration-150 flex items-center gap-2.5"
+                      >
+                        <app-icon [name]="childIcon" size="sm" [stroke]="4" [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'" />
+                        <span class="truncate" [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ item.label }}</span>
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
+              }
+            } @empty {
+              <p class="px-3 py-2 text-[12px] leading-5 text-white/70 m-0">
+                {{ permissionsLoading() ? 'Loading your modules...' : 'No modules are assigned to your role yet.' }}
+              </p>
+            }
+
+            <ng-container *ngTemplateOutlet="navLink; context: { $implicit: profileNav }" />
           } @else if (isAspirant()) {
             @for (item of aspirantNav; track item.key) {
               <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isAspirantProfilePending() }" />
@@ -117,17 +195,8 @@ import {
         </nav>
       </div>
 
-      <!-- Bottom: Fixed Rajasthan Fort Heritage Illustration with Smooth Gradient Mask -->
-      <div
-        class="pointer-events-none absolute bottom-0 left-0 right-0 z-10 w-full flex flex-col justify-end items-center overflow-hidden"
-        style="height: 120px; background: linear-gradient(to top, rgba(74, 6, 38, 1) 0%, rgba(74, 6, 38, 0.96) 40%, rgba(74, 6, 38, 0.7) 70%, rgba(74, 6, 38, 0) 100%);"
-      >
-        <img
-          src="/sidebar-fort-transparent.png?v=3"
-          alt="Rajasthan Heritage"
-          class="w-full h-28 object-bottom select-none opacity-90"
-        />
-      </div>
+      <!-- Bottom: Separate non-overlapping Rajasthan Fort Heritage Illustration -->
+      <div class="sidebar-decoration" aria-hidden="true"></div>
 
     </aside>
 
@@ -257,6 +326,31 @@ export class SidebarComponent {
 
   readonly currentUser = this.authService.currentUser;
 
+  // ---- Permission-driven navigation (real sign-in) ----
+  private readonly tableAccess = inject(TableAccessService);
+  /** With real (RajSSO) sign-in the sidebar shows only what GET /auth/permissions allows. */
+  readonly permissionDriven = computed(() => !this.authService.isMockAuth() && !!this.currentUser());
+  readonly navGroups = this.tableAccess.navGroups;
+  readonly permissionsLoading = this.tableAccess.loading;
+  protected readonly profileNav = PROFILE_NAV;
+  /** One icon for every top-level module row (group headers and "Own" links), one for every link inside a group. */
+  protected readonly parentIcon: IconName = 'squares-grid';
+  protected readonly childIcon: IconName = 'dot';
+  /** Groups the user collapsed; all groups start open. */
+  private readonly collapsedGroups = signal<ReadonlySet<string>>(new Set());
+
+  isGroupOpen(label: string): boolean {
+    return !this.collapsedGroups().has(label);
+  }
+
+  toggleGroup(label: string): void {
+    this.collapsedGroups.update(set => {
+      const next = new Set(set);
+      next.has(label) ? next.delete(label) : next.add(label);
+      return next;
+    });
+  }
+
   readonly isAspirant = computed(() => this.currentUser()?.role === 'aspirant' || this.permissions.hasRole('aspirant'));
   readonly isAspirantProfilePending = computed(() => {
     if (this.aspirantPortal.isProfileComplete()) return false;
@@ -307,8 +401,8 @@ export class SidebarComponent {
     this.router.url && this.router.url !== '/'
       ? this.router.url
       : (typeof window !== 'undefined' && window.location?.pathname && window.location.pathname !== '/'
-          ? window.location.pathname
-          : (this.router.url || ''))
+        ? window.location.pathname
+        : (this.router.url || ''))
   );
 
   constructor() {
@@ -544,6 +638,22 @@ export class SidebarComponent {
 
   toggleUserManagement(): void {
     this.isUserManagementOpen.update((v: boolean) => !v);
+  }
+
+  groupIcon(label: string): IconName {
+    const key = label.toLowerCase();
+    if (key.includes('master')) return 'squares-grid';
+    if (key.includes('eoi')) return 'document';
+    if (key.includes('sanction') || key.includes('ipa') || key.includes('approval')) return 'clipboard-check';
+    if (key.includes('sdc') || key.includes('center') || key.includes('centre')) return 'building';
+    if (key.includes('batch')) return 'users-group';
+    if (key.includes('attendance')) return 'calendar';
+    if (key.includes('user') || key.includes('role')) return 'users';
+    if (key.includes('report')) return 'trending-up';
+    if (key.includes('grievance')) return 'chat-bubble';
+    if (key.includes('payment') || key.includes('fee')) return 'bank';
+    if (key.includes('camera')) return 'camera';
+    return 'list';
   }
 
   onNavClick(event: MouseEvent): void {

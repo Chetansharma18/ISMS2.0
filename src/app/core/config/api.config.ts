@@ -1,7 +1,6 @@
 import { environment } from '../../../environments/environment';
 
 export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-
 export type EndpointUrlResolver = string | ((id: string | number) => string);
 
 export interface EndpointDef {
@@ -9,259 +8,475 @@ export interface EndpointDef {
   method: ApiMethod;
 }
 
-export interface CrudEndpoints {
+// A type alias (not an interface) so it fits the `Record<string, EndpointDef>` check on API_ENDPOINTS.
+export type CrudEndpoints = {
   LIST: EndpointDef;
-  GET?: EndpointDef;
+  GET: EndpointDef;
   ADD: EndpointDef;
   UPDATE: EndpointDef;
   DELETE: EndpointDef;
+};
+
+/** A master collection: the five CRUD endpoints plus the Active / Inactive switch. */
+export type MasterEndpoints = CrudEndpoints & {
+  /** PATCH `base/{id}/status` with `{ isActive }`. */
+  STATUS: EndpointDef;
+};
+
+export type CrudAction = keyof MasterEndpoints;
+
+// ---- Builders: one line per resource instead of five --------------------------------------------
+
+const endpoint = (method: ApiMethod, url: EndpointUrlResolver): EndpointDef => ({ url, method });
+const byId = (base: string) => (id: string | number) => `${base}/${encodeURIComponent(String(id))}`;
+
+/** `${eoiId}/${orderId}/<rest>` -> /eoi/responses/notices/{eoiId}/orders/{orderId}/<rest> (each segment encoded). */
+const orderPath = (id: string | number): string => {
+  const [eoiId, orderId, ...rest] = String(id).split('/').map(encodeURIComponent);
+  return `/eoi/responses/notices/${eoiId}/orders/${orderId}${rest.length ? `/${rest.join('/')}` : ''}`;
+};
+
+/** The five standard REST endpoints of a collection: GET/POST `base`, GET/PUT/DELETE `base/{id}`. */
+function crud(base: string): CrudEndpoints {
+  return {
+    LIST: endpoint('GET', base),
+    GET: endpoint('GET', byId(base)),
+    ADD: endpoint('POST', base),
+    UPDATE: endpoint('PUT', byId(base)),
+    DELETE: endpoint('DELETE', byId(base))
+  };
+}
+
+/** A master collection (`/master/...`): CRUD plus PATCH `base/{id}/status` `{ isActive }` for the Active switch. */
+function master(base: string): MasterEndpoints {
+  return {
+    ...crud(base),
+    STATUS: endpoint('PATCH', (id: string | number) => `${byId(base)(id)}/status`)
+  };
+}
+
+/** A read-only collection: GET `base` and GET `base/{id}`. */
+function readOnly(base: string): Pick<CrudEndpoints, 'LIST' | 'GET'> {
+  return { LIST: endpoint('GET', base), GET: endpoint('GET', byId(base)) };
 }
 
 /**
- * Centralized API Endpoints Registry
- * Describes all backend API resources, their URLs, and HTTP methods across the application.
+ * Centralized API Endpoints Registry: every backend URL the frontend calls, and its HTTP method.
+ *
+ * - Each top-level key is a "dataKey". `DataEngineService.for(dataKey)` and `createPersistedStore({ dataKey })`
+ *   look their CRUD endpoints up here, and `mock.config.ts` has a mock on/off flag with the same key.
+ * - Non-CRUD actions (e.g. `SCHEMES.ASSIGN_COMMITTEE`) are called with `HttpService.call(API_ENDPOINTS.X.Y, ...)`.
+ * - Paths are relative to `environment.apiUrl`. Never hardcode a URL anywhere else.
  */
 export const API_ENDPOINTS = {
   // Authentication & Session
+  // RajSSO posts to /auth/verify-sso-token itself (not called by the frontend); the backend then redirects to the
+  // frontend with ?verifylogin=true and a login_callback_token cookie, which VERIFY_LOGIN_TOKEN exchanges.
   AUTH: {
-    SSO_LOGIN: { url: '/auth/sso-login', method: 'POST' as ApiMethod },
-    LOGOUT: { url: '/auth/logout', method: 'POST' as ApiMethod },
-    SESSION: { url: '/auth/session', method: 'GET' as ApiMethod },
-    REFRESH_TOKEN: { url: '/auth/refresh', method: 'POST' as ApiMethod }
+    VERIFY_LOGIN_TOKEN: endpoint('POST', '/auth/verify-login-token'),
+    SELECT_ROLE: endpoint('POST', '/auth/select-role'),
+    /**
+     * Switch the signed-in session to another of the user's roles (body `{ roleId, client }`). Answers like select-role:
+     * a 2FA challenge when the target role needs it, otherwise a session scoped to the new role.
+     * Requires the backend endpoint described in documentation/API_INTEGRATION.md (not in the backend yet).
+     */
+    SWITCH_ROLE: endpoint('POST', '/auth/switch-role'),
+    TWO_STEP_SEND_OTP: endpoint('POST', '/auth/two-step/send-otp'),
+    TWO_STEP_VERIFY: endpoint('POST', '/auth/two-step/verify'),
+    /**
+     * Sets up a second factor: `?type=pin` (or mobile / auth-app). Works with a signed-in session (profile), or during
+     * sign-in with the `setupToken` the 2FA challenge returns when no allowed method is set up yet.
+     */
+    TWO_STEP_SET: endpoint('POST', '/auth/two-step/set'),
+    REFRESH_TOKEN: endpoint('POST', '/auth/refresh-token'),
+    SESSION: endpoint('GET', '/auth/me'),
+    CHECK: endpoint('GET', '/auth/check'),
+    PERMISSIONS: endpoint('GET', '/auth/permissions'),
+    KEEP_ALIVE: endpoint('POST', '/auth/sso/keep-alive'),
+    LOGOUT: endpoint('POST', '/auth/logout'),
+    /**
+     * Back to SSO (RajSSO spec 2.6): opened as a full-page navigation, not called over HTTP. The backend answers with
+     * a page that posts the user's SSO token to the RajSSO portal. The ISMS session stays signed in.
+     */
+    BACK_TO_SSO: endpoint('GET', '/auth/backtosso'),
+    /** `{ url, fieldName, token }`: where and what the browser posts for "Back to SSO". */
+    BACK_TO_SSO_TARGET: endpoint('GET', '/auth/backtosso/target')
   },
 
-  // One Time Registration (OTR)
-  REGISTRATION: {
-    OTR_SAVE: { url: '/registration/otr/save', method: 'POST' as ApiMethod },
-    OTR_SUBMIT: { url: '/registration/otr/submit', method: 'POST' as ApiMethod },
-    OTR_DETAILS: { url: '/registration/otr', method: 'GET' as ApiMethod },
-    VERIFY_AADHAAR: { url: '/registration/verify-aadhaar', method: 'POST' as ApiMethod },
-    VERIFY_PAN: { url: '/registration/verify-pan', method: 'POST' as ApiMethod }
+  // EOI Configuration (admin, EoiNotices permission): the "Active Schemes" list and the Configure / Edit EOI form.
+  EOI_CONFIG: {
+    /** Dropdowns: schemes (with fees), EOI categories, Doc Master documents, Annexure Master annexures, limits. */
+    OPTIONS: endpoint('GET', '/eoi/configurations/options'),
+    /** Paged (max 100 per page). */
+    LIST: endpoint('GET', '/eoi/configurations'),
+    GET: endpoint('GET', byId('/eoi/configurations')),
+    /** Body: EoiSaveRequest (`saveAsDraft: true` for a draft). */
+    ADD: endpoint('POST', '/eoi/configurations'),
+    /** Header `If-Match: <concurrencyStamp>`. */
+    UPDATE: endpoint('PUT', byId('/eoi/configurations')),
+    SET_STATUS: endpoint('PATCH', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/status`),
+    DELETE: endpoint('DELETE', byId('/eoi/configurations')),
+    /** multipart: title, kind (Document | Corrigendum), file */
+    ADD_ATTACHMENT: endpoint('POST', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/attachments`),
+    /** id = "<eoiId>/<attachmentId>" */
+    ATTACHMENT: endpoint('GET', (id: string | number) => `/eoi/configurations/${String(id).split('/').map(encodeURIComponent).join('/attachments/')}`),
+    DELETE_ATTACHMENT: endpoint('DELETE', (id: string | number) => `/eoi/configurations/${String(id).split('/').map(encodeURIComponent).join('/attachments/')}`),
+    COMMITTEE: endpoint('GET', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/committee`),
+    /** Body: `{ approverSsoId, memberSsoIds[] }` */
+    SAVE_COMMITTEE: endpoint('PUT', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/committee`),
+    COMMITTEE_CANDIDATES: endpoint('GET', '/eoi/configurations/committee-candidates')
   },
 
-  // Schemes & Tenders Management (DataKey: 'SCHEMES')
+  // EOIs open to applicants (EoiApplications permission): the "Active Schemes" list on /tenders.
+  EOI_APPLY: {
+    NOTICES: endpoint('GET', '/eoi/apply/notices'),
+    /** Open EOI with its required documents, annexures and published files. */
+    NOTICE: endpoint('GET', byId('/eoi/apply/notices')),
+    /** id = "<eoiId>/<attachmentId>" */
+    ATTACHMENT: endpoint('GET', (id: string | number) => `/eoi/apply/notices/${String(id).split('/').map(encodeURIComponent).join('/attachments/')}`),
+    /** Start (or resume) my application for the EOI; the profile is copied from my submitted OTR. */
+    START: endpoint('POST', (eoiId: string | number) => `/eoi/apply/notices/${encodeURIComponent(String(eoiId))}/applications`),
+    APPLICATION: endpoint('GET', byId('/eoi/apply/applications')),
+    /** Body `{ answers }`; `?complete=true` when leaving the step (mandatory questions checked). */
+    SAVE_ANSWERS: endpoint('PUT', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/dynamic-answers`),
+    /** Body = the EOI Form's proposal details; `?complete=true` when leaving the step (required fields checked). */
+    PROPOSAL_DETAILS: endpoint('PUT', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/proposal-details`),
+    /** id = "<applicationId>/<requiredDocumentId>"; multipart: file, comment */
+    UPLOAD_DOCUMENT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${String(id).split('/').map(encodeURIComponent).join('/documents/')}`),
+    /** id = "<applicationId>/<requiredDocumentId>"; body `{ comment }` */
+    DOCUMENT_COMMENT: endpoint('PUT', (id: string | number) => `/eoi/apply/applications/${String(id).split('/').map(encodeURIComponent).join('/documents/')}/comment`),
+    /** id = "<applicationId>/<requiredDocumentId>" */
+    DELETE_DOCUMENT: endpoint('DELETE', (id: string | number) => `/eoi/apply/applications/${String(id).split('/').map(encodeURIComponent).join('/documents/')}`),
+    /** id = "<applicationId>/<documentId>" (the uploaded file's id) */
+    DOCUMENT: endpoint('GET', (id: string | number) => `/eoi/apply/applications/${String(id).split('/').map(encodeURIComponent).join('/documents/')}`),
+    /** id = "<applicationId>/<fee>" (fee: process-fee | emd). Answer: RPP target URL + form fields. */
+    INITIATE_PAYMENT: endpoint('POST', (id: string | number) => {
+      const [applicationId, fee] = String(id).split('/');
+      return `/eoi/apply/applications/${encodeURIComponent(applicationId)}/payments/${encodeURIComponent(fee)}/initiate`;
+    }),
+    /** Body `{ prn? }`: records the processing fee paid on RPP. */
+    CONFIRM_PROCESS_FEE: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/process-fee`),
+    /** Body `{ mode: payment | exemption | none, prn? }` */
+    SET_EMD: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/emd`),
+    /** Body `{ declarationAccepted }` */
+    SUBMIT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/submit`),
+    /** My applications (EOI Status): `?status=&page=&pageSize=`. Decisions show only once the results are published. */
+    MY_APPLICATIONS: endpoint('GET', '/eoi/apply/applications'),
+    /** The published Empanelment / Rejection Order that lists my application (PDF). */
+    RESULT_ORDER: endpoint('GET', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/result-order`),
+    /** Multipart `title`, `file`: a document the committee asked for. */
+    CLARIFICATION_UPLOAD: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/clarification/documents`),
+    /** Body `{ comment }`: sends the requested documents back to the committee. */
+    CLARIFICATION_SUBMIT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/clarification/submit`),
+    /** Multipart `reason`, `files[]`, `titles[]`: appeal against the published result (within 7 days). */
+    APPEAL_SUBMIT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/appeal`),
+    /** Multipart `title`, `file`: a document the committee asked for in the appeal response window. */
+    APPEAL_UPLOAD: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/appeal/documents`),
+    /** Body `{ text }`: my response to the committee in the appeal response window. */
+    APPEAL_RESPONSE: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/appeal/response`),
+    /** id = "<applicationId>/<documentId>": one of my appeal documents. */
+    APPEAL_DOCUMENT: endpoint('GET', (id: string | number) => {
+      const [applicationId, documentId] = String(id).split('/').map(encodeURIComponent);
+      return `/eoi/apply/applications/${applicationId}/appeal/documents/${documentId}`;
+    })
+  },
+
+  // Form Manager: dynamic forms with versioned schemas (Dynamic Form Builder screen). Needs the FormManager
+  // permission. A schema change published with UPDATE becomes a new version; submissions are keyed by
+  // (referenceType, referenceId).
+  FORM_MANAGER: {
+    /** `?moduleName=` filters by module (EOI, OTR ...). Listed forms carry no schema. */
+    LIST: endpoint('GET', '/form-manager'),
+    /** id = form id or form key; `?version=` for an older version. Includes `activeSchema`. */
+    GET: endpoint('GET', byId('/form-manager')),
+    ADD: endpoint('POST', '/form-manager'),
+    /** Body: title / moduleName / description / isActive, and `newSchema` + `changelog` to publish a new version. */
+    UPDATE: endpoint('PUT', byId('/form-manager')),
+    SUBMIT: endpoint('POST', (id: string | number) => `/form-manager/${encodeURIComponent(String(id))}/submissions`),
+    /** `?referenceType=&referenceId=` */
+    SUBMISSION: endpoint('GET', (id: string | number) => `/form-manager/${encodeURIComponent(String(id))}/submissions`)
+  },
+
+  // One Time Registration (OTR) of the signed-in organisation. FORM returns the steps and their fields (plus any
+  // FormManager fields attached to a step); each step is its own record, saved with PUT and checked by the backend
+  // (400 with the failing field names). Needs the OtrRegistrations permission.
+  OTR: {
+    FORM: endpoint('GET', '/otr/form'),
+    /** Active sectors `{ id, name }` and districts `{ id, name, state }` for the form's dropdowns (OTR permission only). */
+    LOOKUPS: endpoint('GET', '/otr/lookups'),
+    /** One step's definition with its current FormManager schema (not cached, unlike FORM); id = step key. */
+    STEP_FORM: endpoint('GET', byId('/otr/form/steps')),
+    /** Organisation details (step 1); empty until saved. Its `status` is the registration status. */
+    ME: endpoint('GET', '/otr/me'),
+    SAVE_ORGANISATION: endpoint('PUT', '/otr/me/organisation'),
+    /** A change to a saved step, with `reason` in the body; it is recorded in the update logs. */
+    UPDATE_ORGANISATION: endpoint('PATCH', '/otr/me/organisation'),
+    AUTHORIZED_PERSON: endpoint('GET', '/otr/me/authorized-person'),
+    SAVE_AUTHORIZED_PERSON: endpoint('PUT', '/otr/me/authorized-person'),
+    UPDATE_AUTHORIZED_PERSON: endpoint('PATCH', '/otr/me/authorized-person'),
+    BANK_DETAILS: endpoint('GET', '/otr/me/bank-details'),
+    SAVE_BANK_DETAILS: endpoint('PUT', '/otr/me/bank-details'),
+    UPDATE_BANK_DETAILS: endpoint('PATCH', '/otr/me/bank-details'),
+    /** Change history of the registration; `?section=OrganisationDetails | AuthorizedPerson | BankDetails`. */
+    UPDATE_LOGS: endpoint('GET', '/otr/me/update-logs'),
+    /** multipart/form-data with the file in a part named "file"; id = document type (pan-card, cancelled-cheque ...). */
+    UPLOAD_DOCUMENT: endpoint('POST', byId('/otr/me/documents')),
+    DELETE_DOCUMENT: endpoint('DELETE', byId('/otr/me/documents')),
+    DOCUMENT: endpoint('GET', byId('/otr/me/documents')),
+    /** Body: `{ declarationAccepted }`. */
+    SUBMIT: endpoint('POST', '/otr/me/submit')
+  },
+
+  // Schemes & Tenders
   SCHEMES: {
-    LIST: { url: '/schemes', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/schemes/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/schemes', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/schemes/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/schemes/${id}`, method: 'DELETE' as ApiMethod },
-    ASSIGN_COMMITTEE: { url: (id: string | number) => `/schemes/${id}/committee`, method: 'POST' as ApiMethod }
+    ...crud('/schemes'),
+    ASSIGN_COMMITTEE: endpoint('POST', (id: string | number) => `/schemes/${id}/committee`)
   },
 
-  // Expression of Interest Submissions & Scrutiny (DataKey: 'EOI')
+  // Expression of Interest submissions & scrutiny
   EOI: {
-    LIST: { url: '/eoi/submissions', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/eoi/submissions/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/eoi/submissions', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/eoi/submissions/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/eoi/submissions/${id}`, method: 'DELETE' as ApiMethod },
-    SCRUTINY_DETAIL: { url: (id: string | number) => `/eoi/scrutiny/${id}`, method: 'GET' as ApiMethod },
-    UPDATE_SCRUTINY: { url: (id: string | number) => `/eoi/scrutiny/${id}`, method: 'PUT' as ApiMethod }
+    ...crud('/eoi/submissions'),
+    SCRUTINY_DETAIL: endpoint('GET', byId('/eoi/scrutiny')),
+    UPDATE_SCRUTINY: endpoint('PUT', byId('/eoi/scrutiny'))
+  },
+  /** Schemes as the EOI scrutiny / sanction workflow sees them */
+  EOI_SCHEMES: readOnly('/eoi/schemes'),
+  /** Applicant responses under department scrutiny */
+  EOI_RESPONSES: {
+    ...crud('/eoi/responses'),
+    /** Applicant Submissions of one EOI: `?status=&search=&page=&pageSize=`; committee only, after closing. */
+    APPLICATIONS: endpoint('GET', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/applications`),
+    /** Evaluation Excel (bulk decisions), pre-filled with the current decisions and the grade dropdowns. */
+    DECISIONS_TEMPLATE: endpoint('GET', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/decisions/template`),
+    /** Check a filled evaluation Excel (multipart `file`); answers the row report, applies nothing. */
+    DECISIONS_UPLOAD: endpoint('POST', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/decisions/upload`),
+    /** Apply a checked evaluation Excel: id = `${eoiId}/${uploadId}`. All changes or none. */
+    DECISIONS_CONFIRM: endpoint('POST', (id: string | number) => {
+      const [eoiId, uploadId] = String(id).split('/').map(encodeURIComponent);
+      return `/eoi/responses/notices/${eoiId}/decisions/uploads/${uploadId}/confirm`;
+    }),
+    /** Result orders of the EOI with the decision counts (EoiOrdersOverviewDto). */
+    ORDERS: endpoint('GET', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/orders`),
+    /** Approver: generate a draft order `{ type: 'Empanelment' | 'Rejection', round }`. */
+    ORDER_GENERATE: endpoint('POST', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/orders`),
+    /** id = `${eoiId}/${orderId}/<draft | signed | otp/resend | otp/verify>` */
+    ORDER_FILE: endpoint('GET', (id: string | number) => orderPath(id)),
+    /** Can the orders be e-signed and released, and what is missing (EoiResultsReadinessDto). */
+    RESULTS_READINESS: endpoint('GET', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/results`),
+    /** E-sign OTP to the signed-in approver's mobile `{ round }`. */
+    RESULTS_CHALLENGE: endpoint('POST', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/results/publish/challenge`),
+    /** `{ challengeId, otp }`: releases the e-signed orders to the applicants (every required order must be Signed). */
+    RESULTS_PUBLISH: endpoint('POST', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/results/publish`),
+    /** Editable text of an order: GET / PUT `${eoiId}/${orderId}` (EoiOrderEditorDto). */
+    ORDER_CONTENT: endpoint('GET', (id: string | number) => `${orderPath(id)}/content`),
+    ORDER_SAVE_CONTENT: endpoint('PUT', (id: string | number) => `${orderPath(id)}/content`),
+    /** The order's signing authority only: e-sign OTP to my mobile, id = `${eoiId}/${orderId}` (EoiPublishChallengeDto). */
+    ORDER_ESIGN_CHALLENGE: endpoint('POST', (id: string | number) => `${orderPath(id)}/esign/challenge`),
+    /** `{ challengeId, otp }`: e-signs this one order (it becomes Signed); id = `${eoiId}/${orderId}` (EoiOrderDto). */
+    ORDER_ESIGN: endpoint('POST', (id: string | number) => `${orderPath(id)}/esign`),
+    /** OTR form definition, to show an applicant's registration profile (no OtrRegistrations permission needed). */
+    OTR_FORM: endpoint('GET', '/eoi/responses/otr-form'),
+    /** One application on the Scrutiny Desk (EoiReviewApplicationDetailDto). */
+    APPLICATION: endpoint('GET', byId('/eoi/responses/applications')),
+    /** A document the applicant uploaded: id = `${applicationId}/${documentId}`. */
+    DOCUMENT: endpoint('GET', (id: string | number) => `/eoi/responses/applications/${String(id).split('/').map(encodeURIComponent).join('/documents/')}`),
+    /** "Download All": every uploaded document of the application in one ZIP. */
+    DOCUMENTS_ZIP: endpoint('GET', (id: string | number) => `/eoi/responses/applications/${encodeURIComponent(String(id))}/documents/zip`),
+    /** An OTR document of the applicant: id = `${applicationId}/${documentType}` (gst-certificate, pan-card ...). */
+    OTR_DOCUMENT: endpoint('GET', (id: string | number) => `/eoi/responses/applications/${String(id).split('/').map(encodeURIComponent).join('/otr-documents/')}`),
+    /** Committee member's remark `{ remark, remarkMasterId }`. */
+    REMARK: endpoint('POST', (id: string | number) => `/eoi/responses/applications/${encodeURIComponent(String(id))}/remarks`),
+    /** Approver: `{ grade, remark, remarkMasterId, version }`. */
+    APPROVE: endpoint('POST', (id: string | number) => `/eoi/responses/applications/${encodeURIComponent(String(id))}/approve`),
+    /** Approver: `{ remark, remarkMasterId, version }`. */
+    REJECT: endpoint('POST', (id: string | number) => `/eoi/responses/applications/${encodeURIComponent(String(id))}/reject`)
+  },
+  /** Sanction order document of each scheme (id = schemeId), draft or released */
+  SANCTION_DOCUMENTS: crud('/eoi/sanction-documents'),
+  /** IPA document of each application (id = `${schemeId}__${appId}`), draft, released and issued copies */
+  IPA_DOCUMENTS: crud('/eoi/ipa-documents'),
+  /** Applicant EOI submissions shown on Tender Status */
+  SUBMITTED_TENDERS: crud('/eoi/submitted-tenders'),
+  /** Department sanction orders */
+  SANCTION_ORDERS: crud('/sanction-orders'),
+  /** Sanction orders that sanction the signed-in training partner */
+  TP_SANCTION_ORDERS: readOnly('/tp/sanction-orders'),
+  /** Signed MoU documents */
+  MOU_DOCUMENTS: crud('/mou/documents'),
+
+  // In-Principle Approvals
+  IPA: crud('/ipa/items'),
+  /** IPAs issued to the signed-in training partner */
+  TP_IPAS: readOnly('/tp/ipas'),
+  /** IPA allowance tied to the SDCs registered for it */
+  IPA_ALLOCATIONS: crud('/ipa/allocations'),
+
+  // Users
+  USERS: crud('/users'),
+  /** GET /users/sso/{ssoId}: the portal user with this SSO ID (with roles), 404 when there is none. */
+  USER_BY_SSO: { GET: endpoint('GET', (ssoId: string | number) => `/users/sso/${encodeURIComponent(String(ssoId))}`) },
+  /** Department users: SSO ID mapped to a role, designation, schemes, districts and blocks (activated separately). */
+  DEPARTMENT_USERS: {
+    ...crud('/department-users'),
+    /** POST: checks the SSO ID exists as a portal user, assigns the role and marks the record active. */
+    ACTIVATE: endpoint('POST', (id: string | number) => `/department-users/${encodeURIComponent(String(id))}/activate`)
+  },
+  /** SSO directory lookup by SSO ID */
+  SSO_DIRECTORY: readOnly('/sso/users'),
+
+  // Skill Development Centres, batches, aspirants
+  SDC: crud('/sdc/centres'),
+  BATCHES: crud('/batches'),
+  CAMERA_BATCHES: crud('/camera/batches'),
+  ASPIRANTS: crud('/aspirants'),
+  /** Aspirants who expressed interest on the aspirant portal */
+  EXPRESSED_INTEREST: readOnly('/aspirants/expressed-interest'),
+  /** Aspirants registered with the Employment Department (filtered by `sector` / `district` query params) */
+  EMPLOYMENT_DEPT_RECORDS: readOnly('/aspirants/employment-dept'),
+  /** Training calendar shown on the aspirant portal */
+  TRAINING_CALENDAR: readOnly('/aspirants/training-calendar'),
+
+  // Attendance
+  ATTENDANCE_MARKS: crud('/attendance/marks'),
+  ATTENDANCE_DEVICES: crud('/attendance/devices'),
+  ATTENDANCE_NOTICES: crud('/attendance/notices'),
+  /** DoITC biometric device registry */
+  DOITC_DEVICES: readOnly('/attendance/doitc-devices'),
+
+  // Payments
+  PAYMENTS: crud('/payments/transactions'),
+
+  // Portal notifications (bell icon)
+  NOTIFICATIONS: {
+    LIST: endpoint('GET', '/notifications'),
+    MARK_READ: endpoint('PUT', (id: string | number) => `/notifications/${encodeURIComponent(String(id))}/read`),
+    MARK_ALL_READ: endpoint('POST', '/notifications/read-all')
   },
 
-  // User Management & Roles (DataKey: 'USERS')
-  USERS: {
-    LIST: { url: '/users', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/users/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/users', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/users/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/users/${id}`, method: 'DELETE' as ApiMethod }
-  },
+  // Grievance redressal
+  GRIEVANCES: crud('/grievances'),
+  ADMIN_GRIEVANCES: crud('/admin/grievances'),
 
-  // Skill Development Centres (DataKey: 'SDC')
-  SDC: {
-    LIST: { url: '/sdc/centres', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/sdc/centres/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/sdc/centres', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/sdc/centres/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/sdc/centres/${id}`, method: 'DELETE' as ApiMethod }
+  // Masters
+  MASTERS: crud('/master'),
+  SECTORS: master('/master/sectors'),
+  DESIGNATIONS: master('/master/designations'),
+  COURSES: master('/master/courses'),
+  /** Blocks (`{ id, districtId, name, code, isActive }`), Block tab of the District & Block screen; create/update by district name or code. */
+  DISTRICTS: master('/master/district-blocks'),
+  /** Districts (`{ id, name, code, state, isActive }`), District tab of the District & Block screen; names for the block rows, dropdowns. */
+  DISTRICT_MASTERS: master('/master/districts'),
+  /** Document Master (`{ id, documentName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */
+  DOC_MASTERS: master('/master/doc-masters'),
+  /** Annexure Master (`{ id, annexureName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */
+  ANNEXURE_MASTERS: master('/master/annexures'),
+  /** Distinct departments of the designations (string[]). */
+  DESIGNATION_DEPARTMENTS: { LIST: endpoint('GET', '/master/designations/departments') },
+  /** Remark types for the dropdown (defaults + any stored ones, string[]). */
+  REMARK_TYPES: { LIST: endpoint('GET', '/master/remarks/types') },
+  EOI_CATEGORIES: master('/master/eoi-categories'),
+  PERMISSIONS: crud('/permissions'),
+  SCHEME_MASTERS: master('/master/schemes'),
+  SCHEME_CATEGORIES: master('/master/scheme-categories'),
+  /** Roles: `{ id, name, description, isActive, userCount, permissions[] }` (see core/models/role.normalizer). */
+  USER_ROLES: crud('/roles'),
+  /** Table permissions of one role (backend RolePermissions, managed through the role). */
+  ROLE_PERMISSIONS: {
+    /** GET /roles/{roleId}/permissions */
+    LIST: endpoint('GET', (roleId: string | number) => `/roles/${encodeURIComponent(String(roleId))}/permissions`),
+    /** POST /roles/{roleId}/permissions `{ permissions: [...] }`: adds or updates by table, keeps the others. */
+    ASSIGN: endpoint('POST', (roleId: string | number) => `/roles/${encodeURIComponent(String(roleId))}/permissions`),
+    /** DELETE /roles/{roleId}/permissions/{permissionId}; call with the id `${roleId}/${permissionId}`. */
+    REMOVE: endpoint('DELETE', (key: string | number) => {
+      const [roleId, permissionId] = String(key).split('/');
+      return `/roles/${encodeURIComponent(roleId)}/permissions/${encodeURIComponent(permissionId ?? '')}`;
+    })
   },
+  /** Users holding a role (backend UserRoles, managed through the role; users are identified by email). */
+  ROLE_USERS: {
+    /** GET /roles/{roleId}/users */
+    LIST: endpoint('GET', (roleId: string | number) => `/roles/${encodeURIComponent(String(roleId))}/users`),
+    /** POST /roles/{roleId}/users `{ email }` */
+    ASSIGN: endpoint('POST', (roleId: string | number) => `/roles/${encodeURIComponent(String(roleId))}/users`),
+    /** DELETE /roles/{roleId}/users/{email}; call with the id `${roleId}/${email}`. */
+    REVOKE: endpoint('DELETE', (key: string | number) => {
+      const value = String(key);
+      const slash = value.indexOf('/');
+      return `/roles/${encodeURIComponent(value.slice(0, slash))}/users/${encodeURIComponent(value.slice(slash + 1))}`;
+    })
+  },
+  /** Every backend table a permission can be granted on: `{ id, tableName, description, tableCategoryId }`. */
+  TABLE_LIST: {
+    LIST: endpoint('GET', '/tablelist'),
+    CATEGORIES: endpoint('GET', '/tablelist/categories')
+  },
+  REMARK_MASTERS: master('/master/remarks'),
+  GRADING_MASTERS: master('/master/gradings'),
 
-  // Batches (DataKey: 'BATCHES')
-  BATCHES: {
-    LIST: { url: '/batches', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/batches/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/batches', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/batches/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/batches/${id}`, method: 'DELETE' as ApiMethod }
-  },
+  // Administration
+  TWO_STEP_VERIFICATION: crud('/admin/two-step-verification'),
+  DYNAMIC_FORM_BUILDER: crud('/admin/dynamic-form-builder'),
 
-  // Aspirants / Candidates (DataKey: 'ASPIRANTS')
-  ASPIRANTS: {
-    LIST: { url: '/aspirants', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/aspirants/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/aspirants', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/aspirants/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/aspirants/${id}`, method: 'DELETE' as ApiMethod }
-  },
-
-  // Initial Project Approvals / Verification (DataKey: 'IPA')
-  IPA: {
-    LIST: { url: '/ipa/items', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/ipa/items/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/ipa/items', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/ipa/items/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/ipa/items/${id}`, method: 'DELETE' as ApiMethod }
-  },
-
-  // Masters (DataKey: 'MASTERS')
-  MASTERS: {
-    LIST: { url: '/masters', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/masters/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/masters', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/${id}`, method: 'DELETE' as ApiMethod }
-  },
-
-  // Admin Master Lookup Tables (DataKeys used by MasterCrudPageComponent)
-  SECTORS: {
-    LIST: { url: '/masters/sectors', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/sectors', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/sectors/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/sectors/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  DESIGNATIONS: {
-    LIST: { url: '/masters/designations', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/designations', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/designations/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/designations/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  COURSES: {
-    LIST: { url: '/masters/courses', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/courses', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/courses/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/courses/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  DISTRICTS: {
-    LIST: { url: '/masters/district-blocks', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/district-blocks', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/district-blocks/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/district-blocks/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  EOI_CATEGORIES: {
-    LIST: { url: '/masters/eoi-categories', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/eoi-categories', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/eoi-categories/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/eoi-categories/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  PERMISSIONS: {
-    LIST: { url: '/masters/permissions', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/permissions', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/permissions/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/permissions/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  SCHEME_MASTERS: {
-    LIST: { url: '/masters/schemes', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/schemes', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/schemes/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/schemes/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  SCHEME_CATEGORIES: {
-    LIST: { url: '/masters/scheme-categories', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/scheme-categories', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/scheme-categories/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/scheme-categories/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  USER_ROLES: {
-    LIST: { url: '/masters/user-roles', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/user-roles', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/user-roles/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/user-roles/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  REMARK_MASTERS: {
-    LIST: { url: '/masters/remarks', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/remarks', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/remarks/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/remarks/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  GRADING_MASTERS: {
-    LIST: { url: '/masters/gradings', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/gradings', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/gradings/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/gradings/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  DOC_MASTERS: {
-    LIST: { url: '/masters/docs', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/docs', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/docs/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/docs/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  ANNEXURE_MASTERS: {
-    LIST: { url: '/masters/annexures', method: 'GET' as ApiMethod },
-    ADD: { url: '/masters/annexures', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/masters/annexures/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/masters/annexures/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  TWO_STEP_VERIFICATION: {
-    LIST: { url: '/admin/two-step-verification', method: 'GET' as ApiMethod },
-    ADD: { url: '/admin/two-step-verification', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/admin/two-step-verification/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/admin/two-step-verification/${id}`, method: 'DELETE' as ApiMethod }
-  },
-  DYNAMIC_FORM_BUILDER: {
-    LIST: { url: '/admin/dynamic-form-builder', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/admin/dynamic-form-builder/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/admin/dynamic-form-builder', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/admin/dynamic-form-builder/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/admin/dynamic-form-builder/${id}`, method: 'DELETE' as ApiMethod }
-  },
-
-  // Grievance Redressal (DataKey: 'GRIEVANCES')
-  GRIEVANCES: {
-    LIST: { url: '/grievances', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/grievances/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/grievances', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/grievances/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/grievances/${id}`, method: 'DELETE' as ApiMethod }
-  },
-
-  // Admin grievance desk (DataKey: 'ADMIN_GRIEVANCES')
-  ADMIN_GRIEVANCES: {
-    LIST: { url: '/admin/grievances', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/admin/grievances/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/admin/grievances', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/admin/grievances/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/admin/grievances/${id}`, method: 'DELETE' as ApiMethod }
-  },
-
-  // Applicant EOI submissions shown on Tender Status (DataKey: 'SUBMITTED_TENDERS')
-  SUBMITTED_TENDERS: {
-    LIST: { url: '/eoi/submitted-tenders', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/eoi/submitted-tenders/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/eoi/submitted-tenders', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/eoi/submitted-tenders/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/eoi/submitted-tenders/${id}`, method: 'DELETE' as ApiMethod }
-  },
-
-  // Camera / CCTV batch list (DataKey: 'CAMERA_BATCHES')
-  CAMERA_BATCHES: {
-    LIST: { url: '/camera/batches', method: 'GET' as ApiMethod },
-    GET: { url: (id: string | number) => `/camera/batches/${id}`, method: 'GET' as ApiMethod },
-    ADD: { url: '/camera/batches', method: 'POST' as ApiMethod },
-    UPDATE: { url: (id: string | number) => `/camera/batches/${id}`, method: 'PUT' as ApiMethod },
-    DELETE: { url: (id: string | number) => `/camera/batches/${id}`, method: 'DELETE' as ApiMethod }
-  },
-
-  // File Uploads & Downloads
+  // File uploads & downloads
   FILES: {
-    UPLOAD: { url: '/files/upload', method: 'POST' as ApiMethod },
-    DOWNLOAD: { url: (id: string | number) => `/files/${id}/download`, method: 'GET' as ApiMethod }
+    UPLOAD: endpoint('POST', '/files/upload'),
+    DOWNLOAD: endpoint('GET', (id: string | number) => `/files/${encodeURIComponent(String(id))}/download`)
   }
-};
+} satisfies Record<string, Record<string, EndpointDef>>;
 
-/**
- * Resolves full API URL with environment base URL
- */
+export type ApiDataKey = keyof typeof API_ENDPOINTS;
+
+/** Base URL of the API without a trailing slash. */
+export function apiBaseUrl(): string {
+  return environment.apiUrl.replace(/\/+$/, '');
+}
+
+/** Resolves full API URL with environment base URL. */
 export function buildApiUrl(path: string): string {
-  const base = environment.apiUrl.replace(/\/+$/, '');
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  return `${base}${cleanPath}`;
+  return `${apiBaseUrl()}${cleanPath}`;
+}
+
+/** Resolves a URL (relative or absolute) against the page origin, or null when it is not a valid URL. */
+function resolveUrl(url: string): URL | null {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
+      ? window.location.origin
+      : 'http://localhost';
+  try {
+    return new URL(url, `${origin}/`);
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Resolves dynamic endpoint URL from string or callback function
+ * True when the URL points at our backend API, in any form: `/api/x`, `api/x`, `http://<this host>/api/x`, or the
+ * absolute `environment.apiUrl`; the path is compared case-insensitively. API-only headers are added to these.
  */
+export function isApiUrl(url: string): boolean {
+  const target = resolveUrl(url);
+  const base = resolveUrl(apiBaseUrl());
+  if (!target || !base) return false;
+  if (target.origin.toLowerCase() !== base.origin.toLowerCase()) return false;
+  const basePath = base.pathname.replace(/\/+$/, '').toLowerCase();
+  const path = target.pathname.toLowerCase();
+  return basePath === '' || path === basePath || path.startsWith(`${basePath}/`);
+}
+
+/**
+ * The headers the backend requires on every API request (`x-client`, `x-api-key`). The HTTP interceptor adds them to
+ * every HttpClient call; code that cannot use HttpClient (a `fetch` for a file) must pass these itself.
+ */
+export function apiClientHeaders(): Record<string, string> {
+  const { clientId, apiKey } = environment.api;
+  const headers: Record<string, string> = {};
+  if (clientId) headers['x-client'] = clientId;
+  if (apiKey) headers['x-api-key'] = apiKey;
+  return headers;
+}
+
+/** Resolves dynamic endpoint URL from string or callback function. */
 export function resolveEndpointUrl(urlOrFn: EndpointUrlResolver, id?: string | number): string {
   if (typeof urlOrFn === 'function') {
     if (id === undefined) {
@@ -272,13 +487,10 @@ export function resolveEndpointUrl(urlOrFn: EndpointUrlResolver, id?: string | n
   return urlOrFn;
 }
 
-/**
- * Returns the EndpointDef for a given dataKey and CRUD action.
- * Modeled after the GeoTree Admin architecture getEndpointForDataKey.
- */
+/** The EndpointDef for a dataKey and CRUD action, or null when the resource has no such endpoint. */
 export function getEndpointForDataKey(
   dataKey: string,
-  action: 'LIST' | 'GET' | 'ADD' | 'UPDATE' | 'DELETE' = 'LIST',
+  action: CrudAction = 'LIST',
   _id?: string | number
 ): EndpointDef | null {
   const resource = (API_ENDPOINTS as Record<string, Record<string, EndpointDef> | undefined>)[dataKey];

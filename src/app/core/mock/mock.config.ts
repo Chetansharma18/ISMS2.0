@@ -31,7 +31,7 @@ export const MOCK_CONFIG: MockConfigSettings = {
   persistInStorage: environment.enableMockPersistence ?? true,
   storagePrefix: 'isms_mock_db_',
   resources: {
-    SCHEMES: true,
+    SCHEMES: false,
     EOI: true,
     USERS: true,
     SDC: true,
@@ -41,15 +41,16 @@ export const MOCK_CONFIG: MockConfigSettings = {
     MASTERS: true,
     SANCTION_ORDERS: true,
     GRIEVANCES: true,
-    REGISTRATION: true,
+    OTR: false,
     AUTH: true,
     ADMIN_GRIEVANCES: true,
     SUBMITTED_TENDERS: true,
     CAMERA_BATCHES: true,
-    SECTORS: true,
+    SECTORS: false,
     DESIGNATIONS: true,
     COURSES: true,
     DISTRICTS: true,
+    DISTRICT_MASTERS: true,
     EOI_CATEGORIES: true,
     PERMISSIONS: true,
     SCHEME_MASTERS: true,
@@ -57,10 +58,26 @@ export const MOCK_CONFIG: MockConfigSettings = {
     USER_ROLES: true,
     REMARK_MASTERS: true,
     GRADING_MASTERS: true,
-    DOC_MASTERS: true,
-    ANNEXURE_MASTERS: true,
     TWO_STEP_VERIFICATION: true,
-    DYNAMIC_FORM_BUILDER: true
+    DYNAMIC_FORM_BUILDER: true,
+    EOI_SCHEMES: true,
+    EOI_RESPONSES: true,
+    SANCTION_DOCUMENTS: true,
+    IPA_DOCUMENTS: true,
+    TP_SANCTION_ORDERS: true,
+    MOU_DOCUMENTS: true,
+    TP_IPAS: true,
+    IPA_ALLOCATIONS: true,
+    SSO_DIRECTORY: true,
+    EXPRESSED_INTEREST: true,
+    EMPLOYMENT_DEPT_RECORDS: true,
+    TRAINING_CALENDAR: true,
+    ATTENDANCE_MARKS: true,
+    ATTENDANCE_DEVICES: true,
+    ATTENDANCE_NOTICES: true,
+    DOITC_DEVICES: true,
+    PAYMENTS: true,
+    NOTIFICATIONS: true
   }
 };
 
@@ -90,10 +107,10 @@ export function setGlobalMock(enabled: boolean): void {
 }
 
 /**
- * Universal Mock Data Resolver:
- * Wraps mock data arrays so they automatically return empty arrays when
- * mock mode is disabled.
+ * Marks an array as mock seed data. It no longer empties the data when mock mode is off: every reader
+ * (MockDatabaseService, PersistedStore) checks `isMockEnabled(dataKey)` when it reads, so the seed is never shown
+ * for a resource served by the API, and a resource can be switched at runtime or in tests.
  */
 export function resolveMock<T>(data: T[]): T[] {
-  return MOCK_CONFIG.globalUseMock ? data : [];
+  return data.slice(0, 1);
 }

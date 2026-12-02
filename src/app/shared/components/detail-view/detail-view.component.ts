@@ -7,6 +7,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { BadgeVariant, TableColumn } from '../table/table.types';
+import { formatCurrencyInr, formatIstDateTime, humanizeFieldLabel } from '../../utils/field-label.util';
 
 export interface DetailViewItem {
   label: string;
@@ -15,6 +16,11 @@ export interface DetailViewItem {
   colSpan?: 1 | 2;
   badgeVariant?: string;
   linkUrl?: string;
+}
+
+export interface DetailViewSection {
+  title: string;
+  items: DetailViewItem[];
 }
 
 /**
@@ -52,56 +58,107 @@ export interface DetailViewItem {
         </div>
       }
 
-      <!-- Responsive Key-Value Grid -->
-      <div
-        class="grid gap-x-6 gap-y-4"
-        [class.grid-cols-1]="columnsCount() === 1"
-        [class.sm:grid-cols-2]="columnsCount() === 2"
-      >
-        @for (item of computedItems(); track item.label) {
-          <div
-            class="flex flex-col min-w-0"
-            [class.sm:col-span-2]="item.colSpan === 2"
-          >
-            <!-- Label -->
-            <span class="text-[12px] font-medium uppercase tracking-wider text-slate-500 select-none mb-1">
-              {{ item.label }}
-            </span>
-
-            <!-- Value Presentation -->
-            <div class="min-w-0">
-              @if (isEmpty(item.value)) {
-                <span class="text-[14px] text-slate-400 font-normal select-none">—</span>
-              } @else if (item.type === 'status' || item.type === 'badge') {
-                <app-status-badge [variant]="resolveBadgeVariant(item.value, item.badgeVariant)">
-                  {{ item.value }}
-                </app-status-badge>
-              } @else if (item.type === 'tags' && isArray(item.value)) {
-                <div class="flex flex-wrap gap-1.5 mt-0.5">
-                  @for (tag of item.value; track tag) {
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                      {{ tag }}
+      <!-- Grouped Sections or Flat Responsive Key-Value Grid -->
+      @if (sections().length > 0) {
+        <div class="space-y-6">
+          @for (sec of sections(); track sec.title) {
+            <section class="space-y-3">
+              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
+                {{ sec.title }}
+              </h3>
+              <div class="divide-y divide-slate-100">
+                @for (item of sec.items; track item.label) {
+                  <div class="py-2.5 grid grid-cols-1 sm:grid-cols-[minmax(140px,38%)_1fr] gap-1.5 sm:gap-4 items-start">
+                    <span class="text-[14px] font-medium text-[#374151] leading-snug break-words">
+                      {{ formatLabel(item.label) }}
                     </span>
-                  }
-                </div>
-              } @else if (item.type === 'link' && item.linkUrl) {
-                <a
-                  [href]="item.linkUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-[14px] font-semibold text-[#7C0E44] hover:underline break-words"
-                >
-                  {{ item.value }}
-                </a>
-              } @else {
-                <span class="text-[14px] font-semibold text-slate-800 break-words leading-relaxed">
-                  {{ item.value }}
-                </span>
-              }
+                    <div class="min-w-0">
+                      @if (isEmpty(item.value)) {
+                        <span class="text-[14px] text-[#64748B] font-normal select-none">—</span>
+                      } @else if (item.type === 'status' || item.type === 'badge') {
+                        <app-status-badge [variant]="resolveBadgeVariant(item.value, item.badgeVariant)">
+                          {{ item.value }}
+                        </app-status-badge>
+                      } @else if (item.type === 'tags' && isArray(item.value)) {
+                        <div class="flex flex-wrap gap-1.5">
+                          @for (tag of item.value; track tag) {
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 break-words">
+                              {{ tag }}
+                            </span>
+                          }
+                        </div>
+                      } @else if (item.type === 'link' && item.linkUrl) {
+                        <a
+                          [href]="item.linkUrl"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-[14px] font-medium text-[#7C0E44] hover:underline break-words [overflow-wrap:anywhere]"
+                        >
+                          {{ item.value }}
+                        </a>
+                      } @else {
+                        <span class="text-[14px] font-normal text-[#1F2937] break-words [overflow-wrap:anywhere] leading-relaxed">
+                          {{ formatValue(item) }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      } @else {
+        <div
+          class="grid gap-x-5 gap-y-4"
+          [class.grid-cols-1]="columnsCount() === 1"
+          [class.sm:grid-cols-2]="columnsCount() === 2"
+        >
+          @for (item of computedItems(); track item.label) {
+            <div
+              class="flex flex-col min-w-0 pb-3 border-b border-slate-100"
+              [class.sm:col-span-2]="item.colSpan === 2"
+            >
+              <!-- Label -->
+              <span class="text-[14px] font-medium text-[#374151] select-none mb-1 break-words">
+                {{ formatLabel(item.label) }}
+              </span>
+
+              <!-- Value Presentation -->
+              <div class="min-w-0">
+                @if (isEmpty(item.value)) {
+                  <span class="text-[14px] text-[#64748B] font-normal select-none">—</span>
+                } @else if (item.type === 'status' || item.type === 'badge') {
+                  <app-status-badge [variant]="resolveBadgeVariant(item.value, item.badgeVariant)">
+                    {{ item.value }}
+                  </app-status-badge>
+                } @else if (item.type === 'tags' && isArray(item.value)) {
+                  <div class="flex flex-wrap gap-1.5 mt-0.5">
+                    @for (tag of item.value; track tag) {
+                      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 break-words">
+                        {{ tag }}
+                      </span>
+                    }
+                  </div>
+                } @else if (item.type === 'link' && item.linkUrl) {
+                  <a
+                    [href]="item.linkUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-[14px] font-medium text-[#7C0E44] hover:underline break-words [overflow-wrap:anywhere]"
+                  >
+                    {{ item.value }}
+                  </a>
+                } @else {
+                  <span class="text-[14px] font-normal text-[#1F2937] break-words [overflow-wrap:anywhere] leading-relaxed">
+                    {{ formatValue(item) }}
+                  </span>
+                }
+              </div>
             </div>
-          </div>
-        }
-      </div>
+          }
+        </div>
+      }
 
       <!-- Optional Projected Slot for Extra Actions/Content -->
       <div class="empty:hidden mt-5 pt-4 border-t border-slate-100">
@@ -118,6 +175,9 @@ export class DetailViewComponent {
 
   /** Direct list of detail items */
   readonly items = input<DetailViewItem[]>([]);
+
+  /** Optional grouped sections for large records */
+  readonly sections = input<DetailViewSection[]>([]);
 
   /** Alternatively, pass data object and column definitions */
   readonly data = input<Record<string, any> | null>(null);
@@ -153,6 +213,18 @@ export class DetailViewComponent {
 
   protected isArray(val: any): boolean {
     return Array.isArray(val);
+  }
+
+  protected formatLabel(label: string): string {
+    return humanizeFieldLabel(label);
+  }
+
+  protected formatValue(item: DetailViewItem): string {
+    if (item.type === 'date') return formatIstDateTime(item.value);
+    if (item.type === 'currency') return formatCurrencyInr(item.value);
+    if (typeof item.value === 'boolean') return item.value ? 'Yes' : 'No';
+    if (Array.isArray(item.value)) return item.value.join(', ');
+    return String(item.value ?? '—');
   }
 
   protected resolveBadgeVariant(val: any, override?: string): BadgeVariant {

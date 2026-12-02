@@ -80,7 +80,10 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
     expect(comp.activeKey()).toBe('active-schemes');
     expect(comp.activeContextItem()).toBeNull();
-    // Standard role menu items should now be restored
-    expect(fixture.nativeElement.querySelectorAll('a').length).toBeGreaterThan(1);
+    // The normal menu is back: with real sign-in it is built from GET /auth/permissions (none loaded here),
+    // plus Profile; the Help & Support-only view is gone.
+    const labels = Array.from(fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLElement>).map(a => a.textContent ?? '');
+    expect(labels.some(l => l.includes('Help & Support'))).toBe(false);
+    expect(labels.some(l => l.includes('Profile'))).toBe(true);
   });
 });

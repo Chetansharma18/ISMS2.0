@@ -23,6 +23,7 @@ import { MappedSchemeDetail, RequirementType } from '../../core/models/scheme-re
 import { SchemeMasterItem } from '../../core/models/admin-masters.model';
 import { MOCK_SCHEME_MASTER_ITEMS } from '../../core/mock/data/admin-masters.mock';
 import { MOCK_SCHEMES } from '../../core/mock/data/schemes.mock';
+import { isMockEnabled } from '../../core/mock/mock.config';
 import { DataEngineService } from '../../core/services/data-engine.service';
 
 export interface MasterItemTarget {
@@ -365,28 +366,28 @@ export class AssociatedSchemesModalComponent {
   }
 
   private loadAllSchemes(): void {
-    // 1. Start with enriched default mock schemes
     const masterLookup = new Map<string, SchemeMasterItem>();
-    for (const s of MOCK_SCHEME_MASTER_ITEMS) {
-      masterLookup.set(s.schemeName.trim().toLowerCase(), s);
-    }
 
-    // 2. Also incorporate any additional schemes from MOCK_SCHEMES (e.g. PMKVY, Solar)
-    let nextId = masterLookup.size + 1;
-    for (const t of MOCK_SCHEMES) {
-      const key = t.schemeName.trim().toLowerCase();
-      if (!masterLookup.has(key)) {
-        masterLookup.set(key, {
-          sNo: nextId++,
-          id: `sch-${nextId}`,
-          schemeName: t.schemeName,
-          schemeCategory: t.schemeCategory || t.category || 'General',
-          categoryName: t.eoiCategory || 'GENERAL',
-          budget: 50000000,
-          amount: t.emdAmount || 50000,
-          processFees: t.processFeeAmount || 2000,
-          status: 'Active'
-        });
+    if (isMockEnabled('SCHEME_MASTERS')) {
+      for (const s of MOCK_SCHEME_MASTER_ITEMS) {
+        masterLookup.set(s.schemeName.trim().toLowerCase(), s);
+      }
+      let nextId = masterLookup.size + 1;
+      for (const t of MOCK_SCHEMES) {
+        const key = t.schemeName.trim().toLowerCase();
+        if (!masterLookup.has(key)) {
+          masterLookup.set(key, {
+            sNo: nextId++,
+            id: `sch-${nextId}`,
+            schemeName: t.schemeName,
+            schemeCategory: t.schemeCategory || t.category || 'General',
+            categoryName: t.eoiCategory || 'GENERAL',
+            budget: 50000000,
+            amount: t.emdAmount || 50000,
+            processFees: t.processFeeAmount || 2000,
+            status: 'Active'
+          });
+        }
       }
     }
 

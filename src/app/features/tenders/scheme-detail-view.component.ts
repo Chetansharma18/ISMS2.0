@@ -2,13 +2,12 @@ import { ChangeDetectionStrategy, Component, Input, Output, EventEmitter, inject
 import { CommonModule } from '@angular/common';
 import { SchemeTender, EoiDocumentItem, EoiRequiredInfoItem } from './tenders.models';
 import { SchemeDetailPdfService } from './scheme-detail-view/scheme-detail-pdf.service';
-import { DocumentViewerService } from '../../core/services/document-viewer.service';
 import { isSubmissionClosed } from './scheme-detail-view/scheme-detail-view.util';
-import { SchemeDetailToolbarComponent } from './scheme-detail-view/scheme-detail-toolbar.component';
 import { SchemeDetailSummaryComponent } from './scheme-detail-view/scheme-detail-summary.component';
 import { SchemeDocumentsPanelComponent } from './scheme-detail-view/scheme-documents-panel.component';
 import { SchemeAnnexuresListComponent } from './scheme-detail-view/scheme-annexures-list.component';
 import { RequiredDocumentsListComponent } from './scheme-detail-view/required-documents-list.component';
+import { ButtonComponent, IconComponent, PageHeaderComponent, PageShellComponent } from '../../shared';
 
 @Component({
   selector: 'app-scheme-detail-view',
@@ -16,62 +15,57 @@ import { RequiredDocumentsListComponent } from './scheme-detail-view/required-do
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
-    SchemeDetailToolbarComponent,
+    PageShellComponent,
+    PageHeaderComponent,
+    ButtonComponent,
+    IconComponent,
     SchemeDetailSummaryComponent,
     SchemeDocumentsPanelComponent,
     SchemeAnnexuresListComponent,
     RequiredDocumentsListComponent
   ],
   template: `
-    <div class="w-full bg-white text-slate-800 font-sans p-4 sm:p-6 lg:p-8 animate-in fade-in duration-200" >
-
-      <!-- 1. TOP CONTROLS & NAVIGATION BAR -->
-      <app-scheme-detail-toolbar
-        [isClosed]="isClosed"
-        [hideApplyButton]="hideApplyButton"
+    <app-page-shell>
+      <!-- 1. STANDARD PAGE HEADER WITH SCHEME NAME & ACTION -->
+      <app-page-header
+        [title]="scheme.schemeTitle || scheme.schemeName"
+        [showBack]="true"
+        backTitle="Back to Active EOI"
         (back)="onBack()"
-        (apply)="onApply()"
-      ></app-scheme-detail-toolbar>
+      >
+        @if (!hideApplyButton) {
+          @if (!isClosed) {
+            <button appButton size="sm" type="button" (click)="onApply()">
+              <span>Apply for EOI</span>
+              <app-icon name="forward" size="sm" />
+            </button>
+          } @else {
+            <span class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-rose-50 border border-rose-300 text-rose-700 text-xs font-semibold select-none">
+              Submission Closed
+            </span>
+          }
+        }
+      </app-page-header>
 
-      <!-- 2. SCHEME TITLE & DESCRIPTION -->
-      <div class="mt-4">
-        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-snug">
-          {{ scheme.schemeTitle || scheme.schemeName }}
-        </h1>
-        <p class="text-xs sm:text-[13px] text-slate-600 mt-1 leading-relaxed">
-          {{ scheme.eoiDescription }}
-        </p>
-      </div>
+      <!-- 2. SCHEME OVERVIEW & PARAMETERS (Clean 3-Column Grid) -->
+      <app-scheme-detail-summary [scheme]="scheme"></app-scheme-detail-summary>
 
-      <!-- 3. TWO 2-COLUMN TABLES: SCHEME DETAILS & SCHEME DOCUMENTS -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4 items-stretch">
-        <!-- Table 1: Scheme Details -->
-        <app-scheme-detail-summary [scheme]="scheme"></app-scheme-detail-summary>
+      <!-- 3. PUBLISHED EOI DOCUMENTS (Clean Card Grid) -->
+      <app-scheme-documents-panel
+        [docs]="rfpDocs"
+        (view)="download.emit($event)"
+      ></app-scheme-documents-panel>
 
-        <!-- Table 2: Scheme Documents (PDF) -->
-        <app-scheme-documents-panel
-          [scheme]="scheme"
-          (downloadRfp)="downloadRfp()"
-          (downloadSop)="downloadSop()"
-        ></app-scheme-documents-panel>
-      </div>
+      <!-- 4. PRESCRIBED ANNEXURES -->
+      <app-scheme-annexures-list [annexures]="annexures"></app-scheme-annexures-list>
 
-      <!-- 4. ANNEXURES (DROPDOWN ACCORDION) -->
-      <div class="mt-4">
-        <app-scheme-annexures-list [annexures]="annexures"></app-scheme-annexures-list>
-      </div>
-
-      <!-- 5. REQUIRED SUPPORTING DOCUMENTS (DROPDOWN ACCORDION) -->
-      <div class="mt-3">
-        <app-required-documents-list [requiredInfo]="requiredInfo"></app-required-documents-list>
-      </div>
-
-    </div>
+      <!-- 5. REQUIRED SUPPORTING DOCUMENTS -->
+      <app-required-documents-list [requiredInfo]="requiredInfo"></app-required-documents-list>
+    </app-page-shell>
   `
 })
 export class SchemeDetailViewComponent {
   private pdfService = inject(SchemeDetailPdfService);
-  private docViewer = inject(DocumentViewerService);
 
   @Input({ required: true }) scheme!: SchemeTender;
   @Input() rfpDocs: EoiDocumentItem[] = [];
@@ -93,30 +87,6 @@ export class SchemeDetailViewComponent {
 
   onApply(): void {
     this.apply.emit(this.scheme);
-  }
-
-  downloadRfp(): void {
-    this.downloadRfpOrSop({
-      sNo: 1,
-      name: 'Request for Proposal (RFP)',
-      size: this.scheme?.rfpDocSize || '2.4 MB'
-    });
-  }
-
-  downloadSop(): void {
-    this.downloadRfpOrSop({
-      sNo: 2,
-      name: 'Standard Operating Procedure (SOP) for Training Partners',
-      size: this.scheme?.sopDocSize || '1.8 MB'
-    });
-  }
-
-  downloadRfpOrSop(docItem: EoiDocumentItem): void {
-    this.docViewer.openDocument({
-      fileName: 'ISMS RFP.pdf',
-      title: docItem.name
-    });
-    this.download.emit(docItem.name);
   }
 
   /** Direct PDF download of the full scheme details (see SchemeDetailPdfService). */

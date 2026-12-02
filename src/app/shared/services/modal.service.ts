@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { PopupService } from '../ui/popup/services/popup.service';
 
 export interface ConfirmModalOptions {
   title: string;
@@ -25,7 +26,11 @@ export interface AlertModalOptions {
   providedIn: 'root'
 })
 export class ModalService {
+  private readonly popupService = inject(PopupService);
   private activeModalCount = signal<number>(0);
+
+  /** True whenever at least one modal or centralized popup is open, so sticky chrome can yield stacking order. */
+  readonly hasOpenModal = computed(() => this.activeModalCount() > 0 || this.popupService.hasOpenPopup());
 
   /** Active confirm dialog state for app-level confirmation dialog outlet */
   readonly confirmState = signal<{

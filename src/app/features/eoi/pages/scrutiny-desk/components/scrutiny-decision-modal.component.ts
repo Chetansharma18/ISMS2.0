@@ -169,6 +169,8 @@ export class ScrutinyDecisionModalComponent implements OnInit {
   readonly initialRemark = input<string>('');
   /** Grades from the Grading Master, used when approving. */
   readonly grades = input<GradeOption[]>([]);
+  /** Ready remarks (e.g. from the Remark Master); when empty, the built-in remarks for the mode are offered. */
+  readonly presets = input<string[]>([]);
 
   readonly uniqueGrades = computed(() => {
     const raw = this.grades();
@@ -190,7 +192,11 @@ export class ScrutinyDecisionModalComponent implements OnInit {
   readonly close = output<void>();
 
   protected readonly other = OTHER;
-  protected readonly content = computed(() => CONTENT[this.mode()]);
+  protected readonly content = computed(() => {
+    const base = CONTENT[this.mode()];
+    const presets = this.presets();
+    return presets.length ? { ...base, presets } : base;
+  });
 
   protected readonly choice = signal('');
   protected readonly custom = signal('');

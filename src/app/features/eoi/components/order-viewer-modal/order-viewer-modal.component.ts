@@ -57,6 +57,7 @@ import {
       [title]="orderTitle()"
       [subtitle]="(isEditable() ? 'Editable Document • ' : '') + schemeName()"
       size="2xl"
+      [showClose]="false"
       (close)="close.emit()"
     >
       <!-- Top Action & View Toolbar -->

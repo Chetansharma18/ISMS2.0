@@ -29,6 +29,7 @@ import {
 } from '../../shared';
 import { DataEngineService, ResourceRepository } from '../../core/services/data-engine.service';
 import { AuthMethodType, TwoStepVerificationItem, UserRoleMasterItem } from '../../core/models/admin-masters.model';
+import { toUserRoleItem } from '../../core/models/role.normalizer';
 
 export type { TwoStepVerificationItem, AuthMethodType };
 
@@ -138,23 +139,6 @@ interface TwoStepFormData {
       <!-- Custom Template: Action Column -->
       <ng-template #actionTemplate let-item>
         <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap" (click)="$event.stopPropagation()">
-          <!-- View Button -->
-          <button
-            appButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            type="button"
-            [disabled]="item.status === 'Inactive'"
-            (click)="openViewModal(item)"
-            [title]="item.status === 'Inactive' ? 'Actions are disabled for inactive users' : 'View Details'"
-            [attr.aria-label]="item.status === 'Inactive' ? 'Actions are disabled for inactive users' : 'View Details'"
-          >
-            <app-icon name="eye" size="sm" />
-          </button>
-
-          <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
-
           <!-- Edit Button -->
           <button
             appButton
@@ -204,7 +188,7 @@ interface TwoStepFormData {
         (secondaryAction)="closeModal()"
         (close)="closeModal()"
       >
-        <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em;">
+        <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
           {{ editingId() ? 'Edit' : 'Add new' }} Two Step Verification
         </h2>
 
@@ -273,48 +257,6 @@ interface TwoStepFormData {
         </div>
       </app-action-modal>
 
-      <!-- VIEW MODAL -->
-      <app-action-modal
-        [isOpen]="showViewModal()"
-        [showCloseButton]="true"
-        [closeOnBackdrop]="true"
-        primaryLabel=""
-        secondaryLabel="Close"
-        maxWidthClass="max-w-[480px]"
-        (secondaryAction)="closeViewModal()"
-        (close)="closeViewModal()"
-      >
-        <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em;">
-          Two Step Verification Details
-        </h2>
-
-        @if (selectedViewItem(); as viewItem) {
-          <div class="mt-4 font-sans text-xs space-y-4">
-            <div>
-              <span class="block text-slate-400 font-medium mb-1">Role</span>
-              <span class="font-semibold text-slate-800 text-sm">{{ viewItem.roleType }}</span>
-            </div>
-            <div>
-              <span class="block text-slate-400 font-medium mb-1">Authentication Types</span>
-              <div class="flex flex-wrap gap-1.5 mt-1">
-                @for (type of viewItem.authTypes; track type) {
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
-                    {{ type }}
-                  </span>
-                }
-              </div>
-            </div>
-            <div>
-              <span class="block text-slate-400 font-medium mb-1">Status</span>
-              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-                [ngClass]="viewItem.status === 'Inactive' ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'">
-                {{ viewItem.status }}
-              </span>
-            </div>
-          </div>
-        }
-      </app-action-modal>
-
     </app-page-shell>
   `
 })
@@ -333,8 +275,6 @@ export class TwoStepVerificationComponent implements OnInit {
   searchQuery = signal<string>('');
 
   showModal = signal<boolean>(false);
-  showViewModal = signal<boolean>(false);
-  selectedViewItem = signal<TwoStepVerificationItem | null>(null);
   editingId = signal<string | null>(null);
   submitted = signal<boolean>(false);
   isAuthDropdownOpen = signal<boolean>(false);
@@ -410,7 +350,7 @@ export class TwoStepVerificationComponent implements OnInit {
 
   ngOnInit(): void {
     this.twoStepRepo = this.dataEngine.for<TwoStepVerificationItem>('TWO_STEP_VERIFICATION', { idKey: 'id' });
-    this.roleRepo = this.dataEngine.for<UserRoleMasterItem>('USER_ROLES', { idKey: 'id' });
+    this.roleRepo = this.dataEngine.for<UserRoleMasterItem>('USER_ROLES', { idKey: 'id', normalizer: item => toUserRoleItem(item) });
 
     this.loadData();
     this.loadRoles();
@@ -467,12 +407,11 @@ export class TwoStepVerificationComponent implements OnInit {
     this.submitted.set(false);
     this.isAuthDropdownOpen.set(false);
 
-    // Pick first available role not already configured, or default
+    // Prefill the first role that has no configuration yet.
     const existingRoles = this.items().map(i => i.roleType);
     const unconfigured = this.availableRoles().find(r => !existingRoles.includes(r));
-
     this.formData = {
-      roleType: unconfigured || '',
+      roleType: unconfigured || this.availableRoles()[0] || '',
       authTypes: ['OTP']
     };
     this.showModal.set(true);
@@ -570,18 +509,5 @@ export class TwoStepVerificationComponent implements OnInit {
         this.items.update(list => list.filter(it => it.id !== item.id));
       }
     });
-  }
-
-  openViewModal(item: TwoStepVerificationItem): void {
-    if (item.status === 'Inactive') {
-      return;
-    }
-    this.selectedViewItem.set(item);
-    this.showViewModal.set(true);
-  }
-
-  closeViewModal(): void {
-    this.showViewModal.set(false);
-    this.selectedViewItem.set(null);
   }
 }

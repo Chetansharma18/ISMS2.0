@@ -1,5 +1,7 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { EXTERNAL_LEGAL_URL } from './core/layout/sidebar/sidebar-nav.config';
+import { isMockEnabled } from './core/mock/mock.config';
 
 export const routes: Routes = [
   {
@@ -10,7 +12,10 @@ export const routes: Routes = [
       )
   },
   {
+    // The persona picker exists only for mock sign-in. With real sign-in (RajSSO, environment.sso.loginUrl) it
+    // cannot be opened: the URL leads to the home page, whose Login button opens RajSSO.
     path: 'sso-login',
+    canMatch: [() => isMockEnabled('AUTH') || inject(Router).parseUrl('/')],
     loadComponent: () =>
       import('./features/auth/pages/sso-login/sso-login.component').then(
         (m) => m.SsoLoginComponent
@@ -77,8 +82,8 @@ export const routes: Routes = [
   {
     path: 'tender-status',
     loadComponent: () =>
-      import('./features/tenders/tender-status.component').then(
-        (m) => m.TenderStatusComponent
+      import('./features/tenders/eoi-status/eoi-status.component').then(
+        (m) => m.EoiStatusComponent
       )
   },
   {
@@ -284,6 +289,13 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/result-orders/:eoiId/:orderId',
+    loadComponent: () =>
+      import('./features/eoi/pages/result-order-editor/result-order-editor.component').then(
+        (m) => m.ResultOrderEditorComponent
+      )
+  },
+  {
     path: 'admin/camera-monitoring/batches/:sdcId',
     redirectTo: 'admin/camera-monitoring'
   },
@@ -423,6 +435,38 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/user-management/user-management.component').then(
         (m) => m.UserManagementComponent
+      )
+  },
+  {
+    // Backend users (/api/users) with their profile details and roles.
+    path: 'admin/users',
+    loadComponent: () =>
+      import('./features/users/users-page.component').then(
+        (m) => m.UsersPageComponent
+      )
+  },
+  {
+    // Department users (backend /api/department-users): SSO ID -> role, designation, schemes, districts, blocks.
+    path: 'admin/department-users',
+    loadComponent: () =>
+      import('./features/department-users/department-users-page.component').then(
+        (m) => m.DepartmentUsersPageComponent
+      )
+  },
+  {
+    // Which user holds which role (backend UserRoles); assign and revoke roles.
+    path: 'admin/user-roles',
+    loadComponent: () =>
+      import('./features/users/user-roles-page.component').then(
+        (m) => m.UserRolesPageComponent
+      )
+  },
+  {
+    // A permitted backend table that has no dedicated screen yet (linked from the permission-driven sidebar).
+    path: 'module/:tableName',
+    loadComponent: () =>
+      import('./features/modules/table-module-page.component').then(
+        (m) => m.TableModulePageComponent
       )
   },
   {

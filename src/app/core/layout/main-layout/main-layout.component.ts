@@ -7,6 +7,7 @@ import { HeaderComponent } from '../header/header.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { FooterComponent } from '../footer/footer.component';
 import { BackdropComponent } from '../../../shared/components/backdrop/backdrop.component';
+import { ModalService } from '../../../shared/services/modal.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -17,7 +18,9 @@ import { BackdropComponent } from '../../../shared/components/backdrop/backdrop.
     <div class="h-screen overflow-hidden flex flex-col text-slate-900 antialiased font-sans" style="background-color: #FFFFFF;">
       <app-header
         [isSticky]="true"
-        class="shrink-0 sticky top-0 z-50"
+        class="shrink-0 sticky top-0"
+        [class.z-50]="!modalService.hasOpenModal()"
+        [class.z-0]="modalService.hasOpenModal()"
         (toggleMobileMenu)="toggleMobileSidebar()"
       ></app-header>
       
@@ -56,6 +59,7 @@ import { BackdropComponent } from '../../../shared/components/backdrop/backdrop.
 export class MainLayoutComponent {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  protected readonly modalService = inject(ModalService);
 
   @Input() showSidebar: boolean = true;
   @Input() showFooter: boolean = false;

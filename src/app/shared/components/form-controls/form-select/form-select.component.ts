@@ -200,7 +200,7 @@ export interface SelectItem {
                 appButton
                 size="sm"
                 type="button"
-                (click)="isOpen.set(false)"
+                (click)="closeDropdown()"
               >
                 Done
               </button>
@@ -324,9 +324,9 @@ export class FormSelectComponent implements OnDestroy {
   toggleDropdown(): void {
     if (!this.disabled) {
       const willOpen = !this.isOpen();
-      this.isOpen.set(willOpen);
       this.searchQuery.set('');
       if (willOpen) {
+        this.isOpen.set(true);
         this.updateDirection();
         afterNextRender(() => {
           const panel = this.panelElement?.nativeElement;
@@ -431,8 +431,7 @@ export class FormSelectComponent implements OnDestroy {
     if (!this.multiple) {
       this.value = option.value;
       this.valueChange.emit(option.value);
-      this.isOpen.set(false);
-      this.blur.emit();
+      this.closeDropdown(); // closes the portaled panel and emits blur
       return;
     }
 

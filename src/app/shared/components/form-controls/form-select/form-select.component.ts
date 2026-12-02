@@ -130,12 +130,12 @@ export interface SelectItem {
       @if (isOpen()) {
         <div
           #panel
-          class="bg-white rounded-[6px] border border-theme shadow-[0_12px_32px_rgba(31,41,51,0.16)] overflow-hidden font-sans"
+          class="bg-white rounded-[6px] border border-theme shadow-[0_12px_32px_rgba(31,41,51,0.16)] overflow-hidden flex flex-col font-sans"
           role="listbox"
         >
           <!-- Search input for large lists -->
           @if (shouldShowSearch()) {
-            <div class="p-2 border-b border-theme bg-surface-muted flex items-center gap-2">
+            <div class="shrink-0 p-2 border-b border-theme bg-surface-muted flex items-center gap-2">
               <div class="relative flex-1 flex items-center">
                 <input
                   #searchInput
@@ -179,7 +179,7 @@ export interface SelectItem {
           }
 
           <!-- Options List -->
-          <ul class="max-h-56 overflow-y-auto py-1 divide-y divide-border/40 text-[13px]">
+          <ul class="flex-1 min-h-0 overflow-y-auto py-1 divide-y divide-border/40 text-[13px]">
             @for (opt of filteredEntries(); track opt.value) {
               <li
                 (click)="toggleOption(opt, $event)"
@@ -221,7 +221,7 @@ export interface SelectItem {
 
           <!-- Footer for Multiple Selection -->
           @if (multiple) {
-            <div class="p-2 border-t border-theme bg-surface-muted flex items-center justify-between text-xs font-sans">
+            <div class="shrink-0 p-2 border-t border-theme bg-surface-muted flex items-center justify-between text-xs font-sans">
               <span class="text-slate-600 font-medium">{{ selectedValues().length }} selected</span>
               <button
                 appButton
@@ -381,8 +381,8 @@ export class FormSelectComponent implements OnInit, OnChanges, OnDestroy {
     if (this.multiple) {
       const list = this.selectedValues();
       if (list.length === 0) return '';
-      const entryMap = new Map(this.entries().map(entry => [entry.value, entry.label]));
-      const labels = list.map(val => entryMap.get(val) ?? val);
+      const entries = this.entries();
+      const labels = list.map(v => entries.find(e => e.value === v)?.label ?? v);
       if (labels.length <= 2) {
         return labels.join(', ');
       }
@@ -412,7 +412,7 @@ export class FormSelectComponent implements OnInit, OnChanges, OnDestroy {
             this.overlayRef = this.overlayService.attachConnectedOverlay(
               trigger,
               panel,
-              { preferredMaxHeight: 280, gap: 4 },
+              { preferredMaxHeight: 320, gap: 4 },
               () => this.closeDropdown()
             );
           }

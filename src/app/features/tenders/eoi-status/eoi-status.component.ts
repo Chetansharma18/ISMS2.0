@@ -10,10 +10,13 @@ import {
   IconComponent,
   InputDirective,
   ListPageComponent,
+  MasterFilterBarComponent,
   StatusBadgeComponent,
   TableColumn,
   TableComponent
 } from '../../../shared';
+import type { StatusFilterOption } from '../../../shared/components/master-filter-bar/master-filter-bar.component';
+import type { MasterFilterConfig } from '../../../shared/components/master-crud/master-crud.types';
 import { NotificationService } from '../../../core/services/notification.service';
 import { OtrReviewComponent } from '../../registration/parts/otr-review.component';
 import { OtrFormDef, OtrRecords } from '../../registration/models/otr-api.model';
@@ -38,17 +41,16 @@ import {
   toStatusRow
 } from './eoi-status.util';
 
-type ListTab = 'all' | 'UnderReview' | 'Reverted' | 'Approved' | 'Rejected' | 'Draft';
+type ListStatus = 'all' | 'UnderReview' | 'Reverted' | 'Approved' | 'Rejected' | 'Draft';
 type DetailTab = 'profile' | 'eoiForm' | 'documents' | 'payments';
 
-const LIST_TABS: FilterTab<ListTab>[] = [
-  { id: 'all', label: 'All' },
-  { id: 'UnderReview', label: 'Under Review' },
-  { id: 'Reverted', label: 'Clarification Requested' },
-  { id: 'Approved', label: 'Approved' },
-  { id: 'Rejected', label: 'Rejected' },
-  { id: 'Draft', label: 'Draft' }
-];
+const STATUS_LABELS: Record<Exclude<ListStatus, 'all'>, string> = {
+  UnderReview: 'Under Review',
+  Reverted: 'Clarification Requested',
+  Approved: 'Approved',
+  Rejected: 'Rejected',
+  Draft: 'Draft'
+};
 
 const DETAIL_TABS: FilterTab<DetailTab>[] = [
   { id: 'profile', label: 'Registration Profile' },
@@ -73,6 +75,7 @@ const MAX_APPEAL_FILES = 5;
     IconComponent,
     InputDirective,
     ListPageComponent,
+    MasterFilterBarComponent,
     StatusBadgeComponent,
     TableComponent,
     OtrReviewComponent,
@@ -83,8 +86,7 @@ const MAX_APPEAL_FILES = 5;
       <app-list-page
         title="EOI Status"
         [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'EOI Status' }]"
-        searchPlaceholder="Search application no., EOI ref. no. or scheme..."
-        [(searchQuery)]="search"
+        [searchable]="false"
         [columns]="listColumns"
         [data]="filteredRows()"
         [pagination]="true"
@@ -92,11 +94,22 @@ const MAX_APPEAL_FILES = 5;
         [emptyMessage]="loading() ? 'Loading your applications...' : 'You have not applied for any EOI yet.'"
         [customTemplates]="{ application: appTpl, status: statusTpl, action: actionTpl }"
       >
-        <div beforeTable class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-2.5 sm:p-3 space-y-2">
-          <app-filter-tabs [options]="listTabs()" [value]="tab()" (valueChange)="tab.set($event)" ariaLabel="Filter by status" />
+        <div beforeTable class="space-y-2">
           @if (loadError()) {
             <p class="m-0 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700" role="alert">{{ loadError() }}</p>
           }
+          <app-master-filter-bar
+            [(searchQuery)]="search"
+            searchPlaceholder="Search application no., EOI ref. no. or scheme..."
+            [showStatusFilter]="statusFilterOptions().length > 1"
+            [statusOptions]="statusFilterOptions()"
+            [(status)]="statusFilter"
+            [filters]="dynamicFilters()"
+            [filterValues]="filterValues()"
+            (filterValuesChange)="filterValues.set($event)"
+            [showCount]="false"
+            (resetFilters)="clearListFilters()"
+          />
         </div>
 
         <ng-template #appTpl let-row>
@@ -413,7 +426,8 @@ export class EoiStatusComponent implements OnInit {
   readonly loading = signal(false);
   readonly loadError = signal('');
   readonly search = signal('');
-  readonly tab = signal<ListTab>('all');
+  readonly statusFilter = signal<string>('ALL');
+  readonly filterValues = signal<Record<string, string>>({});
 
   readonly selected = signal<EoiStatusApplication | null>(null);
   readonly busy = signal(false);
@@ -437,15 +451,44 @@ export class EoiStatusComponent implements OnInit {
   protected readonly maxAppealFiles = MAX_APPEAL_FILES;
 
   readonly rows = computed(() => this.applications().map(toStatusRow));
-  readonly listTabs = computed<FilterTab<ListTab>[]>(() => {
-    const rows = this.rows();
-    return LIST_TABS.map(t => ({ ...t, count: t.id === 'all' ? rows.length : rows.filter(r => this.rowStatus(r) === t.id).length }));
+  readonly statusFilterOptions = computed<StatusFilterOption[]>(() => {
+    const counts = new Map<Exclude<ListStatus, 'all'>, number>();
+    for (const row of this.rows()) {
+      const s = this.rowStatus(row);
+      if (s !== 'all') counts.set(s, (counts.get(s) ?? 0) + 1);
+    }
+    const active = (Object.keys(STATUS_LABELS) as Exclude<ListStatus, 'all'>[])
+      .filter(id => (counts.get(id) ?? 0) > 0)
+      .map(id => ({ value: id, label: STATUS_LABELS[id], count: counts.get(id)! }));
+    return [{ value: 'ALL', label: 'All Status' }, ...active];
+  });
+  readonly schemeCategoryOptions = computed<string[]>(() => {
+    const cats = new Set<string>();
+    for (const row of this.rows()) {
+      const cat = row.schemeCategory.trim();
+      if (cat && cat !== '-') cats.add(cat);
+    }
+    return Array.from(cats);
+  });
+  readonly dynamicFilters = computed<MasterFilterConfig[]>(() => {
+    const filters: MasterFilterConfig[] = [];
+    if (this.schemeCategoryOptions().length > 0) {
+      filters.push({
+        key: 'schemeCategory',
+        label: 'Scheme Category',
+        options: () => this.schemeCategoryOptions(),
+        placeholder: 'All Scheme Categories'
+      });
+    }
+    return filters;
   });
   readonly filteredRows = computed(() => {
     const q = this.search().trim().toLowerCase();
-    const tab = this.tab();
+    const status = this.statusFilter();
+    const category = this.filterValues()['schemeCategory'] || '';
     return this.rows().filter(r =>
-      (tab === 'all' || this.rowStatus(r) === tab) &&
+      (status === 'ALL' || this.rowStatus(r) === status) &&
+      (!category || r.schemeCategory.trim() === category) &&
       (!q || [r.applicationNo, r.refNo, r.schemeName, r.schemeCategory].some(v => v.toLowerCase().includes(q)))
     );
   });
@@ -640,9 +683,15 @@ export class EoiStatusComponent implements OnInit {
 
   // ---- helpers ----------------------------------------------------------------------------------
 
-  private rowStatus(row: StatusRow): ListTab {
+  clearListFilters(): void {
+    this.search.set('');
+    this.statusFilter.set('ALL');
+    this.filterValues.set({});
+  }
+
+  private rowStatus(row: StatusRow): ListStatus {
     const app = this.applications().find(a => a.id === row.id);
-    return (app?.decision?.status ?? app?.status ?? 'all') as ListTab;
+    return (app?.decision?.status ?? app?.status ?? 'all') as ListStatus;
   }
 
   private loadList(): void {

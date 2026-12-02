@@ -41,7 +41,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
   template: `
     <!-- Premium Sidebar -->
     <aside
-      class="relative shrink-0 text-white border-r border-[#4A0626] h-full flex flex-col select-none overflow-hidden font-sans w-57 max-w-full"
+      class="relative shrink-0 text-white border-r border-[#4A0626] h-full flex flex-col select-none overflow-hidden font-sans w-full md:w-57"
       style="background: linear-gradient(180deg, #5E0832 0%, #7C0E44 50%, #4A0626 100%);"
       (click)="onNavClick($event)"
       aria-label="Portal Navigation Sidebar"
@@ -57,11 +57,13 @@ import { TableAccessService } from '../../permissions/table-access.service';
           variant="ghost"
           size="sm"
           iconOnly
+          type="button"
+          class="text-white hover:bg-white/10"
           (click)="closeMobileNav.emit()"
           aria-label="Close navigation menu"
           title="Close menu"
         >
-          <app-icon name="close" />
+          <app-icon name="close" class="text-white" />
         </button>
       </div>
 

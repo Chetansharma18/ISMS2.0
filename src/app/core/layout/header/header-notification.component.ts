@@ -10,9 +10,9 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ClickOutsideDirective } from '../../../shared/directives/click-outside.directive';
 import { PortalNotificationService } from '../../services/portal-notification.service';
 import { PortalNotification } from '../../models/portal-notification.model';
+import { ClickOutsideDirective } from '../../../shared/directives/click-outside.directive';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 
@@ -30,13 +30,13 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
       <button
         appButton
         iconOnly
-        [variant]="isOpen() ? 'secondary' : 'outline'"
+        [variant]="isOpen() && !isClosing() ? 'secondary' : 'outline'"
         type="button"
         id="portal-notification-bell-btn"
         (click)="toggleDropdown()"
         class="relative"
-        [attr.aria-expanded]="isOpen()"
-        aria-haspopup="true"
+        [attr.aria-expanded]="isOpen() && !isClosing()"
+        aria-haspopup="dialog"
         aria-label="Notifications"
         [title]="unreadCount() > 0 ? (unreadCount() + ' unread notifications') : 'Notifications'"
       >
@@ -58,85 +58,108 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
         }
       </button>
 
-      <!-- Dropdown Popover -->
+      <!-- Connected Expanding Notification Popover -->
       @if (isOpen()) {
         <div
-          class="absolute right-0 sm:right-0 top-full mt-2 w-[320px] xs:w-[360px] sm:w-[380px] max-w-[calc(100vw-24px)] bg-white border border-[#EADCE2] rounded-xl shadow-xl z-[120] overflow-hidden flex flex-col font-sans animate-in fade-in zoom-in-95 duration-150"
+          class="absolute right-0 top-full mt-3 w-[340px] sm:w-[420px] max-w-[calc(100vw-24px)] z-[120]"
+          [class.notification-popover-expand]="!isClosing()"
+          [class.notification-popover-collapse]="isClosing()"
           role="dialog"
           aria-label="Notifications"
         >
-          <!-- Header: Simple title and Mark all read -->
-          <div class="px-4 py-3 bg-[#FCF8FA] border-b border-[#EADCE2] flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="text-xs sm:text-sm font-bold text-[#7C0E44]">Notifications</span>
-              @if (unreadCount() > 0) {
-                <span class="text-[10px] font-bold px-1.5 py-0.2 bg-[#EA580C]/15 text-[#C2410C] rounded-full">
-                  {{ unreadCount() }} New
-                </span>
-              }
-              @if (loading()) {
-                <app-icon name="spinner" size="xs" class="animate-spin text-[#7C0E44]" />
-              }
+          <!-- Connector Arrow pointing to the bell button -->
+          <div
+            class="absolute -top-1.5 right-[16px] w-3 h-3 rotate-45 bg-[#FCF8FA] border-l border-t border-[#EADCE2] z-10"
+            aria-hidden="true"
+          ></div>
+
+          <div class="relative bg-white border border-[#EADCE2] rounded-xl shadow-2xl overflow-hidden flex flex-col font-sans">
+            <!-- Header: Title, Mark all read, and Close -->
+            <div class="px-4 py-3 bg-[#FCF8FA] border-b border-[#EADCE2] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <app-icon name="bell" size="sm" [stroke]="2" class="text-[#7C0E44]" />
+                <span class="text-xs sm:text-sm font-bold text-[#7C0E44]">Notifications</span>
+                @if (unreadCount() > 0) {
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 bg-[#EA580C]/15 text-[#C2410C] rounded-full">
+                    {{ unreadCount() }} New
+                  </span>
+                }
+              </div>
+
+              <div class="flex items-center gap-1">
+                @if (unreadCount() > 0) {
+                  <button
+                    appButton
+                    variant="ghost"
+                    size="xs"
+                    type="button"
+                    (click)="markAllAsRead()"
+                  >
+                    Mark all read
+                  </button>
+                }
+                <button
+                  appButton
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
+                  type="button"
+                  (click)="closeDropdown()"
+                  aria-label="Close notifications"
+                  title="Close"
+                >
+                  <app-icon name="close" size="sm" [stroke]="2" />
+                </button>
+              </div>
             </div>
 
-            @if (unreadCount() > 0) {
-              <button
-                appButton
-                variant="ghost"
-                size="sm"
-                type="button"
-                (click)="markAllAsRead()"
-              >
-                Mark all read
-              </button>
-            }
-          </div>
-
-          <!-- Notification Items List -->
-          <div class="max-h-[360px] overflow-y-auto divide-y divide-[#EADCE2] overscroll-contain">
-            @for (item of notifications(); track item.id) {
-              <div
-                (click)="onItemClick(item)"
-                class="p-3.5 transition-colors cursor-pointer flex items-start gap-3 border-l-[3px]"
-                [ngClass]="!item.isRead 
-                  ? 'bg-[#FAF2F5] hover:bg-[#F8EDF1] border-l-[#7C0E44]' 
-                  : 'bg-white hover:bg-slate-50 border-l-transparent'"
-              >
-                <!-- Unread status dot -->
-                <div class="pt-1 shrink-0">
-                  @if (!item.isRead) {
-                    <span class="block w-2 h-2 rounded-full bg-[#EA580C]"></span>
-                  } @else {
-                    <span class="block w-2 h-2 rounded-full bg-slate-300"></span>
-                  }
-                </div>
-
-                <!-- Main Content -->
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-baseline justify-between gap-2">
-                    <h4
-                      class="text-xs leading-snug m-0 truncate"
-                      [ngClass]="!item.isRead ? 'font-bold text-[#7C0E44]' : 'font-medium text-[#25212A]'"
-                    >
-                      {{ item.title }}
-                    </h4>
-                    <span class="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">
-                      {{ item.timeAgo }}
-                    </span>
+            <!-- Notification Items List -->
+            <div class="max-h-[380px] overflow-y-auto divide-y divide-[#EADCE2] overscroll-contain">
+              @for (item of notifications(); track item.id) {
+                <div
+                  (click)="onItemClick(item)"
+                  class="p-3.5 transition-colors cursor-pointer flex items-start gap-3 border-l-[3px]"
+                  [ngClass]="!item.isRead 
+                    ? 'bg-[#FAF2F5] hover:bg-[#F8EDF1] border-l-[#7C0E44]' 
+                    : 'bg-white hover:bg-slate-50 border-l-transparent'"
+                >
+                  <!-- Unread status dot -->
+                  <div class="pt-1 shrink-0">
+                    @if (!item.isRead) {
+                      <span class="block w-2 h-2 rounded-full bg-[#EA580C]"></span>
+                    } @else {
+                      <span class="block w-2 h-2 rounded-full bg-slate-300"></span>
+                    }
                   </div>
 
-                  <p class="text-[11.5px] text-slate-600 mt-1 leading-relaxed m-0">
-                    {{ item.message }}
-                  </p>
+                  <!-- Main Content -->
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-baseline justify-between gap-2">
+                      <h4
+                        class="text-xs leading-snug m-0 truncate"
+                        [ngClass]="!item.isRead ? 'font-bold text-[#7C0E44]' : 'font-medium text-[#25212A]'"
+                      >
+                        {{ item.title }}
+                      </h4>
+                      <span class="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">
+                        {{ item.timeAgo }}
+                      </span>
+                    </div>
+
+                    <p class="text-[11.5px] text-slate-600 mt-1 leading-relaxed m-0">
+                      {{ item.message }}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            } @empty {
-              <div class="py-8 px-4 text-center">
-                <p class="text-xs text-slate-500 m-0">
-                  {{ loading() ? 'Syncing notifications...' : 'No notifications at the moment.' }}
-                </p>
-              </div>
-            }
+              } @empty {
+                <div class="py-10 px-4 text-center">
+                  <div class="mx-auto mb-2.5 w-10 h-10 rounded-full bg-[#FCF8FA] border border-[#EADCE2] text-[#7C0E44]/60 flex items-center justify-center">
+                    <app-icon name="bell" size="sm" [stroke]="1.75" />
+                  </div>
+                  <p class="text-xs text-slate-500 m-0">No notifications at the moment.</p>
+                </div>
+              }
+            </div>
           </div>
         </div>
       }
@@ -147,8 +170,10 @@ export class HeaderNotificationComponent {
   private notificationService = inject(PortalNotificationService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly isOpen = signal<boolean>(false);
+  readonly isClosing = signal<boolean>(false);
 
   readonly notifications = this.notificationService.notifications;
   readonly loading = this.notificationService.loading;
@@ -162,27 +187,47 @@ export class HeaderNotificationComponent {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => {
+        this.clearCloseTimer();
+        this.isClosing.set(false);
         this.isOpen.set(false);
       });
+
+    this.destroyRef.onDestroy(() => this.clearCloseTimer());
   }
 
   @HostListener('keydown.escape')
   onEscape(): void {
-    if (this.isOpen()) {
+    if (this.isOpen() && !this.isClosing()) {
       this.closeDropdown();
     }
   }
 
   toggleDropdown(): void {
-    const willOpen = !this.isOpen();
-    this.isOpen.set(willOpen);
-    if (willOpen) {
-      this.notificationService.refresh();
+    if (this.isOpen() && !this.isClosing()) {
+      this.closeDropdown();
+    } else {
+      this.clearCloseTimer();
+      this.isClosing.set(false);
+      this.isOpen.set(true);
     }
   }
 
   closeDropdown(): void {
-    this.isOpen.set(false);
+    if (!this.isOpen() || this.isClosing()) return;
+    this.isClosing.set(true);
+    this.clearCloseTimer();
+    this.closeTimer = setTimeout(() => {
+      this.isOpen.set(false);
+      this.isClosing.set(false);
+      this.closeTimer = null;
+    }, 180);
+  }
+
+  private clearCloseTimer(): void {
+    if (this.closeTimer !== null) {
+      clearTimeout(this.closeTimer);
+      this.closeTimer = null;
+    }
   }
 
   markAllAsRead(): void {

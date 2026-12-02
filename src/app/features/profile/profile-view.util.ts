@@ -1,5 +1,5 @@
-import type { CurrentUserResponse } from '../../core/auth/auth-api.models';
-import type { OtrFormDef, OtrRecords, OtrStepDef } from '../registration/models/otr-api.model';
+import type { BackendUser, CurrentUserResponse } from '../../core/auth/auth-api.models';
+import type { OtrFormDef, OtrRecords, OtrRegistrationStatusDto, OtrStepDef } from '../registration/models/otr-api.model';
 import { formSteps, hasSavedStep, isSubmitted } from '../registration/otr-form.util';
 
 /*
@@ -26,6 +26,38 @@ export function hasFilledOtr(form: OtrFormDef | null, records: OtrRecords): bool
   if (isSubmitted(records)) return true;
   return !!form && formSteps(form).some(s => hasSavedStep(s.key, records[s.key]));
 }
+
+/** True when `/api/otr/me/reg-status` reports the registration is submitted, in draft, or any OTR step is completed. */
+export function hasFilledOtrFromRegStatus(status: OtrRegistrationStatusDto | null | undefined): boolean {
+  if (!status) return false;
+  return Boolean(status.isRegistered || status.isDraft || status.organisation || status.authPerson || status.bank);
+}
+
+export interface OtrProfilePermissions {
+  canViewOrganisation: boolean;
+  canAddOrganisation: boolean;
+  canEditOrganisation: boolean;
+  canViewAuthPerson: boolean;
+  canAddAuthPerson: boolean;
+  canEditAuthPerson: boolean;
+  canViewBank: boolean;
+  canAddBank: boolean;
+  canEditBank: boolean;
+  canSubmit: boolean;
+}
+
+export const DEFAULT_OTR_PROFILE_PERMISSIONS: OtrProfilePermissions = {
+  canViewOrganisation: true,
+  canAddOrganisation: true,
+  canEditOrganisation: true,
+  canViewAuthPerson: true,
+  canAddAuthPerson: true,
+  canEditAuthPerson: true,
+  canViewBank: true,
+  canAddBank: true,
+  canEditBank: true,
+  canSubmit: true
+};
 
 export function profileMode(hasOtr: boolean, defaultRole: boolean): ProfileMode {
   if (hasOtr) return 'otr';
@@ -54,6 +86,39 @@ export function profileSteps(form: OtrFormDef, records: OtrRecords): ProfileStep
   }));
 }
 
+/** The registration steps built from `/api/otr/me/reg-status` booleans (`organisation`, `authPerson`, `bank`, `isRegistered`). */
+export function profileStepsFromRegStatus(status: OtrRegistrationStatusDto | null | undefined): ProfileStep[] {
+  const submitted = Boolean(status?.isRegistered);
+  const raw = [
+    {
+      number: 1,
+      title: 'Organisation Details',
+      subtitle: 'Basic organisation, address, and registration details.',
+      completed: submitted || Boolean(status?.organisation)
+    },
+    {
+      number: 2,
+      title: 'Authorized Person Details',
+      subtitle: 'Authorized signatory details and identity proof.',
+      completed: submitted || Boolean(status?.authPerson)
+    },
+    {
+      number: 3,
+      title: 'Bank Details',
+      subtitle: 'Organisation bank account and cancelled cheque details.',
+      completed: submitted || Boolean(status?.bank)
+    },
+    {
+      number: 4,
+      title: 'Preview & Submit',
+      subtitle: submitted ? 'Registration submitted.' : 'Review all details and submit.',
+      completed: submitted
+    }
+  ];
+  const firstOpen = raw.find(s => !s.completed)?.number ?? null;
+  return raw.map(s => ({ ...s, current: s.number === firstOpen }));
+}
+
 /** Completion in percent: saved form steps out of all steps (100 once submitted). */
 export function profileCompletion(steps: readonly ProfileStep[]): number {
   if (steps.length === 0) return 0;
@@ -75,15 +140,8 @@ const ACCOUNT_FIELDS: [key: string, label: string][] = [
   ['mailPersonal', 'Personal Email'],
   ['mobile', 'Mobile'],
   ['telephoneNumber', 'Telephone'],
-  ['designation', 'Designation'],
-  ['department', 'Department'],
-  ['employeeNumber', 'Employee Number'],
   ['gender', 'Gender'],
   ['dateOfBirth', 'Date of Birth'],
-  ['postalAddress', 'Address'],
-  ['l', 'City'],
-  ['st', 'State'],
-  ['postalCode', 'PIN Code'],
   ['aadhaarId', 'Aadhaar'],
   ['bhamashahId', 'Bhamashah ID']
 ];
@@ -96,8 +154,8 @@ export function maskId(value: string): string {
   return v.length <= 4 ? v : `${'X'.repeat(v.length - 4).replace(/(.{4})/g, '$1 ').trim()} ${v.slice(-4)}`;
 }
 
-/** The non-empty account fields of /auth/me (one Name; Aadhaar masked). */
-export function accountFields(me: CurrentUserResponse | null): AccountField[] {
+/** The non-empty account fields of /auth/me or sign-in user details (one Name; Aadhaar masked). */
+export function accountFields(me: CurrentUserResponse | BackendUser | null): AccountField[] {
   if (!me) return [];
   const raw = me as unknown as Record<string, unknown>;
   const fields: AccountField[] = [];
@@ -111,7 +169,13 @@ export function accountFields(me: CurrentUserResponse | null): AccountField[] {
   return fields;
 }
 
-/** The session's role name from /auth/me: the chosen role, else the only one. */
-export function sessionRoleName(me: CurrentUserResponse | null): string | null {
-  return me?.selectedRole?.name ?? (me?.roles?.length === 1 ? me.roles[0] : null);
+/** The session's role name from /auth/me or sign-in user details: the chosen role, else the only one. */
+export function sessionRoleName(me: CurrentUserResponse | BackendUser | null): string | null {
+  if (!me) return null;
+  if ('selectedRole' in me && me.selectedRole?.name) return me.selectedRole.name;
+  if (me.roles?.length === 1) {
+    const only = me.roles[0];
+    return typeof only === 'string' ? only : only.name;
+  }
+  return null;
 }

@@ -91,12 +91,15 @@ import { fieldOptions, isFieldCopied, isFieldRequired, toFileDoc } from '../otr-
         <app-form-file-upload
           [label]="f.label"
           [fileDoc]="fileDoc()"
-          [accept]="f.accept ?? ''"
+          [accept]="f.accept || '.pdf,.jpg,.jpeg,.png'"
           [maxSizeMb]="f.maxSizeMb ?? 25"
           [required]="required()"
           [disabled]="disabled() || uploading()"
+          [uploading]="uploading()"
+          [identifying]="f.documentType === 'identity-document'"
           [dropzoneStyle]="true"
-          [uploadPrompt]="uploading() ? 'Uploading...' : undefined"
+          [uploadPrompt]="fileUploadPrompt()"
+          [hint]="f.hint"
           [serverUpload]="true"
           [error]="error()"
           (fileSelected)="fileSelected.emit($event)"
@@ -183,6 +186,18 @@ export class OtrFieldComponent {
       return selectedType ? `Enter ${selectedType} number` : (f.placeholder ?? 'Enter document number');
     }
     return f.placeholder ?? '';
+  });
+
+  readonly fileUploadPrompt = computed(() => {
+    const f = this.field();
+    if (this.uploading()) {
+      return f.documentType === 'identity-document' ? 'Identifying document...' : 'Validating & uploading...';
+    }
+    if (f.key === 'identityDocumentDoc') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim();
+      return selectedType ? `Upload ${selectedType}` : (f.placeholder ?? 'Upload Authorized Person Identity Document');
+    }
+    return f.placeholder ?? `Upload ${f.label.replace(/^Upload\s+/i, '')}`;
   });
 
   readonly isNumericOnly = computed(() => {

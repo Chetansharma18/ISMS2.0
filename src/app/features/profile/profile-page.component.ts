@@ -8,13 +8,15 @@ import { NgTemplateOutlet } from '@angular/common';
 import { IconComponent, LoaderComponent, ProgressRingComponent } from '../../shared';
 import { AspirantProfileFormComponent } from '../aspirant/components/aspirant-profile-form.component';
 import { AspirantPortalService } from '../aspirant/services/aspirant-portal.service';
-import { OtrFormDef, OtrRecords } from '../registration/models/otr-api.model';
-import { formSteps } from '../registration/otr-form.util';
+import { OtrFormDef, OtrRecords, OtrRegistrationStatusDto } from '../registration/models/otr-api.model';
+import { formSteps, documentsFrom, referenceNumber } from '../registration/otr-form.util';
+import { OtrFormService } from '../registration/services/otr-form.service';
+import { OtrPdfService } from '../registration/services/otr-pdf.service';
 import { OtrRegistrationService } from '../registration/services/otr-registration.service';
 import { ProfileAccountCardComponent } from './parts/profile-account-card.component';
 import { ProfileOtrCardComponent } from './parts/profile-otr-card.component';
 import { SecurityPinCardComponent } from './parts/security-pin-card.component';
-import { ProfileMode, accountFields, hasFilledOtr, isDefaultRole, profileMode, sessionRoleName } from './profile-view.util';
+import { OtrProfilePermissions, ProfileMode, accountFields, hasFilledOtrFromRegStatus, isDefaultRole, profileMode, sessionRoleName } from './profile-view.util';
 
 /** Backend table of the One Time Registration check (verified via /api/otr/me/reg-status). */
 const OTR_TABLE = 'OtrMeRegistrationStatus';
@@ -134,9 +136,19 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
               <app-profile-otr-card
                 [form]="otrForm()"
                 [records]="otrRecords()"
+                [regStatus]="regStatus()"
+                [detailsOpen]="otrDetailsOpen()"
+                [detailsLoading]="otrDetailsLoading()"
+                [permissions]="otrPermissions()"
                 (openStep)="openRegistration($event)"
+                (editStep)="openRegistration($event, true)"
+                (toggleDetails)="toggleOtrDetails()"
                 (viewDocument)="viewDocument($event)"
+                (downloadPdf)="downloadOtrPdf()"
               />
+              @if (profileLoading() || account().length > 0) {
+                <app-profile-account-card [fields]="account()" [roleLabel]="roleLabel()" [loading]="profileLoading()" />
+              }
             }
           }
         }
@@ -155,6 +167,8 @@ export class ProfilePageComponent {
   private readonly permissions = inject(PermissionService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly otr = inject(OtrRegistrationService);
+  private readonly otrLegacy = inject(OtrFormService);
+  private readonly otrPdf = inject(OtrPdfService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly aspirantPortal = inject(AspirantPortalService);
 
@@ -166,15 +180,32 @@ export class ProfilePageComponent {
   readonly aspirantCompletionPercentage = computed(() => (this.isAspirantComplete() ? 100 : 0));
 
   readonly otrLoading = signal(false);
+  readonly otrDetailsOpen = signal(false);
+  readonly otrDetailsLoading = signal(false);
   readonly otrForm = signal<OtrFormDef | null>(null);
   readonly otrRecords = signal<OtrRecords>({});
+  readonly regStatus = signal<OtrRegistrationStatusDto | null>(null);
+
+  readonly otrPermissions = computed<OtrProfilePermissions>(() => ({
+    canViewOrganisation: this.tableAccess.can('OtrMeOrganisation', 'GET'),
+    canAddOrganisation: this.tableAccess.can('OtrMeOrganisation', 'POST'),
+    canEditOrganisation: this.tableAccess.can('OtrMeOrganisation', 'PUT'),
+    canViewAuthPerson: this.tableAccess.can('OtrMeAuthorizedPerson', 'GET'),
+    canAddAuthPerson: this.tableAccess.can('OtrMeAuthorizedPerson', 'POST'),
+    canEditAuthPerson: this.tableAccess.can('OtrMeAuthorizedPerson', 'PUT'),
+    canViewBank: this.tableAccess.can('OtrMeBankDetails', 'GET'),
+    canAddBank: this.tableAccess.can('OtrMeBankDetails', 'POST'),
+    canEditBank: this.tableAccess.can('OtrMeBankDetails', 'PUT'),
+    canSubmit: this.tableAccess.can('OtrMeSubmit', 'POST')
+  }));
 
   readonly profileLoading = computed(() => this.authService.profileLoading());
-  readonly account = computed(() => accountFields(this.authService.profile()));
+  private readonly accountSource = computed(() => this.authService.profile() ?? this.authService.userDetails?.() ?? null);
+  readonly account = computed(() => accountFields(this.accountSource()));
 
-  /** The backend role the session is signed in with (/auth/me, else the sign-in role list). */
+  /** The backend role the session is signed in with (cached profile/user details, else the sign-in role list). */
   private readonly roleName = computed(() => {
-    const fromMe = sessionRoleName(this.authService.profile());
+    const fromMe = sessionRoleName(this.accountSource());
     if (fromMe) return fromMe;
     const { roles, activeRoleId } = this.authService.sessionRoles();
     return roles.find(r => r.id === activeRoleId)?.name ?? (roles.length === 1 ? roles[0].name : null);
@@ -186,31 +217,64 @@ export class ProfilePageComponent {
     this.authService.isMockAuth() ? this.currentUser()?.role === 'new_user' : isDefaultRole(this.roleName())
   );
 
-  readonly mode = computed<ProfileMode>(() => profileMode(hasFilledOtr(this.otrForm(), this.otrRecords()), this.defaultRole()));
+  readonly isAdmin = computed(() => this.permissions.hasRole(['super_admin', 'dept_admin']));
+
+  readonly mode = computed<ProfileMode>(() => {
+    if (this.isAdmin()) return 'account';
+    return profileMode(hasFilledOtrFromRegStatus(this.regStatus()), this.defaultRole());
+  });
 
   constructor() {
-    // The full profile (/auth/me) is fetched only here; sign-in itself uses the short user details.
-    this.authService.loadProfile?.();
-    if (!this.isAspirant()) this.loadOtr();
+    if (!this.isAspirant()) this.loadProfileData();
   }
 
-  openRegistration(step: number): void {
-    void this.router.navigate(['/registration'], { queryParams: { step } });
+  openRegistration(step: number, edit = false): void {
+    void this.router.navigate(['/registration'], {
+      queryParams: edit ? { step, edit: 'true' } : { step }
+    });
   }
 
-  /** Opens an uploaded OTR document in a new tab. */
+  /** Toggles the full OTR details view inline inside `/profile`, lazy-loading only permitted sections on first open. */
+  toggleOtrDetails(): void {
+    const nextOpen = !this.otrDetailsOpen();
+    this.otrDetailsOpen.set(nextOpen);
+    if (!nextOpen || this.otrForm() || this.otrDetailsLoading()) return;
+
+    const p = this.otrPermissions();
+    const allowedStepKeys: string[] = [];
+    if (p.canViewOrganisation) allowedStepKeys.push('organisation');
+    if (p.canViewAuthPerson) allowedStepKeys.push('authorized-person');
+    if (p.canViewBank) allowedStepKeys.push('bank-details');
+
+    this.otrDetailsLoading.set(true);
+    this.otr
+      .loadForProfile(allowedStepKeys)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ form, records }) => {
+          this.otrForm.set(form);
+          this.otrRecords.set(records);
+          this.otrDetailsLoading.set(false);
+        },
+        error: () => this.otrDetailsLoading.set(false)
+      });
+  }
+
+  downloadOtrPdf(): void {
+    const refNo = this.regStatus()?.referenceNo ?? referenceNumber(this.otrRecords());
+    this.otrPdf.generateOtrPdf(this.otrLegacy.formData(), refNo ?? undefined);
+  }
+
+  /** Opens an uploaded OTR document inline in a single new browser tab. */
   viewDocument(fieldKey: string): void {
     const form = this.otrForm();
     const field = form ? formSteps(form).flatMap(s => s.sections.flatMap(x => x.fields)).find(f => f.key === fieldKey) : undefined;
     if (!field?.documentType) return;
+    const doc = documentsFrom(form!, this.otrRecords())[field.key];
     this.otr
-      .documentBlob(field.documentType)
+      .openDocumentInNewTab(field.documentType, doc?.fileName)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(blob => {
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank', 'noopener');
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      });
+      .subscribe({ error: () => {} });
   }
 
   onAspirantProfileSaved(): void {
@@ -218,19 +282,23 @@ export class ProfilePageComponent {
   }
 
   /**
-   * The OTR form and the user's records. Only read when the role may use the OTR (OtrMeRegistrationStatus permission):
-   * without it the user has no registration and sees the account details. A failure counts as "not filled".
+   * Calls GET /api/auth/me for every signed-in user (including admins and OTR users) to show basic account details.
+   * For non-admin OTR roles, also calls GET /api/otr/me/reg-status for step completion status.
    */
-  private loadOtr(): void {
-    if (!this.tableAccess.can(OTR_TABLE, 'GET')) return;
+  private loadProfileData(): void {
+    this.authService.loadProfile?.();
+
+    if (this.isAdmin() || !this.tableAccess.can(OTR_TABLE, 'GET')) {
+      return;
+    }
+
     this.otrLoading.set(true);
     this.otr
-      .load()
+      .getRegistrationStatus()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ form, records }) => {
-          this.otrForm.set(form);
-          this.otrRecords.set(records);
+        next: status => {
+          this.regStatus.set(status);
           this.otrLoading.set(false);
         },
         error: () => this.otrLoading.set(false)

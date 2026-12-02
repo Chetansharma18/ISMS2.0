@@ -7,10 +7,14 @@ import {
   computed,
   TemplateRef,
   inject,
-  HostListener
+  HostListener,
+  OnInit,
+  OnChanges,
+  SimpleChanges
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
 import type { DropdownItem } from '../dropdown/dropdown.component';
@@ -28,6 +32,8 @@ import {
   FormLayoutMode
 } from './form-sdc.types';
 import { DocumentViewerService } from '../../../core/services/document-viewer.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { StorageService } from '../../../core/services/storage.service';
 import {
   appendPhotos,
   buildFileData,
@@ -43,6 +49,7 @@ import {
   resolveFlag,
   resolveText,
   validateFields,
+  validateSdcField,
   writeModelValue
 } from './form-sdc.util';
 
@@ -786,7 +793,7 @@ import {
     </div>
   `
 })
-export class FormSdcComponent {
+export class FormSdcComponent implements OnInit, OnChanges {
   /** Form title shown at top */
   @Input() title?: string;
 
@@ -823,6 +830,9 @@ export class FormSdcComponent {
   /** Save Draft button text */
   @Input() draftLabel: string = 'Save Draft';
 
+  /** Optional localStorage key used when showDraft is enabled */
+  @Input() draftKey?: string;
+
   /** Visibility toggles for form actions */
   @Input() showSubmit: boolean = true;
   @Input() showCancel: boolean = false;
@@ -856,9 +866,37 @@ export class FormSdcComponent {
   @Output() fileRemove = new EventEmitter<{ key: string }>();
 
   private docViewer = inject(DocumentViewerService);
+  private storage = inject(StorageService);
+  private notifications = inject(NotificationService);
+  private router = inject(Router, { optional: true });
+  private pendingSubmitClear = false;
 
   /** Internal local validation errors map */
   internalErrors: Record<string, string> = {};
+
+  ngOnInit(): void {
+    if (!this.showDraft || this.readOnly) return;
+    const saved = this.storage.getItem<Record<string, any>>(this.resolvedDraftKey());
+    if (saved && typeof saved === 'object') {
+      this.model = { ...(this.model ?? {}), ...saved };
+      this.modelChange.emit(this.model);
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const loadingChange = changes['submitLoading'];
+    if (
+      loadingChange &&
+      loadingChange.previousValue === true &&
+      loadingChange.currentValue === false &&
+      this.pendingSubmitClear
+    ) {
+      this.pendingSubmitClear = false;
+      if (!this.hasSubmissionErrors()) {
+        this.clearSavedDraft();
+      }
+    }
+  }
 
   /** Helper to read a value from the model, supporting dot-notation ('step1.sdcName') */
   getValue(key: string): any {
@@ -871,8 +909,13 @@ export class FormSdcComponent {
 
     writeModelValue(this.model, key, value);
 
-    // Clear error for this field
-    delete this.internalErrors[key];
+    // Input-time validation driven by field rules and backend FormFieldValidationRule metadata.
+    const liveError = field ? validateSdcField(field, this.model) : undefined;
+    if (liveError) {
+      this.internalErrors[key] = liveError;
+    } else {
+      delete this.internalErrors[key];
+    }
     if (this.errors && this.errors[key]) {
       delete this.errors[key];
     }
@@ -1180,7 +1223,14 @@ export class FormSdcComponent {
   /** Triggered on form submit */
   onSubmit(): void {
     if (this.validate()) {
+      this.pendingSubmitClear = true;
       this.formSubmit.emit(this.model);
+      queueMicrotask(() => {
+        if (this.pendingSubmitClear && !this.submitLoading && !this.hasSubmissionErrors()) {
+          this.pendingSubmitClear = false;
+          this.clearSavedDraft();
+        }
+      });
     }
   }
 
@@ -1195,9 +1245,29 @@ export class FormSdcComponent {
     this.formReset.emit();
   }
 
-  /** Triggered on save draft */
+  /** Triggered on save draft: stores details in localStorage until submit succeeds */
   onSaveDraft(): void {
+    this.storage.setItem(this.resolvedDraftKey(), this.model ?? {});
+    this.notifications.success('Draft saved locally.');
     this.formDraft.emit(this.model);
+  }
+
+  clearSavedDraft(): void {
+    this.storage.removeItem(this.resolvedDraftKey());
+  }
+
+  private hasSubmissionErrors(): boolean {
+    return (
+      Object.keys(this.internalErrors).length > 0 ||
+      Object.keys(this.errors ?? {}).length > 0 ||
+      (this.alertType === 'error' && !!this.alertMessage)
+    );
+  }
+
+  private resolvedDraftKey(): string {
+    if (this.draftKey?.trim()) return this.draftKey.trim();
+    const scope = this.router?.url || this.title || 'form';
+    return `isms_form_draft_${scope}`;
   }
 }
 

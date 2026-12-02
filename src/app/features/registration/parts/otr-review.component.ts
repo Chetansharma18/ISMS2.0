@@ -40,7 +40,7 @@ interface ReviewStep {
                 <span class="ml-2 text-xs font-semibold text-rose-600">{{ item.errorCount }} to correct</span>
               }
             </h3>
-            @if (!readOnly()) {
+            @if (canEditStep(item.step.key)) {
               <button appButton variant="outline" size="sm" type="button" (click)="editStep.emit(item.step.number)">
                 <app-icon name="edit" size="sm" />
                 <span>Edit</span>
@@ -60,18 +60,42 @@ interface ReviewStep {
                       <dd class="m-0 text-[13px] text-slate-900 break-words">
                         @if (row.field.type === 'file') {
                           @if (row.document; as doc) {
-                            <span class="inline-flex items-center gap-2 flex-wrap">
-                              <span class="font-medium">{{ doc.fileName }}</span>
-                              @if (doc.sizeBytes) {
-                                <span class="text-[11px] text-slate-500 tabular-nums">{{ size(doc.sizeBytes) }}</span>
-                              }
-                              <button appButton variant="ghost" size="sm" type="button" (click)="viewDocument.emit(row.field.key)">
+                            <div class="mt-1 flex items-center justify-between gap-3 rounded-lg border border-[#D6E3F0] bg-slate-50/70 px-3 py-2">
+                              <div class="flex items-center gap-2.5 min-w-0">
+                                @switch (fileKind(doc.fileName)) {
+                                  @case ('pdf') {
+                                    <span class="w-8 h-8 rounded-md bg-rose-50 flex items-center justify-center shrink-0" title="PDF Document">
+                                      <app-icon name="pdf-badge" solid size="auto" class="w-5 h-5 text-[#E5252A] select-none" />
+                                    </span>
+                                  }
+                                  @case ('image') {
+                                    <span class="w-8 h-8 rounded-md bg-sky-50 text-sky-700 flex items-center justify-center shrink-0" title="Image Document">
+                                      <app-icon name="camera" size="sm" />
+                                    </span>
+                                  }
+                                  @default {
+                                    <span class="w-8 h-8 rounded-md bg-[#FCF0F2] text-[#7C0E44] flex items-center justify-center shrink-0" title="Document">
+                                      <app-icon name="document" size="sm" />
+                                    </span>
+                                  }
+                                }
+                                <div class="min-w-0">
+                                  <div class="text-[12.5px] font-medium text-slate-900 truncate" [title]="doc.fileName">{{ doc.fileName }}</div>
+                                  @if (doc.sizeBytes) {
+                                    <div class="text-[11px] text-slate-500 tabular-nums">{{ size(doc.sizeBytes) }}</div>
+                                  }
+                                </div>
+                              </div>
+                              <button appButton variant="outline" size="sm" type="button" (click)="viewDocument.emit(row.field.key)">
                                 <app-icon name="eye" size="sm" />
                                 <span>View</span>
                               </button>
-                            </span>
+                            </div>
                           } @else {
-                            <span class="text-slate-400">Not uploaded</span>
+                            <span class="mt-1 inline-flex items-center gap-1.5 rounded-md border border-dashed border-slate-200 bg-slate-50 px-2.5 py-1 text-[12px] text-slate-400">
+                              <app-icon name="document" size="sm" />
+                              <span>Not uploaded</span>
+                            </span>
                           }
                         } @else {
                           {{ row.text || '-' }}
@@ -119,6 +143,8 @@ export class OtrReviewComponent {
   readonly accepted = input(false);
   readonly declarationError = input<string | undefined>(undefined);
   readonly readOnly = input(false);
+  /** Optional explicit list of step keys that can show the Edit button (overrides !readOnly when provided). */
+  readonly editableStepKeys = input<readonly string[] | null>(null);
   /** Show only these steps (by step key); null shows every step. */
   readonly stepKeys = input<readonly string[] | null>(null);
   /** The "1. Organisation Details" bar above each step; off when the page already titles the step. */
@@ -153,7 +179,19 @@ export class OtrReviewComponent {
     });
   });
 
+  canEditStep(stepKey: string): boolean {
+    const editable = this.editableStepKeys();
+    return editable !== null ? editable.includes(stepKey) : !this.readOnly();
+  }
+
   size(bytes: number): string {
     return formatFileSize(bytes);
+  }
+
+  fileKind(fileName: string): 'pdf' | 'image' | 'other' {
+    const ext = fileName.trim().toLowerCase().split('.').pop();
+    if (ext === 'pdf') return 'pdf';
+    if (ext === 'png' || ext === 'jpg' || ext === 'jpeg') return 'image';
+    return 'other';
   }
 }

@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { StorageService } from '../../../../core/services/storage.service';
 import { EoiStateService } from '../../services/eoi-state.service';
 import { LetterheadComponent } from '../../components/document-editor/letterhead.component';
 import { FileNoDateRowComponent } from '../../components/document-editor/file-no-date-row.component';
@@ -150,6 +151,7 @@ const isStaleName = (name: string): boolean => !name.trim() || STALE_NAMES.inclu
 })
 export class IpaEditorComponent implements OnInit {
   private eoiStateService = inject(EoiStateService);
+  private storage = inject(StorageService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
@@ -219,7 +221,8 @@ export class IpaEditorComponent implements OnInit {
   private loadIpaDetails(sId: string, aId: string): void {
     // This company's own saved IPA, if any. Otherwise the last saved IPA (or the default) is only a template.
     const ownData = this.eoiStateService.getAppIpa(sId, aId);
-    const savedData = ownData ?? this.eoiStateService.getIpaData(sId, aId);
+    const localDraft = this.storage.getItem<IpaDocumentData>(this.draftKey(sId, aId));
+    const savedData = localDraft ?? ownData ?? this.eoiStateService.getIpaData(sId, aId);
     if (savedData) {
       // The letterhead is in normal case on the printed IPA; a title saved in capitals falls back to the normal-case one.
       if (savedData.headerTitle && savedData.headerTitle !== savedData.headerTitle.toUpperCase()) {
@@ -337,10 +340,12 @@ export class IpaEditorComponent implements OnInit {
     void this.router.navigate(['/admin/ipa', this.schemeId() || 'ALL']);
   }
 
-  /** Saves the draft and stays on the page. */
+  /** Saves the draft locally to localStorage only (submitted when e-signed). */
   saveDraft(): void {
-    this.persist();
-    this.showToast('Draft saved.');
+    const sId = this.schemeId() || 'MMKVY-01';
+    const aId = this.appId() || 'APP-004661';
+    this.storage.setItem(this.draftKey(sId, aId), this.documentData(sId, aId));
+    this.showToast('Draft saved locally.');
   }
 
   /**
@@ -356,8 +361,13 @@ export class IpaEditorComponent implements OnInit {
 
     this.showEsign.set(false);
     this.eoiStateService.saveIpaReleased(sId, aId, data);
+    this.storage.removeItem(this.draftKey(sId, aId));
     void this.pdfService.openSignedPdf(data, tab);
     this.showToast('IPA e-signed and released.', () => this.goBack());
+  }
+
+  private draftKey(sId: string, aId: string): string {
+    return `isms_ipa_local_draft_${sId}_${aId}`;
   }
 
   private showToast(message: string, afterwards?: () => void): void {
@@ -366,12 +376,6 @@ export class IpaEditorComponent implements OnInit {
       this.toastMessage.set('');
       afterwards?.();
     }, afterwards ? 1200 : 1500);
-  }
-
-  private persist(): void {
-    const sId = this.schemeId() || 'MMKVY-01';
-    const aId = this.appId() || 'APP-004661';
-    this.eoiStateService.saveIpaData(sId, aId, this.documentData(sId, aId));
   }
 
   private documentData(sId: string, aId: string): IpaDocumentData {

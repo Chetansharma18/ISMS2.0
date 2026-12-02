@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
-import { API_ENDPOINTS, EndpointDef } from '../../../core/config/api.config';
+import { API_ENDPOINTS, EndpointDef, buildApiUrl } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { SectorMasterItem } from '../../../core/models/admin-masters.model';
 import { DataEngineService } from '../../../core/services/data-engine.service';
@@ -9,12 +9,13 @@ import {
   OtrFullFormResponse,
   OtrLookups,
   OtrRecords,
+  OtrRegistrationStatusDto,
   OtrStepDef,
   OtrStepFormDto,
   OtrStepRecord,
   OtrUpdateLogDto
 } from '../models/otr-api.model';
-import { OTR_STEP_KEYS, buildFormDef, replaceStep, stepChanged, stepOfField, toOtrFormData } from '../otr-form.util';
+import { OTR_STEP_KEYS, buildFormDef, isSubmitted, replaceStep, stepChanged, stepOfField, toOtrFormData } from '../otr-form.util';
 import { OtrFormService } from './otr-form.service';
 
 const READ: Record<string, EndpointDef> = {
@@ -57,6 +58,16 @@ export function toLookups(response: unknown): OtrLookups {
 const asRecord = (value: unknown): OtrStepRecord | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as OtrStepRecord) : null;
 
+function resolveOneTimeViewUrl(answer: unknown): string {
+  const root = answer && typeof answer === 'object' ? (answer as Record<string, unknown>) : {};
+  const data = (root['data'] && typeof root['data'] === 'object' ? root['data'] : root) as Record<string, unknown>;
+  const relPath = typeof data['path'] === 'string' ? data['path'].trim() : '';
+  if (relPath) return buildApiUrl(relPath);
+  const fullUrl = typeof data['url'] === 'string' ? data['url'].trim() : '';
+  if (fullUrl) return buildApiUrl(fullUrl.replace(/^\/api(?=\/)/i, ''));
+  throw new Error('Could not generate a one-time document view URL.');
+}
+
 /**
  * The signed-in organisation's One Time Registration on the backend (`/api/otr`): the form definition, the master
  * lookups it needs (sectors, districts) and one saved record per step. Errors reach the caller as `ApiError`.
@@ -70,17 +81,32 @@ export class OtrRegistrationService {
   private readonly _form = signal<OtrFormDef | null>(null);
   private readonly _records = signal<OtrRecords>({});
   private readonly _lookups = signal<OtrLookups>({ sectors: [], districts: [] });
+  private readonly uploadedByFingerprint = new Map<string, { fileName: string; contentHash?: string; documentType: string }>();
 
   readonly form = this._form.asReadonly();
   readonly records = this._records.asReadonly();
   readonly lookups = this._lookups.asReadonly();
 
+  /** Checks registration and per-step completion status via GET /api/otr/me/reg-status. */
+  getRegistrationStatus(): Observable<OtrRegistrationStatusDto> {
+    return this.http.call<OtrRegistrationStatusDto>(API_ENDPOINTS.OTR.REG_STATUS, { flags: QUIET });
+  }
+
   /** The form definition, the lookups and every step record. */
   load(): Observable<{ form: OtrFormDef; records: OtrRecords }> {
+    return this.loadSteps(OTR_STEP_KEYS);
+  }
+
+  /** Loads the form definition, lookups, and only the specified permitted step keys (used by /profile View Details). */
+  loadForProfile(allowedStepKeys: readonly string[]): Observable<{ form: OtrFormDef; records: OtrRecords }> {
+    return this.loadSteps(allowedStepKeys);
+  }
+
+  private loadSteps(stepKeys: readonly string[]): Observable<{ form: OtrFormDef; records: OtrRecords }> {
     return forkJoin({
       response: this.http.call<OtrFullFormResponse>(API_ENDPOINTS.OTR.FORM, { flags: QUIET }),
       lookups: this.loadLookups(),
-      records: this.loadRecords()
+      records: this.loadRecords(stepKeys)
     }).pipe(
       map(({ response, lookups, records }) => {
         this._lookups.set(lookups);
@@ -143,13 +169,68 @@ export class OtrRegistrationService {
     );
   }
 
-  /** Uploads a document, then re-reads the record of the step it belongs to (the answer is always step 1). */
+  /**
+   * Attaches a document by sending only `{ fileName, contentHash }` JSON if this exact file was already uploaded
+   * in the session; otherwise uploads the file bytes once via multipart/form-data and caches its fingerprint/hash.
+   */
   uploadDocument(fieldKey: string, documentType: string, file: File): Observable<OtrRecords> {
+    const endpoint = isSubmitted(this._records())
+      ? API_ENDPOINTS.OTR.REPLACE_DOCUMENT
+      : API_ENDPOINTS.OTR.UPLOAD_DOCUMENT;
+    const fingerprint = `${file.size}:${file.lastModified}:${file.name}`;
+    const cached = this.uploadedByFingerprint.get(fingerprint);
+
+    if (cached) {
+      return this.http
+        .call<unknown>(endpoint, {
+          id: documentType,
+          body: {
+            fileName: file.name,
+            contentHash: cached.contentHash ?? null,
+            sourceDocumentType: cached.documentType,
+            sizeBytes: file.size
+          },
+          flags: QUIET
+        })
+        .pipe(
+          catchError(() => this.sendMultipartUpload(endpoint, documentType, file, fingerprint)),
+          switchMap(org => this.afterDocumentChange(fieldKey, org))
+        );
+    }
+
+    return this.sendMultipartUpload(endpoint, documentType, file, fingerprint).pipe(
+      switchMap(org => this.afterDocumentChange(fieldKey, org))
+    );
+  }
+
+  private sendMultipartUpload(endpoint: EndpointDef, documentType: string, file: File, fingerprint: string): Observable<unknown> {
     const body = new FormData();
     body.append('file', file, file.name);
-    return this.http
-      .call<unknown>(API_ENDPOINTS.OTR.UPLOAD_DOCUMENT, { id: documentType, body, flags: QUIET })
-      .pipe(switchMap(org => this.afterDocumentChange(fieldKey, org)));
+    return this.http.call<unknown>(endpoint, { id: documentType, body, flags: QUIET }).pipe(
+      tap(() => {
+        const entry: { fileName: string; contentHash?: string; documentType: string } = {
+          fileName: file.name,
+          documentType
+        };
+        this.uploadedByFingerprint.set(fingerprint, entry);
+        void this.computeSha256Hex(file).then(hash => {
+          if (hash) entry.contentHash = hash;
+        });
+      })
+    );
+  }
+
+  private async computeSha256Hex(file: File): Promise<string | null> {
+    try {
+      if (typeof crypto === 'undefined' || !crypto.subtle || typeof file.arrayBuffer !== 'function') return null;
+      const buf = await file.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    } catch {
+      return null;
+    }
   }
 
   deleteDocument(fieldKey: string, documentType: string): Observable<OtrRecords> {
@@ -160,6 +241,36 @@ export class OtrRegistrationService {
 
   documentBlob(documentType: string): Observable<Blob> {
     return this.http.blob(API_ENDPOINTS.OTR.DOCUMENT, { id: documentType, flags: QUIET });
+  }
+
+  /**
+   * Requests a short-lived single-use viewing URL for the authenticated user (passing only the file name)
+   * and opens the document inline in a single new browser tab.
+   */
+  openDocumentInNewTab(documentType: string, fileName?: string | null): Observable<void> {
+    const previewTab = typeof window !== 'undefined' ? window.open('', '_blank') : null;
+    if (previewTab) previewTab.opener = null;
+
+    return this.http
+      .call<unknown>(API_ENDPOINTS.OTR.DOCUMENT_VIEW_TOKEN, {
+        id: documentType,
+        body: { fileName: fileName ?? null },
+        flags: QUIET
+      })
+      .pipe(
+        map(answer => {
+          const viewUrl = resolveOneTimeViewUrl(answer);
+          if (previewTab && !previewTab.closed) {
+            previewTab.location.replace(viewUrl);
+          } else if (typeof window !== 'undefined') {
+            window.open(viewUrl, '_blank', 'noopener');
+          }
+        }),
+        catchError(err => {
+          if (previewTab && !previewTab.closed) previewTab.close();
+          throw err;
+        })
+      );
   }
 
   /** Submits the registration; the answer is the organisation record with its new status. */
@@ -182,11 +293,14 @@ export class OtrRegistrationService {
     return reread.pipe(tap(records => this.setRecords(records)));
   }
 
-  private loadRecords(): Observable<OtrRecords> {
+  private loadRecords(stepKeys: readonly string[] = OTR_STEP_KEYS): Observable<OtrRecords> {
+    if (stepKeys.length === 0) return of({});
     const calls = Object.fromEntries(
-      OTR_STEP_KEYS.map(key => [key, this.http.call<unknown>(READ[key], { flags: QUIET }).pipe(map(asRecord))])
+      stepKeys
+        .filter(key => !!READ[key])
+        .map(key => [key, this.http.call<unknown>(READ[key], { flags: QUIET }).pipe(map(asRecord), catchError(() => of(null)))])
     ) as Record<string, Observable<OtrStepRecord | null>>;
-    return forkJoin(calls);
+    return Object.keys(calls).length > 0 ? forkJoin(calls) : of({});
   }
 
   /**

@@ -87,6 +87,18 @@ describe('StepperComponent', () => {
       buttons()[0].click();
       expect(emitted).toEqual([1]);
     });
+
+    it('shows only the active step text on smaller widths while keeping minimum connector width', () => {
+      const nav = (fixture.nativeElement as HTMLElement).querySelector('nav');
+      const ol = (fixture.nativeElement as HTMLElement).querySelector('ol');
+      const lines = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('ol > li > span.flex-1'));
+      expect(nav?.className).toContain('@container');
+      expect(ol?.className).not.toContain('min-w-135');
+      expect(lines[0].className).toContain('min-w-3');
+      expect(component.wizardLabelVisibilityClass(1)).toBe('hidden @5xl:block');
+      expect(component.wizardLabelVisibilityClass(2)).toBe('block');
+      expect(component.wizardLabelVisibilityClass(3)).toBe('hidden @5xl:block');
+    });
   });
 
   describe('vertical variant', () => {

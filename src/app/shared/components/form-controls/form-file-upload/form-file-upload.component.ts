@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FileDoc } from '../../../../features/registration/models/otr-form.model';
 import { DocumentViewerService } from '../../../../core/services/document-viewer.service';
@@ -29,14 +29,39 @@ import { IconComponent } from '../../icon/icon.component';
       <input
         #fileInput
         type="file"
-        [accept]="accept"
+        [accept]="effectiveAccept"
         [disabled]="disabled"
         (change)="onFileSelected($event)"
         class="hidden"
       />
 
-      <!-- 1. EMPTY STATE: Compact & Professional Upload Button or Dropzone Card -->
-      @if (!fileDoc || fileDoc.status !== 'uploaded') {
+      <!-- 0. UPLOADING / IDENTIFYING ANIMATION STATE -->
+      @if (uploading) {
+        <div
+          class="relative overflow-hidden w-full flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-lg border border-[#7C0E44]/35 bg-[#FCF8FA] shadow-2xs"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="doc-scan-beam pointer-events-none absolute inset-y-0 w-1/3" aria-hidden="true"></div>
+          <div class="relative z-10 flex items-center gap-3 min-w-0">
+            <div class="w-8.5 h-8.5 rounded-md bg-[#FCF0F2] text-[#7C0E44] flex items-center justify-center shrink-0">
+              <app-icon [name]="identifying ? 'identification' : 'document'" size="sm" [stroke]="2" class="animate-pulse" />
+            </div>
+            <div class="min-w-0">
+              <span class="block text-xs sm:text-[13px] font-semibold text-[#7C0E44] truncate">
+                {{ uploadPrompt || (identifying ? 'Identifying document...' : 'Uploading & validating document...') }}
+              </span>
+              <span class="block text-[11px] text-[#625663] font-normal mt-0.5 truncate">
+                {{ identifying ? 'Checking identity proof format and validity' : 'Checking file format and signature' }}
+              </span>
+            </div>
+          </div>
+          <div class="relative z-10 flex items-center gap-2 shrink-0">
+            <app-icon name="spinner" size="sm" class="animate-spin text-[#7C0E44]" />
+          </div>
+        </div>
+      } @else if (!fileDoc || fileDoc.status !== 'uploaded') {
+        <!-- 1. EMPTY STATE: Compact & Professional Upload Button or Dropzone Card -->
         @if (dropzoneStyle) {
           <div
             (click)="triggerFileSelect(fileInput)"
@@ -53,7 +78,7 @@ import { IconComponent } from '../../icon/icon.component';
                   {{ uploadPrompt || ('Upload ' + (label || 'document')) }}
                 </span>
                 <span class="block text-[11px] text-[#625663] font-normal mt-0.5">
-                  PDF, JPG, PNG &bull; Max {{ maxSizeMb }} MB
+                  Allowed: {{ allowedTypesLabel }} &bull; Max {{ maxSizeMb }} MB
                 </span>
               </div>
             </div>
@@ -71,19 +96,26 @@ import { IconComponent } from '../../icon/icon.component';
               <span>Upload Document</span>
             </button>
             <span class="text-[11px] text-[#625663] truncate">
-              (PDF, JPG, PNG &bull; Max {{ maxSizeMb }}MB)
+              (Allowed: {{ allowedTypesLabel }} &bull; Max {{ maxSizeMb }} MB)
             </span>
           </div>
         }
-      }
-
-      <!-- 2. UPLOADED STATE: Document Name, Size, View & Change Actions -->
-      @if (fileDoc && fileDoc.status === 'uploaded') {
+      } @else {
+        <!-- 2. UPLOADED STATE: Document Name, Size, View & Change Actions -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3 py-2 bg-[#FCF8FA] border border-[#EADCE2] rounded-md text-xs shadow-2xs">
-          <!-- File info: Icon, Name and Size Badge -->
+          <!-- File info: Extension Icon, Name and Size Badge -->
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <!-- Authentic Adobe PDF Icon -->
-            <app-icon name="pdf-badge" solid size="auto" class="w-4.5 h-4.5 text-[#E5252A] select-none" />
+            @switch (fileKind(fileDoc.fileName)) {
+              @case ('pdf') {
+                <app-icon name="pdf-badge" solid size="auto" class="w-4.5 h-4.5 text-[#E5252A] select-none shrink-0" />
+              }
+              @case ('image') {
+                <app-icon name="camera" size="sm" class="text-sky-700 select-none shrink-0" />
+              }
+              @default {
+                <app-icon name="document" size="sm" class="text-[#7C0E44] select-none shrink-0" />
+              }
+            }
 
             <div class="flex items-center gap-2 min-w-0 flex-wrap">
               <span class="font-medium text-[#25212A] truncate max-w-[180px] sm:max-w-xs" [title]="fileDoc.fileName">
@@ -146,10 +178,10 @@ import { IconComponent } from '../../icon/icon.component';
       }
 
       <!-- Error message -->
-      @if (error) {
+      @if (displayError) {
         <div class="form-error-text text-rose-600 font-medium mt-0.5 flex items-center gap-1 leading-tight animate-fade-in" style="font-size: 11px !important; line-height: 14px !important;">
           <app-icon name="error" size="xs" [stroke]="2.5" />
-          <span style="font-size: 11px !important; line-height: 14px !important;">{{ error }}</span>
+          <span style="font-size: 11px !important; line-height: 14px !important;">{{ displayError }}</span>
         </div>
       }
     </div>
@@ -159,10 +191,24 @@ import { IconComponent } from '../../icon/icon.component';
       font-size: 11px !important;
       line-height: 14px !important;
     }
+    .doc-scan-beam {
+      background: linear-gradient(90deg, transparent 0%, rgba(124, 14, 68, 0.14) 50%, transparent 100%);
+      animation: docScanBeam 1.25s ease-in-out infinite;
+    }
+    @keyframes docScanBeam {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(320%); }
+    }
   `]
 })
-export class FormFileUploadComponent {
+export class FormFileUploadComponent implements OnChanges {
   private docViewer = inject(DocumentViewerService);
+  private readonly blockedEmbeddedExtensions = new Set([
+    '.exe', '.dll', '.bat', '.cmd', '.sh', '.ps1', '.msi', '.js', '.vbs', '.scr',
+    '.php', '.asp', '.aspx', '.jsp', '.py', '.rb', '.pl', '.jar', '.com', '.pif',
+    '.hta', '.svg', '.html', '.htm'
+  ]);
+  readonly localError = signal<string | null>(null);
 
   @Input() label: string = '';
   @Input() fileDoc: FileDoc | null = null;
@@ -170,14 +216,16 @@ export class FormFileUploadComponent {
   @Input() maxSizeMb: number = 25;
   @Input() required: boolean = false;
   @Input() disabled: boolean = false;
+  @Input() uploading: boolean = false;
+  @Input() identifying: boolean = false;
   @Input() dropzoneStyle: boolean = false;
   @Input() uploadPrompt?: string;
   @Input() hint?: string;
   @Input() error?: string;
 
   /**
-   * The parent uploads to the backend: the control only emits `fileSelected` / `removeRequested` / `viewRequested`,
-   * shows the `fileDoc` the parent passes back and leaves every check (type, size) to the server.
+   * The parent uploads to the backend: the control only emits `fileSelected` / `removeRequested` / `viewRequested`
+   * after checking file type, filename safety and size limits locally.
    */
   @Input() serverUpload: boolean = false;
 
@@ -186,6 +234,33 @@ export class FormFileUploadComponent {
   @Output() fileSelected = new EventEmitter<File>();
   @Output() removeRequested = new EventEmitter<void>();
   @Output() viewRequested = new EventEmitter<void>();
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['error'] || changes['fileDoc']) {
+      this.localError.set(null);
+    }
+  }
+
+  get effectiveAccept(): string {
+    const raw = (this.accept ?? '').trim();
+    return raw || '.pdf,.jpg,.jpeg,.png';
+  }
+
+  get allowedExtensions(): string[] {
+    const parsed = this.effectiveAccept
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(s => s.startsWith('.'));
+    return parsed.length > 0 ? Array.from(new Set(parsed)) : ['.pdf', '.jpg', '.jpeg', '.png'];
+  }
+
+  get allowedTypesLabel(): string {
+    return this.allowedExtensions.map(ext => ext.replace(/^\./, '').toUpperCase()).join(', ');
+  }
+
+  get displayError(): string | undefined {
+    return this.error || this.localError() || undefined;
+  }
 
   triggerFileSelect(input: HTMLInputElement): void {
     if (!this.disabled) {
@@ -210,20 +285,21 @@ export class FormFileUploadComponent {
     }
 
     const file = input.files[0];
+    const validationError = this.validateSelectedFile(file);
+    if (validationError) {
+      this.localError.set(validationError);
+      input.value = '';
+      return;
+    }
+
+    this.localError.set(null);
     if (this.serverUpload) {
       this.fileSelected.emit(file);
       input.value = '';
       return;
     }
+
     const sizeInMb = file.size / (1024 * 1024);
-
-    if (sizeInMb > this.maxSizeMb) {
-      this.error = `File size (${sizeInMb.toFixed(1)}MB) exceeds the maximum limit of ${this.maxSizeMb}MB.`;
-      input.value = '';
-      return;
-    }
-
-    this.error = undefined;
     const objectUrl = this.docViewer.registerFile(file.name, file);
 
     const doc: FileDoc = {
@@ -240,6 +316,44 @@ export class FormFileUploadComponent {
     input.value = '';
   }
 
+  private validateSelectedFile(file: File): string | null {
+    const name = (file.name ?? '').trim();
+    if (!name) return 'Please select a valid file.';
+
+    const dotIdx = name.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '';
+    const stem = dotIdx >= 0 ? name.slice(0, dotIdx) : name;
+
+    if (!stem.trim() || !/[a-zA-Z0-9]/.test(stem)) {
+      return 'File name must contain letters or digits before the extension.';
+    }
+
+    const innerParts = stem.split('.').filter(Boolean);
+    for (let i = 1; i < innerParts.length; i++) {
+      const innerExt = `.${innerParts[i].toLowerCase()}`;
+      if (this.blockedEmbeddedExtensions.has(innerExt)) {
+        return `File name contains a disallowed embedded extension (${innerExt}).`;
+      }
+    }
+
+    const allowed = this.allowedExtensions;
+    if (!ext || !allowed.includes(ext)) {
+      return `Only ${this.allowedTypesLabel} files are allowed.`;
+    }
+
+    if (file.size === 0) {
+      return 'The selected file is empty.';
+    }
+
+    const maxBytes = this.maxSizeMb * 1024 * 1024;
+    if (file.size > maxBytes) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      return `File size (${sizeMb} MB) exceeds the maximum limit of ${this.maxSizeMb} MB.`;
+    }
+
+    return null;
+  }
+
   removeFile(input: HTMLInputElement): void {
     input.value = '';
     if (this.serverUpload) {
@@ -250,5 +364,12 @@ export class FormFileUploadComponent {
     this.fileChange.emit(null);
     this.fileDocChange.emit(null);
     input.value = '';
+  }
+
+  fileKind(fileName: string): 'pdf' | 'image' | 'other' {
+    const ext = (fileName ?? '').trim().toLowerCase().split('.').pop();
+    if (ext === 'pdf') return 'pdf';
+    if (ext === 'png' || ext === 'jpg' || ext === 'jpeg') return 'image';
+    return 'other';
   }
 }

@@ -72,28 +72,26 @@ export interface StepperStep {
       </nav>
     } @else if (variant === 'wizard') {
       <nav
-        class="bg-white rounded-xl border border-[#EADCE2] shadow-2xs"
-        [ngClass]="steps.length >= 5 ? 'px-3 sm:px-5 py-2.5 sm:py-3' : 'px-5 sm:px-8 py-3 sm:py-3.5'"
+        class="@container bg-white rounded-xl border border-[#EADCE2] shadow-2xs"
+        [ngClass]="steps.length >= 5 ? 'px-3 @2xl:px-5 py-2.5 @2xl:py-3' : 'px-3.5 @xl:px-6 @5xl:px-8 py-3 @2xl:py-3.5'"
         [attr.aria-label]="ariaLabel"
       >
-        <ol
-          class="list-none m-0 p-0 flex items-center justify-between w-full gap-1"
-          [ngClass]="steps.length > 2 && steps.length < 5 && !hideLabelsOnMobile ? 'min-w-135 sm:min-w-0' : ''"
-        >
+        <ol class="list-none m-0 p-0 flex items-center justify-between w-full gap-1">
           @for (step of steps; track step.label; let i = $index; let last = $last) {
             <li class="contents">
               <button
                 type="button"
                 (click)="stepClick.emit(i + 1)"
+                [attr.title]="step.label"
                 class="flex items-center transition-all cursor-pointer bg-transparent border-0 p-0 text-left min-w-0"
-                [ngClass]="steps.length >= 5 ? 'gap-1.5' : 'gap-2 sm:gap-2.5 shrink-0'"
+                [ngClass]="wizardButtonLayoutClass(i + 1)"
                 [attr.aria-current]="isCurrent(i + 1) ? 'step' : null"
               >
                 <span
                   class="rounded-full flex items-center justify-center font-bold shrink-0 transition-colors shadow-2xs border-2"
                   [ngClass]="[
                     wizardCircleClass(i + 1),
-                    steps.length >= 5 ? 'w-6 h-6 sm:w-7 sm:h-7 text-[11px] sm:text-xs' : 'w-7 h-7 sm:w-8 sm:h-8 text-xs sm:text-sm'
+                    steps.length >= 5 ? 'w-6 h-6 @2xl:w-7 @2xl:h-7 text-[11px] @2xl:text-xs' : 'w-7 h-7 @2xl:w-8 @2xl:h-8 text-xs @2xl:text-sm'
                   ]"
                   aria-hidden="true"
                 >
@@ -105,11 +103,11 @@ export interface StepperStep {
                 </span>
                 <span class="sr-only">Step {{ i + 1 }}: {{ step.label }}{{ isCompleted(i + 1) ? ' (completed)' : '' }}</span>
                 <span
-                  class="tracking-tight leading-tight"
+                  class="tracking-tight leading-tight min-w-0"
                   [ngClass]="[
                     wizardLabelClass(i + 1),
-                    hideLabelsOnMobile ? 'hidden md:block' : 'block',
-                    steps.length >= 5 ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-[13.5px] whitespace-nowrap'
+                    wizardLabelVisibilityClass(i + 1),
+                    wizardLabelSizingClass()
                   ]"
                   aria-hidden="true"
                 >{{ step.label }}</span>
@@ -120,7 +118,7 @@ export interface StepperStep {
                   class="flex-1 h-[2px] rounded-full transition-colors duration-200"
                   [ngClass]="[
                     isCompleted(i + 1) ? 'bg-navy' : 'bg-slate-200',
-                    steps.length >= 5 ? 'min-w-[8px] mx-1 sm:mx-2' : 'mx-3 sm:mx-6'
+                    steps.length >= 5 ? 'min-w-3 @5xl:min-w-4 mx-1.5 @5xl:mx-2' : 'min-w-3 @xl:min-w-5 @5xl:min-w-7 mx-1.5 @xl:mx-2.5 @5xl:mx-4'
                   ]"
                   aria-hidden="true"
                 ></span>
@@ -226,6 +224,36 @@ export class StepperComponent {
     if (this.isCurrent(step)) return 'font-extrabold text-navy';
     if (this.isCompleted(step)) return 'font-semibold text-slate-800';
     return 'font-semibold text-slate-600';
+  }
+
+  wizardButtonLayoutClass(step: number): string {
+    const active = this.isCurrent(step);
+    if (this.steps.length >= 5) {
+      return active ? 'gap-1.5' : 'shrink-0 @6xl:shrink gap-0 @6xl:gap-1.5';
+    }
+    if (this.steps.length <= 2) {
+      return active ? 'gap-2 @2xl:gap-2.5' : 'shrink-0 @sm:shrink gap-0 @sm:gap-2 @2xl:gap-2.5';
+    }
+    return active ? 'gap-2 @5xl:gap-2.5' : 'shrink-0 @5xl:shrink gap-0 @5xl:gap-2.5';
+  }
+
+  wizardLabelVisibilityClass(step: number): string {
+    if (this.hideLabelsOnMobile) {
+      return this.isCurrent(step) ? 'hidden md:block' : 'hidden @6xl:block';
+    }
+    if (this.steps.length <= 2) {
+      return this.isCurrent(step) ? 'block' : 'hidden @sm:block';
+    }
+    if (this.steps.length >= 5) {
+      return this.isCurrent(step) ? 'block' : 'hidden @6xl:block';
+    }
+    return this.isCurrent(step) ? 'block' : 'hidden @5xl:block';
+  }
+
+  wizardLabelSizingClass(): string {
+    if (this.steps.length >= 5) return 'text-[11px] @4xl:text-xs @6xl:whitespace-nowrap';
+    if (this.steps.length <= 2) return 'text-xs @2xl:text-[13.5px] whitespace-nowrap';
+    return 'text-xs @2xl:text-[13px] @5xl:text-[13.5px] @2xl:whitespace-nowrap';
   }
 
   verticalItemBgClass(step: number): string {

@@ -1,4 +1,8 @@
 import {
+  BackendFieldValidationRule,
+  validateFormFieldInput
+} from '../../utils/field-validation.util';
+import {
   FormActionConfig,
   FormFieldConfig,
   FormSectionConfig
@@ -226,7 +230,103 @@ export interface FormValidationResult {
   firstErrorKey: string | null;
 }
 
-/** Validates the given fields against the model: required, email, length, numeric range, pattern, custom. */
+/** Validates a single FormFieldConfig value (supporting both static config props and backend `validation`). */
+export function validateSdcField(field: FormFieldConfig, model: Record<string, any>): string | undefined {
+  const val = readModelValue(model, field.key);
+  const label = resolveText(field.label, model);
+
+  if (field.validation) {
+    const backendErr = validateFormFieldInput(
+      {
+        key: field.key,
+        label,
+        type: field.type,
+        required: !!field.required,
+        validation: field.validation
+      },
+      val,
+      {
+        required: !!field.required,
+        transform: field.uppercase ? 'upper' : undefined
+      }
+    );
+    if (backendErr) return backendErr;
+  }
+
+  // 1. Required check
+  if (field.required) {
+    const isPhotosEmpty = field.type === 'photos' && (!Array.isArray(val) || val.length < (field.minPhotos || 3));
+    const isEmpty =
+      val == null ||
+      val === '' ||
+      (field.type === 'checkbox' && !val) ||
+      (field.type === 'file' && !isNonEmptyFile(val)) ||
+      isPhotosEmpty ||
+      (typeof val === 'string' && val.trim() === '') ||
+      (Array.isArray(val) && val.length === 0);
+
+    if (isEmpty) {
+      if (field.type === 'photos' && Array.isArray(val) && val.length < (field.minPhotos || 3)) {
+        return `Please upload at least ${field.minPhotos || 3} photos of the center`;
+      }
+      return field.requiredMessage || `${label} is required`;
+    }
+  }
+
+  // Check minPhotos even if not strictly required, if some photos uploaded
+  if (field.type === 'photos' && Array.isArray(val) && val.length > 0 && val.length < (field.minPhotos || 3)) {
+    return `Please upload at least ${field.minPhotos || 3} photos of the center`;
+  }
+
+  // If value is empty and not required, skip format checks
+  if (val == null || val === '') return undefined;
+
+  // 2. Email format check
+  if (field.type === 'email' && typeof val === 'string') {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(val)) {
+      return 'Please enter a valid email address';
+    }
+  }
+
+  // 3. Min / Max length checks
+  if (typeof val === 'string') {
+    if (field.minLength && val.length < field.minLength) {
+      return `Minimum ${field.minLength} characters required`;
+    }
+    if (field.maxLength && val.length > field.maxLength) {
+      return `Maximum ${field.maxLength} characters allowed`;
+    }
+  }
+
+  // 4. Min / Max numeric checks
+  if (field.type === 'number' && typeof val === 'number') {
+    if (field.min != null && val < Number(field.min)) {
+      return `Value cannot be less than ${field.min}`;
+    }
+    if (field.max != null && val > Number(field.max)) {
+      return `Value cannot be greater than ${field.max}`;
+    }
+  }
+
+  // 5. Regex pattern check
+  if (field.pattern && typeof val === 'string') {
+    const regex = typeof field.pattern === 'string' ? new RegExp(field.pattern) : field.pattern;
+    if (!regex.test(val)) {
+      return field.patternMessage || `Invalid format for ${label}`;
+    }
+  }
+
+  // 6. Custom validator function
+  if (field.validator) {
+    const customErr = field.validator(val, model);
+    if (customErr) return customErr;
+  }
+
+  return undefined;
+}
+
+/** Validates the given fields against the model: required, email, length, numeric range, pattern, custom, backend validation. */
 export function validateFields(
   allFields: FormFieldConfig[],
   model: Record<string, any>
@@ -234,94 +334,11 @@ export function validateFields(
   const errors: Record<string, string> = {};
   let firstErrorKey: string | null = null;
 
-  const fail = (key: string, message: string): void => {
-    errors[key] = message;
-    if (!firstErrorKey) firstErrorKey = key;
-  };
-
   for (const field of allFields) {
-    const val = readModelValue(model, field.key);
-
-    // 1. Required check
-    if (field.required) {
-      const isPhotosEmpty = field.type === 'photos' && (!Array.isArray(val) || val.length < (field.minPhotos || 3));
-      const isEmpty =
-        val == null ||
-        val === '' ||
-        (field.type === 'checkbox' && !val) ||
-        (field.type === 'file' && !isNonEmptyFile(val)) ||
-        isPhotosEmpty ||
-        (typeof val === 'string' && val.trim() === '') ||
-        (Array.isArray(val) && val.length === 0);
-
-      if (isEmpty) {
-        if (field.type === 'photos' && Array.isArray(val) && val.length < (field.minPhotos || 3)) {
-          fail(field.key, `Please upload at least ${field.minPhotos || 3} photos of the center`);
-        } else {
-          fail(field.key, field.requiredMessage || `${resolveText(field.label, model)} is required`);
-        }
-        continue;
-      }
-    }
-
-    // Check minPhotos even if not strictly required, if some photos uploaded
-    if (field.type === 'photos' && Array.isArray(val) && val.length > 0 && val.length < (field.minPhotos || 3)) {
-      fail(field.key, `Please upload at least ${field.minPhotos || 3} photos of the center`);
-      continue;
-    }
-
-    // If value is empty and not required, skip format checks
-    if (val == null || val === '') continue;
-
-    // 2. Email format check
-    if (field.type === 'email' && typeof val === 'string') {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(val)) {
-        fail(field.key, 'Please enter a valid email address');
-        continue;
-      }
-    }
-
-    // 3. Min / Max length checks
-    if (typeof val === 'string') {
-      if (field.minLength && val.length < field.minLength) {
-        fail(field.key, `Minimum ${field.minLength} characters required`);
-        continue;
-      }
-      if (field.maxLength && val.length > field.maxLength) {
-        fail(field.key, `Maximum ${field.maxLength} characters allowed`);
-        continue;
-      }
-    }
-
-    // 4. Min / Max numeric checks
-    if (field.type === 'number' && typeof val === 'number') {
-      if (field.min != null && val < Number(field.min)) {
-        fail(field.key, `Value cannot be less than ${field.min}`);
-        continue;
-      }
-      if (field.max != null && val > Number(field.max)) {
-        fail(field.key, `Value cannot be greater than ${field.max}`);
-        continue;
-      }
-    }
-
-    // 5. Regex pattern check
-    if (field.pattern && typeof val === 'string') {
-      const regex = typeof field.pattern === 'string' ? new RegExp(field.pattern) : field.pattern;
-      if (!regex.test(val)) {
-        fail(field.key, field.patternMessage || `Invalid format for ${resolveText(field.label, model)}`);
-        continue;
-      }
-    }
-
-    // 6. Custom validator function
-    if (field.validator) {
-      const customErr = field.validator(val, model);
-      if (customErr) {
-        fail(field.key, customErr);
-        continue;
-      }
+    const message = validateSdcField(field, model);
+    if (message) {
+      errors[field.key] = message;
+      if (!firstErrorKey) firstErrorKey = field.key;
     }
   }
 

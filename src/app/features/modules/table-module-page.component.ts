@@ -9,6 +9,7 @@ import { HttpService } from '../../core/http/http.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { humanizeTableName, menuLabel, tableApiPath } from '../../core/permissions/permitted-tables.util';
+import { validateFormFieldInput } from '../../shared/utils/field-validation.util';
 import type { ResourceRepository } from '../../core/services/data-engine.service';
 import {
   ButtonComponent,
@@ -367,6 +368,7 @@ interface FormStepSummary {
                                       [placeholder]="field.placeholder ?? ('Enter ' + field.label.toLowerCase())"
                                       [required]="field.required"
                                       [hint]="field.tooltip"
+                                      [error]="getFieldError(field.key)"
                                       [rows]="2"
                                     />
                                   }
@@ -378,6 +380,7 @@ interface FormStepSummary {
                                       [items]="formatSelectItems(field)"
                                       [placeholder]="field.placeholder ?? 'Please select'"
                                       [required]="field.required"
+                                      [error]="getFieldError(field.key)"
                                       [infoTooltip]="field.tooltip"
                                     />
                                   }
@@ -390,6 +393,7 @@ interface FormStepSummary {
                                       [items]="formatSelectItems(field)"
                                       [placeholder]="field.placeholder ?? 'Please select options'"
                                       [required]="field.required"
+                                      [error]="getFieldError(field.key)"
                                       [infoTooltip]="field.tooltip"
                                     />
                                   }
@@ -468,6 +472,7 @@ interface FormStepSummary {
                                       [required]="field.required"
                                       [dropzoneStyle]="true"
                                       [uploadPrompt]="'Upload ' + field.label"
+                                      [error]="getFieldError(field.key)"
                                       (fileSelected)="handleFileSelected(field.key, $event)"
                                       (removeRequested)="removeFile(field.key)"
                                     />
@@ -480,6 +485,8 @@ interface FormStepSummary {
                                       [type]="field.fieldType === 'number' || field.fieldType === 'currency' ? 'number' : field.fieldType === 'date' ? 'date' : field.fieldType === 'tel' || field.fieldType === 'phone' ? 'tel' : field.fieldType === 'email' ? 'email' : 'text'"
                                       [placeholder]="field.placeholder ?? ('Enter ' + field.label.toLowerCase())"
                                       [required]="field.required"
+                                      [maxLength]="field.maxLength ?? undefined"
+                                      [error]="getFieldError(field.key)"
                                       [infoTooltip]="field.tooltip"
                                     />
                                   }
@@ -1312,6 +1319,7 @@ export class TableModulePageComponent {
   protected readonly currentFillingStepIndex = signal<number>(0);
   protected readonly liveFormValues = signal<Record<string, any>>({});
   protected readonly liveFormFiles = signal<Record<string, any>>({});
+  protected readonly liveFormErrors = signal<Record<string, string>>({});
 
   protected readonly stepperSteps = computed<StepperStep[]>(() => {
     return this.formSteps().map(s => ({
@@ -1348,13 +1356,52 @@ export class TableModulePageComponent {
 
   updateFieldValue(key: string, val: any): void {
     this.liveFormValues.update(curr => ({ ...curr, [key]: val }));
+    const field = this.activeFillingStep()?.fields.find(f => f.key === key);
+    if (field) this.validateLiveField(field, val);
   }
 
   getFieldValue(key: string): any {
     return this.liveFormValues()[key] ?? '';
   }
 
+  getFieldError(key: string): string | undefined {
+    return this.liveFormErrors()[key];
+  }
+
+  private validateLiveField(field: StepFieldSummary, val: unknown): void {
+    const err = validateFormFieldInput(
+      {
+        key: field.key,
+        label: field.label,
+        type: field.fieldType,
+        required: field.required,
+        validation: {
+          minLength: field.minLength ?? null,
+          maxLength: field.maxLength ?? null,
+          minValue: field.minValue ?? null,
+          maxValue: field.maxValue ?? null,
+          regexPattern: field.regexPattern ?? null,
+          customErrorMessage: field.customErrorMessage ?? null,
+          allowedExtensions: field.allowedExtensions ?? null,
+          maxFileSizeMb: field.maxFileSizeMb ?? null
+        }
+      },
+      val
+    );
+    this.liveFormErrors.update(curr => {
+      const next = { ...curr };
+      if (err) next[field.key] = err;
+      else delete next[field.key];
+      return next;
+    });
+  }
+
   handleFileSelected(key: string, file: File): void {
+    const field = this.activeFillingStep()?.fields.find(f => f.key === key);
+    if (field) {
+      this.validateLiveField(field, file);
+      if (this.liveFormErrors()[key]) return;
+    }
     this.liveFormFiles.update(curr => ({
       ...curr,
       [key]: {
@@ -1372,6 +1419,8 @@ export class TableModulePageComponent {
       delete copy[key];
       return copy;
     });
+    const field = this.activeFillingStep()?.fields.find(f => f.key === key);
+    if (field) this.validateLiveField(field, null);
   }
 
   getFileDoc(key: string): any {
@@ -1417,14 +1466,7 @@ export class TableModulePageComponent {
     }
     if (field.key === 'stateOfRegistration' || field.key === 'registeredState' || field.key === 'officeState' || field.key === 'state') {
       return [
-        { value: 'Rajasthan', label: 'Rajasthan' },
-        { value: 'Delhi', label: 'Delhi' },
-        { value: 'Gujarat', label: 'Gujarat' },
-        { value: 'Haryana', label: 'Haryana' },
-        { value: 'Punjab', label: 'Punjab' },
-        { value: 'Uttar Pradesh', label: 'Uttar Pradesh' },
-        { value: 'Madhya Pradesh', label: 'Madhya Pradesh' },
-        { value: 'Maharashtra', label: 'Maharashtra' }
+        { value: 'Rajasthan', label: 'Rajasthan' }
       ];
     }
     if (field.key === 'registeredDistrict' || field.key === 'officeDistrict') {

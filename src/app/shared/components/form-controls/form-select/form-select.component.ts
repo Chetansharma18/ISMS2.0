@@ -11,6 +11,9 @@ import {
   Injector,
   afterNextRender,
   inject,
+  OnInit,
+  OnChanges,
+  SimpleChanges,
   OnDestroy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -260,7 +263,7 @@ export interface SelectItem {
     }
   `]
 })
-export class FormSelectComponent implements OnDestroy {
+export class FormSelectComponent implements OnInit, OnChanges, OnDestroy {
   private static nextId = 0;
   readonly id = `form-select-${++FormSelectComponent.nextId}`;
 
@@ -270,6 +273,9 @@ export class FormSelectComponent implements OnDestroy {
   private overlayService = inject(OverlayService);
   private injector = inject(Injector);
   private overlayRef: ConnectedOverlayRef | null = null;
+  private destroyed = false;
+  private manuallyCleared = false;
+  private autoSelectScheduled = false;
 
   @Input() label: string = '';
   @Input() value: string = '';
@@ -298,6 +304,50 @@ export class FormSelectComponent implements OnDestroy {
   searchQuery = signal<string>('');
 
   constructor(private elementRef: ElementRef) { }
+
+  ngOnInit(): void {
+    this.scheduleSingleOptionAutoSelect();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['options'] || changes['items']) {
+      this.manuallyCleared = false;
+    }
+    if (changes['options'] || changes['items'] || changes['value'] || changes['values'] || changes['disabled'] || changes['multiple']) {
+      this.scheduleSingleOptionAutoSelect();
+    }
+  }
+
+  /** Automatically selects the lone enabled option when no value is chosen yet. */
+  private scheduleSingleOptionAutoSelect(): void {
+    if (this.disabled || this.manuallyCleared || this.autoSelectScheduled) return;
+    const enabled = this.entries().filter(e => !e.disabled);
+    if (enabled.length !== 1) return;
+
+    const needsSingle = !this.multiple && !this.value;
+    const needsMultiple = this.multiple && this.selectedValues().length === 0;
+    if (!needsSingle && !needsMultiple) return;
+
+    this.autoSelectScheduled = true;
+    queueMicrotask(() => {
+      this.autoSelectScheduled = false;
+      if (this.destroyed || this.disabled || this.manuallyCleared) return;
+      const currentEnabled = this.entries().filter(e => !e.disabled);
+      if (currentEnabled.length !== 1) return;
+      const only = currentEnabled[0];
+      if (!this.multiple) {
+        if (!this.value) {
+          this.value = only.value;
+          this.valueChange.emit(only.value);
+        }
+      } else if (this.selectedValues().length === 0) {
+        this.values = [only.value];
+        this.value = only.value;
+        this.valueChange.emit(only.value);
+        this.valuesChange.emit([only.value]);
+      }
+    });
+  }
 
   /** Every option as value and shown text. */
   protected entries(): SelectItem[] {
@@ -383,6 +433,7 @@ export class FormSelectComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     const ref = this.overlayRef;
     this.overlayRef = null;
     if (ref) {
@@ -428,6 +479,7 @@ export class FormSelectComponent implements OnDestroy {
 
   clearSelection(event: Event): void {
     event.stopPropagation();
+    this.manuallyCleared = true;
     this.value = '';
     this.valueChange.emit('');
     if (this.multiple) {

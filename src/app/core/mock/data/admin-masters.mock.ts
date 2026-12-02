@@ -834,7 +834,7 @@ export const MOCK_DYNAMIC_FORM_BUILDER_ITEMS: DynamicFormBuilderItem[] = resolve
           { id: 'crf-2', label: 'Nature of Entity', type: 'dropdown', mandatory: true, options: ['Private Limited Company', 'Public Limited Company', 'Partnership Firm', 'Limited Liability Partnership (LLP)', 'Sole Proprietorship', 'Society / Trust / NGO'], optionsText: 'Private Limited Company, Public Limited Company, Partnership Firm, Limited Liability Partnership (LLP), Sole Proprietorship, Society / Trust / NGO' },
           { id: 'crf-3', label: 'Registration No. (CIN / Reg. No.)', type: 'text', mandatory: true },
           { id: 'crf-4', label: 'Date of Registration', type: 'datepicker', mandatory: true },
-          { id: 'crf-5', label: 'State / UT of Registration', type: 'dropdown', mandatory: true, options: ['Rajasthan', 'Delhi', 'Maharashtra', 'Gujarat', 'Uttar Pradesh', 'Karnataka', 'Haryana', 'Madhya Pradesh', 'Punjab', 'Tamil Nadu'], optionsText: 'Rajasthan, Delhi, Maharashtra, Gujarat, Uttar Pradesh, Karnataka, Haryana, Madhya Pradesh, Punjab, Tamil Nadu' },
+          { id: 'crf-5', label: 'State / UT of Registration', type: 'dropdown', mandatory: true, options: ['Rajasthan'], optionsText: 'Rajasthan' },
           { id: 'crf-6', label: 'Certificate of Registration / Incorporation', type: 'photo', mandatory: true, minPhotos: 1, maxPhotos: 3, maxSizeMb: 25 },
           { id: 'crf-7', label: 'Organisation PAN', type: 'text', mandatory: true },
           { id: 'crf-8', label: 'Organisation PAN Card', type: 'photo', mandatory: true, minPhotos: 1, maxPhotos: 2, maxSizeMb: 25 },
@@ -845,11 +845,11 @@ export const MOCK_DYNAMIC_FORM_BUILDER_ITEMS: DynamicFormBuilderItem[] = resolve
           { id: 'crf-13', label: 'Organisation Email ID', type: 'text', mandatory: true },
           { id: 'crf-14', label: 'Website', type: 'text', mandatory: false },
           { id: 'crf-15', label: 'Registered Address', type: 'text', mandatory: true },
-          { id: 'crf-16', label: 'State / UT', type: 'dropdown', mandatory: true, options: ['Rajasthan', 'Delhi', 'Maharashtra', 'Gujarat', 'Uttar Pradesh', 'Karnataka'], optionsText: 'Rajasthan, Delhi, Maharashtra, Gujarat, Uttar Pradesh, Karnataka' },
+          { id: 'crf-16', label: 'State / UT', type: 'dropdown', mandatory: true, options: ['Rajasthan'], optionsText: 'Rajasthan' },
           { id: 'crf-17', label: 'District', type: 'dropdown', mandatory: true, options: ['Jaipur', 'Jodhpur', 'Udaipur', 'Kota', 'Ajmer', 'Bikaner'], optionsText: 'Jaipur, Jodhpur, Udaipur, Kota, Ajmer, Bikaner' },
           { id: 'crf-18', label: 'PIN Code', type: 'number', mandatory: true },
           { id: 'crf-19', label: 'Office Address', type: 'text', mandatory: true },
-          { id: 'crf-20', label: 'Office State / UT', type: 'dropdown', mandatory: true, options: ['Rajasthan', 'Delhi', 'Maharashtra', 'Gujarat', 'Uttar Pradesh', 'Karnataka'], optionsText: 'Rajasthan, Delhi, Maharashtra, Gujarat, Uttar Pradesh, Karnataka' },
+          { id: 'crf-20', label: 'Office State / UT', type: 'dropdown', mandatory: true, options: ['Rajasthan'], optionsText: 'Rajasthan' },
           { id: 'crf-21', label: 'Office District', type: 'dropdown', mandatory: true, options: ['Jaipur', 'Jodhpur', 'Udaipur', 'Kota', 'Ajmer', 'Bikaner'], optionsText: 'Jaipur, Jodhpur, Udaipur, Kota, Ajmer, Bikaner' },
           { id: 'crf-22', label: 'Office PIN Code', type: 'number', mandatory: true }
         ]
@@ -870,7 +870,7 @@ export const MOCK_DYNAMIC_FORM_BUILDER_ITEMS: DynamicFormBuilderItem[] = resolve
           { id: 'crf-209', label: 'Bhamashah No. (Optional)', type: 'text', mandatory: false },
           { id: 'crf-210', label: 'Voter ID No. (Optional)', type: 'text', mandatory: false },
           { id: 'crf-211', label: 'Passport No. (Optional)', type: 'text', mandatory: false },
-          { id: 'crf-212', label: 'State', type: 'dropdown', mandatory: false, options: ['Rajasthan', 'Delhi', 'Maharashtra', 'Gujarat', 'Uttar Pradesh'], optionsText: 'Rajasthan, Delhi, Maharashtra, Gujarat, Uttar Pradesh' },
+          { id: 'crf-212', label: 'State', type: 'dropdown', mandatory: false, options: ['Rajasthan'], optionsText: 'Rajasthan' },
           { id: 'crf-213', label: 'Residential Address', type: 'text', mandatory: false },
           { id: 'crf-214', label: 'Authorization Letter / Board Resolution', type: 'photo', mandatory: true, minPhotos: 1, maxPhotos: 3, maxSizeMb: 25 },
           { id: 'crf-215', label: 'Authorized Person Identity Proof', type: 'photo', mandatory: false, minPhotos: 1, maxPhotos: 2, maxSizeMb: 25 }
@@ -1005,8 +1005,8 @@ export const MOCK_DYNAMIC_FORM_BUILDER_ITEMS: DynamicFormBuilderItem[] = resolve
             label: 'STATE / UT OF REGISTRATION',
             type: 'dropdown',
             mandatory: true,
-            options: ['Rajasthan', 'Delhi', 'Haryana', 'Uttar Pradesh', 'Gujarat', 'Maharashtra'],
-            optionsText: 'Rajasthan, Delhi, Haryana, Uttar Pradesh, Gujarat, Maharashtra'
+            options: ['Rajasthan'],
+            optionsText: 'Rajasthan'
           },
           { id: 'eoi-otr-7', label: 'COMPANY PAN', type: 'text', mandatory: true },
           {
@@ -1068,8 +1068,8 @@ export const MOCK_DYNAMIC_FORM_BUILDER_ITEMS: DynamicFormBuilderItem[] = resolve
             label: 'STATE',
             type: 'dropdown',
             mandatory: true,
-            options: ['Rajasthan', 'Delhi', 'Haryana', 'Uttar Pradesh', 'Gujarat'],
-            optionsText: 'Rajasthan, Delhi, Haryana, Uttar Pradesh, Gujarat'
+            options: ['Rajasthan'],
+            optionsText: 'Rajasthan'
           },
           { id: 'eoi-otr-27', label: 'RESIDENCE ADDRESS', type: 'text', mandatory: true },
           {

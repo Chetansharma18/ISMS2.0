@@ -94,6 +94,10 @@ describe('otr-form.util (backend OTR form)', () => {
     expect(field(ORG, 'organisationName').required).toBe(true);
     expect(field(ORG, 'gstNumber').required).toBe(false);
     expect(field(ORG, 'panCardDoc').documentType).toBe('pan-card');
+    expect(field(ORG, 'panCardDoc').placeholder).toBe('Upload Organisation PAN Card');
+    expect(field(ORG, 'panCardDoc').accept).toBe('.pdf,.jpg,.jpeg,.png');
+    expect(field(ORG, 'panCardDoc').maxSizeMb).toBe(25);
+    expect(field(ORG, 'panCardDoc').hint).toBe('Allowed: PDF, JPG, JPEG, PNG • Max 25 MB');
     expect(field(ORG, 'preferredSectorIds').options).toEqual([{ value: '3', label: 'Agriculture' }, { value: '9', label: 'IT Services' }]);
   });
 
@@ -230,6 +234,34 @@ describe('otr-form.util (backend OTR form)', () => {
       expect(fieldError(turnover, { ...startup, 'dynamic.annualTurnoverLakhs': '' })).toContain('is required');
       expect(fieldError(turnover, { ...startup, 'dynamic.annualTurnoverLakhs': '5000' })).toContain('at most 1000');
       expect(fieldError(turnover, { ...startup, 'dynamic.annualTurnoverLakhs': '250' })).toBeUndefined();
+    });
+
+    it('validates static fixedFields using backend validation rules at input time', () => {
+      const staticStep = buildFormDef({
+        ...RESPONSE,
+        steps: [{
+          ...RESPONSE.steps[0],
+          fixedFields: [
+            {
+              fieldKey: 'organisationPan',
+              label: 'Organisation PAN',
+              fieldType: 'text',
+              isRequired: true,
+              sectionName: '2. Registration & Documents',
+              validation: {
+                minLength: 10,
+                maxLength: 10,
+                regexPattern: '^[A-Z]{5}[0-9]{4}[A-Z]$',
+                customErrorMessage: 'Enter a valid PAN, e.g. ABCDE1234F.'
+              }
+            }
+          ]
+        }]
+      }, LOOKUPS).steps[0];
+      const pan = field(staticStep, 'organisationPan');
+      expect(fieldError(pan, { organisationPan: '' })).toBe('Organisation PAN is required.');
+      expect(fieldError(pan, { organisationPan: 'badpan' })).toBe('Enter a valid PAN, e.g. ABCDE1234F.');
+      expect(fieldError(pan, { organisationPan: 'abcde1234f' })).toBeUndefined();
     });
 
     it('sends every answer key, numbers as numbers and hidden answers as null', () => {

@@ -214,10 +214,56 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     expect(navigateSpy).toHaveBeenCalledWith(['/registration'], { queryParams: { step: 4 } });
   });
 
-  it('shows Submitted state and hides Update buttons when isRegistered is true', () => {
+  it('shows Edit buttons on Submitted OTR only when PUT (Edit) permission is granted and opens /registration in edit mode', () => {
     const comp = create({
       role: 'existing_user',
       backendRole: 'Tp',
+      canFn: (table, method) => table === 'OtrMeRegistrationStatus' || table === 'OtrMeOrganisation' || (table === 'OtrMeAuthorizedPerson' && method === 'GET'),
+      regStatus: {
+        isRegistered: true,
+        organisation: true,
+        authPerson: true,
+        bank: true,
+        status: 'Submitted',
+        isDraft: false,
+        isSubmissionDue: false,
+        completionPercentage: 100,
+        referenceNo: 'OTR/20261202/00001'
+      },
+      records: {
+        organisation: { id: 1, status: 'Submitted', organisationName: 'Submitted Org', referenceNo: 'OTR/20261202/00001' },
+        'authorized-person': { id: 2, status: 'Submitted', firstName: 'Ravi' }
+      }
+    });
+
+    expect(comp.mode()).toBe('otr');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Submitted');
+    expect(el.textContent).toContain('100%');
+    expect(el.textContent).toContain('OTR/20261202/00001');
+
+    const editOtrBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Edit OTR'));
+    expect(editOtrBtn).toBeTruthy();
+
+    const viewBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('View Details'));
+    viewBtn!.click();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Submitted Org');
+    expect(el.textContent).toContain('Update Organisation');
+    expect(el.textContent).not.toContain('Update Authorized Person');
+    expect(el.textContent).not.toContain('Update Bank Details');
+
+    const updateOrgBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Update Organisation'));
+    updateOrgBtn!.click();
+    expect(navigateSpy).toHaveBeenCalledWith(['/registration'], { queryParams: { step: 1, edit: 'true' } });
+  });
+
+  it('hides all Edit/Update buttons when Edit (PUT) permission is off even if View (GET) and Add (POST) are on', () => {
+    create({
+      role: 'existing_user',
+      backendRole: 'Tp',
+      canFn: (_table, method) => method === 'GET' || method === 'POST',
       regStatus: {
         isRegistered: true,
         organisation: true,
@@ -234,11 +280,8 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
       }
     });
 
-    expect(comp.mode()).toBe('otr');
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Submitted');
-    expect(el.textContent).toContain('100%');
-    expect(el.textContent).toContain('OTR/20261202/00001');
+    expect(el.textContent).not.toContain('Edit OTR');
 
     const viewBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('View Details'));
     viewBtn!.click();
@@ -246,6 +289,8 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
 
     expect(el.textContent).toContain('Submitted Org');
     expect(el.textContent).not.toContain('Update Organisation');
+    expect(el.textContent).not.toContain('Update Authorized Person');
+    expect(el.textContent).not.toContain('Update Bank Details');
   });
 
   it('offers Start Registration to a new user (default role) who has not started', () => {

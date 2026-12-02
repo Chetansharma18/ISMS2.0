@@ -35,20 +35,26 @@ export function hasFilledOtrFromRegStatus(status: OtrRegistrationStatusDto | nul
 
 export interface OtrProfilePermissions {
   canViewOrganisation: boolean;
+  canAddOrganisation: boolean;
   canEditOrganisation: boolean;
   canViewAuthPerson: boolean;
+  canAddAuthPerson: boolean;
   canEditAuthPerson: boolean;
   canViewBank: boolean;
+  canAddBank: boolean;
   canEditBank: boolean;
   canSubmit: boolean;
 }
 
 export const DEFAULT_OTR_PROFILE_PERMISSIONS: OtrProfilePermissions = {
   canViewOrganisation: true,
+  canAddOrganisation: true,
   canEditOrganisation: true,
   canViewAuthPerson: true,
+  canAddAuthPerson: true,
   canEditAuthPerson: true,
   canViewBank: true,
+  canAddBank: true,
   canEditBank: true,
   canSubmit: true
 };

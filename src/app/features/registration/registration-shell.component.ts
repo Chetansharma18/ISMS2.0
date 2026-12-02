@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiError } from '../../core/http/api-error';
+import { TableAccessService } from '../../core/permissions/table-access.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   ActionModalComponent,
@@ -63,6 +64,12 @@ interface SectionView {
 
 type SavingState = 'next' | 'draft' | 'submit' | null;
 
+const STEP_PERMISSION_TABLE: Record<string, string> = {
+  organisation: 'OtrMeOrganisation',
+  'authorized-person': 'OtrMeAuthorizedPerson',
+  'bank-details': 'OtrMeBankDetails'
+};
+
 /**
  * Organization Registration (One Time Registration). The steps, fields, labels, required markers and sections
  * come from the backend (GET /otr/form), each step is saved to its own endpoint and every check is the backend's:
@@ -107,7 +114,12 @@ type SavingState = 'next' | 'draft' | 'submit' | null;
           </h1>
           @if (form(); as f) {
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
-              @if (readOnly()) {
+              @if (isSubmittedState() && editMode()) {
+                Editing your saved registration details. Changes require a reason and are recorded in the change history.
+                @if (referenceNo(); as ref) {
+                  Reference number: <span class="font-semibold text-navy tabular-nums">{{ ref }}</span>
+                }
+              } @else if (readOnly()) {
                 Your registration has been submitted.
                 @if (referenceNo(); as ref) {
                   Reference number: <span class="font-semibold text-navy tabular-nums">{{ ref }}</span>
@@ -202,6 +214,7 @@ type SavingState = 'next' | 'draft' | 'submit' | null;
                   [accepted]="declarationAccepted()"
                   [declarationError]="generalErrors()['declarationAccepted']"
                   [readOnly]="readOnly()"
+                  [editableStepKeys]="editableReviewStepKeys()"
                   (editStep)="goToStep($event)"
                   (viewDocument)="viewDocumentByKey($event)"
                   (acceptedChange)="onDeclarationChange($event)"
@@ -235,11 +248,17 @@ type SavingState = 'next' | 'draft' | 'submit' | null;
                       <app-icon name="chevron-right" />
                     </button>
                   } @else {
-                    @if (readOnly()) {
+                    @if (isSubmittedState()) {
                       <button appButton variant="outline" size="lg" type="button" (click)="downloadPdf()" title="Download complete details in PDF">
                         <app-icon name="document-download" [stroke]="2" />
                         <span>Download PDF</span>
                       </button>
+                      @if (!editMode() && canEditAnyStep()) {
+                        <button appButton variant="outline" size="lg" type="button" (click)="enableEditMode(1)">
+                          <app-icon name="edit" size="sm" />
+                          <span>Edit OTR</span>
+                        </button>
+                      }
                       <button appButton size="lg" type="button" (click)="leave()">
                         <span>Back to Profile</span>
                       </button>
@@ -348,6 +367,7 @@ export class RegistrationShellComponent implements OnInit {
   private readonly api = inject(OtrRegistrationService);
   private readonly legacy = inject(OtrFormService);
   private readonly pdf = inject(OtrPdfService);
+  private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -357,6 +377,7 @@ export class RegistrationShellComponent implements OnInit {
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly activeStep = signal(1);
+  readonly editMode = signal(this.route.snapshot.queryParamMap.get('edit') === 'true');
   /** The user's answers per step key, as edited on screen (saved to the backend step by step). */
   readonly values = signal<Record<string, OtrStepValues>>({});
   /** The backend's validation messages per step and field. */
@@ -380,7 +401,20 @@ export class RegistrationShellComponent implements OnInit {
   /** The history button shows once any step is saved. */
   readonly hasSavedSteps = computed(() => this.completedSteps().length > 0);
 
-  readonly readOnly = computed(() => isSubmitted(this.records()));
+  readonly isSubmittedState = computed(() => isSubmitted(this.records()));
+  readonly canEditAnyStep = computed(() =>
+    ['organisation', 'authorized-person', 'bank-details'].some(key => this.canEditStepKey(key))
+  );
+  readonly editableReviewStepKeys = computed(() => {
+    if (this.isSubmittedState() && !this.editMode()) return [];
+    return ['organisation', 'authorized-person', 'bank-details'].filter(key => this.canEditStepKey(key));
+  });
+  readonly readOnly = computed(() => {
+    if (this.isSubmittedState() && !this.editMode()) return true;
+    const step = this.activeStepDef();
+    if (step?.kind === 'form') return !this.canEditStepKey(step.key);
+    return this.isSubmittedState() && !this.editMode();
+  });
   readonly referenceNo = computed(() => referenceNumber(this.records()));
   readonly documents = computed(() => {
     const form = this.form();
@@ -603,7 +637,7 @@ export class RegistrationShellComponent implements OnInit {
 
   private saveAndAdvance(target: number): void {
     const step = this.activeStepDef();
-    if (!step || step.kind !== 'form') {
+    if (!step || step.kind !== 'form' || this.readOnly()) {
       this.show(target);
       return;
     }
@@ -760,12 +794,35 @@ export class RegistrationShellComponent implements OnInit {
     return values;
   }
 
-  /** Submitted: the review. Otherwise the step asked for in ?step= when reachable, else the first unsaved step. */
+  /** Unlocks edit mode on a submitted registration (when Edit permission is granted) and opens the step prefilled. */
+  enableEditMode(stepNumber = 1): void {
+    if (!this.canEditAnyStep()) return;
+    this.editMode.set(true);
+    this.show(stepNumber);
+  }
+
+  /** True when the current user's role permits creating or editing this step (`PUT` for saved steps). */
+  private canEditStepKey(stepKey: string): boolean {
+    if (!this.tableAccess.loaded()) return true;
+    const table = STEP_PERMISSION_TABLE[stepKey];
+    if (!table) return false;
+    if (hasSavedStep(stepKey, this.records()[stepKey])) {
+      return this.tableAccess.can(table, 'PUT');
+    }
+    return this.tableAccess.can(table, 'POST') || this.tableAccess.can(table, 'PUT');
+  }
+
+  /** Submitted: the review unless opened in edit mode. Otherwise ?step= when reachable, else the first unsaved step. */
   private startStep(form: OtrFormDef, records: OtrRecords): number {
     const last = form.steps[form.steps.length - 1]?.number ?? 1;
-    if (isSubmitted(records)) return last;
-    const current = currentStepNumber(form, records);
     const asked = Number.parseInt(this.route.snapshot.queryParamMap.get('step') ?? '', 10);
+    if (isSubmitted(records)) {
+      if (this.editMode() && this.canEditAnyStep()) {
+        return Number.isInteger(asked) && asked >= 1 && asked <= last ? asked : 1;
+      }
+      return last;
+    }
+    const current = currentStepNumber(form, records);
     return Number.isInteger(asked) && asked >= 1 && asked <= current ? asked : current;
   }
 

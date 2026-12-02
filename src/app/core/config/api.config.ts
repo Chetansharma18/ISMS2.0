@@ -221,8 +221,11 @@ export const API_ENDPOINTS = {
     UPDATE_LOGS: endpoint('GET', '/otr/me/update-logs'),
     /** multipart/form-data with the file in a part named "file"; id = document type (pan-card, cancelled-cheque ...). */
     UPLOAD_DOCUMENT: endpoint('POST', byId('/otr/me/documents')),
+    REPLACE_DOCUMENT: endpoint('PUT', byId('/otr/me/documents')),
     DELETE_DOCUMENT: endpoint('DELETE', byId('/otr/me/documents')),
     DOCUMENT: endpoint('GET', byId('/otr/me/documents')),
+    /** Issues a short-lived single-use viewing URL for the authenticated user's OTR document. */
+    DOCUMENT_VIEW_TOKEN: endpoint('POST', (id: string | number) => `/otr/me/documents/${encodeURIComponent(String(id))}/view-token`),
     /** Body: `{ declarationAccepted }`. */
     SUBMIT: endpoint('POST', '/otr/me/submit'),
     /** Check whether the authenticated user has an organisation registered and which OTR steps are completed (`{ isRegistered, organisation, authPerson, bank }`). */

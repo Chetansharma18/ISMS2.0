@@ -141,6 +141,7 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
                 [detailsLoading]="otrDetailsLoading()"
                 [permissions]="otrPermissions()"
                 (openStep)="openRegistration($event)"
+                (editStep)="openRegistration($event, true)"
                 (toggleDetails)="toggleOtrDetails()"
                 (viewDocument)="viewDocument($event)"
                 (downloadPdf)="downloadOtrPdf()"
@@ -187,11 +188,14 @@ export class ProfilePageComponent {
 
   readonly otrPermissions = computed<OtrProfilePermissions>(() => ({
     canViewOrganisation: this.tableAccess.can('OtrMeOrganisation', 'GET'),
-    canEditOrganisation: this.tableAccess.can('OtrMeOrganisation', 'POST') || this.tableAccess.can('OtrMeOrganisation', 'PUT'),
+    canAddOrganisation: this.tableAccess.can('OtrMeOrganisation', 'POST'),
+    canEditOrganisation: this.tableAccess.can('OtrMeOrganisation', 'PUT'),
     canViewAuthPerson: this.tableAccess.can('OtrMeAuthorizedPerson', 'GET'),
-    canEditAuthPerson: this.tableAccess.can('OtrMeAuthorizedPerson', 'POST') || this.tableAccess.can('OtrMeAuthorizedPerson', 'PUT'),
+    canAddAuthPerson: this.tableAccess.can('OtrMeAuthorizedPerson', 'POST'),
+    canEditAuthPerson: this.tableAccess.can('OtrMeAuthorizedPerson', 'PUT'),
     canViewBank: this.tableAccess.can('OtrMeBankDetails', 'GET'),
-    canEditBank: this.tableAccess.can('OtrMeBankDetails', 'POST') || this.tableAccess.can('OtrMeBankDetails', 'PUT'),
+    canAddBank: this.tableAccess.can('OtrMeBankDetails', 'POST'),
+    canEditBank: this.tableAccess.can('OtrMeBankDetails', 'PUT'),
     canSubmit: this.tableAccess.can('OtrMeSubmit', 'POST')
   }));
 
@@ -224,8 +228,10 @@ export class ProfilePageComponent {
     if (!this.isAspirant()) this.loadProfileData();
   }
 
-  openRegistration(step: number): void {
-    void this.router.navigate(['/registration'], { queryParams: { step } });
+  openRegistration(step: number, edit = false): void {
+    void this.router.navigate(['/registration'], {
+      queryParams: edit ? { step, edit: 'true' } : { step }
+    });
   }
 
   /** Toggles the full OTR details view inline inside `/profile`, lazy-loading only permitted sections on first open. */

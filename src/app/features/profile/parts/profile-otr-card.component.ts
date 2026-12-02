@@ -73,10 +73,17 @@ import {
           </button>
         }
 
-        @if (!submitted() && canEditAny()) {
+        @if (!hasStarted() && canAddAny()) {
+          <button appButton variant="outline" size="md" type="button" (click)="openStart()">
+            <app-icon name="edit" size="sm" />
+            <span>Start Registration</span>
+          </button>
+        }
+
+        @if (hasStarted() && canEditAny()) {
           <button appButton variant="outline" size="md" type="button" (click)="openEdit()">
             <app-icon name="edit" size="sm" />
-            <span>{{ hasStarted() ? 'Edit OTR' : 'Start Registration' }}</span>
+            <span>Edit OTR</span>
           </button>
         }
 
@@ -85,7 +92,9 @@ import {
             <span>Submit Registration</span>
             <app-icon name="forward" size="sm" />
           </button>
-        } @else if (submitted() && f && savedStepKeys().length > 0) {
+        }
+
+        @if (submitted() && f && savedStepKeys().length > 0) {
           <button appButton size="md" type="button" (click)="downloadPdf.emit()">
             <app-icon name="document-download" size="sm" />
             <span>Download PDF</span>
@@ -101,28 +110,30 @@ import {
           <div>
             <h3 class="text-base sm:text-lg font-bold text-[#25212A] m-0">OTR Full Details</h3>
             <p class="text-xs text-[#625663] m-0 mt-0.5">
-              @if (submitted()) {
+              @if (canEditAny()) {
+                Review your saved sections below and update any permitted section.
+              } @else if (submitted()) {
                 Submitted registration details (read-only).
               } @else {
-                Review your saved sections below and update any permitted section.
+                Review your saved registration details below.
               }
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            @if (!submitted() && permissions().canEditOrganisation) {
-              <button appButton variant="outline" size="sm" type="button" (click)="openStep.emit(1)">
+            @if (permissions().canEditOrganisation) {
+              <button appButton variant="outline" size="sm" type="button" (click)="editStep.emit(1)">
                 <app-icon name="edit" size="sm" />
                 <span>Update Organisation</span>
               </button>
             }
-            @if (!submitted() && permissions().canEditAuthPerson) {
-              <button appButton variant="outline" size="sm" type="button" (click)="openStep.emit(2)">
+            @if (permissions().canEditAuthPerson) {
+              <button appButton variant="outline" size="sm" type="button" (click)="editStep.emit(2)">
                 <app-icon name="edit" size="sm" />
                 <span>Update Authorized Person</span>
               </button>
             }
-            @if (!submitted() && permissions().canEditBank) {
-              <button appButton variant="outline" size="sm" type="button" (click)="openStep.emit(3)">
+            @if (permissions().canEditBank) {
+              <button appButton variant="outline" size="sm" type="button" (click)="editStep.emit(3)">
                 <app-icon name="edit" size="sm" />
                 <span>Update Bank Details</span>
               </button>
@@ -137,10 +148,10 @@ import {
             [form]="f"
             [values]="values()"
             [documents]="documents()"
-            [readOnly]="submitted()"
+            [readOnly]="!canEditAny()"
             [stepKeys]="permittedViewStepKeys()"
             [editableStepKeys]="permittedEditStepKeys()"
-            (editStep)="openStep.emit($event)"
+            (editStep)="editStep.emit($event)"
             (viewDocument)="viewDocument.emit($event)"
           />
         } @else if (status) {
@@ -160,6 +171,8 @@ export class ProfileOtrCardComponent {
 
   /** Opens the registration wizard at this step number (1=Org, 2=AuthPerson, 3=Bank, 4=Preview/Submit). */
   readonly openStep = output<number>();
+  /** Opens the registration wizard in edit mode prefilled with previously saved details at this step. */
+  readonly editStep = output<number>();
   /** Toggles the full details view inline inside /profile. */
   readonly toggleDetails = output<void>();
   /** "View" on a document: its field key. */
@@ -191,6 +204,11 @@ export class ProfileOtrCardComponent {
     return p.canViewOrganisation || p.canViewAuthPerson || p.canViewBank;
   });
 
+  readonly canAddAny = computed(() => {
+    const p = this.permissions();
+    return p.canAddOrganisation || p.canAddAuthPerson || p.canAddBank;
+  });
+
   readonly canEditAny = computed(() => {
     const p = this.permissions();
     return p.canEditOrganisation || p.canEditAuthPerson || p.canEditBank;
@@ -206,7 +224,6 @@ export class ProfileOtrCardComponent {
   });
 
   readonly permittedEditStepKeys = computed<string[]>(() => {
-    if (this.submitted()) return [];
     const p = this.permissions();
     const keys: string[] = [];
     if (p.canEditOrganisation) keys.push('organisation');
@@ -231,19 +248,25 @@ export class ProfileOtrCardComponent {
 
   readonly documents = computed(() => (this.form() ? documentsFrom(this.form()!, this.records()) : {}));
 
+  openStart(): void {
+    const p = this.permissions();
+    if (p.canAddOrganisation) { this.openStep.emit(1); return; }
+    if (p.canAddAuthPerson) { this.openStep.emit(2); return; }
+    if (p.canAddBank) { this.openStep.emit(3); return; }
+    this.openStep.emit(1);
+  }
+
   openEdit(): void {
-    if (this.hasStarted() && !this.detailsOpen()) {
-      this.toggleDetails.emit();
-      return;
-    }
     const p = this.permissions();
     const s = this.regStatus();
-    if (p.canEditOrganisation && !s?.organisation) { this.openStep.emit(1); return; }
-    if (p.canEditAuthPerson && !s?.authPerson) { this.openStep.emit(2); return; }
-    if (p.canEditBank && !s?.bank) { this.openStep.emit(3); return; }
-    if (p.canEditOrganisation) { this.openStep.emit(1); return; }
-    if (p.canEditAuthPerson) { this.openStep.emit(2); return; }
-    if (p.canEditBank) { this.openStep.emit(3); return; }
-    this.openStep.emit(this.nextStep());
+    if (!this.submitted()) {
+      if (p.canEditOrganisation && !s?.organisation) { this.editStep.emit(1); return; }
+      if (p.canEditAuthPerson && !s?.authPerson) { this.editStep.emit(2); return; }
+      if (p.canEditBank && !s?.bank) { this.editStep.emit(3); return; }
+    }
+    if (p.canEditOrganisation) { this.editStep.emit(1); return; }
+    if (p.canEditAuthPerson) { this.editStep.emit(2); return; }
+    if (p.canEditBank) { this.editStep.emit(3); return; }
+    this.editStep.emit(this.nextStep());
   }
 }

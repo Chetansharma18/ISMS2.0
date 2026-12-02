@@ -60,18 +60,28 @@ interface ReviewStep {
                       <dd class="m-0 text-[13px] text-slate-900 break-words">
                         @if (row.field.type === 'file') {
                           @if (row.document; as doc) {
-                            <span class="inline-flex items-center gap-2 flex-wrap">
-                              <span class="font-medium">{{ doc.fileName }}</span>
-                              @if (doc.sizeBytes) {
-                                <span class="text-[11px] text-slate-500 tabular-nums">{{ size(doc.sizeBytes) }}</span>
-                              }
-                              <button appButton variant="ghost" size="sm" type="button" (click)="viewDocument.emit(row.field.key)">
+                            <div class="mt-1 flex items-center justify-between gap-3 rounded-lg border border-[#D6E3F0] bg-slate-50/70 px-3 py-2">
+                              <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-8 h-8 rounded-md bg-[#FCF0F2] text-[#7C0E44] flex items-center justify-center shrink-0">
+                                  <app-icon name="document" size="sm" />
+                                </span>
+                                <div class="min-w-0">
+                                  <div class="text-[12.5px] font-medium text-slate-900 truncate" [title]="doc.fileName">{{ doc.fileName }}</div>
+                                  @if (doc.sizeBytes) {
+                                    <div class="text-[11px] text-slate-500 tabular-nums">{{ size(doc.sizeBytes) }}</div>
+                                  }
+                                </div>
+                              </div>
+                              <button appButton variant="outline" size="sm" type="button" (click)="viewDocument.emit(row.field.key)">
                                 <app-icon name="eye" size="sm" />
                                 <span>View</span>
                               </button>
-                            </span>
+                            </div>
                           } @else {
-                            <span class="text-slate-400">Not uploaded</span>
+                            <span class="mt-1 inline-flex items-center gap-1.5 rounded-md border border-dashed border-slate-200 bg-slate-50 px-2.5 py-1 text-[12px] text-slate-400">
+                              <app-icon name="document" size="sm" />
+                              <span>Not uploaded</span>
+                            </span>
                           }
                         } @else {
                           {{ row.text || '-' }}

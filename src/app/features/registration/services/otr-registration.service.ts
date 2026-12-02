@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
-import { API_ENDPOINTS, EndpointDef } from '../../../core/config/api.config';
+import { API_ENDPOINTS, EndpointDef, buildApiUrl } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { SectorMasterItem } from '../../../core/models/admin-masters.model';
 import { DataEngineService } from '../../../core/services/data-engine.service';
@@ -15,7 +15,7 @@ import {
   OtrStepRecord,
   OtrUpdateLogDto
 } from '../models/otr-api.model';
-import { OTR_STEP_KEYS, buildFormDef, replaceStep, stepChanged, stepOfField, toOtrFormData } from '../otr-form.util';
+import { OTR_STEP_KEYS, buildFormDef, isSubmitted, replaceStep, stepChanged, stepOfField, toOtrFormData } from '../otr-form.util';
 import { OtrFormService } from './otr-form.service';
 
 const READ: Record<string, EndpointDef> = {
@@ -58,13 +58,14 @@ export function toLookups(response: unknown): OtrLookups {
 const asRecord = (value: unknown): OtrStepRecord | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as OtrStepRecord) : null;
 
-function resolveInlineMimeType(blobType: string, fileName?: string | null): string | null {
-  if (blobType && blobType !== 'application/octet-stream') return blobType;
-  const ext = (fileName ?? '').trim().toLowerCase().split('.').pop();
-  if (ext === 'pdf') return 'application/pdf';
-  if (ext === 'png') return 'image/png';
-  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
-  return blobType || null;
+function resolveOneTimeViewUrl(answer: unknown): string {
+  const root = answer && typeof answer === 'object' ? (answer as Record<string, unknown>) : {};
+  const data = (root['data'] && typeof root['data'] === 'object' ? root['data'] : root) as Record<string, unknown>;
+  const relPath = typeof data['path'] === 'string' ? data['path'].trim() : '';
+  if (relPath) return buildApiUrl(relPath);
+  const fullUrl = typeof data['url'] === 'string' ? data['url'].trim() : '';
+  if (fullUrl) return buildApiUrl(fullUrl.replace(/^\/api(?=\/)/i, ''));
+  throw new Error('Could not generate a one-time document view URL.');
 }
 
 /**
@@ -171,8 +172,11 @@ export class OtrRegistrationService {
   uploadDocument(fieldKey: string, documentType: string, file: File): Observable<OtrRecords> {
     const body = new FormData();
     body.append('file', file, file.name);
+    const endpoint = isSubmitted(this._records())
+      ? API_ENDPOINTS.OTR.REPLACE_DOCUMENT
+      : API_ENDPOINTS.OTR.UPLOAD_DOCUMENT;
     return this.http
-      .call<unknown>(API_ENDPOINTS.OTR.UPLOAD_DOCUMENT, { id: documentType, body, flags: QUIET })
+      .call<unknown>(endpoint, { id: documentType, body, flags: QUIET })
       .pipe(switchMap(org => this.afterDocumentChange(fieldKey, org)));
   }
 
@@ -187,30 +191,29 @@ export class OtrRegistrationService {
   }
 
   /**
-   * Opens an uploaded OTR document inline in a single new browser tab (like government portals)
-   * without triggering a file download.
+   * Requests a short-lived single-use viewing URL for the authenticated user and opens the document
+   * inline in a single new browser tab.
    */
-  openDocumentInNewTab(documentType: string, fileName?: string | null): Observable<void> {
+  openDocumentInNewTab(documentType: string, _fileName?: string | null): Observable<void> {
     const previewTab = typeof window !== 'undefined' ? window.open('', '_blank') : null;
     if (previewTab) previewTab.opener = null;
 
-    return this.documentBlob(documentType).pipe(
-      map(rawBlob => {
-        const mime = resolveInlineMimeType(rawBlob.type, fileName);
-        const typedBlob = mime && rawBlob.type !== mime ? new Blob([rawBlob], { type: mime }) : rawBlob;
-        const url = URL.createObjectURL(typedBlob);
-        if (previewTab && !previewTab.closed) {
-          previewTab.location.replace(url);
-        } else if (typeof window !== 'undefined') {
-          window.open(url, '_blank', 'noopener');
-        }
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      }),
-      catchError(err => {
-        if (previewTab && !previewTab.closed) previewTab.close();
-        throw err;
-      })
-    );
+    return this.http
+      .call<unknown>(API_ENDPOINTS.OTR.DOCUMENT_VIEW_TOKEN, { id: documentType, body: {}, flags: QUIET })
+      .pipe(
+        map(answer => {
+          const viewUrl = resolveOneTimeViewUrl(answer);
+          if (previewTab && !previewTab.closed) {
+            previewTab.location.replace(viewUrl);
+          } else if (typeof window !== 'undefined') {
+            window.open(viewUrl, '_blank', 'noopener');
+          }
+        }),
+        catchError(err => {
+          if (previewTab && !previewTab.closed) previewTab.close();
+          throw err;
+        })
+      );
   }
 
   /** Submits the registration; the answer is the organisation record with its new status. */

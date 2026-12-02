@@ -85,15 +85,45 @@ export class AuthApiService {
     });
   }
 
+  /** Checks whether the signed-in user currently has a security PIN set on the backend. */
+  getPinStatus(): Observable<{ success?: boolean; isPinSet?: boolean }> {
+    return this.http.call(API_ENDPOINTS.AUTH.TWO_STEP_PIN_STATUS, {
+      flags: { skipErrorToast: true }
+    });
+  }
+
+  /** Sends a verification OTP for resetting an existing security PIN. */
+  sendPinResetOtp(): Observable<{ success?: boolean; message?: string; tempOtp?: string }> {
+    return this.http.call(API_ENDPOINTS.AUTH.TWO_STEP_PIN_SEND_OTP, {
+      body: {},
+      flags: { skipErrorToast: true }
+    });
+  }
+
   /**
-   * Sets or changes the security PIN. With `setupToken` (sign-in, nothing set up yet) it works before the session
-   * exists; without it the signed-in session is used (profile). The backend replaces any earlier PIN.
+   * Sets or resets the security PIN. With `setupToken` (sign-in, nothing set up yet) it works before the session
+   * exists; without it the signed-in session is used (profile) and requires verification (`currentPin` or `otpCode`)
+   * when replacing an existing PIN.
    */
-  setPin(pin: string, setupToken?: string | null): Observable<{ success?: boolean; message?: string }> {
+  setPin(
+    pin: string,
+    setupTokenOrOptions?:
+      | string
+      | null
+      | { setupToken?: string | null; confirmPin?: string; currentPin?: string; otpCode?: string }
+  ): Observable<{ success?: boolean; message?: string }> {
+    const opts = typeof setupTokenOrOptions === 'string' || setupTokenOrOptions == null
+      ? { setupToken: setupTokenOrOptions }
+      : setupTokenOrOptions;
+    const body: Record<string, string> = { pin };
+    if (opts.confirmPin) body['confirmPin'] = opts.confirmPin;
+    if (opts.currentPin) body['currentPin'] = opts.currentPin;
+    if (opts.otpCode) body['otpCode'] = opts.otpCode;
+    if (opts.setupToken) body['setupToken'] = opts.setupToken;
     return this.http.call(API_ENDPOINTS.AUTH.TWO_STEP_SET, {
       params: { type: 'pin' },
-      body: setupToken ? { pin, setupToken } : { pin },
-      flags: { skipErrorToast: true, skipAuth: !!setupToken }
+      body,
+      flags: { skipErrorToast: true, skipAuth: !!opts.setupToken }
     });
   }
 

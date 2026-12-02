@@ -88,6 +88,8 @@ export const API_ENDPOINTS = {
      * sign-in with the `setupToken` the 2FA challenge returns when no allowed method is set up yet.
      */
     TWO_STEP_SET: endpoint('POST', '/auth/two-step/set'),
+    TWO_STEP_PIN_STATUS: endpoint('GET', '/auth/two-step/pin/status'),
+    TWO_STEP_PIN_SEND_OTP: endpoint('POST', '/auth/two-step/pin/send-otp'),
     REFRESH_TOKEN: endpoint('POST', '/auth/refresh-token'),
     SESSION: endpoint('GET', '/auth/me'),
     CHECK: endpoint('GET', '/auth/check'),

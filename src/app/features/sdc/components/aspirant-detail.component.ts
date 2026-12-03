@@ -418,11 +418,11 @@ export class AspirantDetailComponent implements OnInit {
     const message = `Remove the document "${doc.docName}"?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-          title: 'Remove Document',
-          message,
-          confirmLabel: 'Remove',
-          variant: 'danger'
-        })
+        title: 'Remove Document',
+        message,
+        confirmLabel: 'Remove',
+        variant: 'danger'
+      })
       : confirm(message);
     if (!confirmed) return;
 

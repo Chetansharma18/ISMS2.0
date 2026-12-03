@@ -1722,11 +1722,11 @@ export class TableModulePageComponent {
     const message = `Are you sure you want to remove the dynamic field '${field.label}' (${field.key})?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-          title: 'Remove Dynamic Field',
-          message,
-          confirmLabel: 'Remove',
-          variant: 'danger'
-        })
+        title: 'Remove Dynamic Field',
+        message,
+        confirmLabel: 'Remove',
+        variant: 'danger'
+      })
       : confirm(message);
     if (!confirmed) {
       return;

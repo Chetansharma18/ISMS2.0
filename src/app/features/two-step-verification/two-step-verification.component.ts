@@ -505,11 +505,11 @@ export class TwoStepVerificationComponent implements OnInit {
     const message = `Are you sure you want to delete two step verification for "${item.roleType}"?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-          title: 'Delete Two-Step Verification',
-          message,
-          confirmLabel: 'Delete',
-          variant: 'danger'
-        })
+        title: 'Delete Two-Step Verification',
+        message,
+        confirmLabel: 'Delete',
+        variant: 'danger'
+      })
       : confirm(message);
     if (!confirmed) {
       return;

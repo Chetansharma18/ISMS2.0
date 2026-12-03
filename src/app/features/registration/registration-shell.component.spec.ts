@@ -135,8 +135,10 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
   it('saves the step with POST on Next Step and moves on when the backend accepts it', () => {
     start();
     const step = component.form()!.steps[0];
+    const panField = stepFields(step).find(f => f.key === 'panCardDoc')!;
     component.onValueChange(step, 'organisationName', 'Company 1');
     component.onValueChange(step, 'organisationPan', 'abcde1234f');
+    component.uploadDocument(panField, new File(['%PDF-1.4'], 'pan.pdf', { type: 'application/pdf' }));
     component.nextStep();
 
     const req = backend.expectOne(url('/otr/me/organisation'));
@@ -147,12 +149,16 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     expect('panCardDoc' in req.request.body).toBe(false);
     req.flush(org());
 
+    backend.expectOne(url('/otr/me/documents/pan-card')).flush(org({ panCardFileName: 'pan.pdf' }));
+
     expect(component.activeStep()).toBe(2);
     expect(component.values()['organisation']['organisationPan']).toBe('ABCDE1234F');
   });
 
   it('stays on the step and shows the backend messages under the fields on 400', () => {
     start();
+    const panField = stepFields(component.form()!.steps[0]).find(f => f.key === 'panCardDoc')!;
+    component.uploadDocument(panField, new File(['%PDF-1.4'], 'pan.pdf', { type: 'application/pdf' }));
     component.nextStep();
     backend.expectOne(url('/otr/me/organisation')).flush(
       { success: false, code: 'VALIDATION_FAILED', message: 'Validation failed.', errors: [{ code: 'VALIDATION_ERROR', field: 'OrganisationName', message: 'Organisation name is required.' }] },
@@ -171,6 +177,8 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
 
   it('shows ASP.NET model binding errors (ProblemDetails) under their fields too', () => {
     start();
+    const panField = stepFields(component.form()!.steps[0]).find(f => f.key === 'panCardDoc')!;
+    component.uploadDocument(panField, new File(['%PDF-1.4'], 'pan.pdf', { type: 'application/pdf' }));
     component.nextStep();
     backend.expectOne(url('/otr/me/organisation')).flush(
       {
@@ -422,7 +430,10 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
   });
 
   it('asks for a reason and saves a change to a saved step with PATCH', () => {
-    start({ organisation: org(), person: person() });
+    start({
+      organisation: org({ panCardFileName: 'pan.pdf' }),
+      person: person({ identityDocumentFileName: 'id.pdf' })
+    });
     component.goToStep(1);
     flushStepReads();
     const step = component.form()!.steps[0];

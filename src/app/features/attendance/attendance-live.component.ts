@@ -394,11 +394,11 @@ export class AttendanceLiveComponent implements OnInit {
     const message = 'Unlink the device from this batch? Punches will not be recorded until a device is linked again.';
     const confirmed = this.popup
       ? await this.popup.confirm({
-          title: 'Unlink Device',
-          message,
-          confirmLabel: 'Unlink',
-          variant: 'danger'
-        })
+        title: 'Unlink Device',
+        message,
+        confirmLabel: 'Unlink',
+        variant: 'danger'
+      })
       : confirm(message);
     if (!confirmed) return;
     this.attendance.unlinkDevice(this.batchId());

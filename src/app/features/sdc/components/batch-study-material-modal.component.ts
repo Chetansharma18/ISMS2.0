@@ -446,11 +446,11 @@ export class BatchStudyMaterialModalComponent {
     const message = `Remove "${material.title}" from the study material of this batch?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-          title: 'Remove Study Material',
-          message,
-          confirmLabel: 'Remove',
-          variant: 'danger'
-        })
+        title: 'Remove Study Material',
+        message,
+        confirmLabel: 'Remove',
+        variant: 'danger'
+      })
       : confirm(message);
     if (!confirmed) return;
     this.batches.removeStudyMaterial(this.batchId(), id);

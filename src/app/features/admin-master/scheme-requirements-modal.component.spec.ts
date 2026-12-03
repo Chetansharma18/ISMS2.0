@@ -74,7 +74,10 @@ describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)',
         id: 4,
         documentName: 'Archived Document',
         category: 'Statutory',
-        applicableSchemes: [{ id: 1, schemeName: 'Other Scheme' }],
+        applicableSchemes: [
+          { id: 1, schemeName: 'Other Scheme' },
+          { id: 5, schemeName: 'Mukhya Mantri Yuva Kaushal Yojana' }
+        ],
         allowedExtensions: '.pdf',
         maxFileSizeMb: 5,
         isMandatory: false,
@@ -123,6 +126,16 @@ describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)',
           return of({ ...found, ...(opts.body as object) });
         }
         if (endpoint.method === 'PUT' && url.startsWith('/master/annexures/')) {
+          const id = Number(opts.id);
+          const found = apiAnnexures.find(a => a.id === id);
+          return of({ ...found, ...(opts.body as object) });
+        }
+        if (endpoint.method === 'PATCH' && url.startsWith('/master/doc-masters/') && url.endsWith('/status')) {
+          const id = Number(opts.id);
+          const found = apiDocs.find(d => d.id === id);
+          return of({ ...found, ...(opts.body as object) });
+        }
+        if (endpoint.method === 'PATCH' && url.startsWith('/master/annexures/') && url.endsWith('/status')) {
           const id = Number(opts.id);
           const found = apiAnnexures.find(a => a.id === id);
           return of({ ...found, ...(opts.body as object) });
@@ -247,7 +260,7 @@ describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)',
     expect(closed).toBe(true);
   });
 
-  it('blocks removing a document whose only applicable scheme is the current scheme', () => {
+  it('deactivates a document via status PATCH when removing its only applicable scheme on Done', () => {
     const fixture = createFixture();
     const comp = fixture.componentInstance;
     const notifications = TestBed.inject(NotificationService);
@@ -260,8 +273,15 @@ describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)',
     comp.removeDocMapping(soleDoc);
     comp.saveAndClose();
 
-    expect(calls.filter(c => c.method === 'PUT')).toHaveLength(0);
-    expect(closed).toBe(false);
-    expect(notifications.notifications().some(n => n.type === 'error' && n.message.includes('Sole Scheme Doc'))).toBe(true);
+    const mutatingCalls = calls.filter(c => c.method !== 'GET');
+    expect(mutatingCalls).toEqual([
+      {
+        method: 'PATCH',
+        url: '/master/doc-masters/3/status',
+        body: { isActive: false }
+      }
+    ]);
+    expect(closed).toBe(true);
+    expect(notifications.notifications().some(n => n.type === 'success')).toBe(true);
   });
 });

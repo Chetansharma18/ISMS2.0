@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed, OnInit, HostListener } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { AuthService, AssignedRole, UserRole } from '../../../../core/auth/auth.service';
 import { HttpService } from '../../../../core/http/http.service';
 import { API_ENDPOINTS } from '../../../../core/config/api.config';
@@ -14,7 +14,6 @@ import {
   ListPageComponent,
   TableColumn
 } from '../../../../shared';
-import { DeptAdminOtpModalComponent } from '../../../../core/auth/components/dept-admin-otp-modal/dept-admin-otp-modal.component';
 
 @Component({
   selector: 'app-department-eoi-view',
@@ -25,8 +24,7 @@ import { DeptAdminOtpModalComponent } from '../../../../core/auth/components/dep
     RouterModule,
     ButtonComponent,
     IconComponent,
-    ListPageComponent,
-    DeptAdminOtpModalComponent
+    ListPageComponent
   ],
   template: `
     <app-list-page
@@ -45,14 +43,6 @@ import { DeptAdminOtpModalComponent } from '../../../../core/auth/components/dep
         action: actionTemplate
       }"
     >
-        <!-- Department Admin 6-Digit OTP Verification Modal (shown if OTP not yet verified in session) -->
-        <app-dept-admin-otp-modal
-          [isOpen]="showOtpModal()"
-          [ssoId]="currentSsoId()"
-          (verified)="onOtpVerified($event)"
-          (cancelled)="onOtpCancelled()"
-        ></app-dept-admin-otp-modal>
-
         <!-- Custom Scheme Title Template -->
         <ng-template #schemeTitleTemplate let-scheme>
           <div class="font-normal text-slate-800 text-[13px] leading-snug">
@@ -115,7 +105,6 @@ export class DepartmentEoiViewComponent implements OnInit {
   private http = inject(HttpService);
   private authService = inject(AuthService);
   private permissions = inject(PermissionService);
-  private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
   /** EOIs the signed-in user may review (committee seat or EoiResponses permission), from GET /api/eoi/responses. */
@@ -123,8 +112,6 @@ export class DepartmentEoiViewComponent implements OnInit {
   readonly loading = signal<boolean>(false);
   readonly loadError = signal<string>('');
   readonly searchQuery = signal<string>('');
-  showOtpModal = signal<boolean>(false);
-  currentSsoId = signal<string>('dept_admin');
 
   readonly filteredSchemes = computed(() => filterResponsesRows(this.schemes(), this.searchQuery()));
 
@@ -140,15 +127,6 @@ export class DepartmentEoiViewComponent implements OnInit {
   ];
 
   ngOnInit(): void {
-    // Check if user is navigating directly to dept_admin without OTP verified
-    const user = this.authService.currentUser();
-    if (user) {
-      this.currentSsoId.set(user.ssoId || user.id);
-    }
-    if (!this.authService.isDeptAdminOtpVerified()) {
-      this.showOtpModal.set(true);
-    }
-
     this.loadSchemes();
   }
 
@@ -169,25 +147,6 @@ export class DepartmentEoiViewComponent implements OnInit {
           this.loadError.set(error instanceof ApiError ? error.message : 'The EOIs could not be loaded. Please try again.');
         }
       });
-  }
-
-  onOtpVerified(otp: string): void {
-    this.authService.setDeptAdminOtpVerified(true);
-    if (!this.permissions.hasRole('dept_admin')) {
-      if (this.authService.canSwitchRole()) {
-        // User already holds the department role - just make it the active one
-        this.authService.switchActiveRole('dept_admin', false);
-      } else {
-        this.authService.loginWithCredentials(this.currentSsoId(), 'dept_admin', null);
-      }
-    }
-    this.showOtpModal.set(false);
-  }
-
-  onOtpCancelled(): void {
-    this.showOtpModal.set(false);
-    // Back to the home page; its Login button opens RajSSO (or the persona picker with mock sign-in).
-    this.router.navigate(['/']);
   }
 
   roleDropdownOpen = signal<boolean>(false);

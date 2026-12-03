@@ -1027,6 +1027,13 @@ pre {
   font-family: var(--font-sans);
 }
 
+/* Keep masked numbers (e.g. **********3210) uniform in Inter: its contextual alternates
+   only vertically center up to 6 asterisks before digits, leaving earlier asterisks raised. */
+.masked-destination {
+  font-feature-settings: 'case' 1, 'calt' 0;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------------------------------------------------------
    16. CUSTOM SCROLLBARS
    --------------------------------------------------------- */
@@ -1192,47 +1199,6 @@ pre {
   box-sizing: border-box;
 }
 
-.government-utility-bar {
-  background: var(--color-surface-soft);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.utility-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  min-height: 34px;
-  gap: 8px 20px;
-}
-
-.government-identity {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-
-.accessibility-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-
-.skip-content {
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.skip-content:hover {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
-
 .institutional-header {
   background: var(--color-background);
 }
@@ -1372,21 +1338,6 @@ pre {
     padding-inline: 12px;
   }
 
-  .utility-inner {
-    min-height: 30px;
-    padding-block: 4px;
-    gap: 6px 12px;
-  }
-
-  .government-identity {
-    font-size: 11px;
-  }
-
-  .accessibility-actions {
-    gap: 8px;
-    font-size: 11px;
-  }
-
   .branding-inner {
     flex-wrap: nowrap;
     min-height: 62px;
@@ -1446,11 +1397,6 @@ pre {
 }
 
 @media (max-width: 480px) {
-  .skip-content,
-  .accessibility-actions > span[aria-hidden='true'] {
-    display: none;
-  }
-
   .official-logos {
     gap: 6px;
   }

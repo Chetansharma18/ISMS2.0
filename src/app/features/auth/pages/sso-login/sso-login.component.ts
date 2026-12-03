@@ -7,14 +7,13 @@ import { AuthService, UserRole, USER_ROLES } from '../../../../core/auth/auth.se
 import { StorageService } from '../../../../core/services/storage.service';
 import { OtrFormService } from '../../../registration/services/otr-form.service';
 import { AspirantPortalService } from '../../../aspirant/services/aspirant-portal.service';
-import { DeptAdminOtpModalComponent } from '../../../../core/auth/components/dept-admin-otp-modal/dept-admin-otp-modal.component';
 import { ButtonComponent, IconComponent, InputDirective } from '../../../../shared';
 
 @Component({
   selector: 'app-sso-login',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterModule, DeptAdminOtpModalComponent, ButtonComponent, IconComponent, InputDirective],
+  imports: [CommonModule, FormsModule, RouterModule, ButtonComponent, IconComponent, InputDirective],
   host: {
     class: 'block w-full min-h-full flex flex-col bg-white'
   },
@@ -212,14 +211,6 @@ import { ButtonComponent, IconComponent, InputDirective } from '../../../../shar
       <!-- Bottom Spacer to keep layout balanced without scrolling -->
       <div class="shrink-0 h-2"></div>
 
-      <!-- Department Admin 6-Digit OTP Modal -->
-      <app-dept-admin-otp-modal
-        [isOpen]="showDeptAdminOtp()"
-        [ssoId]="emailOrSsoId"
-        (verified)="onDeptAdminOtpVerified($event)"
-        (cancelled)="onDeptAdminOtpCancelled()"
-      ></app-dept-admin-otp-modal>
-
     </div>
   `
 })
@@ -238,7 +229,6 @@ export class SsoLoginComponent {
   enteredCaptcha = '313198';
   captchaCode = signal<string>('3 1 3 1 9 8');
   isLoading = signal<boolean>(false);
-  showDeptAdminOtp = signal<boolean>(false);
 
   selectRole(role: UserRole): void {
     this.selectedRole.set(role);
@@ -267,13 +257,7 @@ export class SsoLoginComponent {
 
     setTimeout(() => {
       this.isLoading.set(false);
-      const identifier = this.emailOrSsoId.trim() || (role === 'aspirant' ? 'aspirant_user' : 'new_user');
-
-      if (role === 'dept_admin') {
-        // Department Admin requires 6-digit OTP verification first
-        this.showDeptAdminOtp.set(true);
-        return;
-      }
+      const identifier = this.emailOrSsoId.trim() || (role === 'aspirant' ? 'aspirant_user' : role === 'dept_admin' ? 'dept_admin' : 'new_user');
 
       // Seed prefilled data for existing_user or clean draft for new_user / aspirant
       if (role === 'existing_user') {
@@ -291,7 +275,9 @@ export class SsoLoginComponent {
       // Authenticate user session
       this.authService.loginWithCredentials(identifier, role, null);
 
-      if (role === 'super_admin') {
+      if (role === 'dept_admin') {
+        this.router.navigate(['/admin/eoi-view']);
+      } else if (role === 'super_admin') {
         // Super Admin navigates directly to EOI Configuration / Masters
         this.router.navigate(['/admin/eoi-configuration']);
       } else if (role === 'aspirant') {
@@ -306,19 +292,5 @@ export class SsoLoginComponent {
         this.router.navigate(['/tenders'], { queryParams: { fromLogin: 'true' } });
       }
     }, 600);
-  }
-
-  onDeptAdminOtpVerified(otp: string): void {
-    const identifier = this.emailOrSsoId.trim() || 'dept_admin';
-    this.authService.loginWithCredentials(identifier, 'dept_admin', null);
-    this.authService.setDeptAdminOtpVerified(true);
-    this.router.navigate(['/admin/eoi-view']).then(() => {
-      this.showDeptAdminOtp.set(false);
-    });
-  }
-
-  onDeptAdminOtpCancelled(): void {
-    this.showDeptAdminOtp.set(false);
-    this.isLoading.set(false);
   }
 }

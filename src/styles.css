@@ -1766,6 +1766,193 @@ pre {
   }
 }
 
+/* =========================================================
+   UNIVERSAL MINIMAL SIGNATURE FLOW LOADER
+   ========================================================= */
+.app-loader {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.app-loader--fullscreen {
+  position: fixed;
+  inset: 0;
+  background: var(--color-background, #FFFFFF);
+  z-index: var(--z-index-loader, 10000);
+}
+
+.signature-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 65px;
+  flex-shrink: 0;
+}
+
+.signature-wave span {
+  display: block;
+  width: 5px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--color-primary, #7C0E44);
+  transform-origin: center;
+  animation: signatureFlow 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.signature-wave span:nth-child(1) {
+  background: var(--color-muted-rose, #D49A9A);
+  animation-delay: -1.12s;
+}
+
+.signature-wave span:nth-child(2) {
+  background: var(--color-secondary, #AA5E7A);
+  animation-delay: -0.98s;
+}
+
+.signature-wave span:nth-child(3) {
+  animation-delay: -0.84s;
+}
+
+.signature-wave span:nth-child(4) {
+  animation-delay: -0.70s;
+}
+
+.signature-wave span:nth-child(5) {
+  animation-delay: -0.56s;
+}
+
+.signature-wave span:nth-child(6) {
+  animation-delay: -0.42s;
+}
+
+.signature-wave span:nth-child(7) {
+  background: var(--color-secondary, #AA5E7A);
+  animation-delay: -0.28s;
+}
+
+.signature-wave span:nth-child(8) {
+  background: var(--color-muted-rose, #D49A9A);
+  animation-delay: -0.14s;
+}
+
+.signature-wave span:nth-child(9) {
+  background: var(--color-light-peach, #F2DACE);
+  animation-delay: 0s;
+}
+
+@keyframes signatureFlow {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  45% {
+    transform: scaleY(1.55);
+  }
+}
+
+.app-loader.is-leaving {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+/* Content-area loading (5 bars) */
+.app-loader--content {
+  position: relative;
+  width: 100%;
+  min-height: 120px;
+  background: transparent;
+}
+
+.app-loader--content .signature-wave {
+  gap: 4px;
+  height: 42px;
+}
+
+.app-loader--content .signature-wave span {
+  width: 4px;
+  height: 23px;
+}
+
+/* Compact modal loading (5 bars) */
+.app-loader--compact {
+  position: relative;
+  min-height: 60px;
+}
+
+.app-loader--compact .signature-wave {
+  gap: 3px;
+  height: 30px;
+}
+
+.app-loader--compact .signature-wave span {
+  width: 3px;
+  height: 16px;
+}
+
+/* Inline / Button loading (3 bars) */
+.app-loader--inline {
+  display: inline-grid;
+  vertical-align: middle;
+}
+
+.app-loader--inline .signature-wave {
+  gap: 2px;
+  height: 18px;
+}
+
+.app-loader--inline .signature-wave span {
+  width: 2px;
+  height: 10px;
+}
+
+.btn-primary .app-loader--inline .signature-wave span,
+.btn-danger .app-loader--inline .signature-wave span {
+  background: currentColor;
+}
+
+.signature-wave--light span {
+  background: #FFFFFF;
+}
+
+.signature-wave--light span:nth-child(1),
+.signature-wave--light span:nth-child(8) {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.signature-wave--light span:nth-child(2),
+.signature-wave--light span:nth-child(7) {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.signature-wave--light span:nth-child(9) {
+  background: var(--color-light-peach, #F2DACE);
+}
+
+@media (max-width: 480px) {
+  .app-loader--fullscreen .signature-wave {
+    gap: 4px;
+    height: 55px;
+  }
+
+  .app-loader--fullscreen .signature-wave span {
+    width: 4px;
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-wave span {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+
+  .app-loader.is-leaving {
+    transition: none;
+  }
+}
+
 @keyframes isms-popover-expand {
   0% {
     opacity: 0;

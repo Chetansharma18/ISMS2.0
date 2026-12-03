@@ -5,6 +5,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import type { IconName } from '../../../../shared/components/icon/icons';
 import { LoaderComponent } from '../../../../shared/components/loader/loader.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
+import { BackdropComponent } from '../../../../shared/components/backdrop/backdrop.component';
 import { OtpInputComponent } from '../../../../shared/components/otp-input/otp-input.component';
 import type { TwoStepMethod } from '../../auth-api.models';
 import { SsoLoginFlowService } from '../../sso-login-flow.service';
@@ -67,23 +68,65 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
   selector: 'app-sso-login-steps-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, IconComponent, LoaderComponent, ModalComponent, OtpInputComponent],
+  imports: [ButtonComponent, IconComponent, LoaderComponent, ModalComponent, BackdropComponent, OtpInputComponent],
   template: `
     @switch (flow.step()) {
       @case ('verifying') {
-        <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader text="Verifying your SSO sign-in..." />
-        </app-modal>
+        <app-backdrop
+          z="z-100"
+          blur="lg"
+          tone="deep"
+          [hasContent]="true"
+          class="flex flex-col items-center justify-center p-4 select-none font-sans"
+          role="status"
+          aria-live="polite"
+          aria-label="Verifying your SSO sign-in..."
+        >
+          <div class="flex flex-col items-center justify-center text-center">
+            <app-loader [centered]="false" color="#FFFFFF" />
+            <p class="mt-4 text-[15px] sm:text-[16px] font-semibold text-white tracking-wide drop-shadow-md m-0 select-none">
+              Verifying your SSO sign-in...
+            </p>
+          </div>
+        </app-backdrop>
       }
       @case ('switching') {
-        <app-modal title="Switching role" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader [text]="switchingText()" />
-        </app-modal>
+        <app-backdrop
+          z="z-100"
+          blur="lg"
+          tone="deep"
+          [hasContent]="true"
+          class="flex flex-col items-center justify-center p-4 select-none font-sans"
+          role="status"
+          aria-live="polite"
+          [attr.aria-label]="switchingText()"
+        >
+          <div class="flex flex-col items-center justify-center text-center">
+            <app-loader [centered]="false" color="#FFFFFF" />
+            <p class="mt-4 text-[15px] sm:text-[16px] font-semibold text-white tracking-wide drop-shadow-md m-0 select-none">
+              {{ switchingText() }}
+            </p>
+          </div>
+        </app-backdrop>
       }
       @case ('finishing') {
-        <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader text="Loading your account..." />
-        </app-modal>
+        <app-backdrop
+          z="z-100"
+          blur="lg"
+          tone="deep"
+          [hasContent]="true"
+          class="flex flex-col items-center justify-center p-4 select-none font-sans"
+          role="status"
+          aria-live="polite"
+          aria-label="Loading your account..."
+        >
+          <div class="flex flex-col items-center justify-center text-center">
+            <app-loader [centered]="false" color="#FFFFFF" />
+            <p class="mt-4 text-[15px] sm:text-[16px] font-semibold text-white tracking-wide drop-shadow-md m-0 select-none">
+              Loading your account...
+            </p>
+          </div>
+        </app-backdrop>
       }
       @case ('select-role') {
         <app-modal

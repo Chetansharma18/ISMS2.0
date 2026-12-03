@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -10,6 +11,8 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin, Observable } from 'rxjs';
 import {
   ButtonComponent,
   IconComponent,
@@ -18,12 +21,11 @@ import {
 import { SchemeRequirementsService } from '../../core/services/scheme-requirements.service';
 import {
   SchemeRequirementMapping,
-  SchemeCustomField,
-  EoiRequirementSnapshot
+  SchemeCustomField
 } from '../../core/models/scheme-requirements.model';
-import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem } from '../../core/models/admin-masters.model';
-import { MOCK_DOC_MASTER_ITEMS, MOCK_ANNEXURE_MASTER_ITEMS } from '../../core/mock/data/admin-masters.mock';
+import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem, SchemeLinkedMasterFields } from '../../core/models/admin-masters.model';
 import { DataEngineService } from '../../core/services/data-engine.service';
+import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
   selector: 'app-scheme-requirements-modal',
@@ -45,6 +47,7 @@ import { DataEngineService } from '../../core/services/data-engine.service';
           variant="outline"
           size="sm"
           type="button"
+          [disabled]="isSaving()"
           (click)="closeModal()"
           class="group inline-flex items-center gap-2"
         >
@@ -56,11 +59,12 @@ import { DataEngineService } from '../../core/services/data-engine.service';
           appButton
           size="sm"
           type="button"
-          (click)="closeModal()"
+          [disabled]="isLoading() || isSaving()"
+          (click)="saveAndClose()"
           class="inline-flex items-center gap-1.5"
         >
           <app-icon name="check" size="xs" />
-          <span>Done</span>
+          <span>{{ isSaving() ? 'Saving...' : 'Done' }}</span>
         </button>
       </div>
 
@@ -142,7 +146,11 @@ import { DataEngineService } from '../../core/services/data-engine.service';
               </span>
             </div>
             <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#EADCE2] rounded-lg shadow-2xs bg-white">
-              @if (documents().length === 0) {
+              @if (isLoading()) {
+                <div class="p-5 text-center text-xs text-slate-500">
+                  Loading documents...
+                </div>
+              } @else if (documents().length === 0) {
                 <div class="p-5 text-center text-xs text-slate-500">
                   No documents selected yet. Select from the available documents below.
                 </div>
@@ -272,7 +280,11 @@ import { DataEngineService } from '../../core/services/data-engine.service';
               Selected Annexures ({{ annexures().length }})
             </span>
             <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#EADCE2] rounded-lg shadow-2xs bg-white">
-              @if (annexures().length === 0) {
+              @if (isLoading()) {
+                <div class="p-5 text-center text-xs text-slate-500">
+                  Loading annexures...
+                </div>
+              } @else if (annexures().length === 0) {
                 <div class="p-5 text-center text-xs text-slate-500">
                   No annexures selected yet. Select from the available annexures below.
                 </div>
@@ -578,26 +590,46 @@ import { DataEngineService } from '../../core/services/data-engine.service';
 })
 export class SchemeRequirementsModalComponent {
   private schemeReqService = inject(SchemeRequirementsService);
+  private dataEngine = inject(DataEngineService);
+  private notificationService = inject(NotificationService);
+  private destroyRef = inject(DestroyRef);
+
+  private docRepo = this.dataEngine.for<DocMasterItem>('DOC_MASTERS', { idKey: 'id' });
+  private annexureRepo = this.dataEngine.for<AnnexureMasterItem>('ANNEXURE_MASTERS', { idKey: 'id' });
 
   readonly isOpen = input<boolean>(false);
   readonly scheme = input<SchemeMasterItem | null>(null);
   readonly close = output<void>();
 
   readonly activeTab = signal<'docs' | 'annexures' | 'fields' | 'snapshots'>('docs');
+  readonly isLoading = signal<boolean>(false);
+  readonly isSaving = signal<boolean>(false);
 
   readonly documents = signal<SchemeRequirementMapping[]>([]);
   readonly annexures = signal<SchemeRequirementMapping[]>([]);
   readonly customFields = signal<SchemeCustomField[]>([]);
 
+  // Baseline master libraries & initial scheme mappings loaded from API/store
+  private readonly allDocsLibrary = signal<DocMasterItem[]>([]);
+  private initialDocMandatory = new Map<string, boolean>();
+
+  private readonly allAnnexuresLibrary = signal<AnnexureMasterItem[]>([]);
+  private initialAnnexMandatory = new Map<string, boolean>();
+
   // Add Document State
-  readonly availableDocsLibrary = signal<DocMasterItem[]>(MOCK_DOC_MASTER_ITEMS);
+  readonly availableDocsLibrary = computed(() =>
+    this.allDocsLibrary().filter(d => d.status !== 'Inactive')
+  );
   readonly docSearch = signal('');
   readonly selectedDocNames = signal<string[]>([]);
   newDocMandatory = true;
 
   readonly unselectedDocs = computed(() => {
-    const selected = new Set(this.documents().map(d => d.masterItemName.trim().toLowerCase()));
-    return this.availableDocsLibrary().filter(d => !selected.has(d.docName.trim().toLowerCase()));
+    const selectedIds = new Set(this.documents().map(d => d.masterItemId));
+    const selectedNames = new Set(this.documents().map(d => d.masterItemName.trim().toLowerCase()));
+    return this.availableDocsLibrary().filter(
+      d => !selectedIds.has(d.id) && !selectedNames.has(d.docName.trim().toLowerCase())
+    );
   });
 
   readonly filteredUnselectedDocs = computed(() => {
@@ -607,14 +639,19 @@ export class SchemeRequirementsModalComponent {
   });
 
   // Add Annexure State
-  readonly availableAnnexuresLibrary = signal<AnnexureMasterItem[]>(MOCK_ANNEXURE_MASTER_ITEMS);
+  readonly availableAnnexuresLibrary = computed(() =>
+    this.allAnnexuresLibrary().filter(a => a.status !== 'Inactive')
+  );
   readonly annexSearch = signal('');
   readonly selectedAnnexNames = signal<string[]>([]);
   newAnnexMandatory = true;
 
   readonly unselectedAnnexures = computed(() => {
-    const selected = new Set(this.annexures().map(a => a.masterItemName.trim().toLowerCase()));
-    return this.availableAnnexuresLibrary().filter(a => !selected.has(a.annexureName.trim().toLowerCase()));
+    const selectedIds = new Set(this.annexures().map(a => a.masterItemId));
+    const selectedNames = new Set(this.annexures().map(a => a.masterItemName.trim().toLowerCase()));
+    return this.availableAnnexuresLibrary().filter(
+      a => !selectedIds.has(a.id) && !selectedNames.has(a.annexureName.trim().toLowerCase())
+    );
   });
 
   readonly filteredUnselectedAnnexures = computed(() => {
@@ -647,22 +684,131 @@ export class SchemeRequirementsModalComponent {
   }
 
   private loadSchemeRequirements(s: SchemeMasterItem): void {
+    this.docSearch.set('');
+    this.annexSearch.set('');
+    this.selectedDocNames.set([]);
+    this.selectedAnnexNames.set([]);
+    this.loadCustomFields(s);
+
+    this.isLoading.set(true);
+    forkJoin({
+      docs: this.docRepo.getAll(),
+      annexures: this.annexureRepo.getAll()
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ docs, annexures }) => {
+          this.allDocsLibrary.set(docs);
+          this.allAnnexuresLibrary.set(annexures);
+
+          const mappedDocs = docs
+            .filter(d => this.isItemMappedToScheme(d, s))
+            .map((d, idx) => this.docToMapping(d, s, idx + 1));
+          this.initialDocMandatory = new Map(mappedDocs.map(d => [d.masterItemId, d.isMandatory]));
+          this.documents.set(mappedDocs);
+
+          const mappedAnnexures = annexures
+            .filter(a => this.isItemMappedToScheme(a, s))
+            .map((a, idx) => this.annexToMapping(a, s, idx + 1));
+          this.initialAnnexMandatory = new Map(mappedAnnexures.map(a => [a.masterItemId, a.isMandatory]));
+          this.annexures.set(mappedAnnexures);
+
+          this.isLoading.set(false);
+        },
+        error: (err: unknown) => {
+          this.isLoading.set(false);
+          if ((err as { status?: number })?.status === undefined) {
+            this.notificationService.error('Failed to load document and annexure masters.');
+          }
+        }
+      });
+  }
+
+  private loadCustomFields(s: SchemeMasterItem): void {
     const reqs = this.schemeReqService.getRequirementsForScheme(s.schemeName);
-    this.documents.set(reqs.documents);
-    this.annexures.set(reqs.annexures);
     this.customFields.set(reqs.customFields);
   }
 
+  private isItemMappedToScheme(item: SchemeLinkedMasterFields, scheme: SchemeMasterItem): boolean {
+    const numericId = Number(scheme.id);
+    if (Number.isFinite(numericId) && numericId > 0 && Array.isArray(item.schemeIds) && item.schemeIds.length > 0) {
+      if (item.schemeIds.includes(numericId)) return true;
+    }
+    const targetName = (scheme.schemeName || '').trim().toLowerCase();
+    if (!targetName) return false;
+    return (item.schemes || []).some(name => name.trim().toLowerCase() === targetName);
+  }
+
+  private parseFormats(allowedExtensions: string | undefined, fallback: string[]): string[] {
+    if (!allowedExtensions) return fallback;
+    const list = allowedExtensions
+      .split(',')
+      .map(ext => ext.trim().replace(/^\./, '').toUpperCase())
+      .filter(Boolean);
+    return list.length > 0 ? list : fallback;
+  }
+
+  private docToMapping(
+    doc: DocMasterItem,
+    scheme: SchemeMasterItem,
+    order: number,
+    isMandatoryOverride?: boolean
+  ): SchemeRequirementMapping {
+    return {
+      id: `doc-${doc.id}`,
+      schemeId: scheme.id,
+      schemeName: scheme.schemeName,
+      schemeCode: scheme.categoryName || 'GENERAL',
+      requirementType: 'DOCUMENT',
+      masterItemId: doc.id,
+      masterItemCode: `DOC-${doc.id}`,
+      masterItemName: doc.docName,
+      category: doc.category || 'Standard',
+      isMandatory: isMandatoryOverride ?? (doc.isMandatory ?? doc.mandatory === 'Yes'),
+      applicantCategory: 'ALL',
+      displayOrder: order,
+      maxSizeMb: doc.maxFileSizeMb ?? 5,
+      acceptedFormats: this.parseFormats(doc.allowedExtensions, ['PDF', 'JPG', 'JPEG', 'PNG']),
+      status: doc.status
+    };
+  }
+
+  private annexToMapping(
+    annex: AnnexureMasterItem,
+    scheme: SchemeMasterItem,
+    order: number,
+    isMandatoryOverride?: boolean
+  ): SchemeRequirementMapping {
+    return {
+      id: `annex-${annex.id}`,
+      schemeId: scheme.id,
+      schemeName: scheme.schemeName,
+      schemeCode: scheme.categoryName || 'GENERAL',
+      requirementType: 'ANNEXURE',
+      masterItemId: annex.id,
+      masterItemCode: `ANNEX-${annex.id}`,
+      masterItemName: annex.annexureName,
+      category: 'Official Format',
+      isMandatory: isMandatoryOverride ?? (annex.isMandatory ?? annex.mandatory === 'Yes'),
+      applicantCategory: 'ALL',
+      displayOrder: order,
+      templateFileName: `${annex.annexureName.replace(/[^a-zA-Z0-9_-]/g, '_')}_Format.pdf`,
+      templateVersion: '1.0',
+      completionMethod: 'DOWNLOAD_UPLOAD',
+      maxSizeMb: annex.maxFileSizeMb ?? 5,
+      acceptedFormats: this.parseFormats(annex.allowedExtensions, ['PDF']),
+      status: annex.status
+    };
+  }
+
   toggleDocMandatory(doc: SchemeRequirementMapping): void {
-    this.schemeReqService.toggleMandatory(doc.id);
-    const s = this.scheme();
-    if (s) this.loadSchemeRequirements(s);
+    this.documents.update(list =>
+      list.map(d => (d.id === doc.id ? { ...d, isMandatory: !d.isMandatory } : d))
+    );
   }
 
   removeDocMapping(doc: SchemeRequirementMapping): void {
-    this.schemeReqService.removeMapping(doc.id);
-    const s = this.scheme();
-    if (s) this.loadSchemeRequirements(s);
+    this.documents.update(list => list.filter(d => d.id !== doc.id));
   }
 
   isDocChecked(docName: string): boolean {
@@ -695,41 +841,32 @@ export class SchemeRequirementsModalComponent {
     const names = this.selectedDocNames();
     if (!s || names.length === 0) return;
 
+    const byName = new Map(
+      this.allDocsLibrary().map(d => [d.docName.trim().toLowerCase(), d])
+    );
     const baseOrder = this.documents().length;
+    const additions: SchemeRequirementMapping[] = [];
+
     names.forEach((docName, idx) => {
-      const ts = `${Date.now()}-${idx}`;
-      this.schemeReqService.addMapping({
-        schemeId: s.id,
-        schemeName: s.schemeName,
-        schemeCode: s.categoryName || 'GENERAL',
-        requirementType: 'DOCUMENT',
-        masterItemId: `doc-${ts}`,
-        masterItemCode: `DOC-${ts}`,
-        masterItemName: docName,
-        category: 'Standard',
-        isMandatory: this.newDocMandatory,
-        applicantCategory: 'ALL',
-        displayOrder: baseOrder + idx + 1,
-        maxSizeMb: 25,
-        acceptedFormats: ['PDF', 'JPEG', 'PNG'],
-        status: 'Active'
-      });
+      const masterDoc = byName.get(docName.trim().toLowerCase());
+      if (!masterDoc) return;
+      additions.push(this.docToMapping(masterDoc, s, baseOrder + idx + 1, this.newDocMandatory));
     });
 
+    if (additions.length > 0) {
+      this.documents.update(list => [...list, ...additions]);
+    }
     this.selectedDocNames.set([]);
-    this.loadSchemeRequirements(s);
   }
 
   toggleAnnexMandatory(annex: SchemeRequirementMapping): void {
-    this.schemeReqService.toggleMandatory(annex.id);
-    const s = this.scheme();
-    if (s) this.loadSchemeRequirements(s);
+    this.annexures.update(list =>
+      list.map(a => (a.id === annex.id ? { ...a, isMandatory: !a.isMandatory } : a))
+    );
   }
 
   removeAnnexMapping(annex: SchemeRequirementMapping): void {
-    this.schemeReqService.removeMapping(annex.id);
-    const s = this.scheme();
-    if (s) this.loadSchemeRequirements(s);
+    this.annexures.update(list => list.filter(a => a.id !== annex.id));
   }
 
   isAnnexChecked(annexName: string): boolean {
@@ -762,38 +899,28 @@ export class SchemeRequirementsModalComponent {
     const names = this.selectedAnnexNames();
     if (!s || names.length === 0) return;
 
+    const byName = new Map(
+      this.allAnnexuresLibrary().map(a => [a.annexureName.trim().toLowerCase(), a])
+    );
     const baseOrder = this.annexures().length;
+    const additions: SchemeRequirementMapping[] = [];
+
     names.forEach((annexName, idx) => {
-      const ts = `${Date.now()}-${idx}`;
-      this.schemeReqService.addMapping({
-        schemeId: s.id,
-        schemeName: s.schemeName,
-        schemeCode: s.categoryName || 'GENERAL',
-        requirementType: 'ANNEXURE',
-        masterItemId: `annex-${ts}`,
-        masterItemCode: `ANNEX-${ts}`,
-        masterItemName: annexName,
-        category: 'Official Format',
-        isMandatory: this.newAnnexMandatory,
-        applicantCategory: 'ALL',
-        displayOrder: baseOrder + idx + 1,
-        templateFileName: `${annexName.replace(/[^a-zA-Z0-9_-]/g, '_')}_Format.pdf`,
-        templateVersion: '1.0',
-        completionMethod: 'DOWNLOAD_UPLOAD',
-        maxSizeMb: 25,
-        acceptedFormats: ['PDF', 'DOCX'],
-        status: 'Active'
-      });
+      const masterAnnex = byName.get(annexName.trim().toLowerCase());
+      if (!masterAnnex) return;
+      additions.push(this.annexToMapping(masterAnnex, s, baseOrder + idx + 1, this.newAnnexMandatory));
     });
 
+    if (additions.length > 0) {
+      this.annexures.update(list => [...list, ...additions]);
+    }
     this.selectedAnnexNames.set([]);
-    this.loadSchemeRequirements(s);
   }
 
   toggleFieldMandatory(field: SchemeCustomField): void {
     this.schemeReqService.saveCustomField({ ...field, mandatory: !field.mandatory });
     const s = this.scheme();
-    if (s) this.loadSchemeRequirements(s);
+    if (s) this.loadCustomFields(s);
   }
 
   createCustomField(): void {
@@ -820,13 +947,145 @@ export class SchemeRequirementsModalComponent {
     this.newFieldLabel = '';
     this.newFieldKey = '';
     this.newFieldOptionsText = '';
-    this.loadSchemeRequirements(s);
+    this.loadCustomFields(s);
   }
 
   deleteField(field: SchemeCustomField): void {
     this.schemeReqService.deleteCustomField(field.id);
     const s = this.scheme();
-    if (s) this.loadSchemeRequirements(s);
+    if (s) this.loadCustomFields(s);
+  }
+
+  saveAndClose(): void {
+    const s = this.scheme();
+    if (!s) {
+      this.closeModal();
+      return;
+    }
+
+    const docPlan = this.buildUpdateRequests<DocMasterItem>(
+      'DOC_MASTERS',
+      this.allDocsLibrary(),
+      this.initialDocMandatory,
+      this.documents(),
+      s,
+      d => d.docName,
+      (id, patch) => this.docRepo.update(id, patch)
+    );
+    if (docPlan.blockedName) {
+      this.notificationService.error(
+        `Cannot remove "${docPlan.blockedName}" from this scheme because every Document Master must belong to at least one scheme.`
+      );
+      return;
+    }
+
+    const annexPlan = this.buildUpdateRequests<AnnexureMasterItem>(
+      'ANNEXURE_MASTERS',
+      this.allAnnexuresLibrary(),
+      this.initialAnnexMandatory,
+      this.annexures(),
+      s,
+      a => a.annexureName,
+      (id, patch) => this.annexureRepo.update(id, patch)
+    );
+    if (annexPlan.blockedName) {
+      this.notificationService.error(
+        `Cannot remove "${annexPlan.blockedName}" from this scheme because every Annexure Master must belong to at least one scheme.`
+      );
+      return;
+    }
+
+    const requests = [...docPlan.requests, ...annexPlan.requests];
+    if (requests.length === 0) {
+      this.closeModal();
+      return;
+    }
+
+    this.isSaving.set(true);
+    forkJoin(requests)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSaving.set(false);
+          this.notificationService.success(
+            `Updated document and annexure mappings for "${s.schemeName}".`
+          );
+          this.closeModal();
+        },
+        error: (err: unknown) => {
+          this.isSaving.set(false);
+          if ((err as { status?: number })?.status === undefined) {
+            this.notificationService.error('Failed to update document and annexure mappings.');
+          }
+        }
+      });
+  }
+
+  /**
+   * Computes the minimal set of master update calls (add scheme, remove scheme, or toggle isMandatory)
+   * required to persist the user's edits for this scheme.
+   */
+  private buildUpdateRequests<T extends SchemeLinkedMasterFields & { id: string }>(
+    dataKey: 'DOC_MASTERS' | 'ANNEXURE_MASTERS',
+    library: T[],
+    initialMandatory: Map<string, boolean>,
+    currentMappings: SchemeRequirementMapping[],
+    scheme: SchemeMasterItem,
+    getName: (item: T) => string,
+    updateFn: (id: string, patch: Partial<T>) => Observable<T>
+  ): { requests: Observable<T>[]; blockedName?: string } {
+    const currentByMasterId = new Map(currentMappings.map(m => [m.masterItemId, m]));
+    const isMock = this.dataEngine.isMock(dataKey);
+    const numericSchemeId = Number(scheme.id);
+    const hasNumericSchemeId = !isMock && Number.isFinite(numericSchemeId) && numericSchemeId > 0;
+    const schemeNameLower = (scheme.schemeName || '').trim().toLowerCase();
+    const requests: Observable<T>[] = [];
+
+    for (const item of library) {
+      const wasMapped = initialMandatory.has(item.id);
+      const current = currentByMasterId.get(item.id);
+      const isNowMapped = !!current;
+
+      if (!wasMapped && !isNowMapped) continue;
+
+      const useIds = hasNumericSchemeId && (Array.isArray(item.schemeIds) && (item.schemeIds.length > 0 || (item.schemes?.length ?? 0) === 0));
+
+      if (!wasMapped && isNowMapped) {
+        const patch: Partial<SchemeLinkedMasterFields> = {
+          isMandatory: current.isMandatory,
+          mandatory: current.isMandatory ? 'Yes' : 'No'
+        };
+        if (useIds) {
+          patch.schemeIds = Array.from(new Set([...(item.schemeIds ?? []), numericSchemeId]));
+        } else {
+          const existing = item.schemes ?? [];
+          const hasName = existing.some(n => n.trim().toLowerCase() === schemeNameLower);
+          patch.schemes = hasName ? existing : [...existing, scheme.schemeName];
+        }
+        requests.push(updateFn(item.id, patch as Partial<T>));
+      } else if (wasMapped && !isNowMapped) {
+        const remainingIds = (item.schemeIds ?? []).filter(id => id !== numericSchemeId);
+        const remainingNames = (item.schemes ?? []).filter(n => n.trim().toLowerCase() !== schemeNameLower);
+        if ((useIds ? remainingIds.length : remainingNames.length) === 0) {
+          return { requests: [], blockedName: getName(item) };
+        }
+        const patch: Partial<SchemeLinkedMasterFields> = useIds
+          ? { schemeIds: remainingIds }
+          : { schemes: remainingNames };
+        requests.push(updateFn(item.id, patch as Partial<T>));
+      } else if (wasMapped && isNowMapped) {
+        const prevMandatory = initialMandatory.get(item.id);
+        if (prevMandatory !== current.isMandatory) {
+          const patch: Partial<SchemeLinkedMasterFields> = {
+            isMandatory: current.isMandatory,
+            mandatory: current.isMandatory ? 'Yes' : 'No'
+          };
+          requests.push(updateFn(item.id, patch as Partial<T>));
+        }
+      }
+    }
+
+    return { requests };
   }
 
   closeModal(): void {

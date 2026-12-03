@@ -59,6 +59,7 @@ import { MasterFilterBarComponent } from '../../components/master-filter-bar/mas
       <app-table
         [columns]="columns()"
         [data]="data()"
+        [loading]="loading()"
         [pagination]="pagination()"
         [pageSize]="pageSize()"
         [itemUnit]="itemUnit()"
@@ -83,6 +84,7 @@ export class ListPageComponent {
   // The row type is the caller's own, like on app-table, so it is left open here.
   readonly columns = input.required<TableColumn<any>[]>();
   readonly data = input.required<unknown[]>();
+  readonly loading = input(false);
   readonly pagination = input(true);
   readonly pageSize = input(10);
   readonly itemUnit = input('entries');

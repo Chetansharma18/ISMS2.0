@@ -103,6 +103,11 @@
   --color-border: #EADCE2;
   --color-field-border: #E5D6DE;
 
+  /* Centralized Visual Assets */
+  --asset-workspace-waves: url('/assets/images/rajasthan/workspace-waves.svg');
+  --asset-banner-waves: url('/assets/images/rajasthan/page-banner-waves.svg');
+  --asset-sidebar-fort: url('/sidebar-fort-transparent.png?v=3');
+
   /* Typography System (Strict Inter Font & Enterprise Scale) */
   --font-family-base: var(--font-sans);
 
@@ -1469,6 +1474,86 @@ pre {
 
   .public-header-actions #user-menu-btn .flex-col {
     max-width: 84px;
+  }
+}
+
+/* =========================================================
+   AUTHENTICATED MAIN WORKSPACE BACKGROUND WAVES
+   ========================================================= */
+.main-workspace {
+  position: relative;
+  background-color: var(--color-background, #FFFFFF);
+  background-image: var(--asset-workspace-waves);
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% 200px;
+}
+
+@media (max-width: 768px) {
+  .main-workspace {
+    background-size: 100% 120px;
+  }
+
+  .sidebar-decoration {
+    display: none;
+  }
+}
+
+/* =========================================================
+   SIDEBAR NAVIGATION & NON-OVERLAPPING DECORATION REGION
+   ========================================================= */
+.sidebar-navigation {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.sidebar-navigation::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-navigation::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-navigation::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+}
+
+.sidebar-navigation::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.sidebar-decoration {
+  position: relative;
+  flex: 0 0 116px;
+  width: 100%;
+  min-height: 0;
+  background-image: var(--asset-sidebar-fort);
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: contain;
+  opacity: 0.65;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+@media (max-height: 850px) {
+  .sidebar-decoration {
+    flex-basis: 100px;
+  }
+}
+
+@media (max-height: 720px) {
+  .sidebar-decoration {
+    flex-basis: 75px;
+  }
+}
+
+@media (max-height: 600px) {
+  .sidebar-decoration {
+    display: none;
   }
 }
 

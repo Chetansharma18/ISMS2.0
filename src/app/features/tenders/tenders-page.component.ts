@@ -253,27 +253,29 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
         <!-- ====================================================================
            VIEW 3: ACTIVE EOI TABLE (Using Reusable PageHeader & DataTable)
            ==================================================================== -->
-        <div class="p-4 sm:p-5 space-y-4 font-sans" style="background-color: #ffffff;">
+        <div class="p-4 sm:p-5 space-y-4 font-sans bg-transparent">
           
-          <app-schemes-header
-            [(searchQuery)]="searchQuery"
-            [suggestions]="searchSuggestions()"
-            [isSuperAdmin]="isSuperAdmin()"
-            (searchChange)="onSearchChange($event)"
-            (configureEoi)="openConfigureScreen()"
-          ></app-schemes-header>
+          <div class="sticky top-0 z-30 bg-white -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 pt-4 sm:pt-5 pb-1 space-y-3">
+            <app-schemes-header
+              [(searchQuery)]="searchQuery"
+              [suggestions]="searchSuggestions()"
+              [isSuperAdmin]="isSuperAdmin()"
+              (searchChange)="onSearchChange($event)"
+              (configureEoi)="openConfigureScreen()"
+            ></app-schemes-header>
 
-          <!-- Schemes Filter Bar (Dropdown filters - NO BUTTONS) -->
-          <app-master-filter-bar
-            [(searchQuery)]="searchQuery"
-            searchPlaceholder="Search by scheme name, ref no, category..."
-            [(status)]="statusFilter"
-            [showStatusFilter]="true"
-            [statusOptions]="statusFilterOptions()"
-            [filters]="schemeFilters()"
-            [(filterValues)]="filterValues"
-            (resetFilters)="resetFilters()"
-          />
+            <!-- Schemes Filter Bar (Dropdown filters - NO BUTTONS) -->
+            <app-master-filter-bar
+              [(searchQuery)]="searchQuery"
+              searchPlaceholder="Search by scheme name, ref no, category..."
+              [(status)]="statusFilter"
+              [showStatusFilter]="true"
+              [statusOptions]="statusFilterOptions()"
+              [filters]="schemeFilters()"
+              [(filterValues)]="filterValues"
+              (resetFilters)="resetFilters()"
+            />
+          </div>
 
           <!-- Unfinished EOI applications of the signed-in applicant -->
           @for (draft of pendingDrafts(); track draft.refNo) {
@@ -313,12 +315,12 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
           >
           </app-table>
 
-          <!-- Scheme name centered, with static top-right "NEW" / "Expired" / "Pending" status tags -->
+          <!-- Scheme name centered, with inline "NEW" / "Expired" / "Pending" status tags -->
           <ng-template #schemeNameTemplate let-item>
-            <div class="relative flex items-center justify-center min-h-[28px] px-10">
+            <div class="flex flex-wrap items-center justify-center gap-1.5 min-h-[28px] px-1">
               <span class="text-slate-800 font-medium text-[13px] leading-snug text-center">{{ item.schemeName }}</span>
               @if (isSchemeExpired(item) || isNewScheme(item) || draftFor(item.refNo)) {
-                <div class="absolute -top-1 -right-1.5 inline-flex items-center gap-1 shrink-0">
+                <span class="inline-flex items-center gap-1 shrink-0">
                   @if (isSchemeExpired(item)) {
                     <span
                       class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wide uppercase bg-rose-50 text-rose-700 border border-rose-200 leading-none"
@@ -343,7 +345,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
                       Pending
                     </span>
                   }
-                </div>
+                </span>
               }
             </div>
           </ng-template>

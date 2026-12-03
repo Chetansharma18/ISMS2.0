@@ -70,7 +70,7 @@ let nextId = 0;
       >
         <!-- Header -->
         @if (title()) {
-          <div class="px-4 sm:px-7 pt-5 sm:pt-6 pb-2 shrink-0">
+          <div class="px-4 sm:px-7 py-4 bg-[#F8EDF1] border-b border-[#EADCE2] shrink-0">
             <h2 [id]="titleId" class="m-0 text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
               {{ title() }}
             </h2>
@@ -88,7 +88,7 @@ let nextId = 0;
         </div>
 
         <!-- Footer -->
-        <div class="px-4 sm:px-7 pb-5 sm:pb-7 pt-2 bg-white flex items-center justify-end gap-2.5 shrink-0 whitespace-nowrap empty:hidden print:hidden">
+        <div class="px-4 sm:px-7 py-4 border-t border-[#EADCE2] bg-[#FCF8FA] flex items-center justify-end gap-2.5 shrink-0 whitespace-nowrap empty:hidden print:hidden">
           <!-- No top-right ✕: the footer's Cancel closes the dialog (turn off with [showClose]="false" when the
                dialog has its own Cancel / Close button) -->
           @if (showClose()) {

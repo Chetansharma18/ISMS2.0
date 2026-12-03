@@ -32,27 +32,29 @@ import { MasterFilterBarComponent } from '../../components/master-filter-bar/mas
   },
   template: `
     <app-page-shell>
-      <app-page-header
-        [title]="title()"
-        [breadcrumbs]="breadcrumbs()"
-      >
-        <ng-content select="[headerActions]" />
-      </app-page-header>
+      <div class="sticky top-0 z-30 bg-white -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 pt-4 sm:pt-5 pb-1 space-y-3">
+        <app-page-header
+          [title]="title()"
+          [breadcrumbs]="breadcrumbs()"
+        >
+          <ng-content select="[headerActions]" />
+        </app-page-header>
 
-      <ng-content select="[beforeTable]" />
+        <ng-content select="[beforeTable]" />
 
-      @if (searchable()) {
-        <app-master-filter-bar
-          [(searchQuery)]="searchQuery"
-          [searchPlaceholder]="searchPlaceholder()"
-          [showStatusFilter]="false"
-          [totalCount]="data().length"
-          [filteredCount]="data().length"
-          [itemUnit]="itemUnit()"
-          [showCount]="false"
-          (resetFilters)="searchQuery.set('')"
-        />
-      }
+        @if (searchable()) {
+          <app-master-filter-bar
+            [(searchQuery)]="searchQuery"
+            [searchPlaceholder]="searchPlaceholder()"
+            [showStatusFilter]="false"
+            [totalCount]="data().length"
+            [filteredCount]="data().length"
+            [itemUnit]="itemUnit()"
+            [showCount]="false"
+            (resetFilters)="searchQuery.set('')"
+          />
+        }
+      </div>
 
       <app-table
         [columns]="columns()"

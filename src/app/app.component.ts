@@ -82,7 +82,7 @@ import { ConnectivityService } from './core/services/connectivity.service';
             </div>
           }
 
-          <main class="flex-1 min-w-0 overflow-y-auto flex flex-col" style="background-color: #FFFFFF;">
+          <main class="main-workspace flex-1 min-w-0 overflow-y-auto flex flex-col">
             <router-outlet></router-outlet>
           </main>
         </div>

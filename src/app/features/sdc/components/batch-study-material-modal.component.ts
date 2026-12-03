@@ -250,7 +250,7 @@ interface MaterialRow {
 export class BatchStudyMaterialModalComponent {
   private readonly batches = inject(BatchService);
   private readonly docViewer = inject(DocumentViewerService);
-  private readonly popup = inject(PopupService);
+  private readonly popup = inject(PopupService, { optional: true });
 
   /** Id of the approved batch the material is for. */
   readonly batchId = input.required<string>();
@@ -443,12 +443,15 @@ export class BatchStudyMaterialModalComponent {
   protected async remove(id: string): Promise<void> {
     const material = this.materialOf(id);
     if (!material) return;
-    const confirmed = await this.popup.confirm({
-      title: 'Remove Study Material',
-      message: `Remove "${material.title}" from the study material of this batch?`,
-      confirmLabel: 'Remove',
-      variant: 'danger'
-    });
+    const message = `Remove "${material.title}" from the study material of this batch?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+          title: 'Remove Study Material',
+          message,
+          confirmLabel: 'Remove',
+          variant: 'danger'
+        })
+      : confirm(message);
     if (!confirmed) return;
     this.batches.removeStudyMaterial(this.batchId(), id);
     if (this.editingId() === id) this.cancelEdit(false);

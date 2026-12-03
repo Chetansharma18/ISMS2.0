@@ -380,7 +380,7 @@ export class PermissionMasterComponent {
   private readonly dataEngine = inject(DataEngineService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
-  private readonly popup = inject(PopupService);
+  private readonly popup = inject(PopupService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly roleRepo = this.dataEngine.for<UserRoleMasterItem>('USER_ROLES', { normalizer: item => toUserRoleItem(item) });
@@ -595,12 +595,15 @@ export class PermissionMasterComponent {
   }
 
   async remove(row: PermissionRow): Promise<void> {
-    const confirmed = await this.popup.confirm({
-      title: 'Remove Permission',
-      message: `Remove the ${row.tableLabel} permission from ${row.roleName}?`,
-      confirmLabel: 'Remove',
-      variant: 'danger'
-    });
+    const message = `Remove the ${row.tableLabel} permission from ${row.roleName}?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+          title: 'Remove Permission',
+          message,
+          confirmLabel: 'Remove',
+          variant: 'danger'
+        })
+      : confirm(message);
     if (!confirmed) return;
     this.saving.set(true);
     this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.REMOVE, { id: `${row.roleId}/${row.id}` }).subscribe({

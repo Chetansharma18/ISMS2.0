@@ -223,7 +223,7 @@ function noteOf(mark: AttendanceMark | undefined): string {
 export class AttendanceLiveComponent implements OnInit {
   private readonly batchService = inject(BatchService);
   private readonly attendance = inject(AttendanceService);
-  private readonly popup = inject(PopupService);
+  private readonly popup = inject(PopupService, { optional: true });
 
   readonly batchId = input.required<string>();
 
@@ -391,12 +391,15 @@ export class AttendanceLiveComponent implements OnInit {
   }
 
   protected async unlink(): Promise<void> {
-    const confirmed = await this.popup.confirm({
-      title: 'Unlink Device',
-      message: 'Unlink the device from this batch? Punches will not be recorded until a device is linked again.',
-      confirmLabel: 'Unlink',
-      variant: 'danger'
-    });
+    const message = 'Unlink the device from this batch? Punches will not be recorded until a device is linked again.';
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+          title: 'Unlink Device',
+          message,
+          confirmLabel: 'Unlink',
+          variant: 'danger'
+        })
+      : confirm(message);
     if (!confirmed) return;
     this.attendance.unlinkDevice(this.batchId());
     this.show('Device unlinked.');

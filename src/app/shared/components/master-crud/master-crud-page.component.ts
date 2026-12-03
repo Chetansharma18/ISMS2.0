@@ -559,7 +559,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   // Table permissions from GET /auth/permissions (always true with mock sign-in).
   private readonly tableAccess = inject(TableAccessService);
-  private readonly popup = inject(PopupService);
+  private readonly popup = inject(PopupService, { optional: true });
   protected canAdd(): boolean {
     return this.can('POST');
   }
@@ -991,12 +991,14 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     const confirmText = this.config.deleteConfirmText
       ? this.config.deleteConfirmText(item)
       : `Are you sure you want to delete this ${this.config.entityLabel.toLowerCase()}?`;
-    const confirmed = await this.popup.confirm({
-      title: `Delete ${this.config.entityLabel}`,
-      message: confirmText,
-      confirmLabel: 'Delete',
-      variant: 'danger'
-    });
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+          title: `Delete ${this.config.entityLabel}`,
+          message: confirmText,
+          confirmLabel: 'Delete',
+          variant: 'danger'
+        })
+      : confirm(confirmText);
     if (!confirmed) return;
 
     this.repo.delete(item.id).subscribe((success: boolean) => {

@@ -1104,7 +1104,7 @@ export class TableModulePageComponent {
   private readonly http = inject(HttpService);
   private readonly formApi = inject(FormManagerApiService);
   private readonly notifications = inject(NotificationService);
-  private readonly popup = inject(PopupService);
+  private readonly popup = inject(PopupService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly tableName = toSignal(this.route.paramMap.pipe(map(p => p.get('tableName') ?? '')), { initialValue: '' });
@@ -1719,12 +1719,15 @@ export class TableModulePageComponent {
   }
 
   async confirmDeleteDynamicField(step: FormStepSummary, field: StepFieldSummary): Promise<void> {
-    const confirmed = await this.popup.confirm({
-      title: 'Remove Dynamic Field',
-      message: `Are you sure you want to remove the dynamic field '${field.label}' (${field.key})?`,
-      confirmLabel: 'Remove',
-      variant: 'danger'
-    });
+    const message = `Are you sure you want to remove the dynamic field '${field.label}' (${field.key})?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+          title: 'Remove Dynamic Field',
+          message,
+          confirmLabel: 'Remove',
+          variant: 'danger'
+        })
+      : confirm(message);
     if (!confirmed) {
       return;
     }

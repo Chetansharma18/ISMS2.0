@@ -264,7 +264,7 @@ interface TwoStepFormData {
 export class TwoStepVerificationComponent implements OnInit {
   private dataEngine = inject(DataEngineService);
   private destroyRef = inject(DestroyRef);
-  private popup = inject(PopupService);
+  private popup = inject(PopupService, { optional: true });
 
   private twoStepRepo!: ResourceRepository<TwoStepVerificationItem>;
   private roleRepo!: ResourceRepository<UserRoleMasterItem>;
@@ -502,12 +502,15 @@ export class TwoStepVerificationComponent implements OnInit {
   };
 
   async deleteItem(item: TwoStepVerificationItem): Promise<void> {
-    const confirmed = await this.popup.confirm({
-      title: 'Delete Two-Step Verification',
-      message: `Are you sure you want to delete two step verification for "${item.roleType}"?`,
-      confirmLabel: 'Delete',
-      variant: 'danger'
-    });
+    const message = `Are you sure you want to delete two step verification for "${item.roleType}"?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+          title: 'Delete Two-Step Verification',
+          message,
+          confirmLabel: 'Delete',
+          variant: 'danger'
+        })
+      : confirm(message);
     if (!confirmed) {
       return;
     }

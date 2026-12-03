@@ -37,9 +37,17 @@ describe('HeaderNotificationComponent', () => {
     expect(fixture.componentInstance.isOpen()).toBe(true);
 
     // Closing the dropdown should not trigger another fetch.
-    bellBtn.click();
-    fixture.detectChanges();
-    expect(refresh).toHaveBeenCalledTimes(1);
-    expect(fixture.componentInstance.isOpen()).toBe(false);
+    vi.useFakeTimers();
+    try {
+      bellBtn.click();
+      fixture.detectChanges();
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(fixture.componentInstance.isClosing()).toBe(true);
+
+      vi.advanceTimersByTime(180);
+      expect(fixture.componentInstance.isOpen()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

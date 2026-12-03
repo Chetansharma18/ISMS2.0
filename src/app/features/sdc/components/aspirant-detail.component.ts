@@ -197,7 +197,7 @@ export class AspirantDetailComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private aspirantService = inject(AspirantService);
   private docViewer = inject(DocumentViewerService);
-  private popup = inject(PopupService);
+  private popup = inject(PopupService, { optional: true });
 
   aspirant = signal<AspirantRecord | null>(null);
   isEditMode = signal<boolean>(false);
@@ -415,12 +415,15 @@ export class AspirantDetailComponent implements OnInit {
   }
 
   async deleteDocument(doc: AspirantDocumentItem): Promise<void> {
-    const confirmed = await this.popup.confirm({
-      title: 'Remove Document',
-      message: `Remove the document "${doc.docName}"?`,
-      confirmLabel: 'Remove',
-      variant: 'danger'
-    });
+    const message = `Remove the document "${doc.docName}"?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+          title: 'Remove Document',
+          message,
+          confirmLabel: 'Remove',
+          variant: 'danger'
+        })
+      : confirm(message);
     if (!confirmed) return;
 
     const current = this.aspirant();

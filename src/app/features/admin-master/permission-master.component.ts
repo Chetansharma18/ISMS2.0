@@ -447,8 +447,10 @@ export class PermissionMasterComponent {
     }))
   );
 
-  /** Tables to choose from: the table list, plus any table a role already has a grant on. */
+  /** Tables to choose from: the table list, plus any table a role already has a grant on, marking already-permitted ones for the selected role. */
   readonly tableOptions = computed<DropdownItem[]>(() => {
+    const selectedRole = this.roles().find(r => r.id === this.form.roleId);
+    const granted = new Set((selectedRole?.tablePermissions ?? []).map(p => p.tableName.toLowerCase()));
     const byName = new Map(this.tables().map(t => [t.tableName.toLowerCase(), t]));
     for (const row of this.rows()) {
       if (!byName.has(row.tableName.toLowerCase())) {
@@ -457,7 +459,10 @@ export class PermissionMasterComponent {
     }
     return [...byName.values()]
       .sort((a, b) => a.label.localeCompare(b.label))
-      .map(t => ({ value: t.tableName, label: t.label }));
+      .map(t => ({
+        value: t.tableName,
+        label: granted.has(t.tableName.toLowerCase()) ? `${t.label} (Already permitted)` : t.label
+      }));
   });
 
   // Buttons follow the signed-in user's own rights on the RolePermissions table.

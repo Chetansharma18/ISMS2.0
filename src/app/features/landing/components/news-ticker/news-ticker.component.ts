@@ -126,14 +126,15 @@ function extractFileName(raw: unknown): string | undefined {
           @if (detail.pdfUrl) {
             <div class="pt-3 border-t border-[#E5E7EB] flex items-center justify-between gap-3 flex-wrap">
               <span class="text-xs text-[#64748B]">Official Circular / Notice</span>
-              <a
-                [href]="detail.pdfUrl"
-                [download]="detail.fileName || 'announcement.pdf'"
-                class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#7C0E44] hover:underline"
+              <!-- ui-guard-allow: inline download action -->
+              <button
+                type="button"
+                (click)="downloadNotice(detail)"
+                class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#7C0E44] hover:underline bg-transparent border-0 p-0 cursor-pointer"
               >
                 <app-icon name="download" size="sm" />
                 <span>Download Notice PDF</span>
-              </a>
+              </button>
             </div>
           }
         </div>
@@ -211,5 +212,29 @@ export class NewsTickerComponent implements OnInit {
 
   openAnnouncementDetails(item: AnnouncementItem): void {
     this.selectedAnnouncement.set(item);
+  }
+
+  downloadNotice(item: AnnouncementItem): void {
+    if (!item.pdfUrl) return;
+    this.http
+      .blob(item.pdfUrl, { flags: { skipErrorToast: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: blob => {
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = item.fileName || 'announcement.pdf';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(objectUrl);
+        },
+        error: () => {
+          if (typeof window !== 'undefined') {
+            window.open(item.pdfUrl, '_blank', 'noopener');
+          }
+        }
+      });
   }
 }

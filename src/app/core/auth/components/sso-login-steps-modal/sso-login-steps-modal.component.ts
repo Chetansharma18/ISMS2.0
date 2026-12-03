@@ -190,7 +190,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
           [showClose]="false"
           (close)="flow.cancel()"
         >
-          <div class="space-y-4 font-sans">
+          <div class="flex flex-col gap-4 font-sans">
             <!-- Theme Header Card -->
             <div class="flex items-center gap-3 rounded-xl border border-[#EADCE2] bg-[#FAF5F7] px-3.5 py-2.5">
               <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-[#EADCE2] text-[#7C0E44]">
@@ -241,13 +241,13 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
               @if (!flow.otpSent()) {
                 <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-[13px] text-slate-600 leading-relaxed">
                   We will send a {{ otpLength }}-digit one-time password to
-                  <span class="font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
+                  <span class="masked-destination font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
                 </div>
               } @else {
-                <div class="space-y-3">
+                <div class="flex flex-col gap-3">
                   <p class="text-[13px] text-slate-600 m-0">
                     Enter the {{ otpLength }}-digit OTP sent to
-                    <span class="font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
+                    <span class="masked-destination font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
                   </p>
 
                   @if (flow.otpCodeHint(); as otp) {
@@ -321,7 +321,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
                 <button appButton variant="outline" size="sm" type="button" (click)="method.set('OTP')">Use OTP instead</button>
               }
             } @else {
-              <div class="space-y-3">
+              <div class="flex flex-col gap-3">
                 <p class="text-[13px] text-slate-600 m-0">Enter your {{ pinLength }}-digit security PIN.</p>
                 <div class="flex justify-center">
                   <app-otp-input

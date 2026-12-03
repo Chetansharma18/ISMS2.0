@@ -26,6 +26,7 @@ import { TABLE_SCREENS } from '../../core/permissions/table-screens';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
 import { DataEngineService } from '../../core/services/data-engine.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import {
   GrantableTable,
   PermissionRow,
@@ -379,6 +380,7 @@ export class PermissionMasterComponent {
   private readonly dataEngine = inject(DataEngineService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
+  private readonly popup = inject(PopupService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly roleRepo = this.dataEngine.for<UserRoleMasterItem>('USER_ROLES', { normalizer: item => toUserRoleItem(item) });
@@ -445,8 +447,10 @@ export class PermissionMasterComponent {
     }))
   );
 
-  /** Tables to choose from: the table list, plus any table a role already has a grant on. */
+  /** Tables to choose from: the table list, plus any table a role already has a grant on, marking already-permitted ones for the selected role. */
   readonly tableOptions = computed<DropdownItem[]>(() => {
+    const selectedRole = this.roles().find(r => r.id === this.form.roleId);
+    const granted = new Set((selectedRole?.tablePermissions ?? []).map(p => p.tableName.toLowerCase()));
     const byName = new Map(this.tables().map(t => [t.tableName.toLowerCase(), t]));
     for (const row of this.rows()) {
       if (!byName.has(row.tableName.toLowerCase())) {
@@ -455,7 +459,10 @@ export class PermissionMasterComponent {
     }
     return [...byName.values()]
       .sort((a, b) => a.label.localeCompare(b.label))
-      .map(t => ({ value: t.tableName, label: t.label }));
+      .map(t => ({
+        value: t.tableName,
+        label: granted.has(t.tableName.toLowerCase()) ? `${t.label} (Already permitted)` : t.label
+      }));
   });
 
   // Buttons follow the signed-in user's own rights on the RolePermissions table.
@@ -587,8 +594,17 @@ export class PermissionMasterComponent {
     this.save(String(row.roleId), [toTablePermissionRequest({ ...row, status: !row.status })]);
   }
 
-  remove(row: PermissionRow): void {
-    if (!confirm(`Remove the ${row.tableLabel} permission from ${row.roleName}?`)) return;
+  async remove(row: PermissionRow): Promise<void> {
+    const message = `Remove the ${row.tableLabel} permission from ${row.roleName}?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+          title: 'Remove Permission',
+          message,
+          confirmLabel: 'Remove',
+          variant: 'danger'
+        })
+      : confirm(message);
+    if (!confirmed) return;
     this.saving.set(true);
     this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.REMOVE, { id: `${row.roleId}/${row.id}` }).subscribe({
       next: res => {

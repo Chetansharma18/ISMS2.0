@@ -1,3 +1,4 @@
+import { PopupService } from '../../ui/popup/services/popup.service';
 import {
   Component,
   Input,
@@ -543,7 +544,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
               }
 
               @if (fieldInvalid(field)) {
-                <div class="text-xs text-red-500 mt-1 font-medium">{{ field.label }} is required</div>
+                <div class="text-xs text-red-500 mt-1 font-medium">{{ fieldErrorMessage(field) }}</div>
               }
             </div>
           }
@@ -558,6 +559,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   // Table permissions from GET /auth/permissions (always true with mock sign-in).
   private readonly tableAccess = inject(TableAccessService);
+  private readonly popup = inject(PopupService, { optional: true });
   protected canAdd(): boolean {
     return this.can('POST');
   }
@@ -788,12 +790,19 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.formData[field.key] = current.filter(p => p !== perm);
   }
 
+  readonly serverErrors = signal<Record<string, string>>({});
+
   fieldInvalid(field: MasterFieldConfig): boolean {
+    if (this.serverErrors()[field.key]) return true;
     if (!this.submitted() || !field.required) return false;
     const val = this.formData[field.key];
     if (Array.isArray(val)) return val.length === 0;
     if (typeof val === 'number') return val === null || val === undefined || val < 0;
     return !val || !String(val).trim();
+  }
+
+  fieldErrorMessage(field: MasterFieldConfig): string {
+    return this.serverErrors()[field.key] || `${field.label} is required`;
   }
 
   /**
@@ -894,6 +903,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   openAddModal(): void {
     this.editingId.set(null);
     this.submitted.set(false);
+    this.serverErrors.set({});
     this.pendingPermission = '';
     this.formData = this.config.createDefaults();
     for (const f of this.config.fields) {
@@ -908,6 +918,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   openEditModal(item: T): void {
     this.editingId.set(item.id);
     this.submitted.set(false);
+    this.serverErrors.set({});
     this.pendingPermission = '';
     this.formData = { ...this.config.createDefaults(), ...item };
     for (const f of this.config.fields) {
@@ -929,12 +940,24 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   submit(): void {
+    this.serverErrors.set({});
     this.submitted.set(true);
     const hasInvalid = this.config.fields.some(f => this.fieldInvalid(f));
     if (hasInvalid) return;
 
     const payload = this.config.buildPayload(this.formData);
     const editId = this.editingId();
+    const onError = (err: unknown) => {
+      const apiErr = err as { fieldErrors?: { field: string; message: string }[] } | null;
+      if (apiErr?.fieldErrors?.length) {
+        const mapped: Record<string, string> = {};
+        for (const fe of apiErr.fieldErrors) {
+          const match = this.config.fields.find(f => f.key.toLowerCase() === fe.field.toLowerCase());
+          if (match) mapped[match.key] = fe.message;
+        }
+        this.serverErrors.set(mapped);
+      }
+    };
 
     if (editId) {
       const currentItem = this.items().find(it => it.id === editId) ?? null;
@@ -942,27 +965,41 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       if (currentItem && 'status' in (payload as object) && currentItem.status) {
         (payload as any).status = currentItem.status;
       }
-      this.repo.update(editId, this.apiBody(payload, currentItem)).subscribe((updated: T) => {
-        this.showModal.set(false);
-        if (this.config.reloadAfterSave) return this.load();
-        // Keep the row's place and number; fields the response leaves out keep their current value.
-        const keep = currentItem ? { sNo: (currentItem as any).sNo } : {};
-        this.items.update(current => current.map(it => (it.id === editId ? { ...it, ...updated, ...keep } : it)));
+      this.repo.update(editId, this.apiBody(payload, currentItem)).subscribe({
+        next: (updated: T) => {
+          this.showModal.set(false);
+          if (this.config.reloadAfterSave) return this.load();
+          // Keep the row's place and number; fields the response leaves out keep their current value.
+          const keep = currentItem ? { sNo: (currentItem as any).sNo } : {};
+          this.items.update(current => current.map(it => (it.id === editId ? { ...it, ...updated, ...keep } : it)));
+        },
+        error: onError
       });
     } else {
-      this.repo.create(this.apiBody(payload, null)).subscribe((created: T) => {
-        this.showModal.set(false);
-        if (this.config.reloadAfterSave) return this.load();
-        this.items.update(current => [created, ...current].map((it: any, i) => ({ ...it, sNo: i + 1 })));
+      this.repo.create(this.apiBody(payload, null)).subscribe({
+        next: (created: T) => {
+          this.showModal.set(false);
+          if (this.config.reloadAfterSave) return this.load();
+          this.items.update(current => [created, ...current].map((it: any, i) => ({ ...it, sNo: i + 1 })));
+        },
+        error: onError
       });
     }
   }
 
-  deleteItem(item: T): void {
+  async deleteItem(item: T): Promise<void> {
     const confirmText = this.config.deleteConfirmText
       ? this.config.deleteConfirmText(item)
       : `Are you sure you want to delete this ${this.config.entityLabel.toLowerCase()}?`;
-    if (!confirm(confirmText)) return;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+          title: `Delete ${this.config.entityLabel}`,
+          message: confirmText,
+          confirmLabel: 'Delete',
+          variant: 'danger'
+        })
+      : confirm(confirmText);
+    if (!confirmed) return;
 
     this.repo.delete(item.id).subscribe((success: boolean) => {
       if (success) {

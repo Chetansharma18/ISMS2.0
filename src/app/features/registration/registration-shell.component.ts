@@ -527,7 +527,7 @@ export class RegistrationShellComponent implements OnInit {
           const applyDraft =
             !!draft &&
             ((!submitted && !draft.editMode) || (submitted && this.editMode() && draft.editMode));
-          this.values.set(applyDraft ? this.mergeLocalDraft(form, base, draft.steps) : base);
+          this.values.set(applyDraft ? this.mergeLocalDraft(form, base, draft.steps, draft.savedAt, records) : base);
           this.declarationAccepted.set(
             applyDraft && !submitted && typeof draft.declarationAccepted === 'boolean'
               ? draft.declarationAccepted
@@ -915,9 +915,7 @@ export class RegistrationShellComponent implements OnInit {
     // Show what the backend stored (trimmed, upper-cased PAN / IFSC, copied office address) so retry checks stay in sync.
     const latestRecord = this.records()[step.key] ?? record;
     this.values.update(all => ({ ...all, [step.key]: initialStepValues(step, latestRecord) }));
-    if (this.isSubmittedState()) {
-      this.clearLocalDraftStep(step.key);
-    }
+    this.clearLocalDraftStep(step.key);
     this.clearStepErrors(step.key);
   }
 
@@ -1024,12 +1022,20 @@ export class RegistrationShellComponent implements OnInit {
   private mergeLocalDraft(
     form: OtrFormDef,
     base: Record<string, OtrStepValues>,
-    draftSteps: Record<string, OtrStepValues>
+    draftSteps: Record<string, OtrStepValues>,
+    draftSavedAt?: string,
+    records: OtrRecords = {}
   ): Record<string, OtrStepValues> {
     const merged: Record<string, OtrStepValues> = { ...base };
+    const draftTime = draftSavedAt ? Date.parse(draftSavedAt) : Number.NaN;
     for (const step of formSteps(form)) {
       const saved = draftSteps[step.key];
       if (!saved || typeof saved !== 'object') continue;
+      const rec = records[step.key];
+      const serverTime = this.recordTimestamp(rec);
+      if (Number.isFinite(draftTime) && serverTime !== null && serverTime >= draftTime) {
+        continue;
+      }
       let nextStepValues = { ...(merged[step.key] ?? {}) };
       for (const field of stepFields(step)) {
         if (field.type === 'file') continue;
@@ -1040,6 +1046,18 @@ export class RegistrationShellComponent implements OnInit {
       merged[step.key] = nextStepValues;
     }
     return merged;
+  }
+
+  private recordTimestamp(record: OtrStepRecord | null | undefined): number | null {
+    if (!record) return null;
+    for (const key of ['updatedAt', 'submittedAt', 'createdAt']) {
+      const raw = record[key];
+      if (typeof raw === 'string' && raw.trim()) {
+        const parsed = Date.parse(raw);
+        if (Number.isFinite(parsed)) return parsed;
+      }
+    }
+    return null;
   }
 
   private clearLocalDraft(): void {

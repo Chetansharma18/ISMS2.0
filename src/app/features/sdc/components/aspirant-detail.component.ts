@@ -1,4 +1,5 @@
 import { Component, DestroyRef, TemplateRef, ViewChild, inject, signal, OnInit } from '@angular/core';
+import { PopupService } from '../../../shared/ui/popup/services/popup.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterModule, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -196,6 +197,7 @@ export class AspirantDetailComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private aspirantService = inject(AspirantService);
   private docViewer = inject(DocumentViewerService);
+  private popup = inject(PopupService, { optional: true });
 
   aspirant = signal<AspirantRecord | null>(null);
   isEditMode = signal<boolean>(false);
@@ -412,8 +414,17 @@ export class AspirantDetailComponent implements OnInit {
     }
   }
 
-  deleteDocument(doc: AspirantDocumentItem): void {
-    if (!confirm(`Remove the document "${doc.docName}"?`)) return;
+  async deleteDocument(doc: AspirantDocumentItem): Promise<void> {
+    const message = `Remove the document "${doc.docName}"?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+        title: 'Remove Document',
+        message,
+        confirmLabel: 'Remove',
+        variant: 'danger'
+      })
+      : confirm(message);
+    if (!confirmed) return;
 
     const current = this.aspirant();
     if (!current) return;

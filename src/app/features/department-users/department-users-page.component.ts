@@ -294,18 +294,6 @@ const SSO_CHECK_DELAY_MS = 400;
             }
           }
           <div class="sm:col-span-2">
-            <label class="block mb-1 font-medium text-slate-700">Associated with*</label>
-            <app-dropdown
-              [searchable]="true"
-              searchPlaceholder="Search name or SSO ID..."
-              emptyText="No user matches"
-              placeholder="Select user"
-              [options]="userOptions()"
-              [(value)]="form.associatedUserId"
-            />
-            <p class="m-0 mt-1 text-xs text-slate-500">The portal user this department user works under.</p>
-          </div>
-          <div class="sm:col-span-2">
             <label class="block mb-1 font-medium text-slate-700" for="du-designation">Designation</label>
             <select appInput id="du-designation" class="w-full" [(ngModel)]="form.designationId">
               <option value="">No designation</option>

@@ -10,13 +10,12 @@ import { TenderDetailsPopupComponent } from '../tender-details-popup/tender-deta
 import { PublicTenderService, type PublicTenderItem } from '../../services/public-tender.service';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge.component';
 
 @Component({
   selector: 'app-hero-tenders',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TendersModalComponent, TenderDetailsPopupComponent, ButtonComponent, IconComponent, StatusBadgeComponent],
+  imports: [TendersModalComponent, TenderDetailsPopupComponent, ButtonComponent, IconComponent],
   template: `
     <div class="w-full max-w-135 lg:max-w-145 xl:max-w-150 mx-auto lg:ml-auto">
       <div class="w-full h-102.5 sm:h-106.25 lg:h-107.5 bg-white rounded-xl shadow-[0_10px_25px_rgba(124,14,68,0.08)] border border-[#EADCE2] flex flex-col overflow-hidden relative">
@@ -67,29 +66,24 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
               <!-- ui-guard-allow: clickable tender list card with keyboard accessibility -->
               <div
                 (click)="openTenderDetails(item)"
-                class="p-3.5 sm:p-4 hover:bg-[#FAF2F5] transition-colors duration-150 cursor-pointer group flex flex-col gap-1.5 text-left focus:outline-none focus-visible:bg-[#FAF2F5] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7C0E44]"
+                class="relative p-3.5 sm:p-4 hover:bg-[#FAF2F5] transition-colors duration-150 cursor-pointer group flex flex-col gap-1.5 text-left focus:outline-none focus-visible:bg-[#FAF2F5] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7C0E44]"
                 tabindex="0"
                 (keydown.enter)="openTenderDetails(item)"
                 (keydown.space)="$event.preventDefault(); openTenderDetails(item)"
                 role="button"
                 [attr.aria-label]="'View details for ' + item.title"
               >
-                <div class="flex items-center justify-between gap-2">
+                @if (item.isNew && item.status === 'Open') {
+                  <img
+                    src="new-badge.png"
+                    alt="New"
+                    class="pointer-events-none select-none absolute top-0 left-0 w-10 h-10 object-contain"
+                  />
+                }
+
+                <div class="flex items-center justify-between gap-2" [class.pl-5]="item.isNew && item.status === 'Open'">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="text-[12px] text-[#64748B] font-medium tabular-nums">{{ item.date }}</span>
-                    @if (item.isNew && item.status === 'Open') {
-                      <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded tracking-wide">
-                        NEW
-                      </span>
-                    }
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-[11px] font-semibold text-[#7C0E44] bg-[#F8EDF1] border border-[#EADCE2] rounded px-2 py-0.5">
-                      {{ item.category }}
-                    </span>
-                    <app-status-badge [variant]="item.status === 'Open' ? 'success' : 'neutral'">
-                      {{ item.status }}
-                    </app-status-badge>
                   </div>
                 </div>
 

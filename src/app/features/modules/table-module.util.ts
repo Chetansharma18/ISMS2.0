@@ -183,12 +183,12 @@ export function moduleShape(rows: readonly ModuleRow[], maxColumns = 6): ModuleS
   for (const row of sample) for (const [key, value] of Object.entries(row)) if (isObject(value) || Array.isArray(value)) kinds.delete(key);
 
   const fields = [...kinds.entries()].map(([key, kind]) => ({ key, label: fieldLabel(key), kind }));
+  const colKey = (key: string) => (key.toLowerCase() === 'action' ? 'actionLabel' : key);
   const columns: TableColumn<ModuleItem>[] = [
     { key: 'sNo', label: 'S. No.', align: 'center', width: 'w-16 min-w-[65px]' },
     ...fields
-      .filter(f => f.kind !== 'textarea')
       .slice(0, maxColumns)
-      .map(f => ({ key: f.key, label: f.label, format: (v: unknown) => moduleCellText(v) || '-' })),
+      .map(f => ({ key: colKey(f.key), label: f.label, format: (v: unknown) => moduleCellText(v) || '-' })),
     ...(activeKey ? [{ key: 'status', label: 'Status', type: 'custom' as const, align: 'center' as const }] : [])
   ];
   if (columns.length === (activeKey ? 2 : 1) && fields[0]) {
@@ -202,6 +202,7 @@ export function moduleShape(rows: readonly ModuleRow[], maxColumns = 6): ModuleS
 export function toModuleItem(raw: unknown, index: number, shape: ModuleShape): ModuleItem {
   const row = isObject(raw) ? raw : {};
   const item: ModuleItem = { ...row, id: String(row[shape.idKey] ?? ''), sNo: index + 1, _raw: row };
+  if ('action' in row && !('actionLabel' in row)) item['actionLabel'] = row['action'];
   for (const f of shape.fields) if (f.kind === 'flag' && typeof row[f.key] === 'boolean') item[f.key] = row[f.key] ? 'Yes' : 'No';
   if (shape.activeKey) item.status = row[shape.activeKey] === false ? 'Inactive' : 'Active';
   return item;

@@ -10,6 +10,7 @@ import { HttpService } from '../../core/http/http.service';
 import { OtrLookups } from '../registration/models/otr-api.model';
 import { toLookups } from '../registration/services/otr-registration.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { humanizeTableName, menuLabel, tableApiPath } from '../../core/permissions/permitted-tables.util';
 import { localTodayIso, validateFormFieldInput } from '../../shared/utils/field-validation.util';
@@ -1103,6 +1104,7 @@ export class TableModulePageComponent {
   private readonly http = inject(HttpService);
   private readonly formApi = inject(FormManagerApiService);
   private readonly notifications = inject(NotificationService);
+  private readonly popup = inject(PopupService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly tableName = toSignal(this.route.paramMap.pipe(map(p => p.get('tableName') ?? '')), { initialValue: '' });
@@ -1716,8 +1718,17 @@ export class TableModulePageComponent {
     this.isKeyUserEdited = true;
   }
 
-  confirmDeleteDynamicField(step: FormStepSummary, field: StepFieldSummary): void {
-    if (!confirm(`Are you sure you want to remove the dynamic field '${field.label}' (${field.key})?`)) {
+  async confirmDeleteDynamicField(step: FormStepSummary, field: StepFieldSummary): Promise<void> {
+    const message = `Are you sure you want to remove the dynamic field '${field.label}' (${field.key})?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+        title: 'Remove Dynamic Field',
+        message,
+        confirmLabel: 'Remove',
+        variant: 'danger'
+      })
+      : confirm(message);
+    if (!confirmed) {
       return;
     }
     this.deletingFieldKey.set(field.key);
@@ -1967,10 +1978,28 @@ export class TableModulePageComponent {
       getAll,
       list: () => getAll().pipe(map(items => ({ items, total: items.length, page: 1, pageSize: items.length, totalPages: 1 }))),
       getById: id => this.http.call<unknown>({ method: 'GET', url: byId(id) }).pipe(map(one)),
-      create: body => this.http.call<unknown>({ method: 'POST', url: path }, { body }).pipe(map(one)),
+      create: body => {
+        const reqBody = path.toLowerCase() === '/news' ? this.toNewsFormData(body as Record<string, unknown>) : body;
+        return this.http.call<unknown>({ method: 'POST', url: path }, { body: reqBody }).pipe(map(one));
+      },
       update: (id, body) => this.http.call<unknown>({ method: 'PUT', url: byId(id) }, { body }).pipe(map(one)),
       delete: id => this.http.call<unknown>({ method: 'DELETE', url: byId(id) }).pipe(map(() => true))
     };
+  }
+
+  private toNewsFormData(body: Record<string, unknown>): FormData {
+    const fd = new FormData();
+    const title = String(body['title'] ?? body['Title'] ?? '').trim();
+    if (title) fd.append('Title', title);
+    const content = body['content'] ?? body['Content'];
+    if (typeof content === 'string' && content.trim()) fd.append('Content', content.trim());
+    const status = body['status'] ?? body['Status'];
+    if (status !== undefined && status !== null) {
+      fd.append('Status', String(status === true || String(status).toLowerCase() === 'active' || String(status).toLowerCase() === 'true'));
+    }
+    const link = body['attachmentUrl'] ?? body['AttachmentUrl'] ?? body['attachmentLink'] ?? body['AttachmentLink'];
+    if (typeof link === 'string' && link.trim()) fd.append('AttachmentLink', link.trim());
+    return fd;
   }
 }
 

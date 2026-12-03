@@ -72,17 +72,16 @@ describe('SsoLoginComponent - Direct Login Flow (Bug 4 Modal Removed)', () => {
     expect(authService.currentUser()?.role).toBe('existing_user');
   });
 
-  it('navigates to department dashboard upon OTP verification without login flash', async () => {
+  it('navigates directly to department dashboard for dept_admin without OTP modal', () => {
+    vi.useFakeTimers();
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true as any);
-    component.showDeptAdminOtp.set(true);
+    component.selectRole('dept_admin');
 
-    component.onDeptAdminOtpVerified('123456');
+    component.handleLogin();
+    expect(component.isLoading()).toBe(true);
 
+    vi.runAllTimers();
     expect(authService.currentUser()?.role).toBe('dept_admin');
-    expect(authService.isDeptAdminOtpVerified()).toBe(true);
     expect(navigateSpy).toHaveBeenCalledWith(['/admin/eoi-view']);
-
-    await Promise.resolve();
-    expect(component.showDeptAdminOtp()).toBe(false);
   });
 });

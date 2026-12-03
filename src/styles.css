@@ -1030,6 +1030,13 @@ pre {
   font-family: var(--font-sans);
 }
 
+/* Keep masked numbers (e.g. **********3210) uniform in Inter: its contextual alternates
+   only vertically center up to 6 asterisks before digits, leaving earlier asterisks raised. */
+.masked-destination {
+  font-feature-settings: 'case' 1, 'calt' 0;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------------------------------------------------------
    16. CUSTOM SCROLLBARS
    --------------------------------------------------------- */
@@ -1195,47 +1202,6 @@ pre {
   box-sizing: border-box;
 }
 
-.government-utility-bar {
-  background: var(--color-surface-soft);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.utility-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  min-height: 34px;
-  gap: 8px 20px;
-}
-
-.government-identity {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-
-.accessibility-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-
-.skip-content {
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.skip-content:hover {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
-
 .institutional-header {
   background: var(--color-background);
 }
@@ -1375,21 +1341,6 @@ pre {
     padding-inline: 12px;
   }
 
-  .utility-inner {
-    min-height: 30px;
-    padding-block: 4px;
-    gap: 6px 12px;
-  }
-
-  .government-identity {
-    font-size: 11px;
-  }
-
-  .accessibility-actions {
-    gap: 8px;
-    font-size: 11px;
-  }
-
   .branding-inner {
     flex-wrap: nowrap;
     min-height: 62px;
@@ -1449,12 +1400,6 @@ pre {
 }
 
 @media (max-width: 480px) {
-
-  .skip-content,
-  .accessibility-actions>span[aria-hidden='true'] {
-    display: none;
-  }
-
   .official-logos {
     gap: 6px;
   }
@@ -1576,13 +1521,11 @@ pre {
   min-height: 84px;
   padding: 14px 26px;
   box-sizing: border-box;
-  background: linear-gradient(
-    105deg,
-    #FCF8FA 0%,
-    #FCF0F2 42%,
-    #F8E7EA 72%,
-    #F2DACE 100%
-  );
+  background: linear-gradient(105deg,
+      #FCF8FA 0%,
+      #FCF0F2 42%,
+      #F8E7EA 72%,
+      #F2DACE 100%);
   border: 1px solid #EADCE2;
   border-radius: 12px;
   box-shadow: 0 2px 4px rgba(124, 14, 68, 0.025);
@@ -1600,22 +1543,18 @@ pre {
   background-size: cover;
   opacity: var(--banner-image-opacity, 0.50);
   border-radius: inherit;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.15) 15%,
-    rgba(0, 0, 0, 0.65) 38%,
-    #000000 65%,
-    #000000 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.15) 15%,
-    rgba(0, 0, 0, 0.65) 38%,
-    #000000 65%,
-    #000000 100%
-  );
+  -webkit-mask-image: linear-gradient(to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.15) 15%,
+      rgba(0, 0, 0, 0.65) 38%,
+      #000000 65%,
+      #000000 100%);
+  mask-image: linear-gradient(to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.15) 15%,
+      rgba(0, 0, 0, 0.65) 38%,
+      #000000 65%,
+      #000000 100%);
   pointer-events: none;
   user-select: none;
   z-index: 0;
@@ -1844,9 +1783,12 @@ pre {
 }
 
 @keyframes signatureFlow {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scaleY(0.28);
   }
+
   45% {
     transform: scaleY(1.55);
   }

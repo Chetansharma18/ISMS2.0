@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, map } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NotificationService } from '../../core/services/notification.service';
+import { PortalNotificationService } from '../../core/services/portal-notification.service';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { StorageService } from '../../core/services/storage.service';
@@ -452,6 +453,7 @@ export class TendersPageComponent {
 
   private readonly http = inject(HttpService);
   private readonly dataEngine = inject(DataEngineService);
+  private readonly portalNotifications = inject(PortalNotificationService, { optional: true });
   /** EOI administration: the EOI Configuration route and the EoiNotices permission (from the backend). */
   readonly isSuperAdmin = computed(() => this.router.url.startsWith('/admin/eoi-configuration') && this.schemeService.isAdmin());
   readonly isNewOrExistingUser = computed(() => this.permissions.hasRole(['new_user', 'existing_user']));
@@ -1339,7 +1341,8 @@ export class TendersPageComponent {
         next: () => {
           this.committeeSaving.set(false);
           this.closeCommitteeModal();
-          this.notifications.success('Committee saved.');
+          this.notifications.success('Committee saved and assigned members notified.');
+          this.portalNotifications?.refresh();
         },
         error: (error: unknown) => {
           this.committeeSaving.set(false);
@@ -1447,26 +1450,37 @@ export class TendersPageComponent {
 
     save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: saved => {
-        const finish = () => {
+        const finish = (showSuccess = true) => {
           this.isSubmitting.set(false);
           this.showConfigureScreen.set(false);
           this.editingSchemeRefNo.set(null);
           this.editingDetail = null;
           this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+          if (showSuccess) {
+            const ref = saved.refNo || this.newEoiData.refNo;
+            if (saveAsDraft) {
+              this.notifications.success(`EOI "${ref}" saved as draft.`);
+            } else if (!editing || editing.status === 'Draft') {
+              this.notifications.success(`Congratulations! EOI "${ref}" configured and published.`);
+            } else {
+              this.notifications.success(`EOI "${ref}" configuration updated.`);
+            }
+          }
+          this.portalNotifications?.refresh();
         };
         if (corrigendum?.file && corrigendum.title?.trim()) {
           this.schemeService
             .addCorrigendum(saved.id, corrigendum.title.trim(), corrigendum.file)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-              next: finish,
+              next: () => finish(true),
               error: (error: unknown) => {
-                finish();
+                finish(false);
                 this.fileError.set(this.errorText(error));
               }
             });
         } else {
-          finish();
+          finish(true);
         }
       },
       error: (error: unknown) => {

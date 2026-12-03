@@ -9,6 +9,8 @@ import { OtrDocument, OtrFormDef, OtrRecords, OtrStepValues } from '../../../reg
 import { documentsFrom, formSteps, initialStepValues, stepFields } from '../../../registration/otr-form.util';
 import { Step1OrgDetails, OfficerInCharge, Step3AuthorizedPerson, Step4BankDetails } from '../../../registration/models/otr-form.model';
 import { StorageService } from '../../../../core/services/storage.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { PortalNotificationService } from '../../../../core/services/portal-notification.service';
 import { formatDateTime, formatInr } from '../../../../shared/utils';
 import { StepperStep } from '../../../../shared/components/stepper/stepper.component';
 import { EoiApplyService } from './eoi-apply.service';
@@ -79,6 +81,8 @@ export class SchemeFormState {
   private readonly storage = inject(StorageService);
   private readonly api = inject(EoiApplyService);
   private readonly otrApi = inject(OtrRegistrationService);
+  private readonly notifications = inject(NotificationService, { optional: true });
+  private readonly portalNotifications = inject(PortalNotificationService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
 
   currentStep = signal<number>(1);
@@ -681,6 +685,10 @@ export class SchemeFormState {
           this.isPaymentProcessing.set(false);
           this.applyServerApplication(saved);
           this.storage.removeSessionItem(DECLARATION_KEY(app.id));
+          this.notifications?.success(
+            `Congratulations! Application ${saved.applicationNo || app.applicationNo} submitted successfully.`
+          );
+          this.portalNotifications?.refresh();
           this.showEmdSuccessModal.set(true);
           setTimeout(() => this.closeSuccessModalAndGoToStep6(), SUBMISSION_SUCCESS_REDIRECT_MS);
         },

@@ -43,6 +43,12 @@ export interface BreadcrumbItem {
         class="absolute inset-0 pointer-events-none"
         style="background: linear-gradient(90deg, #FCF0F2 0%, #FCF0F2 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
       ></div>
+      <!-- Subtle Decorative Banner Waves -->
+      <div
+        class="banner-waves absolute inset-x-0 bottom-0 h-[70%] pointer-events-none"
+        style="background-image: url('/assets/images/rajasthan/page-banner-waves.svg'); background-position: center bottom; background-repeat: no-repeat; background-size: 100% 100%;"
+        aria-hidden="true"
+      ></div>
 
       <!-- Left: Title & Subtitle -->
       <div class="relative z-10 flex items-center gap-2.5 sm:gap-3 min-w-0 w-full md:w-auto">
@@ -77,6 +83,7 @@ export interface BreadcrumbItem {
               {{ subtitle }}
             </p>
           }
+          <span class="block w-10 h-[3px] rounded-full bg-[#E66B22] mt-1.5" aria-hidden="true"></span>
         </div>
       </div>
 

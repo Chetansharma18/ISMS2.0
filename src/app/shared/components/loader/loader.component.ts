@@ -89,11 +89,11 @@ export interface LoaderBar {
 })
 export class LoaderComponent {
   @Input() text: string = '';
-  @Input() textClass: string = 'text-navy';
+  @Input() textClass: string = 'text-[#7C0E44]';
   @Input() subtext: string = '';
   @Input() url: string = '';
   @Input() size: 'sm' | 'md' | 'lg' | 'xl' = 'md';
-  @Input() color: string = '#0B3558';
+  @Input() color: string = '#7C0E44';
   @Input() centered: boolean = true;
 
   readonly bars: LoaderBar[] = [

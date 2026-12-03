@@ -41,7 +41,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
   template: `
     <!-- Premium Sidebar -->
     <aside
-      class="relative shrink-0 text-white border-r border-[#4A0626] h-full flex flex-col select-none overflow-hidden font-sans w-full md:w-57"
+      class="app-sidebar relative shrink-0 text-white border-r border-[#4A0626] h-full flex flex-col select-none overflow-hidden font-sans w-full md:w-57"
       style="background: linear-gradient(180deg, #5E0832 0%, #7C0E44 50%, #4A0626 100%);"
       (click)="onNavClick($event)"
       aria-label="Portal Navigation Sidebar"
@@ -67,12 +67,10 @@ import { TableAccessService } from '../../permissions/table-access.service';
         </button>
       </div>
 
-      <!-- Scrollable Nav Container: menu scrolls smoothly behind the fixed bottom fort -->
-      <div class="flex-1 min-h-0 overflow-y-auto flex flex-col relative z-0">
+      <!-- Independently Scrollable Navigation Region -->
+      <div class="sidebar-navigation flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
         <!-- Navigation Links -->
-        <!-- pb-32: room under the last link for the fort image (120px) fixed over the bottom of the scroll area,
-             so every link can be scrolled above it -->
-        <nav class="flex flex-col gap-1 px-2.5 pt-3 pb-32" aria-label="Main Navigation">
+        <nav class="flex flex-col gap-1 px-2.5 pt-3 pb-3" aria-label="Main Navigation">
           @if (activeContextItem(); as contextItem) {
             <!-- Help & Support / legal pages: the sidebar shows only that page's link -->
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: contextItem }" />
@@ -198,17 +196,8 @@ import { TableAccessService } from '../../permissions/table-access.service';
         </nav>
       </div>
 
-      <!-- Bottom: Fixed Rajasthan Fort Heritage Illustration with Smooth Gradient Mask -->
-      <div
-        class="pointer-events-none absolute bottom-0 left-0 right-0 z-10 w-full flex flex-col justify-end items-center overflow-hidden"
-        style="height: 120px; background: linear-gradient(to top, rgba(74, 6, 38, 1) 0%, rgba(74, 6, 38, 0.96) 40%, rgba(74, 6, 38, 0.7) 70%, rgba(74, 6, 38, 0) 100%);"
-      >
-        <img
-          src="/sidebar-fort-transparent.png?v=3"
-          alt="Rajasthan Heritage"
-          class="w-full h-28 object-bottom select-none opacity-90"
-        />
-      </div>
+      <!-- Bottom: Non-overlapping Rajasthan Fort Heritage Illustration Region -->
+      <div class="sidebar-decoration" aria-hidden="true"></div>
 
     </aside>
 

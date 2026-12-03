@@ -1,3 +1,4 @@
+import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -263,6 +264,7 @@ interface TwoStepFormData {
 export class TwoStepVerificationComponent implements OnInit {
   private dataEngine = inject(DataEngineService);
   private destroyRef = inject(DestroyRef);
+  private popup = inject(PopupService);
 
   private twoStepRepo!: ResourceRepository<TwoStepVerificationItem>;
   private roleRepo!: ResourceRepository<UserRoleMasterItem>;
@@ -499,8 +501,14 @@ export class TwoStepVerificationComponent implements OnInit {
     return isInactive ? 'opacity-50 !bg-slate-100/70 transition-colors' : 'bg-white transition-colors';
   };
 
-  deleteItem(item: TwoStepVerificationItem): void {
-    if (!confirm(`Are you sure you want to delete two step verification for "${item.roleType}"?`)) {
+  async deleteItem(item: TwoStepVerificationItem): Promise<void> {
+    const confirmed = await this.popup.confirm({
+      title: 'Delete Two-Step Verification',
+      message: `Are you sure you want to delete two step verification for "${item.roleType}"?`,
+      confirmLabel: 'Delete',
+      variant: 'danger'
+    });
+    if (!confirmed) {
       return;
     }
 

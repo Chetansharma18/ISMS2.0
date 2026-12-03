@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import {
   ButtonComponent,
   FilterTabsComponent,
@@ -222,6 +223,7 @@ function noteOf(mark: AttendanceMark | undefined): string {
 export class AttendanceLiveComponent implements OnInit {
   private readonly batchService = inject(BatchService);
   private readonly attendance = inject(AttendanceService);
+  private readonly popup = inject(PopupService);
 
   readonly batchId = input.required<string>();
 
@@ -388,8 +390,14 @@ export class AttendanceLiveComponent implements OnInit {
     this.deviceError.set('');
   }
 
-  protected unlink(): void {
-    if (!confirm('Unlink the device from this batch? Punches will not be recorded until a device is linked again.')) return;
+  protected async unlink(): Promise<void> {
+    const confirmed = await this.popup.confirm({
+      title: 'Unlink Device',
+      message: 'Unlink the device from this batch? Punches will not be recorded until a device is linked again.',
+      confirmLabel: 'Unlink',
+      variant: 'danger'
+    });
+    if (!confirmed) return;
     this.attendance.unlinkDevice(this.batchId());
     this.show('Device unlinked.');
   }

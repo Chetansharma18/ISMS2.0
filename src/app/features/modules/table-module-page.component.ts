@@ -10,6 +10,7 @@ import { HttpService } from '../../core/http/http.service';
 import { OtrLookups } from '../registration/models/otr-api.model';
 import { toLookups } from '../registration/services/otr-registration.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { humanizeTableName, menuLabel, tableApiPath } from '../../core/permissions/permitted-tables.util';
 import { localTodayIso, validateFormFieldInput } from '../../shared/utils/field-validation.util';
@@ -1103,6 +1104,7 @@ export class TableModulePageComponent {
   private readonly http = inject(HttpService);
   private readonly formApi = inject(FormManagerApiService);
   private readonly notifications = inject(NotificationService);
+  private readonly popup = inject(PopupService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly tableName = toSignal(this.route.paramMap.pipe(map(p => p.get('tableName') ?? '')), { initialValue: '' });
@@ -1716,8 +1718,14 @@ export class TableModulePageComponent {
     this.isKeyUserEdited = true;
   }
 
-  confirmDeleteDynamicField(step: FormStepSummary, field: StepFieldSummary): void {
-    if (!confirm(`Are you sure you want to remove the dynamic field '${field.label}' (${field.key})?`)) {
+  async confirmDeleteDynamicField(step: FormStepSummary, field: StepFieldSummary): Promise<void> {
+    const confirmed = await this.popup.confirm({
+      title: 'Remove Dynamic Field',
+      message: `Are you sure you want to remove the dynamic field '${field.label}' (${field.key})?`,
+      confirmLabel: 'Remove',
+      variant: 'danger'
+    });
+    if (!confirmed) {
       return;
     }
     this.deletingFieldKey.set(field.key);

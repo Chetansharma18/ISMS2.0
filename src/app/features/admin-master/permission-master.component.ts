@@ -26,6 +26,7 @@ import { TABLE_SCREENS } from '../../core/permissions/table-screens';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
 import { DataEngineService } from '../../core/services/data-engine.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import {
   GrantableTable,
   PermissionRow,
@@ -379,6 +380,7 @@ export class PermissionMasterComponent {
   private readonly dataEngine = inject(DataEngineService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
+  private readonly popup = inject(PopupService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly roleRepo = this.dataEngine.for<UserRoleMasterItem>('USER_ROLES', { normalizer: item => toUserRoleItem(item) });
@@ -587,8 +589,14 @@ export class PermissionMasterComponent {
     this.save(String(row.roleId), [toTablePermissionRequest({ ...row, status: !row.status })]);
   }
 
-  remove(row: PermissionRow): void {
-    if (!confirm(`Remove the ${row.tableLabel} permission from ${row.roleName}?`)) return;
+  async remove(row: PermissionRow): Promise<void> {
+    const confirmed = await this.popup.confirm({
+      title: 'Remove Permission',
+      message: `Remove the ${row.tableLabel} permission from ${row.roleName}?`,
+      confirmLabel: 'Remove',
+      variant: 'danger'
+    });
+    if (!confirmed) return;
     this.saving.set(true);
     this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.REMOVE, { id: `${row.roleId}/${row.id}` }).subscribe({
       next: res => {

@@ -5,6 +5,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import type { IconName } from '../../../../shared/components/icon/icons';
 import { LoaderComponent } from '../../../../shared/components/loader/loader.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
+import { BackdropComponent } from '../../../../shared/components/backdrop/backdrop.component';
 import { OtpInputComponent } from '../../../../shared/components/otp-input/otp-input.component';
 import type { TwoStepMethod } from '../../auth-api.models';
 import { SsoLoginFlowService } from '../../sso-login-flow.service';
@@ -67,23 +68,65 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
   selector: 'app-sso-login-steps-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, IconComponent, LoaderComponent, ModalComponent, OtpInputComponent],
+  imports: [ButtonComponent, IconComponent, LoaderComponent, ModalComponent, BackdropComponent, OtpInputComponent],
   template: `
     @switch (flow.step()) {
       @case ('verifying') {
-        <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader text="Verifying your SSO sign-in..." />
-        </app-modal>
+        <app-backdrop
+          z="z-100"
+          blur="lg"
+          tone="deep"
+          [hasContent]="true"
+          class="flex flex-col items-center justify-center p-4 select-none font-sans"
+          role="status"
+          aria-live="polite"
+          aria-label="Verifying your SSO sign-in..."
+        >
+          <div class="flex flex-col items-center justify-center text-center">
+            <app-loader [centered]="false" color="#FFFFFF" />
+            <p class="mt-4 text-[15px] sm:text-[16px] font-semibold text-white tracking-wide drop-shadow-md m-0 select-none">
+              Verifying your SSO sign-in...
+            </p>
+          </div>
+        </app-backdrop>
       }
       @case ('switching') {
-        <app-modal title="Switching role" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader [text]="switchingText()" />
-        </app-modal>
+        <app-backdrop
+          z="z-100"
+          blur="lg"
+          tone="deep"
+          [hasContent]="true"
+          class="flex flex-col items-center justify-center p-4 select-none font-sans"
+          role="status"
+          aria-live="polite"
+          [attr.aria-label]="switchingText()"
+        >
+          <div class="flex flex-col items-center justify-center text-center">
+            <app-loader [centered]="false" color="#FFFFFF" />
+            <p class="mt-4 text-[15px] sm:text-[16px] font-semibold text-white tracking-wide drop-shadow-md m-0 select-none">
+              {{ switchingText() }}
+            </p>
+          </div>
+        </app-backdrop>
       }
       @case ('finishing') {
-        <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader text="Loading your account..." />
-        </app-modal>
+        <app-backdrop
+          z="z-100"
+          blur="lg"
+          tone="deep"
+          [hasContent]="true"
+          class="flex flex-col items-center justify-center p-4 select-none font-sans"
+          role="status"
+          aria-live="polite"
+          aria-label="Loading your account..."
+        >
+          <div class="flex flex-col items-center justify-center text-center">
+            <app-loader [centered]="false" color="#FFFFFF" />
+            <p class="mt-4 text-[15px] sm:text-[16px] font-semibold text-white tracking-wide drop-shadow-md m-0 select-none">
+              Loading your account...
+            </p>
+          </div>
+        </app-backdrop>
       }
       @case ('select-role') {
         <app-modal
@@ -147,7 +190,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
           [showClose]="false"
           (close)="flow.cancel()"
         >
-          <div class="space-y-4 font-sans">
+          <div class="flex flex-col gap-4 font-sans">
             <!-- Theme Header Card -->
             <div class="flex items-center gap-3 rounded-xl border border-[#EADCE2] bg-[#FAF5F7] px-3.5 py-2.5">
               <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-[#EADCE2] text-[#7C0E44]">
@@ -198,13 +241,13 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
               @if (!flow.otpSent()) {
                 <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-[13px] text-slate-600 leading-relaxed">
                   We will send a {{ otpLength }}-digit one-time password to
-                  <span class="font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
+                  <span class="masked-destination font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
                 </div>
               } @else {
-                <div class="space-y-3">
+                <div class="flex flex-col gap-3">
                   <p class="text-[13px] text-slate-600 m-0">
                     Enter the {{ otpLength }}-digit OTP sent to
-                    <span class="font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
+                    <span class="masked-destination font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
                   </p>
 
                   @if (flow.otpCodeHint(); as otp) {
@@ -278,7 +321,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
                 <button appButton variant="outline" size="sm" type="button" (click)="method.set('OTP')">Use OTP instead</button>
               }
             } @else {
-              <div class="space-y-3">
+              <div class="flex flex-col gap-3">
                 <p class="text-[13px] text-slate-600 m-0">Enter your {{ pinLength }}-digit security PIN.</p>
                 <div class="flex justify-center">
                   <app-otp-input

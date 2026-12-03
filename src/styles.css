@@ -107,6 +107,9 @@
   --asset-workspace-waves: url('/assets/images/rajasthan/workspace-waves.svg');
   --asset-banner-waves: url('/assets/images/rajasthan/page-banner-waves.svg');
   --asset-sidebar-fort: url('/sidebar-fort-transparent.png?v=3');
+  --asset-banner-fort-panorama: url('/hero-bg.png');
+  --asset-banner-soft-waves: url('/assets/images/rajasthan/page-banner-soft-waves.svg');
+  --banner-image-opacity: 0.50;
 
   /* Typography System (Strict Inter Font & Enterprise Scale) */
   --font-family-base: var(--font-sans);
@@ -1027,6 +1030,13 @@ pre {
   font-family: var(--font-sans);
 }
 
+/* Keep masked numbers (e.g. **********3210) uniform in Inter: its contextual alternates
+   only vertically center up to 6 asterisks before digits, leaving earlier asterisks raised. */
+.masked-destination {
+  font-feature-settings: 'case' 1, 'calt' 0;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------------------------------------------------------
    16. CUSTOM SCROLLBARS
    --------------------------------------------------------- */
@@ -1192,47 +1202,6 @@ pre {
   box-sizing: border-box;
 }
 
-.government-utility-bar {
-  background: var(--color-surface-soft);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.utility-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  min-height: 34px;
-  gap: 8px 20px;
-}
-
-.government-identity {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-
-.accessibility-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-
-.skip-content {
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.skip-content:hover {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
-
 .institutional-header {
   background: var(--color-background);
 }
@@ -1372,21 +1341,6 @@ pre {
     padding-inline: 12px;
   }
 
-  .utility-inner {
-    min-height: 30px;
-    padding-block: 4px;
-    gap: 6px 12px;
-  }
-
-  .government-identity {
-    font-size: 11px;
-  }
-
-  .accessibility-actions {
-    gap: 8px;
-    font-size: 11px;
-  }
-
   .branding-inner {
     flex-wrap: nowrap;
     min-height: 62px;
@@ -1446,11 +1400,6 @@ pre {
 }
 
 @media (max-width: 480px) {
-  .skip-content,
-  .accessibility-actions > span[aria-hidden='true'] {
-    display: none;
-  }
-
   .official-logos {
     gap: 6px;
   }
@@ -1557,11 +1506,401 @@ pre {
   }
 }
 
+/* =========================================================
+   COMMON PAGE TITLE BANNER (OPTION 1 — RAJASTHAN FORT PANORAMA)
+   ========================================================= */
+.page-title-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  min-height: 84px;
+  padding: 14px 26px;
+  box-sizing: border-box;
+  background: linear-gradient(105deg,
+      #FCF8FA 0%,
+      #FCF0F2 42%,
+      #F8E7EA 72%,
+      #F2DACE 100%);
+  border: 1px solid #EADCE2;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(124, 14, 68, 0.025);
+}
+
+/* Rajasthan fort photograph */
+.page-title-banner--panorama::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 58%;
+  background-image: var(--asset-banner-fort-panorama);
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: cover;
+  opacity: var(--banner-image-opacity, 0.50);
+  border-radius: inherit;
+  -webkit-mask-image: linear-gradient(to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.15) 15%,
+      rgba(0, 0, 0, 0.65) 38%,
+      #000000 65%,
+      #000000 100%);
+  mask-image: linear-gradient(to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.15) 15%,
+      rgba(0, 0, 0, 0.65) 38%,
+      #000000 65%,
+      #000000 100%);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+/* Subtle decorative waves */
+.page-title-banner--panorama::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 55%;
+  background-image: var(--asset-banner-soft-waves);
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% 100%;
+  opacity: 0.55;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.page-banner-content {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1 1 auto;
+}
+
+.page-banner-title {
+  margin: 0;
+  color: #7C0E44;
+  font-family: inherit;
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.page-banner-accent {
+  display: block;
+  width: 46px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: #E66B22;
+}
+
+.page-banner-subtitle {
+  margin-top: 5px;
+  color: #625663;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.page-banner-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1366px) {
+  .page-title-banner {
+    min-height: 78px;
+    padding: 12px 22px;
+  }
+
+  .page-banner-title {
+    font-size: 27px;
+  }
+
+  .page-title-banner--panorama::before {
+    width: 55%;
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 1024px) {
+  .page-title-banner {
+    min-height: 76px;
+    padding: 12px 20px;
+  }
+
+  .page-banner-title {
+    font-size: 25px;
+  }
+
+  .page-title-banner--panorama::before {
+    width: 50%;
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-title-banner {
+    min-height: 72px;
+    padding: 12px 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .page-banner-title {
+    font-size: 23px;
+  }
+
+  .page-title-banner--panorama::before {
+    width: 45%;
+    opacity: 0.20;
+  }
+
+  .page-title-banner--panorama::after {
+    height: 45%;
+  }
+
+  .page-banner-accent {
+    width: 36px;
+  }
+
+  .page-banner-actions {
+    flex-shrink: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-title-banner {
+    min-height: 68px;
+    padding: 12px 14px;
+  }
+
+  .page-banner-title {
+    font-size: 21px;
+  }
+
+  .page-title-banner--panorama::before {
+    display: none;
+  }
+
+  .page-title-banner--panorama::after {
+    opacity: 0.35;
+  }
+}
+
+/* =========================================================
+   UNIVERSAL MINIMAL SIGNATURE FLOW LOADER
+   ========================================================= */
+.app-loader {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.app-loader--fullscreen {
+  position: fixed;
+  inset: 0;
+  background: var(--color-background, #FFFFFF);
+  z-index: var(--z-index-loader, 10000);
+}
+
+.signature-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 65px;
+  flex-shrink: 0;
+}
+
+.signature-wave span {
+  display: block;
+  width: 5px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--color-primary, #7C0E44);
+  transform-origin: center;
+  animation: signatureFlow 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.signature-wave span:nth-child(1) {
+  background: var(--color-muted-rose, #D49A9A);
+  animation-delay: -1.12s;
+}
+
+.signature-wave span:nth-child(2) {
+  background: var(--color-secondary, #AA5E7A);
+  animation-delay: -0.98s;
+}
+
+.signature-wave span:nth-child(3) {
+  animation-delay: -0.84s;
+}
+
+.signature-wave span:nth-child(4) {
+  animation-delay: -0.70s;
+}
+
+.signature-wave span:nth-child(5) {
+  animation-delay: -0.56s;
+}
+
+.signature-wave span:nth-child(6) {
+  animation-delay: -0.42s;
+}
+
+.signature-wave span:nth-child(7) {
+  background: var(--color-secondary, #AA5E7A);
+  animation-delay: -0.28s;
+}
+
+.signature-wave span:nth-child(8) {
+  background: var(--color-muted-rose, #D49A9A);
+  animation-delay: -0.14s;
+}
+
+.signature-wave span:nth-child(9) {
+  background: var(--color-light-peach, #F2DACE);
+  animation-delay: 0s;
+}
+
+@keyframes signatureFlow {
+
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+
+  45% {
+    transform: scaleY(1.55);
+  }
+}
+
+.app-loader.is-leaving {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+/* Content-area loading (5 bars) */
+.app-loader--content {
+  position: relative;
+  width: 100%;
+  min-height: 120px;
+  background: transparent;
+}
+
+.app-loader--content .signature-wave {
+  gap: 4px;
+  height: 42px;
+}
+
+.app-loader--content .signature-wave span {
+  width: 4px;
+  height: 23px;
+}
+
+/* Compact modal loading (5 bars) */
+.app-loader--compact {
+  position: relative;
+  min-height: 60px;
+}
+
+.app-loader--compact .signature-wave {
+  gap: 3px;
+  height: 30px;
+}
+
+.app-loader--compact .signature-wave span {
+  width: 3px;
+  height: 16px;
+}
+
+/* Inline / Button loading (3 bars) */
+.app-loader--inline {
+  display: inline-grid;
+  vertical-align: middle;
+}
+
+.app-loader--inline .signature-wave {
+  gap: 2px;
+  height: 18px;
+}
+
+.app-loader--inline .signature-wave span {
+  width: 2px;
+  height: 10px;
+}
+
+.btn-primary .app-loader--inline .signature-wave span,
+.btn-danger .app-loader--inline .signature-wave span {
+  background: currentColor;
+}
+
+.signature-wave--light span {
+  background: #FFFFFF;
+}
+
+.signature-wave--light span:nth-child(1),
+.signature-wave--light span:nth-child(8) {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.signature-wave--light span:nth-child(2),
+.signature-wave--light span:nth-child(7) {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.signature-wave--light span:nth-child(9) {
+  background: var(--color-light-peach, #F2DACE);
+}
+
+@media (max-width: 480px) {
+  .app-loader--fullscreen .signature-wave {
+    gap: 4px;
+    height: 55px;
+  }
+
+  .app-loader--fullscreen .signature-wave span {
+    width: 4px;
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-wave span {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+
+  .app-loader.is-leaving {
+    transition: none;
+  }
+}
+
 @keyframes isms-popover-expand {
   0% {
     opacity: 0;
     transform: translateY(-6px) scale(0.88);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -1573,6 +1912,7 @@ pre {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+
   100% {
     opacity: 0;
     transform: translateY(-6px) scale(0.88);

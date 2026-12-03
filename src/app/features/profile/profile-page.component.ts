@@ -63,7 +63,7 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
         <div class="relative w-full rounded-[10px] overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FCF0F2]">
           <div
             class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
-            style="background-image: url('/hero-bg.png'); background-position: right 20%; opacity: 0.95;"
+            style="background-image: url('/raj.png'); background-position: right 20%; opacity: 0.95;"
           ></div>
           <div
             class="absolute inset-0 pointer-events-none"
@@ -104,7 +104,7 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
         <div class="relative w-full rounded-[10px] overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FCF0F2]">
           <div
             class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
-            style="background-image: url('/hero-bg.png'); background-position: right 20%; opacity: 0.95;"
+            style="background-image: url('/raj.png'); background-position: right 20%; opacity: 0.95;"
           ></div>
           <div
             class="absolute inset-0 pointer-events-none"

@@ -292,9 +292,11 @@ export class SchemeFormState {
       });
   }
 
-  /** Where a reopened application continues: receipts once submitted, the EMD step once the fee is paid. */
+  /** Where a reopened application continues: receipts once submitted (or Step 2 when explicitly editing before deadline), the EMD step once the fee is paid. */
   private resumeStep(app: EoiApplication): number {
-    if (app.status !== 'Draft') return this.stepIndexReceipts();
+    if (app.status !== 'Draft') {
+      return this.route.snapshot.queryParamMap.get('edit') === '1' ? 2 : this.stepIndexReceipts();
+    }
     if (app.processFee.done && app.processFee.required && pendingBeforeFees(app).length === 0) return this.stepIndexEmd();
     return 1;
   }

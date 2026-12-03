@@ -29,66 +29,46 @@ export interface BreadcrumbItem {
     }
   `],
   template: `
-    <div
-      class="relative w-full rounded-[10px] overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 px-3.5 sm:px-6 md:px-7 py-2.5 sm:py-3 bg-[#FCF0F2]"
-      style="min-height: 56px;"
-    >
-      <!-- Background Panoramic Fort Image with soft fade to the left -->
-      <div
-        class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
-        style="background-image: url('/hero-bg.png'); background-position: right 18%; opacity: 0.95;"
-      ></div>
-      <!-- Soft Gradient Overlay: blends fort image into #FCF0F2 background on the left -->
-      <div
-        class="absolute inset-0 pointer-events-none"
-        style="background: linear-gradient(90deg, #FCF0F2 0%, #FCF0F2 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
-      ></div>
-      <!-- Subtle Decorative Banner Waves -->
-      <div
-        class="banner-waves absolute inset-x-0 bottom-0 h-[70%] pointer-events-none"
-        style="background-image: url('/assets/images/rajasthan/page-banner-waves.svg'); background-position: center bottom; background-repeat: no-repeat; background-size: 100% 100%;"
-        aria-hidden="true"
-      ></div>
-
+    <section class="page-title-banner page-title-banner--panorama">
       <!-- Left: Title & Subtitle -->
-      <div class="relative z-10 flex items-center gap-2.5 sm:gap-3 min-w-0 w-full md:w-auto">
-        <!-- Optional Back Button -->
-        @if (backUrl || showBack) {
-          <button
-            type="button"
-            (click)="onBackClick()"
-            class="w-8 h-8 rounded-full border border-[#EADCE2] bg-white/90 hover:bg-white flex items-center justify-center text-[#7C0E44] shadow-2xs transition-all cursor-pointer shrink-0"
-            [title]="backTitle"
-            [attr.aria-label]="backTitle"
-          >
-            <app-icon name="chevron-left" [stroke]="2.5" />
-          </button>
-        }
-
-        <div class="flex flex-col justify-center leading-tight min-w-0 flex-1">
-          <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-            <h1
-              class="header-title m-0 text-[18px] sm:text-[21px] md:text-[24px] font-extrabold text-[#7C0E44] tracking-tight leading-tight"
+      <div class="page-banner-content">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <!-- Optional Back Button -->
+          @if (backUrl || showBack) {
+            <button
+              type="button"
+              (click)="onBackClick()"
+              class="w-8 h-8 rounded-full border border-[#EADCE2] bg-white/90 hover:bg-white flex items-center justify-center text-[#7C0E44] shadow-2xs transition-all cursor-pointer shrink-0"
+              [title]="backTitle"
+              [attr.aria-label]="backTitle"
             >
-              {{ title }}
-            </h1>
-            @if (badge) {
-              <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-[#7C0E44] text-white select-none tracking-wide shrink-0">
-                {{ badge }}
-              </span>
+              <app-icon name="chevron-left" [stroke]="2.5" />
+            </button>
+          }
+
+          <div class="flex flex-col justify-center min-w-0 flex-1">
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+              <h1 class="header-title page-banner-title">
+                {{ title }}
+              </h1>
+              @if (badge) {
+                <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-[#7C0E44] text-white select-none tracking-wide shrink-0">
+                  {{ badge }}
+                </span>
+              }
+            </div>
+            <span class="page-banner-accent" aria-hidden="true"></span>
+            @if (subtitle) {
+              <p class="page-banner-subtitle m-0 font-normal">
+                {{ subtitle }}
+              </p>
             }
           </div>
-          @if (subtitle) {
-            <p class="text-xs sm:text-[13px] text-[#625663] m-0 mt-0.5 font-normal">
-              {{ subtitle }}
-            </p>
-          }
-          <span class="block w-10 h-[3px] rounded-full bg-[#E66B22] mt-1.5" aria-hidden="true"></span>
         </div>
       </div>
 
       <!-- Right Action Slot -->
-      <div class="relative z-10 flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto shrink-0 justify-end">
+      <div class="page-banner-actions w-full md:w-auto justify-end">
         @if (searchable) {
           <div class="relative w-full sm:w-80 md:w-96 lg:w-[420px] max-w-full">
             <app-icon name="search" size="sm" [stroke]="2" class="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -133,7 +113,7 @@ export interface BreadcrumbItem {
         }
         <ng-content></ng-content>
       </div>
-    </div>
+    </section>
   `
 })
 export class PageHeaderComponent {

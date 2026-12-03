@@ -353,6 +353,11 @@ export const API_ENDPOINTS = {
   // Payments
   PAYMENTS: crud('/payments/transactions'),
 
+  // Public news & announcements
+  NEWS: {
+    LIST: endpoint('GET', '/news')
+  },
+
   // Portal notifications (bell icon)
   NOTIFICATIONS: {
     LIST: endpoint('GET', '/notifications'),

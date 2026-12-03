@@ -1,8 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  OnInit,
+  inject,
   signal
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { API_ENDPOINTS, buildApiUrl } from '../../../../core/config/api.config';
+import { HttpService } from '../../../../core/http/http.service';
 import { AppPopupComponent } from '../../../../shared/ui/popup/components/app-popup.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
@@ -17,38 +23,26 @@ export interface AnnouncementItem {
   fileName?: string;
 }
 
-const APPROVED_ENGLISH_ANNOUNCEMENTS: AnnouncementItem[] = [
-  {
-    id: 'news-2026-08-28',
-    date: '28 Aug 2026',
-    publishedAtIso: '2026-08-28',
-    priority: 1,
-    title: 'Empanelment of Training Partners under MMKVY Scheme',
-    text: 'EOI invited for Empanelment of Training Partners under Mukhya Mantri Kaushalya Vikas Yojana (MMKVY) Scheme.',
-    pdfUrl: '/dummy.pdf',
-    fileName: 'news-28-aug-2026.pdf'
-  },
-  {
-    id: 'news-2026-06-12',
-    date: '12 Jun 2026',
-    publishedAtIso: '2026-06-12',
-    priority: 2,
-    title: 'Industry-Aligned Skill Training MoU',
-    text: 'RSLDC signs MoU with Sector Skill Councils for industry-aligned certified skill training programs across Rajasthan.',
-    pdfUrl: '/dummy.pdf',
-    fileName: 'news-12-jun-2026.pdf'
-  },
-  {
-    id: 'news-2026-05-04',
-    date: '04 May 2026',
-    publishedAtIso: '2026-05-04',
-    priority: 3,
-    title: 'FY 2026-27 Batch Allocations Approved',
-    text: 'State Level Skill Development Review Committee approves new batch allocations for FY 2026-27.',
-    pdfUrl: '/dummy.pdf',
-    fileName: 'news-04-may-2026.pdf'
-  }
-];
+function formatNewsDate(raw: unknown): string {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function resolveAttachmentUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  const trimmed = raw.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return buildApiUrl(trimmed.replace(/^\/api(?=\/)/i, ''));
+}
+
+function extractFileName(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  const clean = raw.trim().split('?')[0];
+  const last = clean.split('/').pop();
+  return last || undefined;
+}
 
 @Component({
   selector: 'app-news-ticker',
@@ -85,13 +79,16 @@ const APPROVED_ENGLISH_ANNOUNCEMENTS: AnnouncementItem[] = [
                       type="button"
                       [attr.tabindex]="isDuplicate ? -1 : null"
                       (click)="openAnnouncementDetails(item)"
-                      class="inline-flex items-center gap-2.5 text-white hover:text-[#FCD34D] transition-colors cursor-pointer bg-transparent border-0 p-0 shrink-0 focus:outline-none focus-visible:underline"
+                      class="group inline-flex items-center gap-2.5 text-white hover:text-[#FCD34D] transition-colors cursor-pointer bg-transparent border-0 p-0 shrink-0 focus:outline-none focus-visible:underline"
                     >
                       <span class="bg-[#3D0521] text-[#F59E0B] border border-[#AA5E7A]/40 font-semibold text-[11px] sm:text-[12px] px-2 py-0.5 rounded whitespace-nowrap tabular-nums">
                         {{ item.date }}
                       </span>
-                      <span class="text-[13px] sm:text-[14px] font-normal text-white">
-                        {{ item.text }}
+                      <span
+                        class="text-[13px] sm:text-[14px] font-normal text-white underline-offset-4"
+                        [class.group-hover:underline]="!!item.pdfUrl"
+                      >
+                        {{ item.title }}
                       </span>
                     </button>
                     <span class="text-white/30 mx-4 select-none shrink-0" aria-hidden="true">|</span>
@@ -162,13 +159,55 @@ const APPROVED_ENGLISH_ANNOUNCEMENTS: AnnouncementItem[] = [
     }
   `]
 })
-export class NewsTickerComponent {
-  readonly announcements = signal<AnnouncementItem[]>(
-    [...APPROVED_ENGLISH_ANNOUNCEMENTS].sort(
-      (a, b) => a.priority - b.priority || b.publishedAtIso.localeCompare(a.publishedAtIso)
-    )
-  );
+export class NewsTickerComponent implements OnInit {
+  private readonly http = inject(HttpService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly announcements = signal<AnnouncementItem[]>([]);
   readonly selectedAnnouncement = signal<AnnouncementItem | null>(null);
+
+  ngOnInit(): void {
+    this.loadNews();
+  }
+
+  private loadNews(): void {
+    this.http
+      .call<unknown>(API_ENDPOINTS.NEWS.LIST, {
+        params: { page: 1, pageSize: 10, attachmenturl: true },
+        flags: { skipErrorToast: true }
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          const root = res && typeof res === 'object' ? (res as Record<string, unknown>) : {};
+          const rawItems = Array.isArray(root['items']) ? root['items'] : Array.isArray(res) ? res : [];
+          const mapped: AnnouncementItem[] = rawItems
+            .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+            .filter(item => item['status'] !== false)
+            .map((item, idx) => {
+              const title = String(item['title'] ?? '').trim();
+              const content = typeof item['content'] === 'string' && item['content'].trim() ? item['content'].trim() : title;
+              const createdAt = String(item['createdAt'] ?? '');
+              return {
+                id: String(item['id'] ?? idx + 1),
+                date: formatNewsDate(createdAt),
+                publishedAtIso: createdAt,
+                priority: idx + 1,
+                title,
+                text: content,
+                pdfUrl: resolveAttachmentUrl(item['attachmentUrl']),
+                fileName: extractFileName(item['attachmentUrl'])
+              };
+            })
+            .filter(item => !!item.text);
+
+          this.announcements.set(mapped);
+        },
+        error: () => {
+          this.announcements.set([]);
+        }
+      });
+  }
 
   openAnnouncementDetails(item: AnnouncementItem): void {
     this.selectedAnnouncement.set(item);

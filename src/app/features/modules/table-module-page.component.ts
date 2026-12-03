@@ -1967,10 +1967,28 @@ export class TableModulePageComponent {
       getAll,
       list: () => getAll().pipe(map(items => ({ items, total: items.length, page: 1, pageSize: items.length, totalPages: 1 }))),
       getById: id => this.http.call<unknown>({ method: 'GET', url: byId(id) }).pipe(map(one)),
-      create: body => this.http.call<unknown>({ method: 'POST', url: path }, { body }).pipe(map(one)),
+      create: body => {
+        const reqBody = path.toLowerCase() === '/news' ? this.toNewsFormData(body as Record<string, unknown>) : body;
+        return this.http.call<unknown>({ method: 'POST', url: path }, { body: reqBody }).pipe(map(one));
+      },
       update: (id, body) => this.http.call<unknown>({ method: 'PUT', url: byId(id) }, { body }).pipe(map(one)),
       delete: id => this.http.call<unknown>({ method: 'DELETE', url: byId(id) }).pipe(map(() => true))
     };
+  }
+
+  private toNewsFormData(body: Record<string, unknown>): FormData {
+    const fd = new FormData();
+    const title = String(body['title'] ?? body['Title'] ?? '').trim();
+    if (title) fd.append('Title', title);
+    const content = body['content'] ?? body['Content'];
+    if (typeof content === 'string' && content.trim()) fd.append('Content', content.trim());
+    const status = body['status'] ?? body['Status'];
+    if (status !== undefined && status !== null) {
+      fd.append('Status', String(status === true || String(status).toLowerCase() === 'active' || String(status).toLowerCase() === 'true'));
+    }
+    const link = body['attachmentUrl'] ?? body['AttachmentUrl'] ?? body['attachmentLink'] ?? body['AttachmentLink'];
+    if (typeof link === 'string' && link.trim()) fd.append('AttachmentLink', link.trim());
+    return fd;
   }
 }
 

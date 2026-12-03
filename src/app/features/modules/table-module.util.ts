@@ -186,7 +186,6 @@ export function moduleShape(rows: readonly ModuleRow[], maxColumns = 6): ModuleS
   const columns: TableColumn<ModuleItem>[] = [
     { key: 'sNo', label: 'S. No.', align: 'center', width: 'w-16 min-w-[65px]' },
     ...fields
-      .filter(f => f.kind !== 'textarea')
       .slice(0, maxColumns)
       .map(f => ({ key: f.key, label: f.label, format: (v: unknown) => moduleCellText(v) || '-' })),
     ...(activeKey ? [{ key: 'status', label: 'Status', type: 'custom' as const, align: 'center' as const }] : [])

@@ -161,7 +161,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
         </div>
 
         @if (loading()) {
-          <app-loader text="Loading registration form..." />
+          <app-loader activity="detail-page" text="Loading registration form..." />
         } @else if (loadError(); as message) {
           <app-empty-state title="Registration form could not be loaded" [description]="message" icon="error" />
           <div class="flex justify-center mt-4">

@@ -142,7 +142,7 @@ import {
         </div>
 
         @if (detailsLoading()) {
-          <app-loader text="Loading registration details..." />
+          <app-loader activity="detail-page" scope="section" text="Loading registration details..." />
         } @else if (f && permittedViewStepKeys().length > 0) {
           <app-otr-review
             [form]="f"

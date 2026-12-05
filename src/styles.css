@@ -1600,6 +1600,13 @@ pre {
   flex-shrink: 0;
 }
 
+.page-banner-actions .btn:not(.btn-icon) {
+  height: var(--height-button);
+  padding: 0 var(--space-5);
+  font-size: var(--font-size-button);
+  line-height: var(--line-height-body);
+}
+
 @media (max-width: 1366px) {
   .page-title-banner {
     min-height: 78px;
@@ -1678,6 +1685,12 @@ pre {
 
   .page-title-banner--panorama::after {
     opacity: 0.35;
+  }
+
+  .page-banner-actions .btn:not(.btn-icon) {
+    height: 36px;
+    padding: 0 var(--space-4);
+    font-size: 13px;
   }
 }
 

@@ -73,7 +73,7 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
 
         @if (detail(); as app) {
           <div class="flex items-center gap-2 flex-wrap">
-            @if (app.permissions.canRemark) {
+            @if (app.permissions.canRemark && stepKey() === 'activity') {
               <button appButton variant="outline" size="sm" type="button" [disabled]="busy()" (click)="modal.set('remark')">Remark</button>
             }
             @if (app.permissions.canDecide) {
@@ -450,7 +450,7 @@ export class ScrutinyDeskComponent {
     return [
       { label: 'Application No.', value: app.applicationNo, numeric: true },
       { label: 'Submitted On', value: reviewTime(app.submittedAt), numeric: true },
-      { label: 'OTR Reference No.', value: app.otrReferenceNo || '-', numeric: true },
+      { label: 'One Time Registration Reference No.', value: app.otrReferenceNo || '-', numeric: true },
       { label: 'EOI Reference No.', value: app.notice.refNo, numeric: true },
       { label: 'Scheme', value: app.notice.schemeName, numeric: false },
       { label: 'Documents Uploaded', value: `${this.uploadedCount()} of ${app.documents.length}`, numeric: true }

@@ -986,7 +986,7 @@ export const MOCK_DYNAMIC_FORM_BUILDER_ITEMS: DynamicFormBuilderItem[] = resolve
       {
         id: 'step-otr',
         stepNumber: 1,
-        title: 'OTR Profile',
+        title: 'One Time Registration Profile',
         fields: [
           { id: 'eoi-otr-1', label: 'NAME (SHORT NAME)', type: 'text', mandatory: true },
           { id: 'eoi-otr-2', label: 'FULL NAME OF ORGANIZATION', type: 'text', mandatory: true },

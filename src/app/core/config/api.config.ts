@@ -208,6 +208,13 @@ export const API_ENDPOINTS = {
     LOOKUPS: endpoint('GET', '/otr/lookups'),
     /** One step's definition with its current FormManager schema (not cached, unlike FORM); id = step key. */
     STEP_FORM: endpoint('GET', byId('/otr/form/steps')),
+    /** Admin: add a dynamic field to a step (body: the field); id = step key. */
+    STEP_FIELD_ADD: endpoint('POST', (stepKey: string | number) => `/otr/form/steps/${encodeURIComponent(String(stepKey))}/fields`),
+    /** Admin: remove a dynamic field from a step; id = `<stepKey>/<fieldKey>`. */
+    STEP_FIELD_DELETE: endpoint('DELETE', (id: string | number) => {
+      const [stepKey, fieldKey] = String(id).split('/');
+      return `/otr/form/steps/${encodeURIComponent(stepKey)}/fields/${encodeURIComponent(fieldKey)}`;
+    }),
     /** Organisation details (step 1); empty until saved. Its `status` is the registration status. */
     ME: endpoint('GET', '/otr/me'),
     SAVE_ORGANISATION: endpoint('POST', '/otr/me/organisation'),
@@ -370,7 +377,7 @@ export const API_ENDPOINTS = {
   DESIGNATIONS: master('/master/designations'),
   COURSES: master('/master/courses'),
   /** Blocks (`{ id, districtId, name, code, isActive }`), Block tab of the District & Block screen; create/update by district name or code. */
-  DISTRICTS: master('/master/district-blocks'),
+  DISTRICTS: master('/master/blocks'),
   /** Districts (`{ id, name, code, state, isActive }`), District tab of the District & Block screen; names for the block rows, dropdowns. */
   DISTRICT_MASTERS: master('/master/districts'),
   /** Document Master (`{ id, documentName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */

@@ -223,7 +223,7 @@ export const COURSE_ADAPTER: ResourceAdapter<CourseMasterItem> = {
     })
 };
 
-// ---- District & Block Master (blocks, /master/district-blocks): { id, districtId, name, code, isActive } ----
+// ---- District & Block Master (blocks, /master/blocks): { id, districtId, name, code, isActive } ----
 export const DISTRICT_BLOCK_ADAPTER: ResourceAdapter<DistrictBlockMasterItem> = {
   fromApi: (item, index) => {
     const raw = asRaw(item);

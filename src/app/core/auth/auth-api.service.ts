@@ -93,7 +93,7 @@ export class AuthApiService {
   }
 
   /** Sends a verification OTP for resetting an existing security PIN. */
-  sendPinResetOtp(): Observable<{ success?: boolean; message?: string; tempOtp?: string }> {
+  sendPinResetOtp(): Observable<{ success?: boolean; message?: string; destination?: string; demoOtp?: string }> {
     return this.http.call(API_ENDPOINTS.AUTH.TWO_STEP_PIN_SEND_OTP, {
       body: {},
       flags: { skipErrorToast: true }

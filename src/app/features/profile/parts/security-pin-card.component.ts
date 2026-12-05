@@ -133,11 +133,11 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
                         <span>{{ sendingOtp() ? 'Sending OTP...' : 'Send Verification OTP' }}</span>
                       </button>
                     } @else {
-                      @if (tempOtp(); as demoOtp) {
+                      @if (demoOtp(); as code) {
                         <div class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs">
                           <span class="text-emerald-900 font-medium">OTP:</span>
-                          <span class="tabular-nums font-bold tracking-widest text-emerald-800 select-all">{{ demoOtp }}</span>
-                          <button appButton variant="outline" size="xs" type="button" (click)="onOtpChange(demoOtp)">
+                          <span class="tabular-nums font-bold tracking-widest text-emerald-800 select-all">{{ code }}</span>
+                          <button appButton variant="outline" size="xs" type="button" (click)="onOtpChange(code)">
                             Fill OTP
                           </button>
                         </div>
@@ -247,7 +247,8 @@ export class SecurityPinCardComponent implements OnInit {
   protected readonly verifyWithOtp = signal(false);
   protected readonly otpSent = signal(false);
   protected readonly sendingOtp = signal(false);
-  protected readonly tempOtp = signal<string | null>(null);
+  // Shown only when the backend returns demoOtp (Development without an SMS gateway).
+  protected readonly demoOtp = signal<string | null>(null);
   protected readonly pin = signal('');
   protected readonly confirm = signal('');
   protected readonly saving = signal(false);
@@ -319,7 +320,7 @@ export class SecurityPinCardComponent implements OnInit {
     this.currentPin.set('');
     this.otpCode.set('');
     this.otpSent.set(false);
-    this.tempOtp.set(null);
+    this.demoOtp.set(null);
     this.verifyTouched.set(false);
     this.serverError.set(null);
     if (next) {
@@ -342,7 +343,7 @@ export class SecurityPinCardComponent implements OnInit {
             return;
           }
           this.otpSent.set(true);
-          this.tempOtp.set(res?.tempOtp ?? null);
+          this.demoOtp.set(res?.demoOtp ?? null);
           this.notifications.info(res?.message ?? 'Verification OTP sent.');
         },
         error: err => {
@@ -434,7 +435,7 @@ export class SecurityPinCardComponent implements OnInit {
     this.otpCode.set('');
     this.verifyWithOtp.set(false);
     this.otpSent.set(false);
-    this.tempOtp.set(null);
+    this.demoOtp.set(null);
     this.pin.set('');
     this.confirm.set('');
     this.attempted.set(false);

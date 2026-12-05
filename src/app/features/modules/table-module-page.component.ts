@@ -1142,6 +1142,11 @@ export class TableModulePageComponent {
     return table?.methods.includes('GET') ? tableApiPath(table.apiEndpoint) : null;
   });
 
+  /** The OTR registration form (`/api/otr/form`): its dynamic fields are edited through the OTR step-field endpoints. */
+  private isOtrForm(): boolean {
+    return this.tableName() === 'OtrForm' || (this.path()?.startsWith('/otr/form') ?? false);
+  }
+
   protected readonly idleMessage = computed(() =>
     this.table()?.apiEndpoint
       ? 'The data source of this module is not a portal API path, so its records cannot be shown here.'
@@ -1723,12 +1728,9 @@ export class TableModulePageComponent {
     this.deletingFieldKey.set(field.key);
 
     // If viewing the OTR form (/api/otr/form), use the dedicated step fields endpoint
-    const isOtr = this.tableName() === 'OtrForm' || (this.path()?.includes('/api/otr/form') ?? false);
+    const isOtr = this.isOtrForm();
     const deleteOp$ = isOtr
-      ? this.http.call<unknown>({
-        method: 'DELETE',
-        url: `/api/otr/form/steps/${step.stepKey}/fields/${field.key}`
-      })
+      ? this.http.call<unknown>(API_ENDPOINTS.OTR.STEP_FIELD_DELETE, { id: `${step.stepKey}/${field.key}` })
       : this.formApi.get(step.formLevelAttachKey || `otr-${step.stepKey.toLowerCase()}`).pipe(
         switchMap(existingForm => {
           const currentFields = existingForm.activeSchema?.fields ?? [];
@@ -1825,12 +1827,9 @@ export class TableModulePageComponent {
     };
 
     // If viewing OTR form (/api/otr/form), post directly to the dedicated OTR steps fields endpoint
-    const isOtr = this.tableName() === 'OtrForm' || (this.path()?.includes('/api/otr/form') ?? false);
+    const isOtr = this.isOtrForm();
     const saveOp$ = isOtr
-      ? this.http.call<unknown>(
-        { method: 'POST', url: `/api/otr/form/steps/${step.stepKey}/fields` },
-        { body: newField }
-      )
+      ? this.http.call<unknown>(API_ENDPOINTS.OTR.STEP_FIELD_ADD, { id: step.stepKey, body: newField })
       : this.formApi.get(formKey).pipe(
         switchMap(existingForm => {
           const currentFields = existingForm.activeSchema?.fields ?? [];

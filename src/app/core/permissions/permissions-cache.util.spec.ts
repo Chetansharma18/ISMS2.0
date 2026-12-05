@@ -40,9 +40,9 @@ describe('permissionsVersionChanged', () => {
 });
 
 describe('isPermissionsRequestUrl', () => {
-  it('recognises the permissions endpoints', () => {
+  it('recognises the permissions endpoint', () => {
     expect(isPermissionsRequestUrl('/api/auth/permissions')).toBe(true);
-    expect(isPermissionsRequestUrl('https://host/api/auth/permitted-tables/?x=1')).toBe(true);
+    expect(isPermissionsRequestUrl('https://host/api/auth/permissions/?x=1')).toBe(true);
     expect(isPermissionsRequestUrl('/api/master/sectors')).toBe(false);
   });
 });

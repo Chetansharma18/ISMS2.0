@@ -86,7 +86,7 @@ import { LoaderComponent } from '../loader/loader.component';
             @if (loading) {
               <tr class="bg-white">
                 <td [attr.colspan]="columns.length" class="py-10 text-center bg-white">
-                  <app-loader variant="compact" [centered]="false" text="Loading records" />
+                  <app-loader activity="fetch-records" text="Loading records" />
                 </td>
               </tr>
             } @else {

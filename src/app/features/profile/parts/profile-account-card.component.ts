@@ -14,7 +14,7 @@ import { AccountField } from '../profile-view.util';
   host: { class: 'block' },
   template: `
     @if (loading() && fields().length === 0) {
-      <app-loader text="Loading your profile..." />
+      <app-loader activity="detail-page" scope="section" text="Loading your profile..." />
     } @else if (fields().length === 0) {
       <app-empty-state title="No data found" />
     } @else {

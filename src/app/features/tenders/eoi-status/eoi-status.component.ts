@@ -536,7 +536,7 @@ export class EoiStatusComponent implements OnInit {
       { label: 'Scheme Category', value: app.notice.schemeCategory || '-' },
       { label: 'Submitted On', value: statusTime(app.submittedAt) },
       { label: 'Last Date of Submission', value: toDisplayDay(app.notice.closingDate ?? '') || '-' },
-      { label: 'OTR Reference No.', value: app.otrReferenceNo || '-' }
+      { label: 'One Time Registration Reference No.', value: app.otrReferenceNo || '-' }
     ];
   });
 

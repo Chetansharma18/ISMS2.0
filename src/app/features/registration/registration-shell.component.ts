@@ -284,7 +284,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
                       @if (!editMode() && canEditAnyStep()) {
                         <button appButton variant="outline" size="lg" type="button" (click)="enableEditMode()">
                           <app-icon name="edit" size="sm" />
-                          <span>Edit OTR</span>
+                          <span>Edit One Time Registration</span>
                         </button>
                       }
                       <button appButton size="lg" type="button" (click)="leave()">

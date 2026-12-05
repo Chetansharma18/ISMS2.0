@@ -167,7 +167,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     expect(comp.mode()).toBe('otr');
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('OTR Profile Completion');
+    expect(el.textContent).toContain('One Time Registration Profile Completion');
     expect(el.textContent).toContain('In Draft');
     expect(el.textContent).toContain('50%');
     expect(el.textContent).toContain('Account Details');
@@ -180,7 +180,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     fixture.detectChanges();
 
     expect(loadForProfileSpy).toHaveBeenCalledWith(['organisation', 'bank-details']);
-    expect(el.textContent).toContain('OTR Full Details');
+    expect(el.textContent).toContain('One Time Registration Full Details');
     expect(el.textContent).toContain('Skill Org Pvt Ltd');
     expect(el.textContent).toContain('SBI');
     // Only Organisation has edit permission; Authorized Person and Bank do not
@@ -242,7 +242,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     expect(el.textContent).toContain('100%');
     expect(el.textContent).toContain('OTR/20261202/00001');
 
-    const editOtrBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Edit OTR'));
+    const editOtrBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Edit One Time Registration'));
     expect(editOtrBtn).toBeTruthy();
 
     const viewBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('View Details'));
@@ -281,7 +281,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     });
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).not.toContain('Edit OTR');
+    expect(el.textContent).not.toContain('Edit One Time Registration');
 
     const viewBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('View Details'));
     viewBtn!.click();
@@ -319,7 +319,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Account Details');
     expect(text).toContain('superadmin@example.gov.in');
-    expect(text).not.toContain('OTR Profile Completion');
+    expect(text).not.toContain('One Time Registration Profile Completion');
   });
 
   it('calls loadProfile (/api/auth/me) for dept_admin without OTR', () => {

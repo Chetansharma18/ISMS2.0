@@ -37,7 +37,7 @@ import {
         <app-progress-ring [value]="completion()" [complete]="submitted()" class="w-20 h-20 sm:w-24 sm:h-24" />
         <div class="flex-1 min-w-0 space-y-1.5">
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <h2 class="text-base sm:text-[17px] font-bold text-[#25212A] m-0">OTR Profile Completion</h2>
+            <h2 class="text-base sm:text-[17px] font-bold text-[#25212A] m-0">One Time Registration Profile Completion</h2>
             @if (submitted()) {
               <app-status-badge variant="success">Submitted</app-status-badge>
             } @else if (isSubmissionDue()) {
@@ -83,7 +83,7 @@ import {
         @if (hasStarted() && canEditAny()) {
           <button appButton variant="outline" size="md" type="button" (click)="openEdit()">
             <app-icon name="edit" size="sm" />
-            <span>Edit OTR</span>
+            <span>Edit One Time Registration</span>
           </button>
         }
 
@@ -108,7 +108,7 @@ import {
       <div class="bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EADCE2]">
           <div>
-            <h3 class="text-base sm:text-lg font-bold text-[#25212A] m-0">OTR Full Details</h3>
+            <h3 class="text-base sm:text-lg font-bold text-[#25212A] m-0">One Time Registration Full Details</h3>
             <p class="text-xs text-[#625663] m-0 mt-0.5">
               @if (canEditAny()) {
                 Review your saved sections below and update any permitted section.
@@ -155,7 +155,7 @@ import {
             (viewDocument)="viewDocument.emit($event)"
           />
         } @else if (status) {
-          <p class="text-xs text-[#625663] m-0">No saved details are available for your permitted OTR sections yet.</p>
+          <p class="text-xs text-[#625663] m-0">No saved details are available for your permitted One Time Registration sections yet.</p>
         }
       </div>
     }

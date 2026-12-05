@@ -27,14 +27,14 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
           <p class="text-xs text-slate-500 m-0 mt-0.5">
             Profile details are taken from your One-Time Registration (OTR)
             @if (state.application()?.otrReferenceNo; as ref) { <span class="tabular-nums font-medium">({{ ref }})</span> }
-            and are locked for this application. To change them, update your OTR.
+            and are locked for this application. To change them, update your One Time Registration.
           </p>
         </div>
       </div>
 
       @if (incomplete().length > 0) {
         <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1" role="alert">
-          <p class="m-0 font-semibold">Your OTR is missing: {{ incomplete().join(', ') }}.</p>
+          <p class="m-0 font-semibold">Your One Time Registration is missing: {{ incomplete().join(', ') }}.</p>
           <p class="m-0">Complete it in <a routerLink="/registration" class="font-semibold underline">One Time Registration</a>, then reopen this application.</p>
         </div>
       }
@@ -48,7 +48,7 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
           (viewDocument)="state.viewProfileDocument($event)"
         />
       } @else {
-        <p class="text-xs text-slate-500 italic m-0">The OTR form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
+        <p class="text-xs text-slate-500 italic m-0">The One Time Registration form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
       }
 
       <div class="pt-4 border-t border-[#EADCE2] flex items-center justify-end gap-3">

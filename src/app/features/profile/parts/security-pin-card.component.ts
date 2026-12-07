@@ -247,7 +247,7 @@ export class SecurityPinCardComponent implements OnInit {
   protected readonly verifyWithOtp = signal(false);
   protected readonly otpSent = signal(false);
   protected readonly sendingOtp = signal(false);
-  // Shown only when the backend returns demoOtp (Development without an SMS gateway).
+  // The OTP the backend returns as tempOtp while no real SMS gateway is connected.
   protected readonly demoOtp = signal<string | null>(null);
   protected readonly pin = signal('');
   protected readonly confirm = signal('');
@@ -343,7 +343,7 @@ export class SecurityPinCardComponent implements OnInit {
             return;
           }
           this.otpSent.set(true);
-          this.demoOtp.set(res?.demoOtp ?? null);
+          this.demoOtp.set(res?.tempOtp ?? null);
           this.notifications.info(res?.message ?? 'Verification OTP sent.');
         },
         error: err => {

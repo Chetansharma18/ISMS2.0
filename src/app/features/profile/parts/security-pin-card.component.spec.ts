@@ -19,7 +19,7 @@ describe('SecurityPinCardComponent', () => {
 
   function setup(isPinSet = false) {
     getPinStatusSpy = vi.fn(() => of({ success: true, isPinSet }));
-    sendPinResetOtpSpy = vi.fn(() => of({ success: true, message: 'OTP sent', demoOtp: '654321' }));
+    sendPinResetOtpSpy = vi.fn(() => of({ success: true, message: 'OTP sent', tempOtp: '654321' }));
     setPinSpy = vi.fn(() => of({ success: true, message: 'OK' }));
     pinStoreBacking = new Map<string, unknown>();
 

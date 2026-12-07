@@ -54,7 +54,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
         >
           <!-- Top Accent Bar -->
           @if (showAccentBar) {
-            <div class="h-1 w-full shrink-0 rounded-t-xl" [ngClass]="accentBarClass"></div>
+            <div class="h-1 w-full shrink-0 rounded-t-[11px]" [ngClass]="accentBarClass"></div>
           }
 
           <!-- Modal Body -->

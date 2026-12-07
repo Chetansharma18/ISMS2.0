@@ -1,4 +1,5 @@
 import { Component, DestroyRef, TemplateRef, ViewChild, inject, signal, OnInit } from '@angular/core';
+import { PopupService } from '../../../shared/ui/popup/services/popup.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterModule, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -136,7 +137,7 @@ import {
             <div class="pt-2 pb-1.5 border-b border-slate-200/80 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="w-1.5 h-3.5 bg-navy rounded-xs inline-block"></span>
-                <h4 class="font-bold m-0" style="font-size: 13.5px !important; color: #0B3558 !important;">Communication Address</h4>
+                <h4 class="font-bold m-0" style="font-size: 13.5px !important; color: #7C0E44 !important;">Communication Address</h4>
               </div>
               <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
                 <input
@@ -196,6 +197,7 @@ export class AspirantDetailComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private aspirantService = inject(AspirantService);
   private docViewer = inject(DocumentViewerService);
+  private popup = inject(PopupService, { optional: true });
 
   aspirant = signal<AspirantRecord | null>(null);
   isEditMode = signal<boolean>(false);
@@ -412,8 +414,17 @@ export class AspirantDetailComponent implements OnInit {
     }
   }
 
-  deleteDocument(doc: AspirantDocumentItem): void {
-    if (!confirm(`Remove the document "${doc.docName}"?`)) return;
+  async deleteDocument(doc: AspirantDocumentItem): Promise<void> {
+    const message = `Remove the document "${doc.docName}"?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+        title: 'Remove Document',
+        message,
+        confirmLabel: 'Remove',
+        variant: 'danger'
+      })
+      : confirm(message);
+    if (!confirmed) return;
 
     const current = this.aspirant();
     if (!current) return;

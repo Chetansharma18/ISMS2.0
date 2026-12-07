@@ -56,7 +56,7 @@ describe('table-module.util (generic page of a permitted table)', () => {
         { key: 'isPinned', label: 'Is Pinned', kind: 'flag' },
         { key: 'sortOrder', label: 'Sort Order', kind: 'number' }
       ]);
-      expect(shape.columns.map(c => c.key)).toEqual(['sNo', 'title', 'attachmentUrl', 'isPinned', 'sortOrder', 'status']);
+      expect(shape.columns.map(c => c.key)).toEqual(['sNo', 'title', 'content', 'attachmentUrl', 'isPinned', 'sortOrder', 'status']);
     });
 
     it('gives no table without records or without an id', () => {

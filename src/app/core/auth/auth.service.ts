@@ -125,7 +125,6 @@ export class AuthService {
   private readonly STORAGE_KEY = 'isms_user';
   private readonly USER_DETAILS_KEY = 'isms_user_details';
   private readonly SESSION_ROLES_KEY = 'isms_session_roles';
-  private readonly OTP_VERIFIED_KEY = 'isms_dept_admin_otp_verified';
   private readonly OTR_PROMPT_DISMISSED_KEY = 'isms_otr_prompt_dismissed';
 
   /** Controls visibility of the theme-based SSO redirecting modal */
@@ -133,9 +132,6 @@ export class AuthService {
 
   /** Active logged in user persona */
   currentUser = signal<UserPersona | null>(null);
-
-  /** Flag indicating whether the current department admin session has verified OTP */
-  isDeptAdminOtpVerified = signal<boolean>(false);
 
   /** Roles granted to the signed-in user. Empty when the user holds a single role. */
   readonly assignedRoles = computed<AssignedRole[]>(() => {
@@ -199,9 +195,6 @@ export class AuthService {
       }
     } catch {
       // Fallback gracefully
-    }
-    if (this.storage.getSessionString(this.OTP_VERIFIED_KEY) === 'true') {
-      this.isDeptAdminOtpVerified.set(true);
     }
   }
 
@@ -273,7 +266,6 @@ export class AuthService {
     }
     this.storage.removeSessionItem(this.OTR_PROMPT_DISMISSED_KEY);
     this.login(persona, null);
-    this.setDeptAdminOtpVerified(persona.role === 'dept_admin' || persona.role === 'super_admin');
 
     // Load the table permissions (GET /auth/permissions), then open the first screen the user may use.
     const goHome = () => {
@@ -390,15 +382,6 @@ export class AuthService {
     }
   }
 
-  setDeptAdminOtpVerified(verified: boolean): void {
-    this.isDeptAdminOtpVerified.set(verified);
-    if (verified) {
-      this.storage.setSessionString(this.OTP_VERIFIED_KEY, 'true');
-    } else {
-      this.storage.removeSessionItem(this.OTP_VERIFIED_KEY);
-    }
-  }
-
   logout(): void {
     this.clearLocalSession();
 
@@ -427,7 +410,6 @@ export class AuthService {
   private clearLocalSession(): void {
     this.tokens.clear();
     this.currentUser.set(null);
-    this.setDeptAdminOtpVerified(false);
     this.storage.removeItem(this.STORAGE_KEY);
     this.storage.removeSessionItem(this.OTR_PROMPT_DISMISSED_KEY);
     this.storage.removeItem(this.USER_DETAILS_KEY);
@@ -468,10 +450,6 @@ export class AuthService {
 
     this.currentUser.set(persona);
     this.storage.setItem(this.STORAGE_KEY, persona);
-
-    // The session is already authenticated, so returning to the department
-    // workspace must not prompt for OTP again.
-    this.setDeptAdminOtpVerified(true);
 
     if (navigate) {
       this.router.navigate([target.defaultRoute]);

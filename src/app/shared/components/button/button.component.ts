@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, inject, input } from '@angular/core';
-import { IconComponent } from '../icon/icon.component';
 
 /**
  * What the button is for:
@@ -30,7 +29,7 @@ export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
   selector: 'button[appButton], a[appButton]',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [],
   host: {
     '[class]': 'classes()',
     '[attr.type]': 'nativeType()',
@@ -40,7 +39,13 @@ export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
   },
   template: `
     @if (loading()) {
-      <app-icon name="spinner" [stroke]="2.5" class="animate-spin" />
+      <span class="app-loader app-loader--inline" aria-hidden="true">
+        <span class="signature-wave">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+      </span>
     }
     <ng-content />
   `

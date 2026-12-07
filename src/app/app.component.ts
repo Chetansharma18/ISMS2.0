@@ -14,6 +14,7 @@ import { TableAccessService } from './core/permissions/table-access.service';
 import { ToastOutletComponent } from './shared/components/toast-outlet/toast-outlet.component';
 import { BackdropComponent } from './shared/components/backdrop/backdrop.component';
 import { ActionModalComponent } from './shared/components/action-modal/action-modal.component';
+import { AppPopupHostComponent } from './shared/ui/popup/components/app-popup-host.component';
 import { ConnectivityService } from './core/services/connectivity.service';
 
 @Component({
@@ -28,12 +29,15 @@ import { ConnectivityService } from './core/services/connectivity.service';
     SsoLoginStepsModalComponent,
     ToastOutletComponent,
     BackdropComponent,
-    ActionModalComponent
+    ActionModalComponent,
+    AppPopupHostComponent
   ],
   template: `
     <div class="h-screen overflow-hidden flex flex-col text-slate-900 antialiased relative" style="background-color: #FFFFFF;">
       <!-- Global toast notifications (NotificationService) -->
       <app-toast-outlet></app-toast-outlet>
+      <!-- Global programmatic confirmation/alert popups (PopupService) -->
+      <app-popup-host />
 
       <!-- Theme-Based Blurred SSO Redirection Popup -->
       @if (authService.isRedirecting()) {
@@ -78,7 +82,7 @@ import { ConnectivityService } from './core/services/connectivity.service';
             </div>
           }
 
-          <main class="flex-1 min-w-0 overflow-y-auto flex flex-col" style="background-color: #FFFFFF;">
+          <main class="main-workspace flex-1 min-w-0 overflow-y-auto flex flex-col">
             <router-outlet></router-outlet>
           </main>
         </div>

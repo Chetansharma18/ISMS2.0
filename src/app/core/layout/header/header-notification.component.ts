@@ -209,6 +209,7 @@ export class HeaderNotificationComponent {
       this.clearCloseTimer();
       this.isClosing.set(false);
       this.isOpen.set(true);
+      this.notificationService.refresh();
     }
   }
 

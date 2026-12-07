@@ -109,7 +109,7 @@ export type FaqCategory =
         <!-- Subtle Rajasthan Fort Outline Silhouette in background -->
         <div
           class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none opacity-20"
-          style="background-image: url('/hero-bg.png'); background-position: right 20%;"
+          style="background-image: url('/raj.png'); background-position: right 20%;"
         ></div>
 
         <div class="relative z-10 max-w-4xl mx-auto text-center space-y-3 sm:space-y-4">

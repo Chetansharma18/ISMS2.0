@@ -358,7 +358,19 @@ export const API_ENDPOINTS = {
   DOITC_DEVICES: readOnly('/attendance/doitc-devices'),
 
   // Payments
-  PAYMENTS: crud('/payments/transactions'),
+  PAYMENTS: {
+    ...crud('/payments/transactions'),
+    VERIFY: endpoint('GET', (prn: string | number) => `/payments/verify/${encodeURIComponent(String(prn))}`),
+    REPORTS: endpoint('POST', '/payments/reports'),
+    MY_LIST: endpoint('GET', '/payments/my'),
+    MY_GET: endpoint('GET', (prn: string | number) => `/payments/my/${encodeURIComponent(String(prn))}`),
+    REFUND: endpoint('POST', '/payments/refunds')
+  },
+
+  // Public news & announcements
+  NEWS: {
+    LIST: endpoint('GET', '/news')
+  },
 
   // Portal notifications (bell icon)
   NOTIFICATIONS: {

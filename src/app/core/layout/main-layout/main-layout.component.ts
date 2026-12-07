@@ -43,7 +43,7 @@ import { BackdropComponent } from '../../../shared/components/backdrop/backdrop.
           </div>
         }
         
-        <main class="flex-1 min-w-0 h-full overflow-y-auto flex flex-col" style="background-color: #FFFFFF;">
+        <main class="main-workspace flex-1 min-w-0 h-full overflow-y-auto flex flex-col">
           <ng-content></ng-content>
           @if (showFooter) {
             <app-footer class="shrink-0 mt-auto"></app-footer>

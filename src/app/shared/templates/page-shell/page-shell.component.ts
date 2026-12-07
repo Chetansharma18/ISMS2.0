@@ -13,7 +13,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   selector: 'app-page-shell',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block w-full min-h-full bg-background text-primary font-sans' },
+  host: { class: 'block w-full min-h-full bg-transparent text-primary font-sans' },
   template: `
     <div class="p-4 sm:p-5 space-y-3 font-sans">
       <ng-content />

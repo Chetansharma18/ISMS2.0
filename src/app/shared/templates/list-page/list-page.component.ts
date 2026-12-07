@@ -32,31 +32,34 @@ import { MasterFilterBarComponent } from '../../components/master-filter-bar/mas
   },
   template: `
     <app-page-shell>
-      <app-page-header
-        [title]="title()"
-        [breadcrumbs]="breadcrumbs()"
-      >
-        <ng-content select="[headerActions]" />
-      </app-page-header>
+      <div class="sticky top-0 z-30 bg-white -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 pt-4 sm:pt-5 pb-1 space-y-3">
+        <app-page-header
+          [title]="title()"
+          [breadcrumbs]="breadcrumbs()"
+        >
+          <ng-content select="[headerActions]" />
+        </app-page-header>
 
-      <ng-content select="[beforeTable]" />
+        <ng-content select="[beforeTable]" />
 
-      @if (searchable()) {
-        <app-master-filter-bar
-          [(searchQuery)]="searchQuery"
-          [searchPlaceholder]="searchPlaceholder()"
-          [showStatusFilter]="false"
-          [totalCount]="data().length"
-          [filteredCount]="data().length"
-          [itemUnit]="itemUnit()"
-          [showCount]="false"
-          (resetFilters)="searchQuery.set('')"
-        />
-      }
+        @if (searchable()) {
+          <app-master-filter-bar
+            [(searchQuery)]="searchQuery"
+            [searchPlaceholder]="searchPlaceholder()"
+            [showStatusFilter]="false"
+            [totalCount]="data().length"
+            [filteredCount]="data().length"
+            [itemUnit]="itemUnit()"
+            [showCount]="false"
+            (resetFilters)="searchQuery.set('')"
+          />
+        }
+      </div>
 
       <app-table
         [columns]="columns()"
         [data]="data()"
+        [loading]="loading()"
         [pagination]="pagination()"
         [pageSize]="pageSize()"
         [itemUnit]="itemUnit()"
@@ -81,6 +84,7 @@ export class ListPageComponent {
   // The row type is the caller's own, like on app-table, so it is left open here.
   readonly columns = input.required<TableColumn<any>[]>();
   readonly data = input.required<unknown[]>();
+  readonly loading = input(false);
   readonly pagination = input(true);
   readonly pageSize = input(10);
   readonly itemUnit = input('entries');

@@ -49,7 +49,10 @@ const OTP_LENGTH = 6;
         } @else {
           <div class="space-y-2">
             <span class="block text-xs font-semibold text-slate-800">Enter OTP <span class="text-rose-600">*</span></span>
-            <p class="m-0 text-slate-600 leading-relaxed">A {{ otpLength }}-digit OTP was sent to {{ challenge()!.mobileMasked }}.</p>
+            <p class="m-0 text-slate-600 leading-relaxed">
+              A {{ otpLength }}-digit OTP was sent to
+              <span class="masked-destination font-semibold text-slate-800">{{ challenge()!.mobileMasked }}</span>.
+            </p>
             <app-otp-input [length]="otpLength" [value]="otp()" (valueChange)="otp.set($event)" />
             <div class="flex items-center justify-between text-[11px]">
               <button appButton variant="ghost" size="sm" type="button" [disabled]="busy() || wait() > 0" (click)="sendOtp()">

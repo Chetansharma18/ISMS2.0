@@ -1,5 +1,5 @@
 import '@angular/compiler';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createEnvironmentInjector, provideZonelessChangeDetection, runInInjectionContext, signal } from '@angular/core';
 import { TenderAppealSectionComponent } from './tender-appeal-section.component';
 import { SubmittedTender } from '../../../core/models/tender.model';
@@ -35,7 +35,10 @@ function makeTender(overrides: Partial<SubmittedTender> = {}): SubmittedTender {
 
 describe('TenderAppealSectionComponent', () => {
   it('correctly identifies appeal state and supports appeal in both rejected and approved cases within 7 days', () => {
-    // 1. Submitted tender: not eligible for appeal, canAppeal is false
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 25)); // 25-Nov-2026: within 28/29-Nov deadlines, past 17-Nov deadline
+    try {
+      // 1. Submitted tender: not eligible for appeal, canAppeal is false
     const submittedTender = makeTender({ submittedStatus: 'Submitted' });
     const tenderSignal = signal(submittedTender);
 
@@ -110,5 +113,8 @@ describe('TenderAppealSectionComponent', () => {
     tenderSignal.set(approvedAppealedTender);
     expect((comp as any).isRejected()).toBe(true);
     expect((comp as any).canAppeal(approvedAppealedTender)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

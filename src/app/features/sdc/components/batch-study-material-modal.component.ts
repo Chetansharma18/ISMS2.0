@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { PopupService } from '../../../shared/ui/popup/services/popup.service';
 import {
   ButtonComponent,
   FilterTabsComponent,
@@ -249,6 +250,7 @@ interface MaterialRow {
 export class BatchStudyMaterialModalComponent {
   private readonly batches = inject(BatchService);
   private readonly docViewer = inject(DocumentViewerService);
+  private readonly popup = inject(PopupService, { optional: true });
 
   /** Id of the approved batch the material is for. */
   readonly batchId = input.required<string>();
@@ -438,9 +440,19 @@ export class BatchStudyMaterialModalComponent {
     this.resetForm();
   }
 
-  protected remove(id: string): void {
+  protected async remove(id: string): Promise<void> {
     const material = this.materialOf(id);
-    if (!material || !confirm(`Remove "${material.title}" from the study material of this batch?`)) return;
+    if (!material) return;
+    const message = `Remove "${material.title}" from the study material of this batch?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+        title: 'Remove Study Material',
+        message,
+        confirmLabel: 'Remove',
+        variant: 'danger'
+      })
+      : confirm(message);
+    if (!confirmed) return;
     this.batches.removeStudyMaterial(this.batchId(), id);
     if (this.editingId() === id) this.cancelEdit(false);
   }

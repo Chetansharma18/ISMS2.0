@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, map } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NotificationService } from '../../core/services/notification.service';
+import { PortalNotificationService } from '../../core/services/portal-notification.service';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { StorageService } from '../../core/services/storage.service';
@@ -253,27 +254,29 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
         <!-- ====================================================================
            VIEW 3: ACTIVE EOI TABLE (Using Reusable PageHeader & DataTable)
            ==================================================================== -->
-        <div class="p-4 sm:p-5 space-y-4 font-sans" style="background-color: #ffffff;">
+        <div class="p-4 sm:p-5 space-y-4 font-sans bg-transparent">
           
-          <app-schemes-header
-            [(searchQuery)]="searchQuery"
-            [suggestions]="searchSuggestions()"
-            [isSuperAdmin]="isSuperAdmin()"
-            (searchChange)="onSearchChange($event)"
-            (configureEoi)="openConfigureScreen()"
-          ></app-schemes-header>
+          <div class="sticky top-0 z-30 bg-white -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 pt-4 sm:pt-5 pb-1 space-y-3">
+            <app-schemes-header
+              [(searchQuery)]="searchQuery"
+              [suggestions]="searchSuggestions()"
+              [isSuperAdmin]="isSuperAdmin()"
+              (searchChange)="onSearchChange($event)"
+              (configureEoi)="openConfigureScreen()"
+            ></app-schemes-header>
 
-          <!-- Schemes Filter Bar (Dropdown filters - NO BUTTONS) -->
-          <app-master-filter-bar
-            [(searchQuery)]="searchQuery"
-            searchPlaceholder="Search by scheme name, ref no, category..."
-            [(status)]="statusFilter"
-            [showStatusFilter]="true"
-            [statusOptions]="statusFilterOptions()"
-            [filters]="schemeFilters()"
-            [(filterValues)]="filterValues"
-            (resetFilters)="resetFilters()"
-          />
+            <!-- Schemes Filter Bar (Dropdown filters - NO BUTTONS) -->
+            <app-master-filter-bar
+              [(searchQuery)]="searchQuery"
+              searchPlaceholder="Search by scheme name, ref no, category..."
+              [(status)]="statusFilter"
+              [showStatusFilter]="true"
+              [statusOptions]="statusFilterOptions()"
+              [filters]="schemeFilters()"
+              [(filterValues)]="filterValues"
+              (resetFilters)="resetFilters()"
+            />
+          </div>
 
           <!-- Unfinished EOI applications of the signed-in applicant -->
           @for (draft of pendingDrafts(); track draft.refNo) {
@@ -313,12 +316,12 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
           >
           </app-table>
 
-          <!-- Scheme name centered, with static top-right "NEW" / "Expired" / "Pending" status tags -->
+          <!-- Scheme name centered, with inline "NEW" / "Expired" / "Pending" status tags -->
           <ng-template #schemeNameTemplate let-item>
-            <div class="relative flex items-center justify-center min-h-[28px] px-10">
+            <div class="flex flex-wrap items-center justify-center gap-1.5 min-h-[28px] px-1">
               <span class="text-slate-800 font-medium text-[13px] leading-snug text-center">{{ item.schemeName }}</span>
               @if (isSchemeExpired(item) || isNewScheme(item) || draftFor(item.refNo)) {
-                <div class="absolute -top-1 -right-1.5 inline-flex items-center gap-1 shrink-0">
+                <span class="inline-flex items-center gap-1 shrink-0">
                   @if (isSchemeExpired(item)) {
                     <span
                       class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wide uppercase bg-rose-50 text-rose-700 border border-rose-200 leading-none"
@@ -343,7 +346,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
                       Pending
                     </span>
                   }
-                </div>
+                </span>
               }
             </div>
           </ng-template>
@@ -450,6 +453,7 @@ export class TendersPageComponent {
 
   private readonly http = inject(HttpService);
   private readonly dataEngine = inject(DataEngineService);
+  private readonly portalNotifications = inject(PortalNotificationService, { optional: true });
   /** EOI administration: the EOI Configuration route and the EoiNotices permission (from the backend). */
   readonly isSuperAdmin = computed(() => this.router.url.startsWith('/admin/eoi-configuration') && this.schemeService.isAdmin());
   readonly isNewOrExistingUser = computed(() => this.permissions.hasRole(['new_user', 'existing_user']));
@@ -1337,7 +1341,8 @@ export class TendersPageComponent {
         next: () => {
           this.committeeSaving.set(false);
           this.closeCommitteeModal();
-          this.notifications.success('Committee saved.');
+          this.notifications.success('Committee saved and assigned members notified.');
+          this.portalNotifications?.refresh();
         },
         error: (error: unknown) => {
           this.committeeSaving.set(false);
@@ -1445,26 +1450,37 @@ export class TendersPageComponent {
 
     save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: saved => {
-        const finish = () => {
+        const finish = (showSuccess = true) => {
           this.isSubmitting.set(false);
           this.showConfigureScreen.set(false);
           this.editingSchemeRefNo.set(null);
           this.editingDetail = null;
           this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+          if (showSuccess) {
+            const ref = saved.refNo || this.newEoiData.refNo;
+            if (saveAsDraft) {
+              this.notifications.success(`EOI "${ref}" saved as draft.`);
+            } else if (!editing || editing.status === 'Draft') {
+              this.notifications.success(`Congratulations! EOI "${ref}" configured and published.`);
+            } else {
+              this.notifications.success(`EOI "${ref}" configuration updated.`);
+            }
+          }
+          this.portalNotifications?.refresh();
         };
         if (corrigendum?.file && corrigendum.title?.trim()) {
           this.schemeService
             .addCorrigendum(saved.id, corrigendum.title.trim(), corrigendum.file)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-              next: finish,
+              next: () => finish(true),
               error: (error: unknown) => {
-                finish();
+                finish(false);
                 this.fileError.set(this.errorText(error));
               }
             });
         } else {
-          finish();
+          finish(true);
         }
       },
       error: (error: unknown) => {

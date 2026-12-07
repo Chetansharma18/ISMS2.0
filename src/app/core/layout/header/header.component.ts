@@ -49,61 +49,7 @@ import { ModalService } from '../../../shared/services/modal.service';
       [class.z-0]="modalService.hasOpenModal()"
       role="banner"
     >
-      <!-- Level 1: Government Identification & Accessibility Utility Strip -->
-      <div class="government-utility-bar">
-        <div class="public-header-container utility-inner">
-          <div class="government-identity">
-            राजस्थान सरकार &nbsp;|&nbsp; Government of Rajasthan
-          </div>
-
-          <div class="accessibility-actions">
-            <a class="skip-content" href="#main-content" (click)="skipToMainContent($event)">
-              Skip to Main Content
-            </a>
-            <span class="w-px h-3.5 bg-[#EADCE2]" aria-hidden="true"></span>
-            <div class="inline-flex items-center gap-1" role="group" aria-label="Text size">
-              <button
-                appButton
-                [variant]="fontScale() === 'sm' ? 'secondary' : 'ghost'"
-                size="xs"
-                type="button"
-                (click)="setFontScale('sm')"
-                [attr.aria-pressed]="fontScale() === 'sm'"
-                title="Decrease text size"
-                aria-label="Decrease text size"
-              >
-                A-
-              </button>
-              <button
-                appButton
-                [variant]="fontScale() === 'md' ? 'secondary' : 'ghost'"
-                size="xs"
-                type="button"
-                (click)="setFontScale('md')"
-                [attr.aria-pressed]="fontScale() === 'md'"
-                title="Default text size"
-                aria-label="Default text size"
-              >
-                A
-              </button>
-              <button
-                appButton
-                [variant]="fontScale() === 'lg' ? 'secondary' : 'ghost'"
-                size="xs"
-                type="button"
-                (click)="setFontScale('lg')"
-                [attr.aria-pressed]="fontScale() === 'lg'"
-                title="Increase text size"
-                aria-label="Increase text size"
-              >
-                A+
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Level 2: Main Institutional Branding Header -->
+      <!-- Main Institutional Branding Header -->
       <div class="institutional-header">
         <div class="public-header-container branding-inner">
           <div class="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -421,7 +367,6 @@ export class HeaderComponent {
   @Output() toggleMobileMenu = new EventEmitter<void>();
 
   readonly selectedLanguage = signal<'en' | 'hi'>('en');
-  readonly fontScale = signal<'sm' | 'md' | 'lg'>('md');
   readonly isLandingPage = signal<boolean>(true);
   readonly isSsoPage = signal<boolean>(false);
   readonly dropdownOpen = signal<boolean>(false);
@@ -506,24 +451,6 @@ export class HeaderComponent {
   onLanguageChange(lang: 'en' | 'hi'): void {
     this.selectedLanguage.set(lang);
     this.languageChanged.emit(lang);
-  }
-
-  setFontScale(scale: 'sm' | 'md' | 'lg'): void {
-    this.fontScale.set(scale);
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.fontSize =
-        scale === 'sm' ? '14px' : scale === 'lg' ? '18px' : '16px';
-    }
-  }
-
-  skipToMainContent(event: Event): void {
-    event.preventDefault();
-    if (typeof document === 'undefined') return;
-    const target = document.getElementById('main-content');
-    if (target) {
-      target.focus({ preventScroll: false });
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   }
 
   onLoginClick(): void {

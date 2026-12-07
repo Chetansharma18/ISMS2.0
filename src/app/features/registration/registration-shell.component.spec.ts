@@ -135,8 +135,10 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
   it('saves the step with POST on Next Step and moves on when the backend accepts it', () => {
     start();
     const step = component.form()!.steps[0];
+    const panField = stepFields(step).find(f => f.key === 'panCardDoc')!;
     component.onValueChange(step, 'organisationName', 'Company 1');
     component.onValueChange(step, 'organisationPan', 'abcde1234f');
+    component.uploadDocument(panField, new File(['%PDF-1.4'], 'pan.pdf', { type: 'application/pdf' }));
     component.nextStep();
 
     const req = backend.expectOne(url('/otr/me/organisation'));
@@ -147,12 +149,16 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     expect('panCardDoc' in req.request.body).toBe(false);
     req.flush(org());
 
+    backend.expectOne(url('/otr/me/documents/pan-card')).flush(org({ panCardFileName: 'pan.pdf' }));
+
     expect(component.activeStep()).toBe(2);
     expect(component.values()['organisation']['organisationPan']).toBe('ABCDE1234F');
   });
 
   it('stays on the step and shows the backend messages under the fields on 400', () => {
     start();
+    const panField = stepFields(component.form()!.steps[0]).find(f => f.key === 'panCardDoc')!;
+    component.uploadDocument(panField, new File(['%PDF-1.4'], 'pan.pdf', { type: 'application/pdf' }));
     component.nextStep();
     backend.expectOne(url('/otr/me/organisation')).flush(
       { success: false, code: 'VALIDATION_FAILED', message: 'Validation failed.', errors: [{ code: 'VALIDATION_ERROR', field: 'OrganisationName', message: 'Organisation name is required.' }] },
@@ -171,6 +177,8 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
 
   it('shows ASP.NET model binding errors (ProblemDetails) under their fields too', () => {
     start();
+    const panField = stepFields(component.form()!.steps[0]).find(f => f.key === 'panCardDoc')!;
+    component.uploadDocument(panField, new File(['%PDF-1.4'], 'pan.pdf', { type: 'application/pdf' }));
     component.nextStep();
     backend.expectOne(url('/otr/me/organisation')).flush(
       {
@@ -422,7 +430,10 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
   });
 
   it('asks for a reason and saves a change to a saved step with PATCH', () => {
-    start({ organisation: org(), person: person() });
+    start({
+      organisation: org({ panCardFileName: 'pan.pdf' }),
+      person: person({ identityDocumentFileName: 'id.pdf' })
+    });
     component.goToStep(1);
     flushStepReads();
     const step = component.form()!.steps[0];
@@ -563,5 +574,39 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     expect(component.readOnly()).toBe(false);
     expect(component.hasPreviousNavigableStep()).toBe(false);
     expect(component.stepperSteps().map(s => !!s.disabled)).toEqual([true, true, false, false]);
+  });
+
+  it('does not prompt for Reason for change when moving to another section or clicking Next without changes despite stale local draft', () => {
+    const storage = TestBed.inject(StorageService);
+    const backing = new Map<string, unknown>();
+    backing.set('isms_otr_local_draft_guest', {
+      editMode: true,
+      steps: { organisation: { organisationName: 'Old Unsaved Name' } },
+      savedAt: '2026-01-01T09:00:00Z'
+    });
+    storage.getItem = <T>(key: string) => (backing.has(key) ? (backing.get(key) as T) : null);
+    storage.setItem = (key: string, value: unknown) => { backing.set(key, value); };
+    storage.removeItem = (key: string) => { backing.delete(key); };
+
+    start({
+      organisation: org({ status: 'Submitted', panCardFileName: 'pan.pdf', updatedAt: '2026-01-02T10:00:00Z' }),
+      person: person({ status: 'Submitted', identityDocumentFileName: 'id.pdf', updatedAt: '2026-01-02T10:00:00Z' }),
+      bank: bank({ status: 'Submitted', updatedAt: '2026-01-02T10:00:00Z' })
+    });
+
+    component.enableEditMode(1);
+    flushStepReads();
+    expect(component.values()['organisation']['organisationName']).toBe('Company 1');
+
+    // Clicking Next Step or another section without changes must not open Reason modal.
+    component.nextStep();
+    flushStepReads();
+    expect(component.reasonOpen()).toBe(false);
+    expect(component.activeStep()).toBe(2);
+
+    component.goToStep(3);
+    flushStepReads();
+    expect(component.reasonOpen()).toBe(false);
+    expect(component.activeStep()).toBe(3);
   });
 });

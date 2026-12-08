@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { API_ENDPOINTS, buildApiUrl } from '../../../../core/config/api.config';
 import { HttpService } from '../../../../core/http/http.service';
+import { ApiActions, actionEndpoint, listActionsOf, recordActionsOf } from '../../../../core/http/api-actions';
 import { AppPopupComponent } from '../../../../shared/ui/popup/components/app-popup.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
@@ -21,7 +22,8 @@ export interface AnnouncementItem {
   publishedAtIso: string;
   pdfUrl?: string;
   fileName?: string;
-  actions?: Record<string, { method: string; url: string }>;
+  /** What the backend lets the visitor do with this item (see core/http/api-actions). */
+  actions?: ApiActions;
 }
 
 function formatNewsDate(raw: unknown): string {
@@ -183,6 +185,8 @@ export class NewsTickerComponent implements OnInit {
         next: res => {
           const root = res && typeof res === 'object' ? (res as Record<string, unknown>) : {};
           const rawItems = Array.isArray(root['items']) ? root['items'] : Array.isArray(res) ? res : [];
+          // Actions come per item, or once for the list as templates ("/api/news/{id}").
+          const listActions = listActionsOf(res);
           const mapped: AnnouncementItem[] = rawItems
             .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
             .filter(item => item['status'] !== false)
@@ -199,10 +203,7 @@ export class NewsTickerComponent implements OnInit {
                 text: content,
                 pdfUrl: resolveAttachmentUrl(item['attachmentUrl']),
                 fileName: extractFileName(item['attachmentUrl']),
-                actions:
-                  item['actions'] && typeof item['actions'] === 'object'
-                    ? (item['actions'] as Record<string, { method: string; url: string }>)
-                    : undefined
+                actions: recordActionsOf(item, listActions) ?? undefined
               };
             })
             .filter(item => !!item.text);
@@ -217,11 +218,17 @@ export class NewsTickerComponent implements OnInit {
 
   openAnnouncementDetails(item: AnnouncementItem): void {
     this.selectedAnnouncement.set(item);
-    if (!item.actions?.['view'] && !item.id) return;
+    // The full text comes from the item's own "view" action. Items without actions (older responses) use the
+    // registered GET /news/{id}; an item whose actions leave out "view" is shown as listed.
+    const view = item.actions?.view;
+    if (item.actions && !view) return;
+    const request = view
+      ? { endpoint: actionEndpoint(view), id: undefined }
+      : { endpoint: API_ENDPOINTS.NEWS.GET, id: item.id };
 
     this.http
-      .call<Record<string, unknown>>(API_ENDPOINTS.NEWS.GET, {
-        id: item.id,
+      .call<Record<string, unknown>>(request.endpoint, {
+        id: request.id,
         params: { attachmenturl: true },
         flags: { skipErrorToast: true }
       })

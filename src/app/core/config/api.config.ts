@@ -116,7 +116,7 @@ export const API_ENDPOINTS = {
     ADD: endpoint('POST', '/eoi/configurations'),
     /** Header `If-Match: <concurrencyStamp>`. */
     UPDATE: endpoint('PUT', byId('/eoi/configurations')),
-    SET_STATUS: endpoint('PATCH', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/status`),
+    SET_STATUS: endpoint('PUT', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/status`),
     DELETE: endpoint('DELETE', byId('/eoi/configurations')),
     /** multipart: title, kind (Document | Corrigendum), file */
     ADD_ATTACHMENT: endpoint('POST', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/attachments`),

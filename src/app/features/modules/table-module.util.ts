@@ -1,6 +1,7 @@
 import type { TableColumn } from '../../shared/components/table/table.types';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
 import { formatDateTime } from '../../shared/utils/date.util';
+import { ApiActions, listActionsOf, recordActionsOf } from '../../core/http/api-actions';
 
 /*
  * Helpers for the generic page of a permitted table without a dedicated screen. The page reads the table's
@@ -14,6 +15,8 @@ export interface ModuleData {
   rows: ModuleRow[] | null;
   /** The fields of a single object, when it returned no list (e.g. a diagnostics summary). */
   record: ModuleRow | null;
+  /** The list's own actions (e.g. `create`), when the response sent them next to the records. */
+  listActions?: ApiActions | null;
 }
 
 type Raw = Record<string, unknown>;
@@ -41,7 +44,7 @@ function findList(value: unknown, depth = 0): unknown[] | null {
 /** The list (or the single record) in an API response, whatever envelope it uses. */
 export function toModuleData(response: unknown): ModuleData {
   const list = findList(response);
-  if (list) return { rows: list.filter(isObject), record: null };
+  if (list) return { rows: list.filter(isObject), record: null, listActions: listActionsOf(response) };
   const body = isObject(response) && isObject(response['data']) ? response['data'] : response;
   if (!isObject(body)) return { rows: [], record: null };
   const record: ModuleRow = {};
@@ -198,10 +201,15 @@ export function moduleShape(rows: readonly ModuleRow[], maxColumns = 6): ModuleS
   return { idKey, activeKey, fields, columns };
 }
 
-/** One backend record as a master table row (flags shown as Yes / No, the Active flag as status). */
-export function toModuleItem(raw: unknown, index: number, shape: ModuleShape): ModuleItem {
+/**
+ * One backend record as a master table row (flags shown as Yes / No, the Active flag as status). Its buttons
+ * (`actions`) are its own or, when the list sends templates (`/api/news/{id}`), those filled in for it.
+ */
+export function toModuleItem(raw: unknown, index: number, shape: ModuleShape, listActions?: ApiActions | null): ModuleItem {
   const row = isObject(raw) ? raw : {};
   const item: ModuleItem = { ...row, id: String(row[shape.idKey] ?? ''), sNo: index + 1, _raw: row };
+  const actions = recordActionsOf(row, listActions);
+  if (actions) item['actions'] = actions;
   if ('action' in row && !('actionLabel' in row)) item['actionLabel'] = row['action'];
   for (const f of shape.fields) if (f.kind === 'flag' && typeof row[f.key] === 'boolean') item[f.key] = row[f.key] ? 'Yes' : 'No';
   if (shape.activeKey) item.status = row[shape.activeKey] === false ? 'Inactive' : 'Active';
@@ -219,6 +227,8 @@ export function moduleDefaults(shape: ModuleShape): Record<string, unknown> {
  */
 export function toModuleBody(shape: ModuleShape, values: Record<string, unknown>, current: ModuleItem | null): ModuleRow {
   const body: ModuleRow = { ...(current?._raw ?? {}) };
+  // The row's buttons (`actions`, see core/http/api-actions) describe the record; they are not part of it.
+  delete body['actions'];
   for (const f of shape.fields) {
     if (!(f.key in values)) continue;
     const v = values[f.key];

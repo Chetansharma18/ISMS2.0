@@ -57,6 +57,59 @@ describe('NewsTickerComponent', () => {
     expect(el.querySelector('button[aria-label="Next announcement"]')).toBeNull();
   });
 
+  it('opens an announcement through its own view action', () => {
+    backend.expectOne(r => r.url === buildApiUrl('/news')).flush({
+      items: [
+        {
+          id: 12,
+          title: 'Mega Skill Exhibition',
+          createdAt: '2026-12-07T10:41:47.86',
+          status: true,
+          actions: { view: { method: 'GET', url: '/api/news/12' } }
+        }
+      ],
+      totalCount: 1,
+      page: 1,
+      pageSize: 10
+    });
+    fixture.detectChanges();
+
+    component.openAnnouncementDetails(component.announcements()[0]);
+    const detail = backend.expectOne(r => r.url === buildApiUrl('/news/12'));
+    expect(detail.request.method).toBe('GET');
+    detail.flush({ id: 12, title: 'Mega Skill Exhibition', content: 'Full schedule' });
+    expect(component.selectedAnnouncement()?.text).toBe('Full schedule');
+  });
+
+  it('opens an announcement through the list\'s view template', () => {
+    backend.expectOne(r => r.url === buildApiUrl('/news')).flush({
+      items: [{ id: 9, title: 'EOI notice', createdAt: '2026-11-27T10:41:47.86', status: true }],
+      page: 1,
+      pageSize: 10,
+      totalCount: 1,
+      actions: { view: { method: 'GET', url: '/api/news/{id}' } }
+    });
+    fixture.detectChanges();
+
+    component.openAnnouncementDetails(component.announcements()[0]);
+    backend.expectOne(r => r.url === buildApiUrl('/news/9')).flush({ id: 9, title: 'EOI notice', content: 'Details' });
+    expect(component.selectedAnnouncement()?.text).toBe('Details');
+  });
+
+  it('shows an announcement as listed when its actions leave out view', () => {
+    backend.expectOne(r => r.url === buildApiUrl('/news')).flush({
+      items: [{ id: 7, title: 'Notice 7', createdAt: '2026-12-01T00:00:00Z', status: true, actions: {} }],
+      totalCount: 1,
+      page: 1,
+      pageSize: 10
+    });
+    fixture.detectChanges();
+
+    component.openAnnouncementDetails(component.announcements()[0]);
+    backend.expectNone(r => r.url === buildApiUrl('/news/7'));
+    expect(component.selectedAnnouncement()?.title).toBe('Notice 7');
+  });
+
   it('shows empty state when no announcements exist', () => {
     backend.expectOne(r => r.url === buildApiUrl('/news')).flush({ items: [], totalCount: 0, page: 1, pageSize: 10 });
     fixture.detectChanges();

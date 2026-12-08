@@ -26,6 +26,18 @@ export interface ApiItemAction {
 
 export type ApiItemActions = Record<string, ApiItemAction>;
 
+export interface AvailableFilterOption {
+  label: string;
+  value: unknown;
+}
+
+export interface AvailableFilterDefinition {
+  key: string;
+  type: 'text' | 'boolean' | 'select' | 'date';
+  label: string;
+  options?: Array<string | AvailableFilterOption>;
+}
+
 export interface TableUiMetadata {
   success: boolean;
   tableName: string | null;

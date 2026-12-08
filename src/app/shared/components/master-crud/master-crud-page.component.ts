@@ -13,10 +13,10 @@ import {
   inject,
   ChangeDetectionStrategy
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Observable, map, of, switchMap } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, map, of, skip, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
@@ -33,7 +33,7 @@ import { DataEngineService, ResourceRepository } from '../../../core/services/da
 import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { HttpService } from '../../../core/http/http.service';
 import { ApiActionName, actionEndpoint, actionOf, actionsOf } from '../../../core/http/api-actions';
-import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
+import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage } from './master-crud.types';
 
 /**
  * Generic master data CRUD page.
@@ -222,28 +222,35 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
         <ng-content select="[masterCrudTabs]" />
 
         <!-- Unified Master Filter & Search Bar -->
-        <app-master-filter-bar
-          [(searchQuery)]="searchQuery"
-          [searchPlaceholder]="config.searchPlaceholder || 'Search ' + config.entityLabel.toLowerCase() + '...'"
-          [(status)]="statusFilter"
-          [showStatusFilter]="!!(config.hasStatus && !config.hideStatusFilter)"
-          [statusOptions]="statusFilterOptions()"
-          [filters]="config.filters || []"
-          [(filterValues)]="filterValues"
-          [totalCount]="items().length"
-          [filteredCount]="filteredItems().length"
-          [itemUnit]="config.itemUnit"
-          (resetFilters)="resetFilters()"
-        />
+        <!-- Server-side list (config.serverList): only the filters the backend returned, no search / status of its own -->
+        @if (!isServer() || serverFilters().length > 0) {
+          <app-master-filter-bar
+            [(searchQuery)]="searchQuery"
+            [showSearch]="!isServer()"
+            [searchPlaceholder]="config.searchPlaceholder || 'Search ' + config.entityLabel.toLowerCase() + '...'"
+            [(status)]="statusFilter"
+            [showStatusFilter]="!isServer() && !!(config.hasStatus && !config.hideStatusFilter)"
+            [statusOptions]="statusFilterOptions()"
+            [filters]="isServer() ? serverFilters() : (config.filters || [])"
+            [(filterValues)]="filterValues"
+            [totalCount]="isServer() ? serverTotal() : items().length"
+            [filteredCount]="isServer() ? serverTotal() : filteredItems().length"
+            [itemUnit]="config.itemUnit"
+            (resetFilters)="resetFilters()"
+          />
+        }
 
         <!-- Master Table -->
         <app-table
           [rowClass]="getRowClass"
           [columns]="tableColumns()"
-          [data]="filteredItems()"
+          [data]="isServer() ? items() : filteredItems()"
           [loading]="loading()"
           [pagination]="true"
-          [pageSize]="10"
+          [pageSize]="isServer() ? serverPageSize() : 10"
+          [totalItems]="isServer() ? serverTotal() : null"
+          [page]="isServer() ? serverPage() : null"
+          (pageChange)="onServerPage($event)"
           [itemUnit]="config.itemUnit"
           [customTemplates]="customTemplates()"
         >
@@ -650,6 +657,70 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   readonly statusFilter = signal<'ALL' | 'Active' | 'Inactive'>('ALL');
   readonly filterValues = signal<Record<string, string>>({});
 
+  // ---- Server-side list (config.serverList) ----
+  /** The filters the backend offered; null until the first response that carried them. */
+  private readonly serverFilterDefs = signal<MasterFilterConfig[] | null>(null);
+  readonly serverFilters = computed(() => this.serverFilterDefs() ?? []);
+  readonly serverPage = signal(1);
+  readonly serverTotal = signal(0);
+  /** Filter changes (typing in a text filter) fetch page 1 once the user pauses. */
+  private readonly filterChanges$ = toObservable(this.filterValues);
+
+  isServer(): boolean {
+    return !!this.config?.serverList;
+  }
+
+  serverPageSize(): number {
+    return this.config?.serverPageSize ?? 10;
+  }
+
+  onServerPage(page: number): void {
+    if (this.isServer()) this.fetchServerPage(page);
+  }
+
+  /** Values to send: non-empty ones only. */
+  private serverFilterValues(): Record<string, string> {
+    return Object.fromEntries(Object.entries(this.filterValues()).filter(([, v]) => v !== '' && v != null));
+  }
+
+  private initialUsed = false;
+
+  private showServerPage(result: ServerListPage<T>): void {
+    if (result.filters && this.serverFilterDefs() === null) this.serverFilterDefs.set(result.filters);
+    const start = (result.page - 1) * result.pageSize;
+    this.items.set(result.items.map((it: any, i) => ({ ...it, sNo: start + i + 1 })));
+    this.serverTotal.set(result.totalCount);
+    this.serverPage.set(result.page);
+  }
+
+  private fetchServerPage(page: number): void {
+    const list = this.config.serverList;
+    if (!list) return;
+    // The first page the screen already loaded (with the filters) is shown as it is.
+    const initial = this.config.serverInitial;
+    if (initial && !this.initialUsed) {
+      this.initialUsed = true;
+      this.showServerPage(initial);
+      return;
+    }
+    this.loading.set(true);
+    list({
+      page,
+      pageSize: this.serverPageSize(),
+      filters: this.serverFilterValues(),
+      // Filter definitions only while the page has none: never on a next page or a filter change.
+      includeFilters: this.serverFilterDefs() === null
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          this.showServerPage(result);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false)
+      });
+  }
+
   readonly activeCount = computed(() => {
     return this.items().filter((it: any) => it.status !== 'Inactive').length;
   });
@@ -743,6 +814,12 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     });
     this.buildColumns();
     this.rebuildTemplates();
+    if (this.isServer()) {
+      // A changed filter value asks the backend for page 1 (with the filter definitions it already has).
+      this.filterChanges$
+        .pipe(skip(1), debounceTime(400), distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)), takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.fetchServerPage(1));
+    }
     this.load();
   }
 
@@ -781,6 +858,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   load(): void {
+    // Server-side list: reload the page being shown (after a save or delete).
+    if (this.isServer()) return this.fetchServerPage(this.serverPage());
     this.loading.set(true);
     const afterLoad = this.config.afterLoad;
     this.repo.getAll().pipe(
@@ -1050,9 +1129,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     // The record's own "delete" action when the backend sent one, else the repository's delete.
     const request$ = this.callAction(item, 'delete')?.pipe(map(() => true)) ?? this.repo.delete(item.id);
     request$.subscribe((success: boolean) => {
-      if (success) {
-        this.items.update(current => current.filter(it => it.id !== item.id));
-      }
+      if (!success) return;
+      // Server-side list: the page and total come from the backend again.
+      if (this.isServer()) return this.load();
+      this.items.update(current => current.filter(it => it.id !== item.id));
     });
   }
 

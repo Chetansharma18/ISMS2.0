@@ -23,9 +23,32 @@ export interface MasterFieldConfig<T = any> {
 export interface MasterFilterConfig {
   key: string;
   label: string;
-  type?: 'select' | 'date';
+  /** 'text': a typed value (e.g. a backend `search` filter). */
+  type?: 'select' | 'date' | 'text';
   options?: string[] | (() => string[]);
+  /** Options whose sent value differs from the label (e.g. backend `{ label: 'Active', value: true }`). */
+  choices?: { value: string; label: string }[];
   placeholder?: string;
+}
+
+/** One page request of a server-paged list (backend filters, see `MasterCrudConfig.serverList`). */
+export interface ServerListQuery {
+  page: number;
+  pageSize: number;
+  /** The selected filter values by the backend's filter key (empty values left out). */
+  filters: Record<string, string>;
+  /** True when the screen has no filter definitions yet: ask the backend for them (`filter=true`). */
+  includeFilters: boolean;
+}
+
+/** One page of a server-paged list. */
+export interface ServerListPage<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  /** The filters the backend offers, when it sent them (only asked for once, see `includeFilters`). */
+  filters?: MasterFilterConfig[];
 }
 
 export interface MasterCrudConfig<T extends { id: string; status?: string } = any> {
@@ -122,4 +145,14 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
    * The repository should create through it.
    */
   createAction?: import('../../../core/http/api-actions').ApiAction | null;
+  /**
+   * Server-side list: the backend pages and filters, and decides which filters to show. When set, the page shows
+   * no search box or status dropdown of its own, only the filters the backend returned; each page or filter
+   * change fetches through this. The filter definitions are asked for only while the page has none.
+   */
+  serverList?: (query: ServerListQuery) => import('rxjs').Observable<ServerListPage<T>>;
+  /** Rows per page with `serverList` (defaults to 10). */
+  serverPageSize?: number;
+  /** The first page (with its filters) when the screen already loaded it: shown without fetching it again. */
+  serverInitial?: ServerListPage<T>;
 }

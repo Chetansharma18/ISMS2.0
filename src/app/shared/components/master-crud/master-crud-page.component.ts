@@ -297,9 +297,20 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
                       <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         {{ col.label }}
                       </span>
-                      <span class="text-xs font-semibold text-slate-800 break-words leading-relaxed">
-                        {{ formatViewValue(col, viewItem) }}
-                      </span>
+                      @if (isUrlValue(col, viewItem)) {
+                        <a
+                          [href]="resolveUrlValue(col, viewItem)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-xs font-semibold text-brand hover:underline break-all leading-relaxed cursor-pointer"
+                        >
+                          {{ formatViewValue(col, viewItem) }}
+                        </a>
+                      } @else {
+                        <span class="text-xs font-semibold text-slate-800 break-words leading-relaxed">
+                          {{ formatViewValue(col, viewItem) }}
+                        </span>
+                      }
                     </div>
                   } @else {
                     <div class="py-1.5 flex items-center justify-between gap-4 text-xs first:pt-0">
@@ -1074,6 +1085,15 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   isTagArray(key: string, item: Record<string, unknown>): boolean {
     return this.isTagsColumn(key) && Array.isArray(item[key]);
+  }
+
+  isUrlValue(col: TableColumn<T>, item: any): boolean {
+    const val = this.formatViewValue(col, item).trim();
+    return /^https?:\/\//i.test(val) || val.startsWith('/api/');
+  }
+
+  resolveUrlValue(col: TableColumn<T>, item: any): string {
+    return this.formatViewValue(col, item).trim();
   }
 
   isLongText(col: TableColumn<T>, item: any): boolean {

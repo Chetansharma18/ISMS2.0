@@ -21,6 +21,7 @@ export interface AnnouncementItem {
   publishedAtIso: string;
   pdfUrl?: string;
   fileName?: string;
+  actions?: Record<string, { method: string; url: string }>;
 }
 
 function formatNewsDate(raw: unknown): string {
@@ -197,7 +198,11 @@ export class NewsTickerComponent implements OnInit {
                 title,
                 text: content,
                 pdfUrl: resolveAttachmentUrl(item['attachmentUrl']),
-                fileName: extractFileName(item['attachmentUrl'])
+                fileName: extractFileName(item['attachmentUrl']),
+                actions:
+                  item['actions'] && typeof item['actions'] === 'object'
+                    ? (item['actions'] as Record<string, { method: string; url: string }>)
+                    : undefined
               };
             })
             .filter(item => !!item.text);
@@ -212,6 +217,29 @@ export class NewsTickerComponent implements OnInit {
 
   openAnnouncementDetails(item: AnnouncementItem): void {
     this.selectedAnnouncement.set(item);
+    if (!item.actions?.['view'] && !item.id) return;
+
+    this.http
+      .call<Record<string, unknown>>(API_ENDPOINTS.NEWS.GET, {
+        id: item.id,
+        params: { attachmenturl: true },
+        flags: { skipErrorToast: true }
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: detail => {
+          if (!detail || typeof detail !== 'object') return;
+          const fullContent = typeof detail['content'] === 'string' && detail['content'].trim()
+            ? detail['content'].trim()
+            : item.text;
+          this.selectedAnnouncement.set({
+            ...item,
+            text: fullContent,
+            pdfUrl: resolveAttachmentUrl(detail['attachmentUrl']) ?? item.pdfUrl,
+            fileName: extractFileName(detail['attachmentUrl']) ?? item.fileName
+          });
+        }
+      });
   }
 
   downloadNotice(item: AnnouncementItem): void {

@@ -131,11 +131,11 @@ export const API_ENDPOINTS = {
 
   // EOIs open to applicants (EoiApplications permission): the "Active Schemes" list on /tenders.
   EOI_APPLY: {
-    NOTICES: endpoint('GET', '/eoi/apply/notices'),
+    NOTICES: endpoint('GET', '/eoi/notices'),
     /** Open EOI with its required documents, annexures and published files. */
-    NOTICE: endpoint('GET', byId('/eoi/apply/notices')),
+    NOTICE: endpoint('GET', byId('/eoi/notices')),
     /** id = "<eoiId>/<attachmentId>" */
-    ATTACHMENT: endpoint('GET', (id: string | number) => `/eoi/apply/notices/${String(id).split('/').map(encodeURIComponent).join('/attachments/')}`),
+    ATTACHMENT: endpoint('GET', (id: string | number) => `/eoi/notices/${String(id).split('/').map(encodeURIComponent).join('/attachments/')}`),
     /** Start (or resume) my application for the EOI; the profile is copied from my submitted OTR. */
     START: endpoint('POST', (eoiId: string | number) => `/eoi/apply/notices/${encodeURIComponent(String(eoiId))}/applications`),
     APPLICATION: endpoint('GET', byId('/eoi/apply/applications')),
@@ -362,7 +362,8 @@ export const API_ENDPOINTS = {
 
   // Public news & announcements
   NEWS: {
-    LIST: endpoint('GET', '/news')
+    LIST: endpoint('GET', '/news'),
+    GET: endpoint('GET', byId('/news'))
   },
 
   // Portal notifications (bell icon)
@@ -394,7 +395,10 @@ export const API_ENDPOINTS = {
   /** Remark types for the dropdown (defaults + any stored ones, string[]). */
   REMARK_TYPES: { LIST: endpoint('GET', '/master/remarks/types') },
   EOI_CATEGORIES: master('/master/eoi-categories'),
-  PERMISSIONS: crud('/permissions'),
+  PERMISSIONS: {
+    ...crud('/permissions'),
+    TABLE_METADATA: endpoint('GET', '/permissions/table-metadata')
+  },
   SCHEME_MASTERS: master('/master/schemes'),
   SCHEME_CATEGORIES: master('/master/scheme-categories'),
   /** Roles: `{ id, name, description, isActive, userCount, permissions[] }` (see core/models/role.normalizer). */

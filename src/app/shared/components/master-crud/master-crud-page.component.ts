@@ -1039,11 +1039,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       : `Are you sure you want to delete this ${this.config.entityLabel.toLowerCase()}?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-        title: `Delete ${this.config.entityLabel}`,
-        message: confirmText,
-        confirmLabel: 'Delete',
-        variant: 'danger'
-      })
+          title: `Delete ${this.config.entityLabel}`,
+          message: confirmText,
+          confirmLabel: 'Delete',
+          variant: 'danger'
+        })
       : confirm(confirmText);
     if (!confirmed) return;
 

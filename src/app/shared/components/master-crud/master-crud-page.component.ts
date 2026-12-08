@@ -302,7 +302,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
                           [href]="resolveUrlValue(col, viewItem)"
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="text-xs font-semibold text-brand hover:underline break-all leading-relaxed cursor-pointer"
+                          class="text-xs font-semibold text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
                         >
                           {{ formatViewValue(col, viewItem) }}
                         </a>
@@ -1039,11 +1039,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       : `Are you sure you want to delete this ${this.config.entityLabel.toLowerCase()}?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-          title: `Delete ${this.config.entityLabel}`,
-          message: confirmText,
-          confirmLabel: 'Delete',
-          variant: 'danger'
-        })
+        title: `Delete ${this.config.entityLabel}`,
+        message: confirmText,
+        confirmLabel: 'Delete',
+        variant: 'danger'
+      })
       : confirm(confirmText);
     if (!confirmed) return;
 

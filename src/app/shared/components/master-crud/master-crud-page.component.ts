@@ -31,6 +31,7 @@ import { PageShellComponent } from '../../templates/page-shell/page-shell.compon
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
 import { DataEngineService, ResourceRepository } from '../../../core/services/data-engine.service';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
+import { HttpService } from '../../../core/http/http.service';
 import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 
 /**
@@ -83,7 +84,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
               <span>Back to {{ config.title }}</span>
             </button>
 
-            @if (canEdit()) {
+            @if (canEditItem(viewItem)) {
               <button
                 appButton
                 size="sm"
@@ -364,7 +365,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
       <!-- Action cell template: View + Edit + Active/Inactive toggle -->
       <ng-template #actionTemplate let-item>
         <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
-          @if (!config.hideViewAction) {
+          @if (!config.hideViewAction && canViewItem(item)) {
             <!-- View Button -->
             <button
               appButton
@@ -379,13 +380,13 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
               <app-icon name="eye" size="sm" />
             </button>
 
-            @if (canEdit() || canDelete()) {
+            @if (canEditItem(item) || canDeleteItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
             }
           }
 
-          <!-- Edit and status toggle: only with a PUT permission on the table (GET /auth/permissions) -->
-          @if (canEdit()) {
+          <!-- Edit and status toggle: driven by item.actions from API when present, else TableAccessService -->
+          @if (canEditItem(item)) {
             <!-- Edit Button -->
             <button
               appButton
@@ -400,7 +401,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
               <app-icon name="edit" size="sm" />
             </button>
 
-            @if (!config.hideStatusToggle) {
+            @if (!config.hideStatusToggle && canToggleStatusItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
 
               <!-- Active / Inactive Toggle -->
@@ -419,9 +420,9 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
             }
           }
 
-          <!-- Delete: only when the screen asks for it and the table allows DELETE -->
-          @if (canDelete()) {
-            @if (canEdit()) {
+          <!-- Delete: driven by item.actions from API when present, else TableAccessService -->
+          @if (canDeleteItem(item)) {
+            @if (canEditItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
             }
             <button
@@ -559,6 +560,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   // Table permissions from GET /auth/permissions (always true with mock sign-in).
   private readonly tableAccess = inject(TableAccessService);
+  private readonly http = inject(HttpService, { optional: true });
   private readonly popup = inject(PopupService, { optional: true });
   protected canAdd(): boolean {
     return this.can('POST');
@@ -568,6 +570,27 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
   protected canDelete(): boolean {
     return !!this.config?.showDeleteAction && this.can('DELETE');
+  }
+  protected canViewItem(item: unknown): boolean {
+    const actions = this.rowActions(item);
+    return actions ? Boolean(actions['view']) : true;
+  }
+  protected canEditItem(item: unknown): boolean {
+    const actions = this.rowActions(item);
+    return actions ? Boolean(actions['edit']) : this.canEdit();
+  }
+  protected canToggleStatusItem(item: unknown): boolean {
+    const actions = this.rowActions(item);
+    return actions ? Boolean(actions['status'] ?? actions['edit']) : this.canEdit();
+  }
+  protected canDeleteItem(item: unknown): boolean {
+    const actions = this.rowActions(item);
+    return actions ? Boolean(this.config?.showDeleteAction && actions['delete']) : this.canDelete();
+  }
+  private rowActions(item: unknown): Record<string, unknown> | null {
+    if (!item || typeof item !== 'object') return null;
+    const raw = (item as Record<string, unknown>)['actions'];
+    return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null;
   }
   private can(method: 'POST' | 'PUT' | 'DELETE'): boolean {
     const table = this.config?.permissionTable;
@@ -1012,8 +1035,14 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   selectedViewItem = signal<any | null>(null);
 
   readonly viewableColumns = computed(() => {
-    const cols = this.config.viewColumns || this.config.columns;
-    return cols.filter(c => c.key !== 'sNo' && c.key !== 'action' && c.key !== 'status');
+    const baseCols = (this.config.viewColumns || this.config.columns)
+      .filter(c => c.key !== 'sNo' && c.key !== 'action' && c.key !== 'status');
+    const seen = new Set(baseCols.map(c => c.key));
+    const viewItem = this.selectedViewItem() as Record<string, unknown> | null;
+    const extraCols = (this.config.fields ?? [])
+      .filter(f => f.key !== 'status' && !seen.has(f.key) && (!viewItem || viewItem[f.key] !== undefined))
+      .map(f => ({ key: f.key, label: f.label }) as TableColumn<T>);
+    return [...baseCols, ...extraCols];
   });
 
   isTagsColumn(key: string): boolean {
@@ -1046,6 +1075,22 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   openViewModal(item: T): void {
     this.selectedViewItem.set(item);
     this.showViewModal.set(true);
+
+    const viewAction = this.rowActions(item)?.['view'] as { method?: string; url?: string } | undefined;
+    const rawUrl = viewAction?.url;
+    if (!rawUrl || !this.http) return;
+
+    const path = rawUrl.startsWith('/api/') ? rawUrl.slice(4) : rawUrl;
+    this.http
+      .call<Record<string, unknown>>({ method: 'GET', url: path }, { flags: { skipErrorToast: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: detail => {
+          if (detail && typeof detail === 'object' && this.showViewModal()) {
+            this.selectedViewItem.set({ ...item, ...detail } as T);
+          }
+        }
+      });
   }
 
   closeViewModal(): void {

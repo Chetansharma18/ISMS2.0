@@ -17,6 +17,7 @@ import {
 import { TABLE_SCREENS } from './table-screens';
 import { FORBIDDEN_RELOAD_GAP_MS, isPermissionsCacheStale, permissionsVersionChanged } from './permissions-cache.util';
 import { isPublicPath, isSignedInPath } from './open-routes.util';
+import { TableMetadataService } from './table-metadata.service';
 
 // v2: tables carry the menu fields (enableInMenu / menuCallingName). Copies under the old key are dropped.
 const STORAGE_KEY = 'isms_permitted_tables_v2';
@@ -39,6 +40,7 @@ const OLD_STORAGE_KEY = 'isms_permitted_tables';
 export class TableAccessService {
   private readonly http = inject(HttpService);
   private readonly storage = inject(StorageService);
+  private readonly tableMetadata = inject(TableMetadataService);
 
   private readonly state = signal<PermittedTablesState | null>(this.readCache());
   private inFlight$: Observable<void> | null = null;
@@ -179,6 +181,7 @@ export class TableAccessService {
     this.incomingVersion = null;
     this.storage.removeSessionItem(STORAGE_KEY);
     this.dropOldCaches();
+    this.tableMetadata.clear();
   }
 
   /** The tab's cached permissions. Drops the copies older builds kept (localStorage, pre-menu format). */

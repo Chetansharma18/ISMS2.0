@@ -85,7 +85,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
           subtitle="Select a role below to continue to your workspace."
           [widthOverride]="roleLayout().widthOverride"
           [scrollBody]="true"
-          [closeOnBackdrop]="!flow.switchTargetName()"
+          [closeOnBackdrop]="false"
           (close)="flow.cancel()"
         >
           <div class="border-t border-[#F0E4EA] pt-3.5">
@@ -137,7 +137,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
           title="Two-Factor Authentication (2FA)"
           [subtitle]="twoStepSubtitle()"
           size="md"
-          [closeOnBackdrop]="!flow.switchTargetName()"
+          [closeOnBackdrop]="false"
           [showClose]="false"
           (close)="flow.cancel()"
         >

@@ -1,0 +1,120 @@
+import type { MasterFieldConfig } from './master-crud.types';
+
+/** A record's flag as a switch value: true / "Active" / "Yes" / "true" are on. */
+function isOn(value: unknown): boolean {
+  if (typeof value === 'boolean') return value;
+  return typeof value === 'string' && /^(active|yes|true|1)$/i.test(value.trim());
+}
+
+function lookup(record: Record<string, unknown>): (key: string) => unknown {
+  const keys = Object.keys(record);
+  return key => {
+    const match = keys.find(k => k.toLowerCase() === key.toLowerCase());
+    return match === undefined ? undefined : record[match];
+  };
+}
+
+const LINK_TYPES = /^(url|link)$/i;
+
+/**
+ * The record's stored attachment for a form field the record names differently. The form sends a file as
+ * `attachment` and a link as `attachmentLink`; the record returns either one as `attachmentUrl`, with
+ * `attachmentType` saying which ('pdf' / 'url' / 'link'). Without a type, an address ending in one of the field's
+ * allowed extensions is a file, anything else a link.
+ */
+function storedAttachment(field: MasterFieldConfig, valueOf: (key: string) => unknown): string | undefined {
+  if (field.type !== 'file' && field.type !== 'url') return undefined;
+  const stem = field.key.replace(/(Link|Url|File)$/i, '');
+  const url = valueOf(`${stem}Url`);
+  if (typeof url !== 'string' || !url.trim()) return undefined;
+  const type = valueOf(`${stem}Type`);
+  const isLink = typeof type === 'string' && type.trim()
+    ? LINK_TYPES.test(type.trim())
+    : !(field.allowedExtensions ?? ['.pdf', '.jpg', '.jpeg', '.png']).some(ext =>
+        url.split(/[?#]/)[0].toLowerCase().endsWith(ext.toLowerCase())
+      );
+  return (field.type === 'url') === isLink ? url.trim() : undefined;
+}
+
+/**
+ * The files a record already has, by 'file' field key (their address): the Edit form shows them as the current
+ * file. Choosing nothing keeps it.
+ */
+export function recordFileUrls(fields: MasterFieldConfig[], record: Record<string, unknown>): Record<string, string> {
+  const valueOf = lookup(record);
+  const urls: Record<string, string> = {};
+  for (const f of fields) {
+    if (f.type !== 'file') continue;
+    const own = valueOf(f.key);
+    const url = typeof own === 'string' && own.trim() ? own.trim() : storedAttachment(f, valueOf);
+    if (url) urls[f.key] = url;
+  }
+  return urls;
+}
+
+/** "/api/media/news/seed/notice.pdf?token=..." -> "notice.pdf". */
+export function fileNameOf(url: string): string {
+  const path = url.split(/[?#]/)[0];
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  try {
+    return decodeURIComponent(name) || 'Current file';
+  } catch {
+    return name || 'Current file';
+  }
+}
+
+/**
+ * The starting values of an Edit form built from the backend's form fields: each field gets the record's value
+ * (key matched case-insensitively; a link may come from the record's attachment address, see `storedAttachment`),
+ * else its default. A file starts with no new file chosen (the current one is shown, see `recordFileUrls`).
+ */
+export function recordFormValues(
+  fields: MasterFieldConfig[], defaults: Record<string, unknown>, record: Record<string, unknown>
+): Record<string, unknown> {
+  const valueOf = lookup(record);
+  const values: Record<string, unknown> = {};
+  for (const f of fields) {
+    const own = valueOf(f.key);
+    const raw = own === undefined || own === null || own === '' ? storedAttachment(f, valueOf) ?? own : own;
+    const value = raw === undefined || raw === null ? defaults[f.key] : raw;
+    if (f.type === 'file') values[f.key] = null;
+    else if (f.type === 'boolean') values[f.key] = value === undefined ? false : isOn(value);
+    else if (f.type === 'multiselect') {
+      values[f.key] = Array.isArray(value)
+        ? value.map(v => String(v))
+        : typeof value === 'string' && value.trim() ? value.split(',').map(s => s.trim()).filter(Boolean) : [];
+    } else values[f.key] = value === undefined || value === null ? '' : typeof value === 'number' && f.type === 'number' ? value : String(value);
+  }
+  return values;
+}
+
+/** "attachmentUrl" -> "Attachment Url", "created_at" -> "Created At". */
+export function humanizeKey(key: string): string {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/** One value of a record as View shows it: '-' when empty, Yes / No, dates as "27 Nov 2026, 10:41 am". */
+export function formatDetailValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '-';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (Array.isArray(value)) return value.length ? value.map(v => String(v)).join(', ') : '-';
+  if (typeof value === 'string' && ISO_DATE.test(value.trim())) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      const hasTime = value.includes('T');
+      return date.toLocaleString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        ...(hasTime ? { hour: '2-digit', minute: '2-digit', hour12: true } : {})
+      });
+    }
+  }
+  return String(value);
+}

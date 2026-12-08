@@ -37,6 +37,9 @@ function toAction(value: unknown): ApiAction | null {
   return { method: method as ApiMethod, url };
 }
 
+/** One `{ method, url }` object from the backend as an action, or null when it is not a valid one of our own API. */
+export const parseApiAction: (value: unknown) => ApiAction | null = toAction;
+
 /** The valid actions of a record, or null when the record carries no `actions` object (older APIs). */
 export function actionsOf(record: unknown): ApiActions | null {
   if (!record || typeof record !== 'object') return null;
@@ -100,12 +103,18 @@ export function resolveAction(action: ApiAction, record: unknown): ApiAction | n
  * it (`{ items, actions: { view: { url: "/api/news/{id}" } } }`). Null when neither exists (older APIs).
  */
 export function recordActionsOf(record: unknown, listActions: ApiActions | null | undefined): ApiActions | null {
+  // The record's own actions win; they too may be templates (GET /api/news/9 sends "edit": "/api/news/{id}").
   const own = actionsOf(record);
-  if (own) return own;
-  if (!listActions) return null;
+  const source = own ?? listActions;
+  if (!source) return null;
   const actions: ApiActions = {};
-  for (const [name, action] of Object.entries(listActions)) {
-    if (!action || !isRecordTemplate(action)) continue;
+  for (const [name, action] of Object.entries(source)) {
+    if (!action) continue;
+    if (!isRecordTemplate(action)) {
+      // A fixed URL is the record's own; on the list it is a list action (e.g. create), not a row button.
+      if (own) actions[name] = action;
+      continue;
+    }
     const resolved = resolveAction(action, record);
     if (resolved) actions[name] = resolved;
   }

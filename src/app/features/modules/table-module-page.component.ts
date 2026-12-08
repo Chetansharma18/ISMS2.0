@@ -35,7 +35,8 @@ import { FormSelectComponent } from '../../shared/components/form-controls/form-
 import { FormTextareaComponent } from '../../shared/components/form-controls/form-textarea/form-textarea.component';
 import { FormFileUploadComponent } from '../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
-import type { MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
+import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
+import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
 import { TableMetadataService } from '../../core/permissions/table-metadata.service';
 import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.service';
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
@@ -2027,6 +2028,7 @@ export class TableModulePageComponent {
       showDeleteAction: true,
       reloadAfterSave: true,
       fields,
+      addForm: this.addFormLoader(path, createAction ?? null),
       createDefaults: () => moduleDefaults(shape),
       buildPayload: (form: Record<string, unknown>) =>
         Object.fromEntries(shape.fields.map(f => [f.key, form[f.key]])) as Partial<ModuleItem>,
@@ -2067,6 +2069,37 @@ export class TableModulePageComponent {
       },
       update: (id, body) => this.http.call<unknown>({ method: 'PUT', url: byId(id) }, { body }).pipe(map(one)),
       delete: id => this.http.call<unknown>({ method: 'DELETE', url: byId(id) }).pipe(map(() => true))
+    };
+  }
+
+  /**
+   * The Add form from GET `path/form` (e.g. /api/news/form: fields, validation, defaults, submit action), read once
+   * per table when Add is first clicked. Null when the endpoint has no form (the guessed fields are used then).
+   */
+  private addFormLoader(path: string, createAction: ApiAction | null): () => Observable<MasterAddForm | null> {
+    let cached: MasterAddForm | null | undefined;
+    return () => {
+      if (cached !== undefined) return of(cached);
+      return this.http.call<unknown>({ method: 'GET', url: `${path}/form` }, { flags: { skipErrorToast: true } }).pipe(
+        map(res => toModuleFormSchema(res)),
+        map(schema => {
+          cached = schema
+            ? {
+                title: schema.title,
+                fields: schema.fields,
+                defaults: schema.defaults,
+                submit: (values, target) => {
+                  const action = target ?? schema.submitAction ?? createAction;
+                  const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
+                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
+                }
+              }
+            : null;
+          return cached;
+        }),
+        // Not cached: a failed read is tried again on the next Add.
+        catchError(() => of(null))
+      );
     };
   }
 

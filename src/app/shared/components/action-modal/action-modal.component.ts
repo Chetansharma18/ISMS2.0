@@ -113,13 +113,19 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                     <button
                       type="button"
                       (click)="onPrimaryAction()"
-                      [disabled]="disablePrimary"
-                      class="w-full py-2.5 px-5 rounded-lg text-white! text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+                      [disabled]="disablePrimary || primaryLoading"
+                      [attr.aria-busy]="primaryLoading ? 'true' : null"
+                      class="w-full py-2.5 px-5 rounded-lg text-white! text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
                       [ngClass]="primaryVariantClass"
                       [class.sm:flex-1]="cancelLabel"
                       [class.sm:w-auto]="!cancelLabel"
                       [class.sm:min-w-[130px]]="!cancelLabel"
                     >
+                      @if (primaryLoading) {
+                        <span class="app-loader app-loader--inline" aria-hidden="true">
+                          <span class="signature-wave signature-wave--light"><span></span><span></span><span></span></span>
+                        </span>
+                      }
                       {{ primaryLabel }}
                     </button>
                   }
@@ -159,6 +165,8 @@ export class ActionModalComponent implements OnChanges, OnDestroy {
   @Input() maxWidthClass = 'max-w-[490px]';
   @Input() closeOnBackdrop = true;
   @Input() disablePrimary = false;
+  /** The primary action is running (e.g. saving): the button shows a loader and cannot be pressed again. */
+  @Input() primaryLoading = false;
   @Input() reverseButtons = false;
   /** When true, forces the modal body to scroll internally instead of natural height with overlay dropdowns */
   @Input() scrollable = false;

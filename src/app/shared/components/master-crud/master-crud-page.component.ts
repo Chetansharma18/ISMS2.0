@@ -16,7 +16,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Observable, debounceTime, distinctUntilChanged, map, of, skip, switchMap } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, finalize, map, of, skip, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
@@ -32,8 +32,16 @@ import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-b
 import { DataEngineService, ResourceRepository } from '../../../core/services/data-engine.service';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { HttpService } from '../../../core/http/http.service';
-import { ApiActionName, actionEndpoint, actionOf, actionsOf } from '../../../core/http/api-actions';
-import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage } from './master-crud.types';
+import { ApiActionName, actionEndpoint, actionOf, actionsOf, recordActionsOf } from '../../../core/http/api-actions';
+import { MasterAddForm, MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage } from './master-crud.types';
+import { masterFieldError } from './master-field-validation.util';
+import { fileNameOf, formatDetailValue, humanizeKey, recordFileUrls, recordFormValues } from './master-view.util';
+import { FormFileUploadComponent } from '../form-controls/form-file-upload/form-file-upload.component';
+import type { FileDoc } from '../../../features/registration/models/otr-form.model';
+import { LoaderComponent } from '../loader/loader.component';
+
+/** `formLoadingFor` value while the Add form is being read (record ids are never this). */
+const ADD_FORM = '\u0000add';
 
 /**
  * Generic master data CRUD page.
@@ -63,7 +71,9 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
     InputDirective,
     PageShellComponent,
     SwitchComponent,
-    MasterFilterBarComponent
+    MasterFilterBarComponent,
+    FormFileUploadComponent,
+    LoaderComponent
   ],
   template: `
     <app-page-shell>
@@ -85,11 +95,12 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
               <span>Back to {{ config.title }}</span>
             </button>
 
-            @if (canEditItem(viewItem)) {
+            @if (!viewLoading() && canEditItem(viewItem)) {
               <button
                 appButton
                 size="sm"
                 type="button"
+                [loading]="isFormLoading(viewItem.id)"
                 (click)="openEditFromView()"
                 class="inline-flex items-center gap-1.5"
               >
@@ -108,6 +119,9 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
 
           <!-- Main Container Card -->
           <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-6 text-[13px]">
+            @if (viewLoading()) {
+              <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
+            } @else {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               @for (col of viewableColumns(); track col.key) {
                 <div class="bg-slate-50/80 p-3.5 rounded-lg border border-slate-200/70 flex flex-col gap-1">
@@ -142,6 +156,7 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
                 </div>
               }
             </div>
+            }
           </div>
         </div>
       } @else if (config.displayMode === 'screen' && showModal()) {
@@ -165,7 +180,7 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
           <!-- Page Title Matching Government Theme -->
           <div>
             <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0">
-              {{ editingId() ? 'Edit' : 'Add New' }} {{ config.entityLabel }}
+              {{ formTitle() }}
             </h1>
           </div>
 
@@ -188,6 +203,7 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
                 appButton
                 size="md"
                 type="button"
+                [loading]="saving()"
                 (click)="submit()"
               >
                 <span>{{ config.primaryActionLabel || (editingId() ? 'Update ' + config.entityLabel : 'Save ' + config.entityLabel) }}</span>
@@ -210,6 +226,8 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
               size="sm"
               type="button"
               (click)="openAddModal()"
+              [loading]="isFormLoading(addFormId)"
+              [disabled]="addFormLoading()"
               class="shrink-0"
             >
               <app-icon name="plus" size="sm" />
@@ -267,12 +285,13 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
             [primaryLabel]="config.primaryActionLabel || 'Save'"
             secondaryLabel=""
             [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
+            [primaryLoading]="saving()"
             (primaryAction)="submit()"
             (secondaryAction)="closeModal()"
             (close)="closeModal()"
           >
             <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
-              {{ editingId() ? 'Edit' : 'Add New' }} {{ config.entityLabel }}
+              {{ formTitle() }}
             </h2>
 
             <div class="mt-4 font-sans text-[13px] space-y-4">
@@ -286,9 +305,11 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
             [showCloseButton]="true"
             [closeOnBackdrop]="true"
             [showAccentBar]="false"
-            primaryLabel=""
+            [primaryLabel]="viewEditLabel()"
+            [primaryLoading]="!!selectedViewItem() && isFormLoading(selectedViewItem().id)"
             secondaryLabel=""
             [maxWidthClass]="config.viewModalWidthClass || (config.modalWidthClass ? 'max-w-[620px]' : 'max-w-[540px]')"
+            (primaryAction)="openEditFromView()"
             (secondaryAction)="closeViewModal()"
             (close)="closeViewModal()"
           >
@@ -296,7 +317,9 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
               {{ config.entityLabel }} Details
             </h2>
 
-            @if (selectedViewItem(); as viewItem) {
+            @if (viewLoading()) {
+              <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
+            } @else if (selectedViewItem(); as viewItem) {
               <div class="mt-2.5 font-sans text-xs divide-y divide-slate-100">
                 @for (col of viewableColumns(); track col.key) {
                   @if (isLongText(col, viewItem)) {
@@ -399,49 +422,53 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
               <app-icon name="eye" size="sm" />
             </button>
 
-            @if (canEditItem(item) || canDeleteItem(item)) {
+            @if ((canEditItem(item) && !editFromViewOnly(item)) || canToggleStatusItem(item) || canDeleteItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
             }
           }
 
-          <!-- Edit and status toggle: driven by item.actions from API when present, else TableAccessService -->
-          @if (canEditItem(item)) {
-            <!-- Edit Button -->
+          <!-- Edit: driven by item.actions from API when present, else TableAccessService. A record with backend
+               actions is edited from View (its "view" response carries the Edit action). -->
+          @if (canEditItem(item) && !editFromViewOnly(item)) {
             <button
               appButton
               variant="ghost"
               size="sm"
               iconOnly
               type="button"
+              [loading]="isFormLoading(item.id)"
               (click)="$event.stopPropagation(); openEditModal(item)"
               title="Edit"
               aria-label="Edit"
             >
-              <app-icon name="edit" size="sm" />
+              @if (!isFormLoading(item.id)) {
+                <app-icon name="edit" size="sm" />
+              }
             </button>
-
-            @if (canToggleStatusItem(item)) {
+            @if (canToggleStatusItem(item) || canDeleteItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
-
-              <!-- Active / Inactive Toggle -->
-              <div
-                class="inline-flex items-center"
-                [title]="item.status === 'Inactive' ? 'Status: Inactive (Click to activate)' : 'Status: Active (Click to deactivate)'"
-                (click)="$event.stopPropagation()"
-              >
-                <app-switch
-                  [checked]="item.status !== 'Inactive'"
-                  [label]="item.status === 'Inactive' ? 'Inactive' : 'Active'"
-                  [disabled]="isStatusSaving(item)"
-                  (toggled)="toggleStatus(item)"
-                />
-              </div>
             }
+          }
+
+          <!-- Active / Inactive switch: only when the record offers it (actions.status, else Edit permission) -->
+          @if (canToggleStatusItem(item)) {
+            <div
+              class="inline-flex items-center"
+              [title]="item.status === 'Inactive' ? 'Status: Inactive (Click to activate)' : 'Status: Active (Click to deactivate)'"
+              (click)="$event.stopPropagation()"
+            >
+              <app-switch
+                [checked]="item.status !== 'Inactive'"
+                [label]="item.status === 'Inactive' ? 'Inactive' : 'Active'"
+                [disabled]="isStatusSaving(item)"
+                (toggled)="toggleStatus(item)"
+              />
+            </div>
           }
 
           <!-- Delete: driven by item.actions from API when present, else TableAccessService -->
           @if (canDeleteItem(item)) {
-            @if (canEditItem(item)) {
+            @if (canToggleStatusItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
             }
             <button
@@ -450,11 +477,14 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
               size="sm"
               iconOnly
               type="button"
+              [loading]="isDeleting(item)"
               (click)="$event.stopPropagation(); deleteItem(item)"
               title="Delete"
               aria-label="Delete"
             >
-              <app-icon name="trash" size="sm" />
+              @if (!isDeleting(item)) {
+                <app-icon name="trash" size="sm" />
+              }
             </button>
           }
         </div>
@@ -463,13 +493,53 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
       <!-- Shared Form Fields Template -->
       <ng-template #formFieldsTemplate>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          @for (field of config.fields; track field.key) {
+          @for (field of formFields(); track field.key) {
             <div [ngClass]="colSpanClass(field)" class="relative">
-              <label class="block text-slate-700 font-medium mb-1">
-                {{ field.label }}{{ field.required ? '*' : '' }}
-              </label>
+              <!-- The file upload draws its own label -->
+              @if (field.type !== 'file') {
+                <label class="block text-slate-700 font-medium mb-1">
+                  {{ field.label }}{{ field.required ? '*' : '' }}
+                </label>
+              }
 
               @switch (field.type) {
+                @case ('boolean') {
+                  <div class="flex items-center gap-2 h-9">
+                    <app-switch
+                      [checked]="!!formData[field.key]"
+                      [label]="field.label"
+                      (toggled)="formData[field.key] = $event"
+                    />
+                    <span class="text-slate-600">{{ booleanLabel(field) }}</span>
+                  </div>
+                }
+                @case ('url') {
+                  <input
+                    appInput
+                    type="url"
+                    inputmode="url"
+                    [attr.maxlength]="field.maxLength || null"
+                    [placeholder]="field.placeholder || ''"
+                    [(ngModel)]="formData[field.key]"
+                    [invalid]="fieldInvalid(field)"
+                    class="w-full"
+                  />
+                }
+                @case ('file') {
+                  <app-form-file-upload
+                    [label]="field.label"
+                    [required]="!!field.required"
+                    [accept]="(field.allowedExtensions || []).join(',')"
+                    [maxSizeMb]="field.maxFileSizeMb || 25"
+                    [fileDoc]="fileDocs[field.key] || null"
+                    [serverUpload]="true"
+                    [dropzoneStyle]="true"
+                    [error]="fieldInvalid(field) ? fieldErrorMessage(field) : undefined"
+                    (fileSelected)="selectFile(field, $event)"
+                    (removeRequested)="clearFile(field)"
+                    (viewRequested)="viewFile(field)"
+                  />
+                }
                 @case ('textarea') {
                   <textarea
                     appInput
@@ -477,8 +547,14 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
                     [attr.maxlength]="field.maxLength || null"
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
+                    [invalid]="fieldInvalid(field)"
                     class="w-full"
                   ></textarea>
+                  @if (field.maxLength) {
+                    <div class="text-xs text-slate-500 mt-1 text-right tabular-nums">
+                      {{ (formData[field.key] || '').length }} / {{ field.maxLength }}
+                    </div>
+                  }
                 }
                 @case ('select') {
                   <app-dropdown
@@ -563,7 +639,7 @@ import { MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage
                 }
               }
 
-              @if (fieldInvalid(field)) {
+              @if (field.type !== 'file' && fieldInvalid(field)) {
                 <div class="text-xs text-red-500 mt-1 font-medium">{{ fieldErrorMessage(field) }}</div>
               }
             </div>
@@ -914,17 +990,79 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   readonly serverErrors = signal<Record<string, string>>({});
 
+  /** The form the backend described (config.addForm / config.editForm), while adding or editing with it. */
+  readonly backendForm = signal<MasterAddForm | null>(null);
+  /** Add was clicked and the backend's form is being read. */
+  readonly addFormLoading = signal(false);
+  /** Selected files of 'file' fields, as the upload control shows them. */
+  fileDocs: Record<string, FileDoc | null> = {};
+
+  /** The fields of the open form: the backend's Add form when adding with one, else `config.fields`. */
+  formFields(): MasterFieldConfig[] {
+    return this.backendForm()?.fields ?? this.config.fields;
+  }
+
+  formTitle(): string {
+    if (this.editingId()) return `Edit ${this.config.entityLabel}`;
+    return this.backendForm()?.title || `Add New ${this.config.entityLabel}`;
+  }
+
+  booleanLabel(field: MasterFieldConfig): string {
+    const on = !!this.formData[field.key];
+    return /^(status|isactive|active)$/i.test(field.key) ? (on ? 'Active' : 'Inactive') : on ? 'Yes' : 'No';
+  }
+
+  selectFile(field: MasterFieldConfig, file: File): void {
+    this.formData[field.key] = file;
+    this.clearServerError(field);
+    this.fileDocs = {
+      ...this.fileDocs,
+      [field.key]: {
+        fileName: file.name,
+        fileSize: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+        uploadDate: new Date().toLocaleDateString('en-GB'),
+        status: 'uploaded'
+      }
+    };
+  }
+
+  clearFile(field: MasterFieldConfig): void {
+    this.formData[field.key] = null;
+    this.clearServerError(field);
+    this.fileDocs = { ...this.fileDocs, [field.key]: null };
+  }
+
+  /** Opens the selected (not yet sent) file, or the record's current file, in a new tab. */
+  viewFile(field: MasterFieldConfig): void {
+    const file = this.formData[field.key];
+    if (!(file instanceof File)) {
+      // The same address View links to.
+      const current = this.fileDocs[field.key]?.fileUrl;
+      if (current) window.open(current, '_blank', 'noopener');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  private clearServerError(field: MasterFieldConfig): void {
+    if (!this.serverErrors()[field.key]) return;
+    const { [field.key]: _, ...rest } = this.serverErrors();
+    this.serverErrors.set(rest);
+  }
+
+  /** The field's error: the backend's message for it, else the first rule (master-field-validation) it breaks. */
+  private fieldError(field: MasterFieldConfig): string | null {
+    return this.serverErrors()[field.key] || masterFieldError(field, this.formData[field.key], this.submitted());
+  }
+
   fieldInvalid(field: MasterFieldConfig): boolean {
-    if (this.serverErrors()[field.key]) return true;
-    if (!this.submitted() || !field.required) return false;
-    const val = this.formData[field.key];
-    if (Array.isArray(val)) return val.length === 0;
-    if (typeof val === 'number') return val === null || val === undefined || val < 0;
-    return !val || !String(val).trim();
+    return !!this.fieldError(field);
   }
 
   fieldErrorMessage(field: MasterFieldConfig): string {
-    return this.serverErrors()[field.key] || `${field.label} is required`;
+    return this.fieldError(field) ?? '';
   }
 
   /**
@@ -951,7 +1089,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   private syncAllMultiselectValues(): void {
     this.multiselectValues = {};
-    for (const f of this.config.fields) {
+    for (const f of this.formFields()) {
       if (f.type === 'multiselect') this.syncMultiselectValues(f);
     }
   }
@@ -1022,13 +1160,51 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return selected.join(', ');
   }
 
+  /** Which button waits for the backend's form: ADD_FORM for Add, else the id of the record being edited. */
+  readonly formLoadingFor = signal<string | null>(null);
+  protected readonly addFormId = ADD_FORM;
+
+  isFormLoading(id: string): boolean {
+    return this.formLoadingFor() === id;
+  }
+
+  /** Reads the backend's form (config.addForm) with a loader on the button that asked for it, then opens it. */
+  private loadBackendForm(forId: string, open: (form: MasterAddForm | null) => void): void {
+    if (this.addFormLoading() || !this.config.addForm) return;
+    this.addFormLoading.set(true);
+    this.formLoadingFor.set(forId);
+    const done = () => {
+      this.addFormLoading.set(false);
+      this.formLoadingFor.set(null);
+    };
+    this.config.addForm().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: form => {
+        done();
+        open(form);
+      },
+      error: () => {
+        done();
+        open(null);
+      }
+    });
+  }
+
   openAddModal(): void {
+    if (!this.config.addForm) return this.showAddForm(null);
+    // The backend describes the Add form (fields, rules, defaults): read it first.
+    this.loadBackendForm(ADD_FORM, form => this.showAddForm(form));
+  }
+
+  private showAddForm(form: MasterAddForm | null): void {
     this.editingId.set(null);
+    this.selectedEditItem = null;
     this.submitted.set(false);
     this.serverErrors.set({});
     this.pendingPermission = '';
-    this.formData = this.config.createDefaults();
-    for (const f of this.config.fields) {
+    this.fileDocs = {};
+    this.backendForm.set(form);
+    this.formData = form ? { ...form.defaults } : this.config.createDefaults();
+    for (const f of this.formFields()) {
       if (f.type === 'multiselect' && !Array.isArray(this.formData[f.key])) {
         this.formData[f.key] = [];
       }
@@ -1037,11 +1213,40 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.showModal.set(true);
   }
 
+  /** The record being edited (from the row or from View, whose record carries the "view" response's fields). */
+  private selectedEditItem: T | null = null;
+
   openEditModal(item: T): void {
+    // A record with its own "edit" action is edited with the backend's form (config.addForm): same fields and
+    // validation as Add, filled in with the record, sent to that action.
+    if (this.config.addForm && actionOf(item, 'edit')) {
+      this.loadBackendForm(item.id, form => this.showEditForm(item, form));
+      return;
+    }
+    this.showEditForm(item, null);
+  }
+
+  private showEditForm(item: T, form: MasterAddForm | null): void {
+    // From View: View stays open (its Edit button showing the loader) until the form is ready.
+    if (this.showViewModal()) this.closeViewModal();
     this.editingId.set(item.id);
+    this.selectedEditItem = item;
     this.submitted.set(false);
     this.serverErrors.set({});
     this.pendingPermission = '';
+    this.fileDocs = {};
+    this.backendForm.set(form);
+    if (form) {
+      // Prefilled with what View shows: the record's values, its link, and its stored file as the current file.
+      const record = item as Record<string, unknown>;
+      this.formData = recordFormValues(form.fields, form.defaults, record);
+      for (const [key, url] of Object.entries(recordFileUrls(form.fields, record))) {
+        this.fileDocs[key] = { fileName: fileNameOf(url), fileSize: 'Current file', uploadDate: '', status: 'uploaded', fileUrl: url };
+      }
+      this.syncAllMultiselectValues();
+      this.showModal.set(true);
+      return;
+    }
     this.formData = { ...this.config.createDefaults(), ...item };
     for (const f of this.config.fields) {
       if (f.type === 'multiselect') {
@@ -1061,26 +1266,51 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.showModal.set(false);
   }
 
+  /** The open form is being saved. */
+  readonly saving = signal(false);
+
   submit(): void {
+    if (this.saving()) return;
     this.serverErrors.set({});
     this.submitted.set(true);
-    const hasInvalid = this.config.fields.some(f => this.fieldInvalid(f));
+    const fields = this.formFields();
+    const hasInvalid = fields.some(f => this.fieldInvalid(f));
     if (hasInvalid) return;
 
-    const payload = this.config.buildPayload(this.formData);
     const editId = this.editingId();
     const onError = (err: unknown) => {
       const apiErr = err as { fieldErrors?: { field: string; message: string }[] } | null;
       if (apiErr?.fieldErrors?.length) {
         const mapped: Record<string, string> = {};
         for (const fe of apiErr.fieldErrors) {
-          const match = this.config.fields.find(f => f.key.toLowerCase() === fe.field.toLowerCase());
+          const match = fields.find(f => f.key.toLowerCase() === fe.field.toLowerCase());
           if (match) mapped[match.key] = fe.message;
         }
         this.serverErrors.set(mapped);
       }
     };
 
+    // Save shows a loader and cannot be pressed again until the backend answers.
+    this.saving.set(true);
+    const stopSaving = () => this.saving.set(false);
+
+    const backendForm = this.backendForm();
+    if (backendForm) {
+      // The backend's own form: Add goes to its submit action, Edit to the record's "edit" action, with the entered
+      // values as they are (same fields and content type).
+      const currentItem = editId ? this.selectedEditItem ?? this.items().find(it => it.id === editId) ?? null : null;
+      const editAction = editId ? actionOf(currentItem, 'edit') ?? undefined : undefined;
+      backendForm.submit({ ...this.formData }, editAction).pipe(finalize(stopSaving)).subscribe({
+        next: () => {
+          this.showModal.set(false);
+          this.load();
+        },
+        error: onError
+      });
+      return;
+    }
+
+    const payload = this.config.buildPayload(this.formData);
     if (editId) {
       const currentItem = this.items().find(it => it.id === editId) ?? null;
       // Only the Active switch changes the status: an edit keeps it (many payloads default it to 'Active').
@@ -1090,7 +1320,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       const body = this.apiBody(payload, currentItem);
       // The record's own "edit" action when the backend sent one, else the repository's update.
       const viaAction = this.callAction(currentItem, 'edit', body)?.pipe(map(res => this.toRow(res, currentItem)));
-      (viaAction ?? this.repo.update(editId, body)).subscribe({
+      (viaAction ?? this.repo.update(editId, body)).pipe(finalize(stopSaving)).subscribe({
         next: (updated: T) => {
           this.showModal.set(false);
           if (this.config.reloadAfterSave) return this.load();
@@ -1101,7 +1331,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         error: onError
       });
     } else {
-      this.repo.create(this.apiBody(payload, null)).subscribe({
+      this.repo.create(this.apiBody(payload, null)).pipe(finalize(stopSaving)).subscribe({
         next: (created: T) => {
           this.showModal.set(false);
           if (this.config.reloadAfterSave) return this.load();
@@ -1112,7 +1342,15 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     }
   }
 
+  /** Ids of the rows being deleted. */
+  readonly deletingIds = signal<ReadonlySet<string>>(new Set());
+
+  isDeleting(item: T): boolean {
+    return this.deletingIds().has(item.id);
+  }
+
   async deleteItem(item: T): Promise<void> {
+    if (this.isDeleting(item)) return;
     const confirmText = this.config.deleteConfirmText
       ? this.config.deleteConfirmText(item)
       : `Are you sure you want to delete this ${this.config.entityLabel.toLowerCase()}?`;
@@ -1128,7 +1366,14 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
     // The record's own "delete" action when the backend sent one, else the repository's delete.
     const request$ = this.callAction(item, 'delete')?.pipe(map(() => true)) ?? this.repo.delete(item.id);
-    request$.subscribe((success: boolean) => {
+    // The row's Delete button shows a loader until the backend answers.
+    this.deletingIds.update(ids => new Set(ids).add(item.id));
+    const done = () => this.deletingIds.update(ids => {
+      const next = new Set(ids);
+      next.delete(item.id);
+      return next;
+    });
+    request$.pipe(finalize(done)).subscribe((success: boolean) => {
       if (!success) return;
       // Server-side list: the page and total come from the backend again.
       if (this.isServer()) return this.load();
@@ -1147,8 +1392,31 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   showViewModal = signal<boolean>(false);
   selectedViewItem = signal<any | null>(null);
+  /** The record as the "view" action returned it (GET /api/news/9): its fields decide what View shows. */
+  readonly viewDetail = signal<Record<string, unknown> | null>(null);
 
+  /** The rows of View: the "view" response's own fields when it was read, else the screen's columns. */
   readonly viewableColumns = computed(() => {
+    const detail = this.viewDetail();
+    return detail ? this.detailColumns(detail) : this.configViewColumns();
+  });
+
+  /** The fields of a "view" response, in its order: no id, actions or the status flag (shown as a badge below). */
+  private detailColumns(detail: Record<string, unknown>): TableColumn<T>[] {
+    const known = [...(this.config.viewColumns ?? []), ...this.config.columns, ...(this.config.fields ?? [])];
+    const labelOf = (key: string) =>
+      known.find(c => c.key.toLowerCase() === key.toLowerCase())?.label ?? humanizeKey(key);
+    return Object.keys(detail)
+      .filter(key => {
+        const value = detail[key];
+        if (/^(id|actions|snO|_raw)$/i.test(key)) return false;
+        if (typeof value === 'boolean' && /^(status|isactive|active)$/i.test(key)) return false;
+        return !(value && typeof value === 'object' && !Array.isArray(value));
+      })
+      .map(key => ({ key, label: labelOf(key), format: (_: unknown) => formatDetailValue(detail[key]) }) as TableColumn<T>);
+  }
+
+  private configViewColumns(): TableColumn<T>[] {
     const baseCols = (this.config.viewColumns || this.config.columns)
       .filter(c => c.key !== 'sNo' && c.key !== 'action' && c.key !== 'status');
     const seen = new Set(baseCols.map(c => c.key));
@@ -1157,7 +1425,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       .filter(f => f.key !== 'status' && !seen.has(f.key) && (!viewItem || viewItem[f.key] !== undefined))
       .map(f => ({ key: f.key, label: f.label }) as TableColumn<T>);
     return [...baseCols, ...extraCols];
-  });
+  }
 
   isTagsColumn(key: string): boolean {
     return !!this.config.tagsColumns?.includes(key);
@@ -1197,33 +1465,75 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   openViewModal(item: T): void {
     this.selectedViewItem.set(item);
+    this.viewDetail.set(null);
     this.showViewModal.set(true);
 
-    // The record's own "view" action loads the full record (fields the list leaves out).
+    // The record's own "view" action loads the full record (fields the list leaves out) and the buttons View offers.
     const viewAction = actionOf(item, 'view');
-    if (!viewAction || !this.http) return;
+    if (!viewAction || !this.http) {
+      this.viewLoading.set(false);
+      return;
+    }
 
+    // View shows a loader instead of the list's partial record until the full one arrives.
+    this.viewLoading.set(true);
+    const request = ++this.viewRequest;
     this.http
-      .call<Record<string, unknown>>(actionEndpoint(viewAction), { flags: { skipErrorToast: true } })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .call<unknown>(actionEndpoint(viewAction), { flags: { skipErrorToast: true } })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        // Only the latest View's request ends the loader (an older one may answer after another row was opened).
+        finalize(() => {
+          if (request === this.viewRequest) this.viewLoading.set(false);
+        })
+      )
       .subscribe({
-        next: detail => {
-          if (detail && typeof detail === 'object' && this.showViewModal()) {
-            this.selectedViewItem.set({ ...item, ...detail } as T);
-          }
+        next: res => {
+          const body = res && typeof res === 'object' && 'data' in (res as object) ? (res as Record<string, unknown>)['data'] : res;
+          if (!body || typeof body !== 'object' || Array.isArray(body) || this.selectedViewItem() !== item) return;
+          const detail = body as Record<string, unknown>;
+          // The response's actions replace the row's: Edit in View follows them (templates filled in for the record).
+          const row = this.config.normalizer
+            ? this.config.normalizer(detail, 0)
+            : ({ ...item, ...detail, actions: recordActionsOf(detail, null) ?? undefined } as T);
+          this.viewDetail.set(detail);
+          this.selectedViewItem.set({ ...item, ...row, sNo: (item as any).sNo } as T);
         }
       });
   }
 
+  /** The "view" response is being read. */
+  readonly viewLoading = signal(false);
+  private viewRequest = 0;
+
   closeViewModal(): void {
     this.showViewModal.set(false);
     this.selectedViewItem.set(null);
+    this.viewDetail.set(null);
+    this.viewLoading.set(false);
+    this.viewRequest++;
+  }
+
+  /**
+   * A record with backend actions and a View button is edited from View (the "view" response carries the Edit
+   * action), so its row shows no Edit button of its own.
+   */
+  protected editFromViewOnly(item: unknown): boolean {
+    return !!actionsOf(item) && !this.config.hideViewAction && this.canViewItem(item);
+  }
+
+  /** The Edit button in View: shown when the record (after the "view" response, its actions) can be edited. */
+  protected viewEditLabel(): string {
+    const item = this.selectedViewItem();
+    // Wait for the "view" response: Edit starts from its full record (fields the list leaves out) and its actions.
+    if (!item || this.viewLoading()) return '';
+    return this.canEditItem(item) ? `Edit ${this.config.entityLabel}` : '';
   }
 
   openEditFromView(): void {
     const item = this.selectedViewItem();
     if (!item) return;
-    this.closeViewModal();
+    // View closes when the edit form opens (showEditForm), so its Edit button can show the form loading.
     this.openEditModal(item);
   }
 

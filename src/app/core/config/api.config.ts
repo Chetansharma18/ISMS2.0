@@ -116,7 +116,7 @@ export const API_ENDPOINTS = {
     ADD: endpoint('POST', '/eoi/configurations'),
     /** Header `If-Match: <concurrencyStamp>`. */
     UPDATE: endpoint('PUT', byId('/eoi/configurations')),
-    SET_STATUS: endpoint('PATCH', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/status`),
+    SET_STATUS: endpoint('PUT', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/status`),
     DELETE: endpoint('DELETE', byId('/eoi/configurations')),
     /** multipart: title, kind (Document | Corrigendum), file */
     ADD_ATTACHMENT: endpoint('POST', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/attachments`),
@@ -131,11 +131,11 @@ export const API_ENDPOINTS = {
 
   // EOIs open to applicants (EoiApplications permission): the "Active Schemes" list on /tenders.
   EOI_APPLY: {
-    NOTICES: endpoint('GET', '/eoi/apply/notices'),
+    NOTICES: endpoint('GET', '/eoi/notices'),
     /** Open EOI with its required documents, annexures and published files. */
-    NOTICE: endpoint('GET', byId('/eoi/apply/notices')),
+    NOTICE: endpoint('GET', byId('/eoi/notices')),
     /** id = "<eoiId>/<attachmentId>" */
-    ATTACHMENT: endpoint('GET', (id: string | number) => `/eoi/apply/notices/${String(id).split('/').map(encodeURIComponent).join('/attachments/')}`),
+    ATTACHMENT: endpoint('GET', (id: string | number) => `/eoi/notices/${String(id).split('/').map(encodeURIComponent).join('/attachments/')}`),
     /** Start (or resume) my application for the EOI; the profile is copied from my submitted OTR. */
     START: endpoint('POST', (eoiId: string | number) => `/eoi/apply/notices/${encodeURIComponent(String(eoiId))}/applications`),
     APPLICATION: endpoint('GET', byId('/eoi/apply/applications')),
@@ -351,11 +351,19 @@ export const API_ENDPOINTS = {
   DOITC_DEVICES: readOnly('/attendance/doitc-devices'),
 
   // Payments
-  PAYMENTS: crud('/payments/transactions'),
+  PAYMENTS: {
+    ...crud('/payments/transactions'),
+    VERIFY: endpoint('GET', (prn: string | number) => `/payments/verify/${encodeURIComponent(String(prn))}`),
+    REPORTS: endpoint('POST', '/payments/reports'),
+    MY_LIST: endpoint('GET', '/payments/my'),
+    MY_GET: endpoint('GET', (prn: string | number) => `/payments/my/${encodeURIComponent(String(prn))}`),
+    REFUND: endpoint('POST', '/payments/refunds')
+  },
 
   // Public news & announcements
   NEWS: {
-    LIST: endpoint('GET', '/news')
+    LIST: endpoint('GET', '/news'),
+    GET: endpoint('GET', byId('/news'))
   },
 
   // Portal notifications (bell icon)
@@ -387,7 +395,10 @@ export const API_ENDPOINTS = {
   /** Remark types for the dropdown (defaults + any stored ones, string[]). */
   REMARK_TYPES: { LIST: endpoint('GET', '/master/remarks/types') },
   EOI_CATEGORIES: master('/master/eoi-categories'),
-  PERMISSIONS: crud('/permissions'),
+  PERMISSIONS: {
+    ...crud('/permissions'),
+    TABLE_METADATA: endpoint('GET', '/permissions/table-metadata')
+  },
   SCHEME_MASTERS: master('/master/schemes'),
   SCHEME_CATEGORIES: master('/master/scheme-categories'),
   /** Roles: `{ id, name, description, isActive, userCount, permissions[] }` (see core/models/role.normalizer). */

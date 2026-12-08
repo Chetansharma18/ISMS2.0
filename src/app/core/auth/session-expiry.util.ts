@@ -28,6 +28,30 @@ function messageOf(body: unknown): string {
   return '';
 }
 
+/** Readable cookie the backend sets with the session: when the access token expires (ISO 8601). */
+export const ACCESS_TOKEN_EXPIRES_COOKIE = 'access_token_expires_at';
+
+/** Refresh this long before the access token runs out, so a request never arrives with an expired token. */
+export const ACCESS_TOKEN_SKEW_MS = 10_000;
+
+/** When the access token expires (ms since epoch), from `document.cookie`; null when unknown. */
+export function accessTokenExpiry(cookies: string | null | undefined): number | null {
+  if (!cookies) return null;
+  for (const part of cookies.split(';')) {
+    const [name, ...rest] = part.trim().split('=');
+    if (name !== ACCESS_TOKEN_EXPIRES_COOKIE) continue;
+    const at = Date.parse(decodeURIComponent(rest.join('=')));
+    return Number.isNaN(at) ? null : at;
+  }
+  return null;
+}
+
+/** True when the session's access token is known to be expired (or about to): refresh before calling the API. */
+export function accessTokenExpired(cookies: string | null | undefined, now: number, skewMs = ACCESS_TOKEN_SKEW_MS): boolean {
+  const expiry = accessTokenExpiry(cookies);
+  return expiry !== null && now >= expiry - skewMs;
+}
+
 /** True when the failed answer means the session must be refreshed before the request can succeed. */
 export function needsSessionRefresh(status: number, body: unknown): boolean {
   if (status === 401) return true;

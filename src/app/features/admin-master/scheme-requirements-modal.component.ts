@@ -702,13 +702,13 @@ export class SchemeRequirementsModalComponent {
           this.allAnnexuresLibrary.set(annexures);
 
           const mappedDocs = docs
-            .filter(d => this.isItemMappedToScheme(d, s))
+            .filter(d => d.status !== 'Inactive' && this.isItemMappedToScheme(d, s))
             .map((d, idx) => this.docToMapping(d, s, idx + 1));
           this.initialDocMandatory = new Map(mappedDocs.map(d => [d.masterItemId, d.isMandatory]));
           this.documents.set(mappedDocs);
 
           const mappedAnnexures = annexures
-            .filter(a => this.isItemMappedToScheme(a, s))
+            .filter(a => a.status !== 'Inactive' && this.isItemMappedToScheme(a, s))
             .map((a, idx) => this.annexToMapping(a, s, idx + 1));
           this.initialAnnexMandatory = new Map(mappedAnnexures.map(a => [a.masterItemId, a.isMandatory]));
           this.annexures.set(mappedAnnexures);
@@ -963,39 +963,27 @@ export class SchemeRequirementsModalComponent {
       return;
     }
 
-    const docPlan = this.buildUpdateRequests<DocMasterItem>(
+    const docRequests = this.buildUpdateRequests<DocMasterItem>(
       'DOC_MASTERS',
       this.allDocsLibrary(),
       this.initialDocMandatory,
       this.documents(),
       s,
-      d => d.docName,
-      (id, patch) => this.docRepo.update(id, patch)
+      (id, patch) => this.docRepo.update(id, patch),
+      id => this.dataEngine.setStatus<DocMasterItem>('DOC_MASTERS', id, false)
     );
-    if (docPlan.blockedName) {
-      this.notificationService.error(
-        `Cannot remove "${docPlan.blockedName}" from this scheme because every Document Master must belong to at least one scheme.`
-      );
-      return;
-    }
 
-    const annexPlan = this.buildUpdateRequests<AnnexureMasterItem>(
+    const annexRequests = this.buildUpdateRequests<AnnexureMasterItem>(
       'ANNEXURE_MASTERS',
       this.allAnnexuresLibrary(),
       this.initialAnnexMandatory,
       this.annexures(),
       s,
-      a => a.annexureName,
-      (id, patch) => this.annexureRepo.update(id, patch)
+      (id, patch) => this.annexureRepo.update(id, patch),
+      id => this.dataEngine.setStatus<AnnexureMasterItem>('ANNEXURE_MASTERS', id, false)
     );
-    if (annexPlan.blockedName) {
-      this.notificationService.error(
-        `Cannot remove "${annexPlan.blockedName}" from this scheme because every Annexure Master must belong to at least one scheme.`
-      );
-      return;
-    }
 
-    const requests = [...docPlan.requests, ...annexPlan.requests];
+    const requests = [...docRequests, ...annexRequests];
     if (requests.length === 0) {
       this.closeModal();
       return;
@@ -1022,8 +1010,8 @@ export class SchemeRequirementsModalComponent {
   }
 
   /**
-   * Computes the minimal set of master update calls (add scheme, remove scheme, or toggle isMandatory)
-   * required to persist the user's edits for this scheme.
+   * Computes the minimal set of master update calls (add scheme, remove scheme, deactivate when
+   * removing the sole scheme, or toggle isMandatory) required to persist edits for this scheme.
    */
   private buildUpdateRequests<T extends SchemeLinkedMasterFields & { id: string }>(
     dataKey: 'DOC_MASTERS' | 'ANNEXURE_MASTERS',
@@ -1031,9 +1019,9 @@ export class SchemeRequirementsModalComponent {
     initialMandatory: Map<string, boolean>,
     currentMappings: SchemeRequirementMapping[],
     scheme: SchemeMasterItem,
-    getName: (item: T) => string,
-    updateFn: (id: string, patch: Partial<T>) => Observable<T>
-  ): { requests: Observable<T>[]; blockedName?: string } {
+    updateFn: (id: string, patch: Partial<T>) => Observable<T>,
+    deactivateFn: (id: string) => Observable<T>
+  ): Observable<T>[] {
     const currentByMasterId = new Map(currentMappings.map(m => [m.masterItemId, m]));
     const isMock = this.dataEngine.isMock(dataKey);
     const numericSchemeId = Number(scheme.id);
@@ -1067,12 +1055,14 @@ export class SchemeRequirementsModalComponent {
         const remainingIds = (item.schemeIds ?? []).filter(id => id !== numericSchemeId);
         const remainingNames = (item.schemes ?? []).filter(n => n.trim().toLowerCase() !== schemeNameLower);
         if ((useIds ? remainingIds.length : remainingNames.length) === 0) {
-          return { requests: [], blockedName: getName(item) };
+          // A Doc/Annexure Master with zero links becomes global in EOI options, so deactivate it instead.
+          requests.push(deactivateFn(item.id));
+        } else {
+          const patch: Partial<SchemeLinkedMasterFields> = useIds
+            ? { schemeIds: remainingIds }
+            : { schemes: remainingNames };
+          requests.push(updateFn(item.id, patch as Partial<T>));
         }
-        const patch: Partial<SchemeLinkedMasterFields> = useIds
-          ? { schemeIds: remainingIds }
-          : { schemes: remainingNames };
-        requests.push(updateFn(item.id, patch as Partial<T>));
       } else if (wasMapped && isNowMapped) {
         const prevMandatory = initialMandatory.get(item.id);
         if (prevMandatory !== current.isMandatory) {
@@ -1085,7 +1075,7 @@ export class SchemeRequirementsModalComponent {
       }
     }
 
-    return { requests };
+    return requests;
   }
 
   closeModal(): void {

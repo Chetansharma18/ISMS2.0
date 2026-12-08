@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { API_ENDPOINTS, buildApiUrl } from '../../../../core/config/api.config';
 import { HttpService } from '../../../../core/http/http.service';
+import { ApiActions, actionEndpoint, listActionsOf, recordActionsOf } from '../../../../core/http/api-actions';
 import { AppPopupComponent } from '../../../../shared/ui/popup/components/app-popup.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
@@ -21,6 +22,8 @@ export interface AnnouncementItem {
   publishedAtIso: string;
   pdfUrl?: string;
   fileName?: string;
+  /** What the backend lets the visitor do with this item (see core/http/api-actions). */
+  actions?: ApiActions;
 }
 
 function formatNewsDate(raw: unknown): string {
@@ -182,6 +185,8 @@ export class NewsTickerComponent implements OnInit {
         next: res => {
           const root = res && typeof res === 'object' ? (res as Record<string, unknown>) : {};
           const rawItems = Array.isArray(root['items']) ? root['items'] : Array.isArray(res) ? res : [];
+          // Actions come per item, or once for the list as templates ("/api/news/{id}").
+          const listActions = listActionsOf(res);
           const mapped: AnnouncementItem[] = rawItems
             .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
             .filter(item => item['status'] !== false)
@@ -197,7 +202,8 @@ export class NewsTickerComponent implements OnInit {
                 title,
                 text: content,
                 pdfUrl: resolveAttachmentUrl(item['attachmentUrl']),
-                fileName: extractFileName(item['attachmentUrl'])
+                fileName: extractFileName(item['attachmentUrl']),
+                actions: recordActionsOf(item, listActions) ?? undefined
               };
             })
             .filter(item => !!item.text);
@@ -212,6 +218,35 @@ export class NewsTickerComponent implements OnInit {
 
   openAnnouncementDetails(item: AnnouncementItem): void {
     this.selectedAnnouncement.set(item);
+    // The full text comes from the item's own "view" action. Items without actions (older responses) use the
+    // registered GET /news/{id}; an item whose actions leave out "view" is shown as listed.
+    const view = item.actions?.view;
+    if (item.actions && !view) return;
+    const request = view
+      ? { endpoint: actionEndpoint(view), id: undefined }
+      : { endpoint: API_ENDPOINTS.NEWS.GET, id: item.id };
+
+    this.http
+      .call<Record<string, unknown>>(request.endpoint, {
+        id: request.id,
+        params: { attachmenturl: true },
+        flags: { skipErrorToast: true }
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: detail => {
+          if (!detail || typeof detail !== 'object') return;
+          const fullContent = typeof detail['content'] === 'string' && detail['content'].trim()
+            ? detail['content'].trim()
+            : item.text;
+          this.selectedAnnouncement.set({
+            ...item,
+            text: fullContent,
+            pdfUrl: resolveAttachmentUrl(detail['attachmentUrl']) ?? item.pdfUrl,
+            fileName: extractFileName(detail['attachmentUrl']) ?? item.fileName
+          });
+        }
+      });
   }
 
   downloadNotice(item: AnnouncementItem): void {

@@ -45,17 +45,17 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' },
 
   // Category: master data
-  EoiCategoryMasters: { route: '/admin/master/eoi-category', icon: 'list', dataKey: 'EOI_CATEGORIES' },
-  SchemeMasters: { route: '/admin/master/scheme', icon: 'list', dataKey: 'SCHEME_MASTERS' },
-  SchemeCategoryMasters: { route: '/admin/master/scheme-category', icon: 'list', dataKey: 'SCHEME_CATEGORIES' },
-  SectorMasters: { route: '/admin/master/sector', icon: 'list', dataKey: 'SECTORS' },
-  CourseMasters: { route: '/admin/master/course', icon: 'list', dataKey: 'COURSES' },
+  MasterEoiCategories: { route: '/admin/master/eoi-category', icon: 'list', dataKey: 'EOI_CATEGORIES' },
+  MasterSchemes: { route: '/admin/master/scheme', icon: 'list', dataKey: 'SCHEME_MASTERS' },
+  MasterSchemeCategories: { route: '/admin/master/scheme-category', icon: 'list', dataKey: 'SCHEME_CATEGORIES' },
+  MasterSectors: { route: '/admin/master/sector', icon: 'list', dataKey: 'SECTORS' },
+  MasterCourses: { route: '/admin/master/course', icon: 'list', dataKey: 'COURSES' },
   // Districts and blocks share one screen (District / Block tabs); either permission opens it. DISTRICTS is the block list.
-  DistrictMasters: { route: '/admin/master/district-block', icon: 'list', dataKey: 'DISTRICT_MASTERS' },
-  BlockMasters: { route: '/admin/master/district-block', icon: 'list', dataKey: 'DISTRICTS' },
-  DesignationMasters: { route: '/admin/master/designation', icon: 'list', dataKey: 'DESIGNATIONS' },
-  DocMasters: { route: '/admin/master/doc', icon: 'list', dataKey: 'DOC_MASTERS' },
-  AnnexureMasters: { route: '/admin/master/annexure', icon: 'list', dataKey: 'ANNEXURE_MASTERS' },
-  RemarkMasters: { route: '/admin/master/remark', icon: 'list', dataKey: 'REMARK_MASTERS' },
-  GradingMasters: { route: '/admin/master/grading', icon: 'list', dataKey: 'GRADING_MASTERS' }
+  MasterDistricts: { route: '/admin/master/district-block', icon: 'list', dataKey: 'DISTRICT_MASTERS' },
+  MasterBlocks: { route: '/admin/master/district-block', icon: 'list', dataKey: 'DISTRICTS' },
+  MasterDesignations: { route: '/admin/master/designation', icon: 'list', dataKey: 'DESIGNATIONS' },
+  MasterDocs: { route: '/admin/master/doc', icon: 'list', dataKey: 'DOC_MASTERS' },
+  MasterAnnexures: { route: '/admin/master/annexure', icon: 'list', dataKey: 'ANNEXURE_MASTERS' },
+  MasterRemarks: { route: '/admin/master/remark', icon: 'list', dataKey: 'REMARK_MASTERS' },
+  MasterGradings: { route: '/admin/master/grading', icon: 'list', dataKey: 'GRADING_MASTERS' }
 };

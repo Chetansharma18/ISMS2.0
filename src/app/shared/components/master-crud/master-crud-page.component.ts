@@ -16,7 +16,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { of, switchMap } from 'rxjs';
+import { Observable, map, of, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
@@ -31,6 +31,8 @@ import { PageShellComponent } from '../../templates/page-shell/page-shell.compon
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
 import { DataEngineService, ResourceRepository } from '../../../core/services/data-engine.service';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
+import { HttpService } from '../../../core/http/http.service';
+import { ApiActionName, actionEndpoint, actionOf, actionsOf } from '../../../core/http/api-actions';
 import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
 
 /**
@@ -83,7 +85,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
               <span>Back to {{ config.title }}</span>
             </button>
 
-            @if (canEdit()) {
+            @if (canEditItem(viewItem)) {
               <button
                 appButton
                 size="sm"
@@ -295,9 +297,20 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
                       <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         {{ col.label }}
                       </span>
-                      <span class="text-xs font-semibold text-slate-800 break-words leading-relaxed">
-                        {{ formatViewValue(col, viewItem) }}
-                      </span>
+                      @if (isUrlValue(col, viewItem)) {
+                        <a
+                          [href]="resolveUrlValue(col, viewItem)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-xs font-semibold text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
+                        >
+                          {{ formatViewValue(col, viewItem) }}
+                        </a>
+                      } @else {
+                        <span class="text-xs font-semibold text-slate-800 break-words leading-relaxed">
+                          {{ formatViewValue(col, viewItem) }}
+                        </span>
+                      }
                     </div>
                   } @else {
                     <div class="py-1.5 flex items-center justify-between gap-4 text-xs first:pt-0">
@@ -364,7 +377,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
       <!-- Action cell template: View + Edit + Active/Inactive toggle -->
       <ng-template #actionTemplate let-item>
         <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
-          @if (!config.hideViewAction) {
+          @if (!config.hideViewAction && canViewItem(item)) {
             <!-- View Button -->
             <button
               appButton
@@ -379,13 +392,13 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
               <app-icon name="eye" size="sm" />
             </button>
 
-            @if (canEdit() || canDelete()) {
+            @if (canEditItem(item) || canDeleteItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
             }
           }
 
-          <!-- Edit and status toggle: only with a PUT permission on the table (GET /auth/permissions) -->
-          @if (canEdit()) {
+          <!-- Edit and status toggle: driven by item.actions from API when present, else TableAccessService -->
+          @if (canEditItem(item)) {
             <!-- Edit Button -->
             <button
               appButton
@@ -400,7 +413,7 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
               <app-icon name="edit" size="sm" />
             </button>
 
-            @if (!config.hideStatusToggle) {
+            @if (canToggleStatusItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
 
               <!-- Active / Inactive Toggle -->
@@ -419,9 +432,9 @@ import { MasterCrudConfig, MasterFieldConfig } from './master-crud.types';
             }
           }
 
-          <!-- Delete: only when the screen asks for it and the table allows DELETE -->
-          @if (canDelete()) {
-            @if (canEdit()) {
+          <!-- Delete: driven by item.actions from API when present, else TableAccessService -->
+          @if (canDeleteItem(item)) {
+            @if (canEditItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
             }
             <button
@@ -559,15 +572,45 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   // Table permissions from GET /auth/permissions (always true with mock sign-in).
   private readonly tableAccess = inject(TableAccessService);
+  private readonly http = inject(HttpService, { optional: true });
   private readonly popup = inject(PopupService, { optional: true });
+  /** Add: the POST permission, and (when the list response carries actions) its create action. */
   protected canAdd(): boolean {
-    return this.can('POST');
+    return this.can('POST') && this.config?.createAction !== null;
   }
   protected canEdit(): boolean {
     return this.can('PUT');
   }
   protected canDelete(): boolean {
     return !!this.config?.showDeleteAction && this.can('DELETE');
+  }
+  // A record that carries `actions` (core/http/api-actions) shows exactly the buttons the backend offers for it;
+  // without them the table permissions decide, as before.
+  protected canViewItem(item: unknown): boolean {
+    const actions = actionsOf(item);
+    return actions ? !!actions.view : true;
+  }
+  protected canEditItem(item: unknown): boolean {
+    const actions = actionsOf(item);
+    return actions ? !!actions.edit : this.canEdit();
+  }
+  /**
+   * The Active / Inactive switch (shown inside Edit). With `actions`: only when the backend sends `status`.
+   * Without: the screen's `hideStatusToggle` and the Edit permission, as before.
+   */
+  protected canToggleStatusItem(item: unknown): boolean {
+    const actions = actionsOf(item);
+    return actions ? !!actions.status : !this.config?.hideStatusToggle && this.canEdit();
+  }
+  protected canDeleteItem(item: unknown): boolean {
+    const actions = actionsOf(item);
+    return actions ? !!(this.config?.showDeleteAction && actions.delete) : this.canDelete();
+  }
+  /** Calls the record's own action (method and URL from the backend), or null when the record has no such action. */
+  private callAction(item: unknown, name: ApiActionName, body?: unknown): Observable<unknown> | null {
+    const action = actionOf(item, name);
+    if (!action || !this.http) return null;
+    return this.http.call<unknown>(actionEndpoint(action), body === undefined ? {} : { body });
   }
   private can(method: 'POST' | 'PUT' | 'DELETE'): boolean {
     const table = this.config?.permissionTable;
@@ -965,7 +1008,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       if (currentItem && 'status' in (payload as object) && currentItem.status) {
         (payload as any).status = currentItem.status;
       }
-      this.repo.update(editId, this.apiBody(payload, currentItem)).subscribe({
+      const body = this.apiBody(payload, currentItem);
+      // The record's own "edit" action when the backend sent one, else the repository's update.
+      const viaAction = this.callAction(currentItem, 'edit', body)?.pipe(map(res => this.toRow(res, currentItem)));
+      (viaAction ?? this.repo.update(editId, body)).subscribe({
         next: (updated: T) => {
           this.showModal.set(false);
           if (this.config.reloadAfterSave) return this.load();
@@ -1001,19 +1047,36 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       : confirm(confirmText);
     if (!confirmed) return;
 
-    this.repo.delete(item.id).subscribe((success: boolean) => {
+    // The record's own "delete" action when the backend sent one, else the repository's delete.
+    const request$ = this.callAction(item, 'delete')?.pipe(map(() => true)) ?? this.repo.delete(item.id);
+    request$.subscribe((success: boolean) => {
       if (success) {
         this.items.update(current => current.filter(it => it.id !== item.id));
       }
     });
   }
 
+  /** A saved record from an action response, as a table row (keeps the row when the response has no record). */
+  private toRow(response: unknown, current: T | null): T {
+    const body = response && typeof response === 'object' && 'data' in (response as object)
+      ? (response as Record<string, unknown>)['data']
+      : response;
+    if (!body || typeof body !== 'object') return (current ?? {}) as T;
+    return this.config.normalizer ? this.config.normalizer(body, 0) : ({ ...(current ?? {}), ...(body as object) } as T);
+  }
+
   showViewModal = signal<boolean>(false);
   selectedViewItem = signal<any | null>(null);
 
   readonly viewableColumns = computed(() => {
-    const cols = this.config.viewColumns || this.config.columns;
-    return cols.filter(c => c.key !== 'sNo' && c.key !== 'action' && c.key !== 'status');
+    const baseCols = (this.config.viewColumns || this.config.columns)
+      .filter(c => c.key !== 'sNo' && c.key !== 'action' && c.key !== 'status');
+    const seen = new Set(baseCols.map(c => c.key));
+    const viewItem = this.selectedViewItem() as Record<string, unknown> | null;
+    const extraCols = (this.config.fields ?? [])
+      .filter(f => f.key !== 'status' && !seen.has(f.key) && (!viewItem || viewItem[f.key] !== undefined))
+      .map(f => ({ key: f.key, label: f.label }) as TableColumn<T>);
+    return [...baseCols, ...extraCols];
   });
 
   isTagsColumn(key: string): boolean {
@@ -1022,6 +1085,15 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   isTagArray(key: string, item: Record<string, unknown>): boolean {
     return this.isTagsColumn(key) && Array.isArray(item[key]);
+  }
+
+  isUrlValue(col: TableColumn<T>, item: any): boolean {
+    const val = this.formatViewValue(col, item).trim();
+    return /^https?:\/\//i.test(val) || val.startsWith('/api/');
+  }
+
+  resolveUrlValue(col: TableColumn<T>, item: any): string {
+    return this.formatViewValue(col, item).trim();
   }
 
   isLongText(col: TableColumn<T>, item: any): boolean {
@@ -1046,6 +1118,21 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   openViewModal(item: T): void {
     this.selectedViewItem.set(item);
     this.showViewModal.set(true);
+
+    // The record's own "view" action loads the full record (fields the list leaves out).
+    const viewAction = actionOf(item, 'view');
+    if (!viewAction || !this.http) return;
+
+    this.http
+      .call<Record<string, unknown>>(actionEndpoint(viewAction), { flags: { skipErrorToast: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: detail => {
+          if (detail && typeof detail === 'object' && this.showViewModal()) {
+            this.selectedViewItem.set({ ...item, ...detail } as T);
+          }
+        }
+      });
   }
 
   closeViewModal(): void {
@@ -1076,10 +1163,14 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   toggleStatus(item: T): void {
     if (this.isStatusSaving(item)) return;
     const newStatus = item.status === 'Inactive' ? 'Active' : 'Inactive';
+    const active = newStatus === 'Active';
+    // 1. the record's own "status" action, 2. the resource's status endpoint, 3. a normal update with { status }.
+    const viaAction = this.callAction(item, 'status', this.config.statusBody ? this.config.statusBody(active, item) : { isActive: active });
     const useStatusCall = !this.config.repository && !!this.repo.setStatus && this.dataEngine.hasStatusEndpoint(this.config.dataKey);
-    const request$ = useStatusCall
-      ? this.repo.setStatus!(item.id, newStatus === 'Active')
-      : this.repo.update(item.id, this.apiBody({ status: newStatus } as Partial<T>, item));
+    const request$: Observable<unknown> = viaAction
+      ?? (useStatusCall
+        ? this.repo.setStatus!(item.id, active)
+        : this.repo.update(item.id, this.apiBody({ status: newStatus } as Partial<T>, item)));
 
     this.setStatusSaving(item.id, true);
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

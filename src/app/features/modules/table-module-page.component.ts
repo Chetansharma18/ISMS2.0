@@ -7,6 +7,7 @@ import { Observable, catchError, distinctUntilChanged, map, of, startWith, switc
 import { ApiError } from '../../core/http/api-error';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
+import { ApiAction, ApiActions, actionEndpoint, createActionOf } from '../../core/http/api-actions';
 import { OtrLookups } from '../registration/models/otr-api.model';
 import { toLookups } from '../registration/services/otr-registration.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -1182,7 +1183,7 @@ export class TableModulePageComponent {
     const s = this.load();
     if (s.status !== 'ready' || !s.data.rows) return null;
     const shape = moduleShape(s.data.rows);
-    return shape ? this.buildConfig(s.path, s.data.rows, shape) : null;
+    return shape ? this.buildConfig(s.path, s.data.rows, shape, s.data.listActions ?? null) : null;
   });
 
   protected readonly readOnlyColumns = computed(() => {
@@ -1918,11 +1919,19 @@ export class TableModulePageComponent {
     return this.http.call<unknown>({ method: 'GET', url: bustUrl }, { flags: { skipErrorToast: true } });
   }
 
-  private buildConfig(path: string, firstRows: ModuleRowList, shape: ModuleShape): MasterCrudConfig<ModuleItem> {
+  /**
+   * `listActions`: the actions the list response sent (null when none). Their record templates (`/api/news/{id}`)
+   * become each row's buttons; `add` / `create` drives Add (undefined: no list actions, Add follows the permission;
+   * null: actions without a create, Add hidden).
+   */
+  private buildConfig(
+    path: string, firstRows: ModuleRowList, shape: ModuleShape, listActions: ApiActions | null
+  ): MasterCrudConfig<ModuleItem> {
     const tableName = this.tableName();
     const label = this.label();
     const entity = entityName(label);
-    const normalize = (raw: unknown, i: number) => toModuleItem(raw, i, shape);
+    const createAction: ApiAction | null | undefined = listActions ? createActionOf(listActions) : undefined;
+    const normalize = (raw: unknown, i: number) => toModuleItem(raw, i, shape, listActions);
     const fields: MasterFieldConfig<ModuleItem>[] = shape.fields.map(f => ({
       key: f.key,
       label: f.label,
@@ -1935,7 +1944,8 @@ export class TableModulePageComponent {
     return {
       dataKey: `MODULE_${tableName}`,
       permissionTable: tableName,
-      repository: this.repository(path, firstRows, normalize),
+      repository: this.repository(path, firstRows, normalize, createAction ?? null),
+      createAction,
       entityLabel: entity,
       title: label,
       subtitle: this.table()?.description || undefined,
@@ -1946,6 +1956,8 @@ export class TableModulePageComponent {
       viewColumns: shape.fields.map(f => ({ key: f.key, label: f.label })),
       hasStatus: !!shape.activeKey,
       hideStatusToggle: !shape.activeKey,
+      // A record's own "status" action gets the record's flag back, e.g. News { status: true }.
+      statusBody: shape.activeKey ? (active: boolean) => ({ [shape.activeKey!]: active }) : undefined,
       showDeleteAction: true,
       reloadAfterSave: true,
       fields,
@@ -1959,9 +1971,13 @@ export class TableModulePageComponent {
   }
 
   /**
-   * CRUD on the table's endpoint: GET / POST `path`, PUT / DELETE `path/{id}`.
+   * CRUD on the table's endpoint: GET / POST `path`, PUT / DELETE `path/{id}`. Create goes through the list's own
+   * create action when the backend sent one; rows with their own actions are edited / deleted through those by the
+   * master table.
    */
-  private repository(path: string, firstRows: ModuleRowList, normalize: (raw: unknown, i: number) => ModuleItem): ResourceRepository<ModuleItem> {
+  private repository(
+    path: string, firstRows: ModuleRowList, normalize: (raw: unknown, i: number) => ModuleItem, createAction: ApiAction | null
+  ): ResourceRepository<ModuleItem> {
     let cached: ModuleRowList | null = firstRows;
     const byId = (id: string | number) => `${path}/${encodeURIComponent(String(id))}`;
     const rowsOf = (res: unknown) => (toModuleData(res).rows ?? []).map(normalize);
@@ -1980,7 +1996,8 @@ export class TableModulePageComponent {
       getById: id => this.http.call<unknown>({ method: 'GET', url: byId(id) }).pipe(map(one)),
       create: body => {
         const reqBody = path.toLowerCase() === '/news' ? this.toNewsFormData(body as Record<string, unknown>) : body;
-        return this.http.call<unknown>({ method: 'POST', url: path }, { body: reqBody }).pipe(map(one));
+        const endpoint = createAction ? actionEndpoint(createAction) : { method: 'POST' as const, url: path };
+        return this.http.call<unknown>(endpoint, { body: reqBody }).pipe(map(one));
       },
       update: (id, body) => this.http.call<unknown>({ method: 'PUT', url: byId(id) }, { body }).pipe(map(one)),
       delete: id => this.http.call<unknown>({ method: 'DELETE', url: byId(id) }).pipe(map(() => true))

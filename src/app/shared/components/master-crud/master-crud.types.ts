@@ -111,4 +111,15 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   showDeleteAction?: boolean;
   /** Hides the Active / Inactive switch in the action column (records without a status). */
   hideStatusToggle?: boolean;
+  /**
+   * Body of the record's own `actions.status` call (see core/http/api-actions). Defaults to `{ isActive }`;
+   * e.g. News expects `{ status }`.
+   */
+  statusBody?: (active: boolean, item: T) => unknown;
+  /**
+   * The list's own "create" action (core/http/api-actions). `undefined`: the response carries no list actions, so
+   * Add follows the POST permission alone. `null`: the response carries actions without one, so Add is hidden.
+   * The repository should create through it.
+   */
+  createAction?: import('../../../core/http/api-actions').ApiAction | null;
 }

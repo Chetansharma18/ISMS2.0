@@ -175,8 +175,19 @@ import { LoaderComponent } from '../loader/loader.component';
                             }
                           }
                         </div>
+                      } @else if (isUrlCell(item, col)) {
+                        <!-- 6. Auto-detected URL link -->
+                        <a
+                          [href]="getUrlCellHref(item, col)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          (click)="$event.stopPropagation()"
+                          class="text-brand hover:underline cursor-pointer break-all"
+                        >
+                          {{ getFormattedValue(item, col, idx) }}
+                        </a>
                       } @else {
-                        <!-- 6. Default Text Output -->
+                        <!-- 7. Default Text Output -->
                         <span>{{ getFormattedValue(item, col, idx) }}</span>
                       }
                     </td>
@@ -399,6 +410,16 @@ export class TableComponent {
       return key.split('.').reduce((acc, part) => acc?.[part], item);
     }
     return item[key];
+  }
+
+  isUrlCell(item: any, col: TableColumn): boolean {
+    const val = this.getUrlCellHref(item, col);
+    return /^https?:\/\//i.test(val) || val.startsWith('/api/');
+  }
+
+  getUrlCellHref(item: any, col: TableColumn): string {
+    const raw = this.getRawValue(item, col.key);
+    return typeof raw === 'string' ? raw.trim() : '';
   }
 
   getFormattedValue(item: any, col: TableColumn, index: number): string {

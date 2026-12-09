@@ -27,14 +27,12 @@ import {
   ActionModalComponent,
   InputDirective
 } from '../../../shared';
-import { FilterTabsComponent } from '../../../shared';
 
 @Component({
   selector: 'app-batch-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FilterTabsComponent,
     CommonModule,
     RouterModule,
     FormsModule,
@@ -54,6 +52,9 @@ import { FilterTabsComponent } from '../../../shared';
       [searchable]="true"
       [(searchQuery)]="searchQuery"
       searchPlaceholder="Search Batch, Course, Sector, Center..."
+      [tabs]="filterOptions()"
+      [tab]="activeFilter()"
+      (tabChange)="setFilter($event)"
       [columns]="batchColumns"
       [data]="filteredBatches()"
       [pagination]="true"
@@ -74,14 +75,6 @@ import { FilterTabsComponent } from '../../../shared';
         actions: actionsTemplate
       }"
     >
-        <!-- Filter Controls Toolbar -->
-        <div beforeTable class="flex items-center justify-between gap-3 pt-1">
-          
-          <!-- Status Filter Badges / Pills -->
-          <app-filter-tabs [options]="filterOptions()" [value]="activeFilter()" (valueChange)="setFilter($event)" />
-
-        </div>
-
         @if (message()) {
           <div beforeTable class="p-3 rounded-lg border text-xs flex items-center justify-between gap-2" [class]="messageIsError() ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'">
             <span class="font-medium">{{ message() }}</span>

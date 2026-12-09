@@ -6,10 +6,13 @@ import {
   ActionModalComponent,
   ButtonComponent,
   DropdownComponent,
+  FilterEngineService,
   IconComponent,
   InputDirective,
   ListPageComponent,
+  MasterFilterConfig,
   ModalComponent,
+  StatusFilterOption,
   TableColumn
 } from '../../shared';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
@@ -83,7 +86,10 @@ const SSO_CHECK_DELAY_MS = 400;
       title="Department Users"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]"
       searchPlaceholder="Search SSO ID, role, designation, scheme or district..."
-      [(searchQuery)]="searchQuery"
+      [filterState]="filterState"
+      [showStatusFilter]="true"
+      [statusOptions]="statusOptions"
+      [filters]="filterConfigs()"
       [columns]="columns"
       [data]="rows()"
       itemUnit="department users"
@@ -92,31 +98,6 @@ const SSO_CHECK_DELAY_MS = 400;
       [customTemplates]="{ user: userTpl, role: roleTpl, coverage: coverageTpl, status: statusTpl, action: actionTpl }"
     >
       <ng-container headerActions>
-        <select
-          appInput
-          size="sm"
-          aria-label="Filter by role"
-          class="w-auto whitespace-nowrap shrink-0"
-          [ngModel]="roleFilter()"
-          (ngModelChange)="roleFilter.set($event)"
-        >
-          <option value="all">All roles</option>
-          @for (role of roles(); track role.id) {
-            <option [value]="role.id">{{ roleLabel(role.roleTypeName) }}</option>
-          }
-        </select>
-        <select
-          appInput
-          size="sm"
-          aria-label="Filter by status"
-          class="w-auto whitespace-nowrap shrink-0"
-          [ngModel]="statusFilter()"
-          (ngModelChange)="statusFilter.set($event)"
-        >
-          <option value="all">All statuses</option>
-          <option value="active">Active</option>
-          <option value="pending">Not activated</option>
-        </select>
         @if (canAdd()) {
           <button appButton size="sm" type="button" class="shrink-0" (click)="openAdd()">
             <app-icon name="plus" size="sm" />
@@ -416,14 +397,18 @@ export class DepartmentUsersPageComponent {
   private readonly tableAccess = inject(TableAccessService);
   private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
+  private readonly filterEngine = inject(FilterEngineService);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly filterState = this.filterEngine.createState({ scopeKey: 'department-users-page' });
+  readonly statusOptions: StatusFilterOption[] = [
+    { value: 'ALL', label: 'All statuses' },
+    { value: 'active', label: 'Active' },
+    { value: 'pending', label: 'Not activated' }
+  ];
   readonly items = signal<DepartmentUser[]>([]);
   readonly loading = signal(true);
   readonly busy = signal(false);
-  readonly searchQuery = signal('');
-  readonly roleFilter = signal('all');
-  readonly statusFilter = signal<'all' | 'active' | 'pending'>('all');
 
   // Lookups from the masters.
   readonly roles = signal<UserRoleMasterItem[]>([]);
@@ -482,13 +467,22 @@ export class DepartmentUsersPageComponent {
       });
   }
 
+  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
+    {
+      key: 'role',
+      label: 'Role',
+      placeholder: 'All roles',
+      choices: this.roles().map(r => ({ value: String(r.id), label: this.roleLabel(r.roleTypeName) }))
+    }
+  ]);
+
   readonly rows = computed<Row[]>(() => {
-    const role = this.roleFilter();
-    const status = this.statusFilter();
-    const q = this.searchQuery().trim().toLowerCase();
+    const role = this.filterState.filterValues()['role'] || '';
+    const status = this.filterState.status();
+    const q = this.filterState.searchQuery().trim().toLowerCase();
     return this.items()
-      .filter(u => role === 'all' || String(u.roleId) === role)
-      .filter(u => status === 'all' || (status === 'active' ? u.active : !u.active))
+      .filter(u => !role || String(u.roleId) === role)
+      .filter(u => status === 'ALL' || (status === 'active' ? u.active : !u.active))
       .filter(u => {
         if (!q) return true;
         const haystack = [

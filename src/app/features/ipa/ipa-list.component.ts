@@ -9,7 +9,6 @@ import {
   ButtonComponent,
   IconComponent,
   ListPageComponent,
-  MasterFilterBarComponent,
   MasterFilterConfig,
   TableColumn
 } from '../../shared';
@@ -44,29 +43,22 @@ interface IpaRow {
   selector: 'app-ipa-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ListPageComponent, ButtonComponent, IconComponent, MasterFilterBarComponent],
+  imports: [ListPageComponent, ButtonComponent, IconComponent],
   template: `
     <app-list-page
       title="In-Principal Approval (IPA)"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'In-Principal Approval (IPA)' }]"
-      [searchable]="false"
+      [(searchQuery)]="searchQuery"
+      searchPlaceholder="Search IPA, Scheme, District, Sector..."
+      [filters]="ipaFilters()"
+      [(filterValues)]="filterValues"
+      (resetFilters)="resetFilters()"
       [columns]="columns"
       [data]="rows()"
       itemUnit="IPAs"
       emptyMessage="No IPA has been released yet."
       [customTemplates]="{ schemeTitle: schemeTemplate, action: actionTemplate }"
-    >
-      <!-- Filter Bar with Search & Dropdowns -->
-      <app-master-filter-bar
-        beforeTable
-        [(searchQuery)]="searchQuery"
-        searchPlaceholder="Search IPA, Scheme, District, Sector..."
-        [showStatusFilter]="false"
-        [filters]="ipaFilters()"
-        [(filterValues)]="filterValues"
-        (resetFilters)="resetFilters()"
-      />
-    </app-list-page>
+    />
 
     <ng-template #schemeTemplate let-row>
       <div class="font-normal text-slate-800 text-[13px] leading-snug">{{ row.schemeTitle }}</div>

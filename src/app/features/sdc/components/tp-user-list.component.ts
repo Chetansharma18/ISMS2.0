@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import {
   ActionModalComponent,
   ButtonComponent,
-  FilterTabsComponent,
   IconComponent,
   ListPageComponent,
   TableColumn
@@ -30,7 +29,6 @@ import { TpUserViewModalComponent } from './tp-user-view-modal.component';
     ActionModalComponent,
     ButtonComponent,
     CenterHeadAssignModalComponent,
-    FilterTabsComponent,
     IconComponent,
     ListPageComponent,
     TpFacultyEditModalComponent,
@@ -43,6 +41,9 @@ import { TpUserViewModalComponent } from './tp-user-view-modal.component';
       [searchable]="true"
       [(searchQuery)]="searchQuery"
       searchPlaceholder="Search name, SSO ID, role, mobile, e-mail, assignment..."
+      [tabs]="filterOptions()"
+      [tab]="activeRole()"
+      (tabChange)="setRole($event)"
       [columns]="columns"
       [data]="filteredUsers()"
       [pagination]="true"
@@ -56,10 +57,6 @@ import { TpUserViewModalComponent } from './tp-user-view-modal.component';
         actions: actionsTemplate
       }"
     >
-      <div beforeTable class="flex items-center justify-between gap-3 pt-1">
-        <app-filter-tabs [options]="filterOptions()" [value]="activeRole()" (valueChange)="setRole($event)" />
-      </div>
-
       @if (message()) {
         <div
           beforeTable

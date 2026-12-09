@@ -16,35 +16,34 @@ import {
 } from '../utils/batch-approval.util';
 import {
   ButtonComponent,
+  FilterEngineService,
   IconComponent,
   InputDirective,
+  MasterFilterBarComponent,
+  MasterFilterConfig,
   PageHeaderComponent,
   PageShellComponent,
   TableComponent,
   TableColumn,
-  ActionModalComponent,
-  DropdownComponent,
-  DropdownOption
+  ActionModalComponent
 } from '../../../shared';
-import { FilterTabsComponent } from '../../../shared';
 
 @Component({
   selector: 'app-batch-approvals',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FilterTabsComponent,
     CommonModule,
     RouterModule,
     FormsModule,
     ButtonComponent,
     IconComponent,
     InputDirective,
+    MasterFilterBarComponent,
     PageHeaderComponent,
     PageShellComponent,
     TableComponent,
-    ActionModalComponent,
-    DropdownComponent
+    ActionModalComponent
   ],
   template: `
     <app-page-shell>
@@ -53,73 +52,16 @@ import { FilterTabsComponent } from '../../../shared';
         <app-page-header
           title="Batches"
           [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'SDC Management', url: '/admin/sdc' }, { label: 'Batches' }]"
-          [searchable]="true"
-          searchPlaceholder="Search batch code, course, center, scheme..."
-          [(searchQuery)]="searchQuery"
         ></app-page-header>
 
-        <!-- Status Filter Badges / Pills Toolbar -->
-        <div class="flex items-center justify-between gap-3 pt-1">
-          <app-filter-tabs [options]="filterOptions()" [value]="activeFilter()" (valueChange)="setFilter($event)" />
-        </div>
-
-        <!-- Admin Advanced Filter Bar (Center, Scheme, District) -->
-        <div class="bg-slate-50 border border-border rounded-lg p-2.5 flex flex-wrap items-center gap-2.5 text-xs shadow-2xs relative z-10">
-          
-          <!-- Filter: Center Name -->
-          <div class="flex items-center gap-1.5 min-w-[200px]">
-            <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Center:</label>
-            <app-dropdown
-              size="sm"
-              class="flex-1 min-w-[180px] max-w-[240px]"
-              [options]="centerDropdownOptions()"
-              [value]="selectedCenter()"
-              (valueChange)="selectedCenter.set($event)"
-              placeholder="Select Center"
-            />
-          </div>
-
-          <!-- Filter: Scheme -->
-          <div class="flex items-center gap-1.5 min-w-[180px]">
-            <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Scheme:</label>
-            <app-dropdown
-              size="sm"
-              class="flex-1 min-w-[160px]"
-              [options]="schemeDropdownOptions()"
-              [value]="selectedScheme()"
-              (valueChange)="selectedScheme.set($event)"
-              placeholder="Select Scheme"
-            />
-          </div>
-
-          <!-- Filter: District -->
-          <div class="flex items-center gap-1.5 min-w-[180px]">
-            <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">District:</label>
-            <app-dropdown
-              size="sm"
-              class="flex-1 min-w-[160px]"
-              [options]="districtDropdownOptions()"
-              [value]="selectedDistrict()"
-              (valueChange)="selectedDistrict.set($event)"
-              placeholder="Select District"
-            />
-          </div>
-
-          <!-- Reset filters -->
-          @if (hasActiveFilters()) {
-            <button
-              appButton
-              variant="danger"
-              size="sm"
-              type="button"
-              (click)="resetFilters()"
-              class="ml-auto"
-            >
-              Reset Filters
-            </button>
-          }
-
-        </div>
+        <!-- Centralized Filter Bar: Tabs, Search, Center, Scheme, District -->
+        <app-master-filter-bar
+          [state]="filterState"
+          searchPlaceholder="Search batch code, course, center, scheme..."
+          [showStatusFilter]="false"
+          [tabs]="filterOptions()"
+          [filters]="filterConfigs()"
+        />
 
         <!-- Batches Table via Reusable TableComponent -->
         <app-table
@@ -298,11 +240,8 @@ export class BatchApprovalsComponent {
   readonly batchService = inject(BatchService);
   readonly router = inject(Router);
 
-  activeFilter = signal<string>('All');
-  selectedCenter = signal<string>('ALL');
-  selectedScheme = signal<string>('ALL');
-  selectedDistrict = signal<string>('ALL');
-  searchQuery = signal<string>('');
+  private readonly filterEngine = inject(FilterEngineService);
+  readonly filterState = this.filterEngine.createState({ scopeKey: 'batch-approvals', defaultTab: 'All' });
 
   private readonly sdcService = inject(SdcService);
 
@@ -370,19 +309,10 @@ export class BatchApprovalsComponent {
     return Array.from(new Set(list.map(b => b.sdcDistrict).filter((d): d is string => !!d)));
   });
 
-  readonly centerDropdownOptions = computed<DropdownOption[]>(() => [
-    { label: 'All Centers', value: 'ALL' },
-    ...this.centerList().map(c => ({ label: c, value: c }))
-  ]);
-
-  readonly schemeDropdownOptions = computed<DropdownOption[]>(() => [
-    { label: 'All Schemes', value: 'ALL' },
-    ...this.schemeList().map(sch => ({ label: sch, value: sch }))
-  ]);
-
-  readonly districtDropdownOptions = computed<DropdownOption[]>(() => [
-    { label: 'All Districts', value: 'ALL' },
-    ...this.districtList().map(dst => ({ label: dst, value: dst }))
+  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
+    { key: 'center', label: 'Center', placeholder: 'All Centers', options: this.centerList() },
+    { key: 'scheme', label: 'Scheme', placeholder: 'All Schemes', options: this.schemeList() },
+    { key: 'district', label: 'District', placeholder: 'All Districts', options: this.districtList() }
   ]);
 
   isApproved(b: BatchRecord): boolean {
@@ -417,7 +347,8 @@ export class BatchApprovalsComponent {
 
   readonly filteredBatches = computed(() => {
     let list = this.submittedBatches();
-    const filter = this.activeFilter();
+    const filter = this.filterState.tab();
+    const fv = this.filterState.filterValues();
 
     if (filter === 'Pending') {
       list = list.filter(b => isBatchInApproval(b));
@@ -431,19 +362,19 @@ export class BatchApprovalsComponent {
       list = list.filter(b => this.isRejected(b));
     }
 
-    if (this.selectedCenter() !== 'ALL') {
-      list = list.filter(b => b.sdcName === this.selectedCenter());
+    if (fv['center']) {
+      list = list.filter(b => b.sdcName === fv['center']);
     }
 
-    if (this.selectedScheme() !== 'ALL') {
-      list = list.filter(b => b.scheme === this.selectedScheme());
+    if (fv['scheme']) {
+      list = list.filter(b => b.scheme === fv['scheme']);
     }
 
-    if (this.selectedDistrict() !== 'ALL') {
-      list = list.filter(b => b.sdcDistrict === this.selectedDistrict());
+    if (fv['district']) {
+      list = list.filter(b => b.sdcDistrict === fv['district']);
     }
 
-    const q = this.searchQuery().trim().toLowerCase();
+    const q = this.filterState.searchQuery().trim().toLowerCase();
     if (q) {
       list = list.filter(
         b =>
@@ -460,23 +391,15 @@ export class BatchApprovalsComponent {
   });
 
   hasActiveFilters(): boolean {
-    return (
-      this.selectedCenter() !== 'ALL' ||
-      this.selectedScheme() !== 'ALL' ||
-      this.selectedDistrict() !== 'ALL' ||
-      this.searchQuery().trim().length > 0
-    );
+    return this.filterState.isActive();
   }
 
   resetFilters(): void {
-    this.selectedCenter.set('ALL');
-    this.selectedScheme.set('ALL');
-    this.selectedDistrict.set('ALL');
-    this.searchQuery.set('');
+    this.filterState.reset();
   }
 
   setFilter(id: string): void {
-    this.activeFilter.set(id);
+    this.filterState.setTab(id);
   }
 
   formatStatus(status: string): string {

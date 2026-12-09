@@ -131,11 +131,12 @@ export const API_ENDPOINTS = {
 
   // EOIs open to applicants (EoiApplications permission): the "Active Schemes" list on /tenders.
   EOI_APPLY: {
-    NOTICES: endpoint('GET', '/eoi/apply/notices'),
+    // Published notices moved to /eoi/notices (EoiNoticesController); /eoi/apply keeps the applicant's applications.
+    NOTICES: endpoint('GET', '/eoi/notices'),
     /** Open EOI with its required documents, annexures and published files. */
-    NOTICE: endpoint('GET', byId('/eoi/apply/notices')),
+    NOTICE: endpoint('GET', byId('/eoi/notices')),
     /** id = "<eoiId>/<attachmentId>" */
-    ATTACHMENT: endpoint('GET', (id: string | number) => `/eoi/apply/notices/${String(id).split('/').map(encodeURIComponent).join('/attachments/')}`),
+    ATTACHMENT: endpoint('GET', (id: string | number) => `/eoi/notices/${String(id).split('/').map(encodeURIComponent).join('/attachments/')}`),
     /** Start (or resume) my application for the EOI; the profile is copied from my submitted OTR. */
     START: endpoint('POST', (eoiId: string | number) => `/eoi/apply/notices/${encodeURIComponent(String(eoiId))}/applications`),
     APPLICATION: endpoint('GET', byId('/eoi/apply/applications')),

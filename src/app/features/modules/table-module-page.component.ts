@@ -1146,10 +1146,19 @@ export class TableModulePageComponent {
     return this.canAdd() || this.canUpdate();
   });
 
-  /** The API path to read: only with View access and a valid `apiEndpoint`. */
+  /** The API path to read: only with View access, a valid `apiEndpoint`, and not a command/non-list endpoint. */
   private readonly path = computed(() => {
     const table = this.table();
-    return table?.methods.includes('GET') ? tableApiPath(table.apiEndpoint) : null;
+    if (!table?.methods.includes('GET')) return null;
+    const p = tableApiPath(table.apiEndpoint);
+    if (
+      !p ||
+      /^\/system(\/|$)/i.test(p) ||
+      /\/(publish|submit|activate|approve|reject|verify|logout|refresh-token|resend|confirm|esign|challenge|upload|download)$/i.test(p)
+    ) {
+      return null;
+    }
+    return p;
   });
 
   protected readonly idleMessage = computed(() =>
@@ -1182,9 +1191,12 @@ export class TableModulePageComponent {
               : this.get(path)
             ).pipe(map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res), backendFilters })))
           ),
-          catchError((error: unknown) =>
-            of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' })
-          ),
+          catchError((error: unknown) => {
+            if (error instanceof ApiError && [401, 403, 404, 405].includes(error.status)) {
+              return of<LoadState>({ status: 'idle' });
+            }
+            return of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' });
+          }),
           startWith<LoadState>({ status: 'loading' })
         );
       })
@@ -1981,9 +1993,7 @@ export class TableModulePageComponent {
   }
 
   private get(path: string): Observable<unknown> {
-    const sep = path.includes('?') ? '&' : '?';
-    const bustUrl = `${path}${sep}_t=${Date.now()}`;
-    return this.http.call<unknown>({ method: 'GET', url: bustUrl }, { flags: { skipErrorToast: true } });
+    return this.http.call<unknown>({ method: 'GET', url: path }, { flags: { skipErrorToast: true } });
   }
 
   /**

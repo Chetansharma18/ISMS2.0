@@ -1,8 +1,9 @@
 import { Injectable, Injector, inject } from '@angular/core';
 import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { EndpointDef, buildApiUrl, resolveEndpointUrl } from '../config/api.config';
-import { RequestFlags, withRequestFlags } from './http-context';
+import { Observable, tap } from 'rxjs';
+import { EndpointDef, buildApiUrl, isApiUrl, resolveEndpointUrl } from '../config/api.config';
+import { ApiReadCacheService } from './api-read-cache.service';
+import { RequestFlags, SKIP_CACHE, withRequestFlags } from './http-context';
 import { QueryParamInput, toHttpParams } from './query-params';
 
 export interface RequestOptions {
@@ -33,6 +34,7 @@ export interface EndpointCallOptions extends RequestOptions {
 })
 export class HttpService {
   private readonly injector = inject(Injector);
+  private readonly readCache = inject(ApiReadCacheService);
 
   /** Resolved on first use, so services that only call the API in API mode work without HttpClient in mock mode. */
   private get http(): HttpClient {
@@ -42,10 +44,30 @@ export class HttpService {
   /** Calls a registered endpoint: `http.call(API_ENDPOINTS.SCHEMES.ASSIGN_COMMITTEE, { id, body })`. */
   call<T>(endpoint: EndpointDef, options: EndpointCallOptions = {}): Observable<T> {
     const url = buildApiUrl(resolveEndpointUrl(endpoint.url, options.id));
-    return this.http.request<T>(endpoint.method, url, {
-      ...this.toHttpOptions(options),
+    const httpOptions = this.toHttpOptions(options);
+    const cacheKey = this.cacheKey(url, httpOptions.params);
+
+    if (
+      endpoint.method === 'GET' &&
+      isApiUrl(url) &&
+      !options.flags?.skipCache &&
+      !httpOptions.context?.get(SKIP_CACHE) &&
+      this.readCache.isCacheable(url)
+    ) {
+      return this.readCache.getOrFetch<T>(cacheKey, () =>
+        this.http.request<T>(endpoint.method, url, { ...httpOptions, body: options.body })
+      );
+    }
+
+    const req$ = this.http.request<T>(endpoint.method, url, {
+      ...httpOptions,
       body: options.body
     });
+
+    if (endpoint.method !== 'GET' && isApiUrl(url)) {
+      return req$.pipe(tap(() => this.readCache.invalidateForMutation(url)));
+    }
+    return req$;
   }
 
   /** Downloads a registered endpoint (or absolute URL) as a Blob, e.g. `API_ENDPOINTS.FILES.DOWNLOAD`. */
@@ -62,7 +84,17 @@ export class HttpService {
   }
 
   get<T>(url: string, options?: RequestOptions): Observable<T> {
-    return this.http.get<T>(url, this.toHttpOptions(options));
+    const httpOptions = this.toHttpOptions(options);
+    if (
+      isApiUrl(url) &&
+      !options?.flags?.skipCache &&
+      !httpOptions.context?.get(SKIP_CACHE) &&
+      this.readCache.isCacheable(url)
+    ) {
+      const key = this.cacheKey(url, httpOptions.params);
+      return this.readCache.getOrFetch<T>(key, () => this.http.get<T>(url, httpOptions));
+    }
+    return this.http.get<T>(url, httpOptions);
   }
 
   post<T>(url: string, body: unknown, options?: RequestOptions): Observable<T> {
@@ -79,6 +111,12 @@ export class HttpService {
 
   delete<T>(url: string, options?: RequestOptions): Observable<T> {
     return this.http.delete<T>(url, this.toHttpOptions(options));
+  }
+
+  private cacheKey(url: string, params: HttpParams): string {
+    const qs = params.toString();
+    if (!qs) return url;
+    return `${url}${url.includes('?') ? '&' : '?'}${qs}`;
   }
 
   private toHttpOptions(options?: RequestOptions) {

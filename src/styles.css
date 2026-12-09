@@ -107,7 +107,6 @@
   --asset-workspace-waves: url('/assets/images/rajasthan/workspace-waves.svg');
   --asset-banner-waves: url('/assets/images/rajasthan/page-banner-waves.svg');
   --asset-sidebar-fort: url('/sidebar-fort-transparent.png?v=3');
-  --asset-banner-fort-panorama: url('/hero-bg.png');
   --asset-banner-soft-waves: url('/assets/images/rajasthan/page-banner-soft-waves.svg');
   --banner-image-opacity: 0.50;
 
@@ -1535,35 +1534,6 @@ pre {
   border: 1px solid #EADCE2;
   border-radius: 12px;
   box-shadow: 0 2px 4px rgba(124, 14, 68, 0.025);
-}
-
-/* Rajasthan fort photograph */
-.page-title-banner--panorama::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 58%;
-  background-image: var(--asset-banner-fort-panorama);
-  background-repeat: no-repeat;
-  background-position: right center;
-  background-size: cover;
-  opacity: var(--banner-image-opacity, 0.50);
-  border-radius: inherit;
-  -webkit-mask-image: linear-gradient(to right,
-      transparent 0%,
-      rgba(0, 0, 0, 0.15) 15%,
-      rgba(0, 0, 0, 0.65) 38%,
-      #000000 65%,
-      #000000 100%);
-  mask-image: linear-gradient(to right,
-      transparent 0%,
-      rgba(0, 0, 0, 0.15) 15%,
-      rgba(0, 0, 0, 0.65) 38%,
-      #000000 65%,
-      #000000 100%);
-  pointer-events: none;
-  user-select: none;
-  z-index: 0;
 }
 
 /* Subtle decorative waves */

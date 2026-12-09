@@ -705,7 +705,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       : action;
     return this.http.call<unknown>(actionEndpoint(resolved), body === undefined ? {} : { body });
   }
-  private can(method: 'POST' | 'PUT' | 'DELETE'): boolean {
+  private can(method: 'GET' | 'POST' | 'PUT' | 'DELETE'): boolean {
     const table = this.config?.permissionTable;
     return table ? this.tableAccess.can(table, method) : this.tableAccess.canDataKey(this.config?.dataKey, method);
   }
@@ -955,6 +955,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   load(): void {
+    if (!this.config.repository && !this.dataEngine.isMock(this.config.dataKey) && this.tableAccess.loaded() && !this.can('GET')) {
+      this.items.set([]);
+      return;
+    }
     // Server-side list: reload the page being shown (after a save or delete).
     if (this.isServer()) return this.fetchServerPage(this.serverPage());
     this.loading.set(true);

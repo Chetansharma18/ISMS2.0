@@ -4,6 +4,7 @@ import { environment } from '../../../environments/environment';
 import { isMockEnabled } from '../mock/mock.config';
 import { DataEngineService, ResourceRepository } from './data-engine.service';
 import { StorageService } from './storage.service';
+import { TableAccessService } from '../permissions/table-access.service';
 
 export interface PersistedStoreOptions<T> {
   /**
@@ -43,6 +44,7 @@ export interface PersistedStoreOptions<T> {
  */
 export class PersistedStore<T> {
   private readonly storage = inject(StorageService);
+  private readonly tableAccess = inject(TableAccessService);
   private readonly remote: boolean;
   private readonly repo: ResourceRepository<T> | null = null;
   private readonly idKey: string;
@@ -81,9 +83,12 @@ export class PersistedStore<T> {
     this.storage.setItem(this.options.key, list);
   }
 
-  /** API mode: replaces the list with the server's. No-op in mock mode. */
+  /** API mode: replaces the list with the server's. No-op in mock mode or when unauthenticated/unpermitted. */
   reload(): void {
     if (!this.repo) return;
+    if (!this.storage.getItem('isms_user')) return;
+    const key = this.options.dataKey;
+    if (key && this.tableAccess.loaded() && !this.tableAccess.canDataKey(key, 'GET')) return;
     this.loading.set(true);
     this.repo.getAll().subscribe({
       next: list => {

@@ -7,6 +7,7 @@ import { isMockEnabled } from '../mock/mock.config';
 import { environment } from '../../../environments/environment';
 import { API_ENDPOINTS, buildApiUrl } from '../config/api.config';
 import { AuthApiService } from './auth-api.service';
+import { ApiReadCacheService } from '../http/api-read-cache.service';
 import type { BackendRoleSummary, BackendUser, CurrentUserResponse } from './auth-api.models';
 
 /** The user's roles and the one the backend session is scoped to (real sign-in). */
@@ -122,6 +123,7 @@ export class AuthService {
   private tokens = inject(TokenService);
   private authApi = inject(AuthApiService);
   private tableAccess = inject(TableAccessService);
+  private readCache = inject(ApiReadCacheService);
   private readonly STORAGE_KEY = 'isms_user';
   private readonly USER_DETAILS_KEY = 'isms_user_details';
   private readonly SESSION_ROLES_KEY = 'isms_session_roles';
@@ -298,6 +300,7 @@ export class AuthService {
     const value: SessionRoles = { roles: unique, activeRoleId };
     this.sessionRoles.set(value);
     this.storage.setItem(this.SESSION_ROLES_KEY, value);
+    this.readCache.clear();
   }
 
   /** Short user details returned at sign-in (id, SSOID, name, email, mobile, roles); kept in localStorage. */
@@ -417,6 +420,7 @@ export class AuthService {
     this.storage.removeItem(this.SESSION_ROLES_KEY);
     this.sessionRoles.set({ roles: [], activeRoleId: null });
     this.tableAccess.clear();
+    this.readCache.clear();
     this.profile.set(null);
   }
 

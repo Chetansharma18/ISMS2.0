@@ -692,7 +692,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private callAction(item: unknown, name: ApiActionName, body?: unknown): Observable<unknown> | null {
     const action = actionOf(item, name);
     if (!action || !this.http) return null;
-    return this.http.call<unknown>(actionEndpoint(action), body === undefined ? {} : { body });
+    const itemId = item && typeof item === 'object' ? (item as Record<string, unknown>)['id'] : undefined;
+    const resolved = itemId !== undefined && itemId !== null
+      ? { ...action, url: action.url.replace('{id}', encodeURIComponent(String(itemId))) }
+      : action;
+    return this.http.call<unknown>(actionEndpoint(resolved), body === undefined ? {} : { body });
   }
   private can(method: 'POST' | 'PUT' | 'DELETE'): boolean {
     const table = this.config?.permissionTable;
@@ -1321,7 +1325,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       // The backend's own form: Add goes to its submit action, Edit to the record's "edit" action, with the entered
       // values as they are (same fields and content type).
       const currentItem = editId ? this.selectedEditItem ?? this.items().find(it => it.id === editId) ?? null : null;
-      const editAction = editId ? actionOf(currentItem, 'edit') ?? undefined : undefined;
+      const rawEditAction = editId ? actionOf(currentItem, 'edit') ?? undefined : undefined;
+      const editAction = rawEditAction && editId
+        ? { ...rawEditAction, url: rawEditAction.url.replace('{id}', encodeURIComponent(String(editId))) }
+        : rawEditAction;
       backendForm.submit({ ...this.formData }, editAction).pipe(finalize(stopSaving)).subscribe({
         next: () => {
           this.showModal.set(false);

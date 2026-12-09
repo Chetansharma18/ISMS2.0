@@ -85,7 +85,6 @@ export function toTablePermissionRequest(permission: Omit<RoleTablePermission, '
     methodAllowGet: permission.get,
     methodAllowPost: permission.post,
     methodAllowPut: permission.put,
-    methodAllowDelete: permission.delete,
     enableInMenu: permission.enableInMenu,
     menuCallingName: menuName || null
   };

@@ -2,6 +2,7 @@ import type { TableColumn } from '../../shared/components/table/table.types';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
 import { formatDateTime } from '../../shared/utils/date.util';
 import { ApiActions, listActionsOf, recordActionsOf } from '../../core/http/api-actions';
+import type { MasterFilterConfig } from '../../shared/components/master-crud/master-crud.types';
 
 /*
  * Helpers for the generic page of a permitted table without a dedicated screen. The page reads the table's
@@ -17,6 +18,63 @@ export interface ModuleData {
   record: ModuleRow | null;
   /** The list's own actions (e.g. `create`), when the response sent them next to the records. */
   listActions?: ApiActions | null;
+  /** Paging of the response (`page`, `pageSize`, `totalCount`), when the backend pages the list. */
+  paging?: ModulePaging | null;
+  /** The filters the backend offers (`availableFilters`, sent when asked with `filter=true`). */
+  filters?: MasterFilterConfig[] | null;
+}
+
+export interface ModulePaging {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+/** The envelope that holds the list: the response itself, or its `data` object. */
+function envelopeOf(response: unknown): Raw | null {
+  if (!isObject(response)) return null;
+  return isObject(response['data']) && !Array.isArray(response['items']) ? response['data'] : response;
+}
+
+const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+
+/** Paging of a list response, or null when it is not a paged list. */
+export function toModulePaging(response: unknown): ModulePaging | null {
+  const env = envelopeOf(response);
+  if (!env) return null;
+  const page = num(env['page']);
+  const pageSize = num(env['pageSize']);
+  const totalCount = num(env['totalCount']) ?? num(env['total']);
+  return page !== null && pageSize !== null && totalCount !== null ? { page, pageSize, totalCount } : null;
+}
+
+/**
+ * The backend's filter definitions as filter-bar filters, whatever shape each takes:
+ * `{ key, label, type: 'text' | 'boolean' | 'select' | 'date', options: string[] | { label, value }[] }`.
+ * Option values are kept as text (sent back as query values: `status=true`). Null when the response has none.
+ */
+export function toModuleFilters(response: unknown): MasterFilterConfig[] | null {
+  const env = envelopeOf(response);
+  const raw = env?.['availableFilters'] ?? env?.['filters'];
+  if (!Array.isArray(raw)) return null;
+  const filters: MasterFilterConfig[] = [];
+  for (const def of raw) {
+    if (!isObject(def) || typeof def['key'] !== 'string' || !def['key'].trim()) continue;
+    const key = def['key'].trim();
+    const label = typeof def['label'] === 'string' && def['label'].trim() ? def['label'].trim() : fieldLabel(key);
+    const type = String(def['type'] ?? '').toLowerCase();
+    const options = Array.isArray(def['options']) ? def['options'] : [];
+    let choices = options
+      .map(opt => (isObject(opt)
+        ? { value: String(opt['value'] ?? opt['label'] ?? ''), label: String(opt['label'] ?? opt['value'] ?? '') }
+        : { value: String(opt), label: String(opt) }))
+      .filter(c => c.value !== '');
+    if (type === 'boolean' && choices.length === 0) choices = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }];
+    if (type === 'date') filters.push({ key, label, type: 'date' });
+    else if (choices.length > 0) filters.push({ key, label, type: 'select', choices });
+    else filters.push({ key, label, type: 'text', placeholder: `Search ${label.toLowerCase()}...` });
+  }
+  return filters;
 }
 
 type Raw = Record<string, unknown>;
@@ -44,7 +102,15 @@ function findList(value: unknown, depth = 0): unknown[] | null {
 /** The list (or the single record) in an API response, whatever envelope it uses. */
 export function toModuleData(response: unknown): ModuleData {
   const list = findList(response);
-  if (list) return { rows: list.filter(isObject), record: null, listActions: listActionsOf(response) };
+  if (list) {
+    return {
+      rows: list.filter(isObject),
+      record: null,
+      listActions: listActionsOf(response),
+      paging: toModulePaging(response),
+      filters: toModuleFilters(response)
+    };
+  }
   const body = isObject(response) && isObject(response['data']) ? response['data'] : response;
   if (!isObject(body)) return { rows: [], record: null };
   const record: ModuleRow = {};

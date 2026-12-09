@@ -211,10 +211,10 @@ import { LoaderComponent } from '../loader/loader.component';
       </div>
 
       <!-- Table Pagination Bar (shown only when entries exceed pageSize, i.e. > 10) -->
-      @if (pagination && filteredData().length > pageSize) {
+      @if (pagination && totalCount() > pageSize) {
         <div class="px-4 py-2.5 bg-white border-t border-[#EADCE2] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#625663] select-none font-sans">
           <span>
-            Showing <strong class="text-[#25212A] font-semibold">{{ (currentPage() - 1) * pageSize + 1 }}</strong> to <strong class="text-[#25212A] font-semibold">{{ Math.min(currentPage() * pageSize, filteredData().length) }}</strong> of <strong class="text-[#25212A] font-semibold">{{ filteredData().length }}</strong> {{ itemUnit }}
+            Showing <strong class="text-[#25212A] font-semibold">{{ (currentPage() - 1) * pageSize + 1 }}</strong> to <strong class="text-[#25212A] font-semibold">{{ Math.min(currentPage() * pageSize, totalCount()) }}</strong> of <strong class="text-[#25212A] font-semibold">{{ totalCount() }}</strong> {{ itemUnit }}
           </span>
 
           <div class="flex items-center gap-1.5">
@@ -272,7 +272,7 @@ export class TableComponent {
   private _dataSignal = signal<any[]>([]);
   @Input() set data(value: any[]) {
     this._dataSignal.set(value || []);
-    if (this.currentPage() > 1 && (value || []).length <= (this.currentPage() - 1) * this.pageSize) {
+    if (this._totalItems() === null && this.currentPage() > 1 && (value || []).length <= (this.currentPage() - 1) * this.pageSize) {
       this.currentPage.set(1);
     }
   }
@@ -290,6 +290,21 @@ export class TableComponent {
   @Input() emptyMessage = 'No records found';
   @Input() customTemplates: Record<string, TemplateRef<any>> = {};
   @Input() rowClass?: (row: any, index: number) => string;
+
+  /**
+   * Server-side paging: the total number of records on the backend. When set, `data` is the current page only
+   * (not sliced or searched here), the page bar counts `totalItems`, and changing page emits `pageChange` for the
+   * screen to fetch that page. Null (default): client-side paging of `data`.
+   */
+  private readonly _totalItems = signal<number | null>(null);
+  @Input() set totalItems(value: number | null | undefined) {
+    this._totalItems.set(typeof value === 'number' ? value : null);
+  }
+  /** Server-side paging: the page `data` holds (1-based). */
+  @Input() set page(value: number | null | undefined) {
+    if (typeof value === 'number' && value >= 1) this.currentPage.set(value);
+  }
+  @Output() pageChange = new EventEmitter<number>();
 
   @Output() rowClick = new EventEmitter<any>();
   @Output() actionClick = new EventEmitter<{ action: string; row: any }>();
@@ -343,8 +358,11 @@ export class TableComponent {
     return result;
   });
 
+  /** Records counted by the page bar: the backend total in server-side paging, else the filtered rows. */
+  totalCount = computed(() => this._totalItems() ?? this.filteredData().length);
+
   totalPages = computed(() => {
-    return Math.max(1, Math.ceil(this.filteredData().length / this.pageSize));
+    return Math.max(1, Math.ceil(this.totalCount() / this.pageSize));
   });
 
   totalPagesArray = computed(() => {
@@ -379,7 +397,8 @@ export class TableComponent {
   });
 
   paginatedData = computed(() => {
-    if (!this.pagination) return this.filteredData();
+    // Server-side paging: the backend already sent just this page.
+    if (!this.pagination || this._totalItems() !== null) return this.filteredData();
     const start = (this.currentPage() - 1) * this.pageSize;
     return this.filteredData().slice(start, start + this.pageSize);
   });
@@ -399,8 +418,9 @@ export class TableComponent {
   }
 
   setPage(page: number): void {
-    if (page >= 1 && page <= this.totalPages()) {
+    if (page >= 1 && page <= this.totalPages() && page !== this.currentPage()) {
       this.currentPage.set(page);
+      if (this._totalItems() !== null) this.pageChange.emit(page);
     }
   }
 

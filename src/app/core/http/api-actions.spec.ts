@@ -88,6 +88,17 @@ describe('api-actions', () => {
       expect(recordActionsOf(own, listActions)).toEqual({ view: { method: 'GET', url: '/api/news/1' } });
       expect(recordActionsOf({ id: 1 }, null)).toBeNull();
     });
+
+    it('fills in the record\'s own templated actions (a "view" response)', () => {
+      const detail = {
+        id: 9,
+        actions: { edit: { method: 'PUT', url: '/api/news/{id}' }, status: { method: 'PATCH', url: '/api/news/{id}/status' } }
+      };
+      expect(recordActionsOf(detail, null)).toEqual({
+        edit: { method: 'PUT', url: '/api/news/9' },
+        status: { method: 'PATCH', url: '/api/news/9/status' }
+      });
+    });
   });
 
   it('turns an action into an endpoint relative to the API base URL', () => {

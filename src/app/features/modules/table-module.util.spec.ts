@@ -117,6 +117,33 @@ describe('table-module.util (generic page of a permitted table)', () => {
       expect(toModuleItem(data.rows![0], 0, shape, null)['actions']).toBeUndefined();
     });
 
+    it('reads the paging and the backend filters (GET /news?filter=true)', () => {
+      const data = toModuleData({
+        items: [{ id: 12, title: 'Notice 12', status: true }],
+        page: 2, pageSize: 10, totalCount: 14, totalPages: 2, hasPreviousPage: true, hasNextPage: false,
+        availableFilters: [
+          { key: 'search', type: 'text', label: 'Search' },
+          { key: 'status', type: 'boolean', label: 'Status', options: [{ label: 'Active', value: true }, { label: 'Inactive', value: false }] },
+          { key: 'attachmentType', type: 'select', label: 'Attachment Type', options: ['pdf', 'link'] },
+          { label: 'no key' }
+        ]
+      });
+      expect(data.paging).toEqual({ page: 2, pageSize: 10, totalCount: 14 });
+      expect(data.filters).toEqual([
+        { key: 'search', label: 'Search', type: 'text', placeholder: 'Search search...' },
+        { key: 'status', label: 'Status', type: 'select', choices: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] },
+        { key: 'attachmentType', label: 'Attachment Type', type: 'select', choices: [{ value: 'pdf', label: 'pdf' }, { value: 'link', label: 'link' }] }
+      ]);
+    });
+
+    it('has no paging or filters for a plain list', () => {
+      const data = toModuleData([{ id: 1 }]);
+      expect(data.paging).toBeNull();
+      expect(data.filters).toBeNull();
+      // Later pages are asked without filter=true: no filters, which keeps the ones already shown.
+      expect(toModuleData({ items: [], page: 2, pageSize: 10, totalCount: 14 }).filters).toBeNull();
+    });
+
     it('keeps the list-level actions of the response', () => {
       const create = { method: 'POST', url: '/api/news' };
       expect(toModuleData({ items: [{ id: 1 }], actions: { create } }).listActions).toEqual({ create });

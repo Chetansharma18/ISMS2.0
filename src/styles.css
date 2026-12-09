@@ -695,6 +695,12 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
     box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.15);
   }
 
+  .form-control.is-edited:not(.is-invalid) {
+    border-color: #2459B3;
+    background-color: #F4F8FF;
+    box-shadow: 0 0 0 2px rgba(36, 89, 179, 0.14);
+  }
+
   .form-control:disabled,
   .form-control[readonly] {
     background-color: #F8FAFC;

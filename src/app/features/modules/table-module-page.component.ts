@@ -35,7 +35,9 @@ import { FormSelectComponent } from '../../shared/components/form-controls/form-
 import { FormTextareaComponent } from '../../shared/components/form-controls/form-textarea/form-textarea.component';
 import { FormFileUploadComponent } from '../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
-import type { MasterCrudConfig, MasterFieldConfig } from '../../shared/components/master-crud/master-crud.types';
+import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
+import { toModuleFormBody, toModuleFormSchema, withTableListCategoryDropdown } from './module-form.util';
+import { TableMetadataService } from '../../core/permissions/table-metadata.service';
 import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.service';
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
 import { FIELD_TYPE_CHOICES } from '../dynamic-form-builder/form-manager.util';
@@ -59,8 +61,12 @@ const METHOD_LABELS: Record<string, string> = { GET: 'View', POST: 'Add', PUT: '
 type LoadState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'ready'; path: string; data: ModuleData }
+  // backendFilters: the endpoint pages and filters on the backend (it accepts `filter`, see table metadata).
+  | { status: 'ready'; path: string; data: ModuleData; backendFilters?: boolean }
   | { status: 'error'; message: string };
+
+/** Rows per page when the backend pages the list. */
+const SERVER_PAGE_SIZE = 10;
 
 interface StepFieldSummary {
   key: string;
@@ -1102,6 +1108,7 @@ interface FormStepSummary {
 export class TableModulePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly tableAccess = inject(TableAccessService);
+  private readonly tableMetadata = inject(TableMetadataService);
   private readonly http = inject(HttpService);
   private readonly formApi = inject(FormManagerApiService);
   private readonly notifications = inject(NotificationService);
@@ -1166,8 +1173,15 @@ export class TableModulePageComponent {
             takeUntilDestroyed(this.destroyRef)
           ).subscribe(lookups => this.otrLookups.set(lookups));
         }
-        return this.get(path).pipe(
-          map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res) })),
+        // An endpoint whose policy lets this role send `filter` pages and filters on the backend: its first page is
+        // asked with filter=true (the filter definitions); later pages and filter changes go without it.
+        return this.acceptsBackendFilters(path).pipe(
+          switchMap(backendFilters =>
+            (backendFilters
+              ? this.getPage(path, { page: 1, pageSize: SERVER_PAGE_SIZE, filters: {}, includeFilters: true })
+              : this.get(path)
+            ).pipe(map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res), backendFilters })))
+          ),
           catchError((error: unknown) =>
             of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' })
           ),
@@ -1183,8 +1197,61 @@ export class TableModulePageComponent {
     const s = this.load();
     if (s.status !== 'ready' || !s.data.rows) return null;
     const shape = moduleShape(s.data.rows);
-    return shape ? this.buildConfig(s.path, s.data.rows, shape, s.data.listActions ?? null) : null;
+    if (!shape) return null;
+    const config = this.buildConfig(s.path, s.data.rows, shape, s.data.listActions ?? null);
+    const paging = s.data.paging;
+    if (!s.backendFilters || !paging) return config;
+
+    // Backend paging and filters: no search / status of the screen's own, only what the backend sent.
+    const path = s.path;
+    const listActions = s.data.listActions ?? null;
+    return {
+      ...config,
+      serverPageSize: paging.pageSize || SERVER_PAGE_SIZE,
+      serverInitial: {
+        items: s.data.rows.map((raw, i) => toModuleItem(raw, i, shape, listActions)),
+        totalCount: paging.totalCount,
+        page: paging.page,
+        pageSize: paging.pageSize,
+        filters: s.data.filters ?? []
+      },
+      serverList: query =>
+        this.getPage(path, query).pipe(
+          map(res => {
+            const data = toModuleData(res);
+            const p = data.paging ?? { page: query.page, pageSize: query.pageSize, totalCount: (data.rows ?? []).length };
+            // Each page carries its own list actions (they follow the role, not the page).
+            const actions = data.listActions ?? listActions;
+            return {
+              items: (data.rows ?? []).map((raw, i) => toModuleItem(raw, i, shape, actions)),
+              totalCount: p.totalCount,
+              page: p.page,
+              pageSize: p.pageSize,
+              filters: data.filters ?? undefined
+            };
+          })
+        )
+    };
   });
+
+  /**
+   * True when the backend lets this role send `filter` on the endpoint (GET /permissions/table-metadata,
+   * `availableFilters`). Cached per endpoint by TableMetadataService; false when it cannot be read.
+   */
+  private acceptsBackendFilters(path: string): Observable<boolean> {
+    const endpoint = path.startsWith('/api/') ? path : `/api${path}`;
+    return this.tableMetadata.load(endpoint, this.tableName()).pipe(
+      map(meta => this.tableMetadata.isFilterAllowed(meta, 'filter')),
+      catchError(() => of(false))
+    );
+  }
+
+  /** One page of a backend-paged list: page, size, the selected filters, and `filter=true` only when asked. */
+  private getPage(path: string, query: ServerListQuery): Observable<unknown> {
+    const params: Record<string, string | number | boolean> = { ...query.filters, page: query.page, pageSize: query.pageSize };
+    if (query.includeFilters) params['filter'] = true;
+    return this.http.call<unknown>({ method: 'GET', url: path }, { params, flags: { skipErrorToast: true } });
+  }
 
   protected readonly readOnlyColumns = computed(() => {
     const s = this.load();
@@ -1960,7 +2027,11 @@ export class TableModulePageComponent {
       statusBody: shape.activeKey ? (active: boolean) => ({ [shape.activeKey!]: active }) : undefined,
       showDeleteAction: true,
       reloadAfterSave: true,
+      ...(path.toLowerCase() === '/tablelist'
+        ? { editPrimaryActionLabel: 'Upload', editSecondaryActionLabel: 'Discard', highlightEditedFields: true }
+        : {}),
       fields,
+      addForm: this.addFormLoader(path, createAction ?? null),
       createDefaults: () => moduleDefaults(shape),
       buildPayload: (form: Record<string, unknown>) =>
         Object.fromEntries(shape.fields.map(f => [f.key, form[f.key]])) as Partial<ModuleItem>,
@@ -2001,6 +2072,44 @@ export class TableModulePageComponent {
       },
       update: (id, body) => this.http.call<unknown>({ method: 'PUT', url: byId(id) }, { body }).pipe(map(one)),
       delete: id => this.http.call<unknown>({ method: 'DELETE', url: byId(id) }).pipe(map(() => true))
+    };
+  }
+
+  /**
+   * The Add form from GET `path/form` (e.g. /api/news/form: fields, validation, defaults, submit action), read once
+   * per table when Add is first clicked. Null when the endpoint has no form (the guessed fields are used then).
+   */
+  private addFormLoader(path: string, createAction: ApiAction | null): () => Observable<MasterAddForm | null> {
+    let cached: MasterAddForm | null | undefined;
+    const isTableList = path.toLowerCase() === '/tablelist';
+    return () => {
+      if (cached !== undefined) return of(cached);
+      return this.http.call<unknown>({ method: 'GET', url: `${path}/form` }, { flags: { skipErrorToast: true } }).pipe(
+        map(res => {
+          const schema = toModuleFormSchema(res);
+          return schema && isTableList ? withTableListCategoryDropdown(schema, res) : schema;
+        }),
+        map(schema => {
+          cached = schema
+            ? {
+                title: schema.title,
+                fields: schema.fields,
+                defaults: schema.defaults,
+                submit: (values, target) => {
+                  const action = target ?? schema.submitAction ?? createAction;
+                  const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
+                  const bodyValues = isTableList && /^\d+$/.test(String(values['tableCategoryId'] ?? '').trim())
+                    ? { ...values, tableCategoryId: Number(values['tableCategoryId']) }
+                    : values;
+                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, bodyValues) });
+                }
+              }
+            : null;
+          return cached;
+        }),
+        // Not cached: a failed read is tried again on the next Add.
+        catchError(() => of(null))
+      );
     };
   }
 

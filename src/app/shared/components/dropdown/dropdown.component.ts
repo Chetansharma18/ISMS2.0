@@ -23,6 +23,7 @@ import { OverlayService, ConnectedOverlayRef } from '../../services/overlay.serv
 export interface DropdownItem {
   value: string;
   label: string;
+  prefix?: string;
   disabled?: boolean;
 }
 export type DropdownOption = string | DropdownItem;
@@ -145,7 +146,8 @@ let nextDropdownId = 0;
         <ul
           [id]="listId"
           role="listbox"
-          class="m-0 py-1 list-none flex-1 min-h-0 max-h-56 overflow-y-auto divide-y divide-border/40 text-[13px]"
+          class="m-0 list-none flex-1 min-h-0 max-h-56 overflow-y-auto divide-y divide-border/40 text-[13px]"
+          [class.py-1]="!hasPrefixes()"
           [attr.aria-multiselectable]="multiple() ? 'true' : null"
           [attr.aria-label]="ariaLabel() || null"
         >
@@ -157,7 +159,10 @@ let nextDropdownId = 0;
               [attr.aria-disabled]="row.disabled ? 'true' : null"
               (mousedown)="$event.preventDefault()"
               (click)="activate($index)"
-              class="flex items-center justify-between gap-2.5 px-3 py-2 leading-snug select-none transition-colors"
+              class="flex justify-between gap-2.5 px-3 leading-snug select-none transition-colors"
+              [class.items-center]="!rowPrefix(row)"
+              [class.items-stretch]="!!rowPrefix(row)"
+              [class.py-2]="!rowPrefix(row)"
               [class.cursor-pointer]="!row.disabled"
               [class.cursor-not-allowed]="row.disabled"
               [class.opacity-50]="row.disabled"
@@ -171,24 +176,34 @@ let nextDropdownId = 0;
               [class.border-t]="row.kind === 'other'"
               [class.border-slate-100]="row.kind === 'other'"
             >
-              <div class="flex items-center gap-2 min-w-0 flex-1">
+              <div
+                class="flex min-w-0 flex-1"
+                [class.items-center]="!rowPrefix(row)"
+                [class.items-stretch]="!!rowPrefix(row)"
+                [class.gap-2]="!rowPrefix(row)"
+                [class.gap-2.5]="!!rowPrefix(row)"
+              >
                 @if (multiple()) {
                   <input
                     type="checkbox"
                     tabindex="-1"
                     aria-hidden="true"
                     class="w-4 h-4 rounded text-primary border-slate-300 accent-primary shrink-0 pointer-events-none"
+                    [class.self-center]="!!rowPrefix(row)"
                     [checked]="isRowSelected(row)"
                     [disabled]="row.disabled"
                   />
                 }
-                <span class="truncate">{{ rowLabel(row) }}</span>
+                @if (rowPrefix(row); as prefix) {
+                  <span class="w-8 shrink-0 py-2 pr-2.5 border-r border-border/40 tabular-nums flex items-center">{{ prefix }}</span>
+                }
+                <span class="truncate" [class.py-2]="!!rowPrefix(row)">{{ rowLabel(row) }}</span>
                 @if (row.kind === 'all') {
                   <span class="text-[11px] text-slate-500 font-normal shrink-0">({{ selectedEnabledCount() }}/{{ enabledItems().length }})</span>
                 }
               </div>
               @if (!multiple() && isRowSelected(row)) {
-                <span class="text-primary font-bold text-xs shrink-0">✓</span>
+                <span class="text-primary font-bold text-xs shrink-0" [class.self-center]="!!rowPrefix(row)" [class.py-2]="!!rowPrefix(row)">✓</span>
               }
             </li>
           }
@@ -292,9 +307,14 @@ export class DropdownComponent implements OnDestroy {
     this.options().map(option => (typeof option === 'string' ? { value: option, label: option } : option))
   );
   protected readonly enabledItems = computed(() => this.items().filter(item => !item.disabled));
+  protected readonly hasPrefixes = computed(() => this.visibleItems().some(item => !!item.prefix));
   protected readonly visibleItems = computed(() => {
     const q = this.searchable() ? this.query().trim().toLowerCase() : '';
-    return q ? this.items().filter(item => item.label.toLowerCase().includes(q)) : this.items();
+    return q
+      ? this.items().filter(
+          item => item.label.toLowerCase().includes(q) || (item.prefix?.toLowerCase().includes(q) ?? false)
+        )
+      : this.items();
   });
 
   private readonly selectedSet = computed(() => new Set(this.values()));
@@ -346,6 +366,10 @@ export class DropdownComponent implements OnDestroy {
     if (row.kind === 'all') return this.selectAllLabel();
     if (row.kind === 'other') return this.otherLabel();
     return row.item.label;
+  }
+
+  protected rowPrefix(row: DropdownRow): string {
+    return row.kind === 'option' ? row.item.prefix ?? '' : '';
   }
 
   protected isRowSelected(row: DropdownRow): boolean {
@@ -450,7 +474,9 @@ export class DropdownComponent implements OnDestroy {
   }
 
   private labelOf(optionValue: string): string {
-    return this.items().find(item => item.value === optionValue)?.label ?? optionValue;
+    const item = this.items().find(entry => entry.value === optionValue);
+    if (!item) return optionValue;
+    return item.prefix ? `${item.prefix} | ${item.label}` : item.label;
   }
 
   /** Host listener: keyboard navigation. */

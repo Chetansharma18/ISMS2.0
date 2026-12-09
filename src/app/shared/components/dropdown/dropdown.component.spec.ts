@@ -265,4 +265,29 @@ describe('DropdownComponent', () => {
     expect(fixture.componentInstance.value).toBe('');
     expect(trigger(fixture).textContent).toContain('Pick one');
   });
+
+  it('renders a continuous prefix column and searches both prefix and label', () => {
+    const fixture = render(host => {
+      host.searchable = true;
+      host.options = [
+        { value: '1', label: 'Own', prefix: '1' },
+        { value: '2', label: 'User Management', prefix: '2' }
+      ];
+      host.value = '2';
+    });
+    expect(trigger(fixture).textContent).toContain('2 | User Management');
+
+    open(fixture);
+    const list = listbox(fixture) as HTMLElement;
+    expect(list.classList.contains('py-1')).toBe(false);
+    const rows = optionEls(fixture);
+    expect(rows[0].querySelector('.border-r')?.textContent?.trim()).toBe('1');
+
+    const input = portalRoot().querySelector('input') as HTMLInputElement;
+    input.value = '1';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(optionEls(fixture).length).toBe(1);
+    expect(optionEls(fixture)[0].textContent).toContain('Own');
+  });
 });

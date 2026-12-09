@@ -24,7 +24,7 @@ import { TableColumn } from '../table/table.types';
 import { ActionModalComponent } from '../action-modal/action-modal.component';
 import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
-import { DropdownComponent } from '../dropdown/dropdown.component';
+import { DropdownComponent, DropdownOption } from '../dropdown/dropdown.component';
 import { InputDirective } from '../form-controls/input/input.directive';
 import { SwitchComponent } from '../switch/switch.component';
 import { PageShellComponent } from '../../templates/page-shell/page-shell.component';
@@ -558,7 +558,8 @@ const ADD_FORM = '\u0000add';
                 @case ('select') {
                   <app-dropdown
                     [overlay]="true"
-                    [options]="resolveOptions(field)"
+                    [options]="resolveSelectOptions(field)"
+                    [searchable]="!!field.searchable"
                     [(value)]="formData[field.key]"
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [invalid]="fieldInvalid(field)"
@@ -973,6 +974,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   resolveOptions(field: MasterFieldConfig): string[] {
     if (!field.options) return [];
     return typeof field.options === 'function' ? field.options() : field.options;
+  }
+
+  resolveSelectOptions(field: MasterFieldConfig): DropdownOption[] {
+    return field.choices?.length ? field.choices : this.resolveOptions(field);
   }
 
   unselectedPermissions(field: MasterFieldConfig): string[] {

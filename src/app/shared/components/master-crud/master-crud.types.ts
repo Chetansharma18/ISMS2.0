@@ -25,6 +25,10 @@ export interface MasterFieldConfig<T = any> {
   min?: number;
   /** Static options, or a function returning options (used for 'select'/'permissions') */
   options?: string[] | (() => string[]);
+  /** Options whose displayed label differs from the sent value (e.g. `{ value: '1', label: 'Own', prefix: '1' }`). */
+  choices?: { value: string; label: string; prefix?: string }[];
+  /** Adds a search box inside a 'select' dropdown. */
+  searchable?: boolean;
   uppercase?: boolean;
   rows?: number;
   /** Column span out of a 3-column responsive grid (1, 2 or 3). Defaults to 3 (full width). */

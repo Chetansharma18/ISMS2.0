@@ -919,8 +919,16 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.cdr.markForCheck();
   }
 
-  private buildColumns(): void {
-    const cols = [...this.config.columns];
+  private buildColumns(items?: T[]): void {
+    const sample = items && items.length > 0 ? (items[0] as Record<string, unknown>) : null;
+    const baseCols = sample
+      ? this.config.columns.filter(c => {
+          if (c.key === 'sNo' || c.key === '$index' || c.key === 'status' || c.key === 'action') return true;
+          const topKey = c.key.split('.')[0];
+          return Object.prototype.hasOwnProperty.call(sample, c.key) || Object.prototype.hasOwnProperty.call(sample, topKey);
+        })
+      : [...this.config.columns];
+    const cols = [...baseCols];
     const actionWidth = this.config.actionColumnWidth || (this.config.hideViewAction ? 'w-36 min-w-[145px]' : 'w-44 min-w-[175px]');
     cols.push({ key: 'action', label: 'Action', align: 'center', type: 'custom', width: actionWidth });
     this.tableColumns.set(cols);

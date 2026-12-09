@@ -351,7 +351,9 @@ export class DropdownComponent implements OnDestroy {
   protected isRowSelected(row: DropdownRow): boolean {
     if (row.kind === 'all') return this.allSelected();
     if (row.kind === 'other') return this.otherSelected();
-    return this.multiple() ? this.selectedSet().has(row.item.value) : this.value() === row.item.value;
+    return this.multiple()
+      ? this.selectedSet().has(row.item.value)
+      : String(this.value() ?? '') === String(row.item.value ?? '');
   }
 
   protected toggle(): void {

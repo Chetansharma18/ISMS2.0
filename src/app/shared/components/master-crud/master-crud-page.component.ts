@@ -422,14 +422,13 @@ const ADD_FORM = '\u0000add';
               <app-icon name="eye" size="sm" />
             </button>
 
-            @if ((canEditItem(item) && !editFromViewOnly(item)) || canToggleStatusItem(item) || canDeleteItem(item)) {
+            @if (canEditItem(item) || canToggleStatusItem(item) || canDeleteItem(item)) {
               <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
             }
           }
 
-          <!-- Edit: driven by item.actions from API when present, else TableAccessService. A record with backend
-               actions is edited from View (its "view" response carries the Edit action). -->
-          @if (canEditItem(item) && !editFromViewOnly(item)) {
+          <!-- Edit: driven by item.actions from API when present, else TableAccessService. -->
+          @if (canEditItem(item)) {
             <button
               appButton
               variant="ghost"
@@ -1225,13 +1224,28 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private selectedEditItem: T | null = null;
 
   openEditModal(item: T): void {
-    // A record with its own "edit" action is edited with the backend's form (config.addForm): same fields and
-    // validation as Add, filled in with the record, sent to that action.
-    if (this.config.addForm && actionOf(item, 'edit')) {
-      this.loadBackendForm(item.id, form => this.showEditForm(item, form));
+    const viewAction = actionOf(item, 'view');
+    const openWith = (merged: T) => {
+      if (this.config.addForm && actionOf(merged, 'edit')) {
+        this.loadBackendForm(merged.id, form => this.showEditForm(merged, form));
+        return;
+      }
+      this.showEditForm(merged, null);
+    };
+
+    if (viewAction?.url && this.http) {
+      const path = viewAction.url.startsWith('/api/') ? viewAction.url.slice(4) : viewAction.url;
+      this.http
+        .call<Record<string, unknown>>({ method: 'GET', url: path }, { flags: { skipErrorToast: true } })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: detail => openWith(detail && typeof detail === 'object' ? ({ ...item, ...detail } as T) : item),
+          error: () => openWith(item)
+        });
       return;
     }
-    this.showEditForm(item, null);
+
+    openWith(item);
   }
 
   private showEditForm(item: T, form: MasterAddForm | null): void {

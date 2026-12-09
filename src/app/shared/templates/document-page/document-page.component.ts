@@ -13,6 +13,7 @@ import { IconComponent } from '../../components/icon/icon.component';
  *       <button appButton variant="outline" size="lg" (click)="save()">Save</button>
  *       <button appButton size="lg" (click)="sign()">E-Sign</button>
  *     </ng-container>
+ *     <app-checklist afterSheet ... />   (not printed, below the actions)
  *     <app-esign-modal overlay ... />
  *   </app-document-page>
  *
@@ -58,7 +59,11 @@ import { IconComponent } from '../../components/icon/icon.component';
 
         <div class="flex items-center justify-end gap-2.5 font-sans print:hidden pt-2 empty:hidden">
           <ng-content select="[actions]" />
+        </div>        <!-- Working parts that are not printed (checklists, history): below the action bar. -->
+        <div class="font-sans print:hidden empty:hidden">
+          <ng-content select="[afterSheet]" />
         </div>
+
       </div>
 
       <ng-content select="[overlay]" />

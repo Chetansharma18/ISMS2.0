@@ -23,15 +23,23 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   EoiApplications: {
     route: '/tenders',
     icon: 'clipboard',
-    alsoGoverns: ['/scheme-form', '/tender-status'],
+    alsoGoverns: ['/scheme-form', '/tender-status', '/tp/sanction-orders'],
     /** The applicant follows each application (clarifications, result, result order, appeal) on EOI Status. */
-    extraLinks: [{ key: 'eoi-status', label: 'EOI Status', route: '/tender-status', icon: 'clock' }]
+    extraLinks: [
+      { key: 'eoi-status', label: 'EOI Status', route: '/tender-status', icon: 'clock' },
+      { key: 'my-sanction-orders', label: 'Sanction Order', route: '/tp/sanction-orders', icon: 'inbox' }
+    ]
   },
   /**
    * Committee review of submitted EOI applications: the EOI list first (EOI Responses), then each EOI's
    * Applicant Submissions and the Scrutiny Desk of one application.
    */
   EoiResponses: { route: '/admin/eoi-view', icon: 'clipboard', alsoGoverns: ['/admin/responses', '/admin/review', '/admin/result-orders'] },
+  /** Sanction orders: prepare (EoiSanctionOrders) and sign / publish (EoiSanctionApprove) share one screen and one link. */
+  EoiSanctionOrders: { route: '/admin/sanction-orders', icon: 'document' },
+  EoiSanctionApprove: { route: '/admin/sanction-orders', icon: 'document' },
+  /** The sanction order text template (backend): one active version per scheme plus a default. */
+  SanctionOrderTemplates: { route: '/admin/sanction-order-templates', icon: 'edit' },
   /** One Time Registration of the organisation. */
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },

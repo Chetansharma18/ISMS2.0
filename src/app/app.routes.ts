@@ -195,11 +195,27 @@ export const routes: Routes = [
     redirectTo: 'admin/empanelment-order'
   },
   {
+    // Sanction orders on the backend (features/sanction-orders): list, open by EOI Ref No., editor.
     path: 'admin/sanction-orders',
     loadComponent: () =>
-      import('./features/eoi/pages/sanction-order-list/sanction-order-list.component').then(
-        (m) => m.SanctionOrderListComponent
-      )
+      import('./features/sanction-orders/sanction-order-list.component').then((m) => m.SanctionOrderListComponent)
+  },
+  {
+    // The sanction order text template, stored on the backend.
+    path: 'admin/sanction-order-templates',
+    loadComponent: () =>
+      import('./features/sanction-orders/sanction-order-templates.component').then((m) => m.SanctionOrderTemplatesComponent)
+  },
+  {
+    // Every published sanction order, searchable by EOI Ref No., with download and the EOI's history.
+    path: 'admin/sanction-orders/published',
+    loadComponent: () =>
+      import('./features/sanction-orders/published-sanction-orders.component').then((m) => m.PublishedSanctionOrdersComponent)
+  },
+  {
+    path: 'admin/sanction-orders/:id',
+    loadComponent: () =>
+      import('./features/sanction-orders/sanction-order-editor.component').then((m) => m.SanctionOrderEditorComponent)
   },
   {
     path: 'admin/ipa',
@@ -226,11 +242,9 @@ export const routes: Routes = [
       import('./features/eoi/pages/mou/mou-draft.component').then((m) => m.MouDraftComponent)
   },
   {
+    // The old sanction editor kept its text in the browser; sanction orders and their template now come from the backend.
     path: 'admin/eoi-sanction-editor/:schemeId',
-    loadComponent: () =>
-      import('./features/eoi/pages/eoi-sanction-editor/eoi-sanction-editor.component').then(
-        (m) => m.EoiSanctionEditorComponent
-      )
+    redirectTo: 'admin/sanction-orders'
   },
   {
     path: 'admin/responses/:schemeId',
@@ -255,17 +269,11 @@ export const routes: Routes = [
   },
   {
     path: 'admin/sanction-order/:schemeId',
-    loadComponent: () =>
-      import('./features/eoi/pages/sanction-order/sanction-order.component').then(
-        (m) => m.SanctionOrderComponent
-      )
+    redirectTo: 'admin/sanction-orders'
   },
   {
     path: 'admin/sanction-order',
-    loadComponent: () =>
-      import('./features/eoi/pages/sanction-order/sanction-order.component').then(
-        (m) => m.SanctionOrderComponent
-      )
+    redirectTo: 'admin/sanction-orders'
   },
   {
     path: 'admin/review/:applicationId',
@@ -585,12 +593,9 @@ export const routes: Routes = [
   },
   {
     path: 'tp/sanction-orders',
-    // Same table as the department's; the training partner can only view released orders.
-    data: { viewOnly: true },
+    // The agency's released sanction orders: its own targets and the signed order.
     loadComponent: () =>
-      import('./features/eoi/pages/sanction-order-list/sanction-order-list.component').then(
-        (m) => m.SanctionOrderListComponent
-      )
+      import('./features/sanction-orders/my-sanction-orders.component').then((m) => m.MySanctionOrdersComponent)
   },
   {
     path: 'sanction-orders',

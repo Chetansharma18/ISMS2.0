@@ -829,16 +829,19 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   setStatusFilter(status: 'ALL' | 'Active' | 'Inactive'): void {
     this.statusFilter.set(status);
+    if (!this.isServer()) this.load();
   }
 
   setFilterValue(key: string, value: string): void {
     this.filterValues.update(prev => ({ ...prev, [key]: value }));
+    if (!this.isServer()) this.load();
   }
 
   resetFilters(): void {
     this.statusFilter.set('ALL');
     this.filterValues.set({});
     this.searchQuery.set('');
+    if (!this.isServer()) this.load();
   }
 
   resolveFilterOptions(filter: { options: string[] | (() => string[]) }): string[] {
@@ -956,7 +959,15 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     if (this.isServer()) return this.fetchServerPage(this.serverPage());
     this.loading.set(true);
     const afterLoad = this.config.afterLoad;
-    this.repo.getAll().pipe(
+    const params: Record<string, unknown> = {
+      filter: true,
+      ...this.serverFilterValues()
+    };
+    const q = this.searchQuery().trim();
+    if (q) params['search'] = q;
+    if (this.statusFilter() !== 'ALL') params['status'] = this.statusFilter();
+
+    this.repo.getAll(params).pipe(
       switchMap((list: T[]) => (afterLoad ? afterLoad(list) : of(list))),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
@@ -971,6 +982,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   onSearchChange(val: string): void {
     this.searchQuery.set(val);
+    if (!this.isServer()) this.load();
   }
 
   colSpanClass(field: MasterFieldConfig): string {

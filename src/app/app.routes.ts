@@ -397,10 +397,8 @@ export const routes: Routes = [
   },
   {
     path: 'admin/master/annexure',
-    loadComponent: () =>
-      import('./features/admin-master/annexure-master.component').then(
-        (m) => m.AnnexureMasterComponent
-      )
+    redirectTo: '/modules/MasterAnnexures',
+    pathMatch: 'full'
   },
   {
     path: 'admin/master/remark',

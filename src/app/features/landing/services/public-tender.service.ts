@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { catchError, map, of } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { toPaginated } from '../../../core/http/response-adapter';
@@ -169,14 +170,14 @@ function mapNoticeToPublicTender(notice: EoiOpenNotice): PublicTenderItem {
 export class PublicTenderService {
   private readonly http = inject(HttpService, { optional: true });
 
-  readonly tenders = signal<PublicTenderItem[]>(PUBLIC_TENDERS);
+  readonly tenders = signal<PublicTenderItem[]>(environment.useMockData ? PUBLIC_TENDERS : []);
   readonly loading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
   private loadedOnce = false;
 
   loadPublicTenders(force = false): void {
     if (this.loading() || (this.loadedOnce && !force)) return;
-    if (!this.http) {
+    if (!this.http || environment.useMockData) {
       this.tenders.set(PUBLIC_TENDERS);
       return;
     }
@@ -190,16 +191,15 @@ export class PublicTenderService {
       })
       .pipe(
         map(res => toPaginated<EoiOpenNotice>(res).items.map(mapNoticeToPublicTender)),
-        catchError(() => of(null))
+        catchError(() => {
+          this.error.set('Unable to load tenders.');
+          return of(null);
+        })
       )
       .subscribe(items => {
         this.loading.set(false);
         this.loadedOnce = true;
-        if (items && items.length > 0) {
-          this.tenders.set(items);
-        } else {
-          this.tenders.set(PUBLIC_TENDERS);
-        }
+        this.tenders.set(items ?? []);
       });
   }
 }

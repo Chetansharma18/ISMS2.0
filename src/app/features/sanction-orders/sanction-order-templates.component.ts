@@ -33,7 +33,7 @@ const SOURCE_TEXT: Record<SanctionEffectiveTemplate['source'], string> = {
       } @else if (!form) {
         <p class="m-0 font-sans text-xs text-slate-500">Loading the template...</p>
       } @else {
-        <app-sanction-letter-head [form]="form" [editable]="canSave()" />
+        <app-sanction-letter-head [form]="form" [editable]="canSave()" [placeholders]="placeholders()" />
         <p class="my-4 p-3 rounded-lg border border-dashed border-slate-300 font-sans text-xs text-slate-500 text-center">
           The targets table (agency, district, sector, category, grade, target, amount) is filled in from each sanction order.
         </p>
@@ -81,6 +81,8 @@ export class SanctionOrderTemplatesComponent implements OnInit {
   readonly schemeKey = signal('');
   readonly effective = signal<SanctionEffectiveTemplate | null>(null);
   readonly versions = signal<SanctionTemplate[]>([]);
+  /** What the text may hold, as the backend fills it in. */
+  readonly placeholders = computed(() => this.effective()?.placeholders ?? []);
   readonly loadError = signal('');
   readonly toast = signal('');
   readonly busy = signal(false);

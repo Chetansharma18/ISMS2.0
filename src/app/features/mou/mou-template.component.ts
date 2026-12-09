@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TableAccessService } from '../../core/permissions/table-access.service';
 import { ButtonComponent, DocumentPageComponent, IconComponent, InputDirective, openBlob } from '../../shared';
 import { errorText } from '../eoi/components/scheme-form/eoi-apply.util';
 import { formatDateTime } from '../sanction-orders/sanction-orders.util';
@@ -29,8 +28,8 @@ import { MouContentForm, mouContentChanged, nextClause, toMouContent, toMouForm 
       } @else {
         <div class="font-sans text-xs space-y-5">
           <p class="m-0 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 leading-relaxed">
-            Placeholders: <span class="tabular-nums">{{ '{' }}scheme{{ '}' }} {{ '{' }}eoiRef{{ '}' }} {{ '{' }}eoiDate{{ '}' }} {{ '{' }}sanctionRef{{ '}' }} {{ '{' }}sanctionDate{{ '}' }} {{ '{' }}year{{ '}' }}</span>
-            are filled in when printed. <span class="tabular-nums">{{ '{' }}blank{{ '}' }} {{ '{' }}blankShort{{ '}' }} {{ '{' }}blankLong{{ '}' }}</span>
+            Placeholders: <span class="tabular-nums">{{ template()!.placeholders.join(' ') }}</span>
+            are filled in when printed. <span class="tabular-nums">{{ template()!.blanks.join(' ') }}</span>
             print as lines the agency fills in by hand. Write **text** for bold. The top 60% of the first page is left for the stamp paper.
           </p>
 
@@ -158,7 +157,6 @@ import { MouContentForm, mouContentChanged, nextClause, toMouContent, toMouForm 
 })
 export class MouTemplateComponent implements OnInit {
   private readonly api = inject(MouApiService);
-  private readonly access = inject(TableAccessService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -168,7 +166,8 @@ export class MouTemplateComponent implements OnInit {
   readonly loadError = signal('');
   readonly busy = signal(false);
   readonly toast = signal('');
-  readonly canEdit = computed(() => this.access.can('Mou', 'POST'));
+  /** From the backend: the signed-in user's role holds MouTemplates POST. */
+  readonly canEdit = computed(() => !!this.template()?.canEdit);
   /** The text being edited (plain object, bound with ngModel). */
   form: MouContentForm | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | undefined;

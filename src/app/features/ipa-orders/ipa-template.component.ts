@@ -2,7 +2,6 @@ import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TableAccessService } from '../../core/permissions/table-access.service';
 import { ButtonComponent, DocumentPageComponent, InputDirective } from '../../shared';
 import { ClauseListComponent } from '../eoi/components/document-editor/clause-list.component';
 import { DEFAULT_LEFT_LOGO_URL, DEFAULT_RIGHT_LOGO_URL } from '../eoi/components/document-editor/document-editor.util';
@@ -12,6 +11,7 @@ import { errorText } from '../eoi/components/scheme-form/eoi-apply.util';
 import { IpaQualificationBlockComponent } from '../eoi/pages/ipa-editor/components/ipa-qualification-block.component';
 import { IpaSignatoryBlockComponent } from '../eoi/pages/ipa-editor/components/ipa-signatory-block.component';
 import { IpaSubjectBlockComponent } from '../eoi/pages/ipa-editor/components/ipa-subject-block.component';
+import { SanctionFooterComponent } from '../eoi/pages/eoi-sanction-editor/components/sanction-footer.component';
 import { formatDateTime } from '../sanction-orders/sanction-orders.util';
 import { IpaApiService } from './ipa-api.service';
 import type { IpaTemplate } from './ipa.models';
@@ -28,7 +28,7 @@ import { IpaContentForm, contentChanged, toContent, toContentForm } from './ipa.
   standalone: true,
   imports: [
     FormsModule, DocumentPageComponent, ButtonComponent, InputDirective, LetterheadComponent, FileNoDateRowComponent, IpaSubjectBlockComponent,
-    IpaQualificationBlockComponent, ClauseListComponent, IpaSignatoryBlockComponent
+    IpaQualificationBlockComponent, ClauseListComponent, IpaSignatoryBlockComponent, SanctionFooterComponent
   ],
   template: `
     <app-document-page [title]="'IPA Text · ' + eoiRefNo" [badge]="badge()" [subtitle]="subtitle()" backLabel="Back to IPA" [toast]="toast()" (back)="goBack()">
@@ -38,7 +38,7 @@ import { IpaContentForm, contentChanged, toContent, toContentForm } from './ipa.
         <p class="m-0 font-sans text-xs text-slate-500">Loading the IPA text...</p>
       } @else {
         <p class="mt-0 mb-4 p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-sans text-xs text-slate-600 leading-relaxed">
-          Placeholders filled in on each IPA: {{ placeholders }}. The company's name, address and courses are entered on each IPA.
+          Placeholders filled in on each IPA: {{ template()!.placeholders.join(' ') }}. The company's name, address and courses are entered on each IPA.
         </p>
         <app-letterhead [official]="true" [(headerTitle)]="form.headerTitle" [(headerSubtitle)]="form.headerSubtitle" [(headerAddress)]="form.headerAddress"
           [leftLogoUrl]="leftLogo" [rightLogoUrl]="rightLogo" />
@@ -55,6 +55,7 @@ import { IpaContentForm, contentChanged, toContent, toContentForm } from './ipa.
           <input appInput id="ipa-signatory-sub" class="w-64 text-right" placeholder="Signatory line" [(ngModel)]="form.signatorySub" />
         </div>
         <app-ipa-signatory-block [copyToList]="form.copyTo" />
+        <app-sanction-footer [lines]="form.footerLines" [editable]="canEdit()" />
       }
 
       <ng-container actions>
@@ -78,13 +79,11 @@ import { IpaContentForm, contentChanged, toContent, toContentForm } from './ipa.
 })
 export class IpaTemplateComponent implements OnInit {
   private readonly api = inject(IpaApiService);
-  private readonly access = inject(TableAccessService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly eoiRefNo = this.route.snapshot.queryParamMap.get('eoiRefNo') ?? '';
-  protected readonly placeholders = '{schemeName} {eoiRef} {financialYear} {sanctionOrderNo} {sanctionDate} {agencyName} {ipaSeq} {ipaOrdinal}';
   protected readonly leftLogo = DEFAULT_LEFT_LOGO_URL;
   protected readonly rightLogo = DEFAULT_RIGHT_LOGO_URL;
   protected readonly dateTime = formatDateTime;
@@ -116,8 +115,9 @@ export class IpaTemplateComponent implements OnInit {
     return this.template()?.schemeName ?? '';
   }
 
+  /** From the backend: the signed-in user's role holds IpaTemplates POST. */
   canEdit(): boolean {
-    return this.access.can('Ipa', 'PUT');
+    return !!this.template()?.canEdit;
   }
 
   changed(): boolean {

@@ -91,7 +91,7 @@ export function toLineRequest(l: IpaLineForm): IpaLineRequest {
 }
 
 /** The IPA text as edited on screen: strings instead of nulls, lists always present. */
-export type IpaContentForm = { [K in keyof IpaContent]: K extends 'terms' | 'copyTo' ? string[] : string };
+export type IpaContentForm = { [K in keyof IpaContent]: K extends 'terms' | 'copyTo' | 'footerLines' ? string[] : string };
 
 const TEXT_KEYS = [
   'headerTitle', 'headerSubtitle', 'headerAddress', 'fileNo', 'dated', 'recipientName', 'recipientAddress1', 'recipientAddress2', 'recipientSar',
@@ -100,13 +100,14 @@ const TEXT_KEYS = [
 ] as const;
 
 export function toContentForm(c: IpaContent): IpaContentForm {
-  const form = { terms: [...(c.terms ?? [])], copyTo: [...(c.copyTo ?? [])] } as IpaContentForm;
+  const form = { terms: [...(c.terms ?? [])], copyTo: [...(c.copyTo ?? [])], footerLines: [...(c.footerLines ?? [])] } as IpaContentForm;
   for (const key of TEXT_KEYS) form[key] = c[key] ?? '';
   return form;
 }
 
 export function toContent(f: IpaContentForm): IpaContent {
-  const content = { terms: f.terms.map(t => t.trim()).filter(Boolean), copyTo: f.copyTo.map(t => t.trim()).filter(Boolean) } as IpaContent;
+  const clean = (list: string[]): string[] => list.map(t => t.trim()).filter(Boolean);
+  const content = { terms: clean(f.terms), copyTo: clean(f.copyTo), footerLines: clean(f.footerLines) } as IpaContent;
   for (const key of TEXT_KEYS) content[key] = s(f[key]);
   return content;
 }

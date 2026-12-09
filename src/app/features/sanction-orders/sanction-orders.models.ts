@@ -21,6 +21,8 @@ export interface SanctionContent {
   dispatchDated?: string | null;
   signatoryName?: string | null;
   signatoryDesignation?: string | null;
+  /** Contact lines at the foot of the letter. */
+  footerLines?: string[] | null;
 }
 
 export interface SanctionEligibility {
@@ -245,6 +247,8 @@ export interface SanctionOrderDetail {
   cancelReason: string | null;
   concurrencyStamp: string;
   timeline: SanctionTimelineEntry[];
+  /** What the text may hold, filled in on the PDF (from the backend). */
+  placeholders: string[];
 }
 
 export interface SanctionOptions {
@@ -293,6 +297,8 @@ export interface SanctionEffectiveTemplate {
   templateId: number | null;
   version: number | null;
   content: SanctionContent;
+  /** What the text may hold, filled in on the PDF (from the backend). */
+  placeholders: string[];
 }
 
 export interface SanctionTemplate {

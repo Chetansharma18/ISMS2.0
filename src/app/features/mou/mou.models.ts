@@ -75,6 +75,12 @@ export interface MouTemplate {
   latestIsPublished: boolean;
   content: MouContent;
   versions: MouTemplateVersion[];
+  /** Filled in when printed (from the backend). */
+  placeholders: string[];
+  /** Printed as lines the agency fills in by hand. */
+  blanks: string[];
+  /** The signed-in user may save and publish (MouTemplates POST). */
+  canEdit: boolean;
 }
 
 export interface MouItem {

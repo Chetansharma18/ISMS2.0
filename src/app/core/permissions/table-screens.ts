@@ -23,11 +23,13 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   EoiApplications: {
     route: '/tenders',
     icon: 'clipboard',
-    alsoGoverns: ['/scheme-form', '/tender-status', '/tp/sanction-orders'],
+    alsoGoverns: ['/scheme-form', '/tender-status', '/tp/sanction-orders', '/tp/mou', '/ipa'],
     /** The applicant follows each application (clarifications, result, result order, appeal) on EOI Status. */
     extraLinks: [
       { key: 'eoi-status', label: 'EOI Status', route: '/tender-status', icon: 'clock' },
-      { key: 'my-sanction-orders', label: 'Sanction Order', route: '/tp/sanction-orders', icon: 'inbox' }
+      { key: 'my-sanction-orders', label: 'Sanction Order', route: '/tp/sanction-orders', icon: 'inbox' },
+      { key: 'my-mou', label: 'MoU', route: '/tp/mou', icon: 'file' },
+      { key: 'my-ipa', label: 'In-Principal Approval (IPA)', route: '/ipa', icon: 'document' }
     ]
   },
   /**
@@ -40,6 +42,16 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   EoiSanctionApprove: { route: '/admin/sanction-orders', icon: 'document' },
   /** The sanction order text template (backend): one active version per scheme plus a default. */
   SanctionOrderTemplates: { route: '/admin/sanction-order-templates', icon: 'edit' },
+  /**
+   * After the sanction order: the agencies' MoUs (accept / reject) and their In-Principal Approvals (draft, sign, publish
+   * share one screen). The texts are edited per EOI from those screens (MouTemplates, IpaTemplates).
+   */
+  Mou: { route: '/admin/mou', icon: 'document' },
+  MouTemplates: { route: '/admin/mou', icon: 'edit', alsoGoverns: ['/admin/mou-template'] },
+  Ipa: { route: '/admin/ipa', icon: 'shield-check' },
+  IpaSign: { route: '/admin/ipa', icon: 'shield-check' },
+  IpaPublish: { route: '/admin/ipa', icon: 'shield-check' },
+  IpaTemplates: { route: '/admin/ipa', icon: 'edit', alsoGoverns: ['/admin/ipa-template'] },
   /** One Time Registration of the organisation. */
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },

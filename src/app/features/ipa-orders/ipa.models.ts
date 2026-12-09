@@ -28,6 +28,8 @@ export interface IpaContent {
   copyTo: string[] | null;
   signatoryTitle: string | null;
   signatorySub: string | null;
+  /** Contact lines at the foot of the letter. */
+  footerLines: string[] | null;
 }
 
 export interface IpaEoi {
@@ -179,6 +181,8 @@ export interface IpaDetail {
   snapshotHash: string | null;
   concurrencyStamp: string;
   timeline: SanctionTimelineEntry[];
+  /** What the text may hold, filled in on the PDF (from the backend). */
+  placeholders: string[];
 }
 
 export type IpaLineRequest = Omit<IpaLine, 'id' | 'sortOrder' | 'districtName' | 'sectorName' | 'target' | 'costPerTrainee' | 'costPerBatch' | 'budget'>;
@@ -208,6 +212,10 @@ export interface IpaTemplate {
   version: number | null;
   content: IpaContent;
   versions: { version: number; createdBy: string; createdAt: string }[];
+  /** What the text may hold, filled in on each IPA (from the backend). */
+  placeholders: string[];
+  /** The signed-in user may save a new version (IpaTemplates POST). */
+  canEdit: boolean;
 }
 
 export interface MyIpa {

@@ -46,9 +46,9 @@ import type { ContentForm } from '../sanction-orders.util';
       <textarea appInput variant="plain" rows="2" aria-label="Reference" class="w-full text-justify resize-y" [readonly]="!editable()" [(ngModel)]="f.reference"></textarea>
     </div>
     <textarea appInput variant="plain" rows="4" aria-label="Preamble" class="w-full text-justify resize-y" [readonly]="!editable()" [(ngModel)]="f.preamble"></textarea>
-    @if (editable()) {
+    @if (editable() && placeholders().length) {
       <p class="m-0 mt-1 mb-2 font-sans text-[11px] text-slate-500 print:hidden">
-        Filled in on the PDF: {{ placeholders }}.
+        Filled in on the PDF: {{ placeholders().join(', ') }}.
       </p>
     }
   `
@@ -59,5 +59,6 @@ export class SanctionLetterHeadComponent {
   readonly orderNo = input<string | null>(null);
   protected readonly leftLogo = DEFAULT_LEFT_LOGO_URL;
   protected readonly rightLogo = DEFAULT_RIGHT_LOGO_URL;
-  protected readonly placeholders = ['schemeName', 'eoiRef', 'eoiDate', 'financialYear', 'totalTarget', 'empanelmentOrders'].map(p => `{${p}}`).join(', ');
+  /** What the text may hold, as the backend fills it in (from the order or the template). */
+  readonly placeholders = input<string[]>([]);
 }

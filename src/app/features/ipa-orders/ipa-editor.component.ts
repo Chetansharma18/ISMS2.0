@@ -59,6 +59,9 @@ import { IpaContentForm, IpaLineForm, contentChanged, inr, linesChanged, newLine
         <app-ipa-recipient-block [(recipientName)]="form.recipientName" [(recipientAddress1)]="form.recipientAddress1"
           [(recipientAddress2)]="form.recipientAddress2" [(recipientSar)]="form.recipientSar" />
         <app-ipa-subject-block [(referenceNo)]="form.reference" [(subjectText)]="form.subject" [(preambleText)]="form.preamble" />
+        @if (ipa()!.placeholders.length) {
+          <p class="m-0 mb-2 font-sans text-[11px] text-slate-500 print:hidden">Filled in on the PDF: {{ ipa()!.placeholders.join(', ') }}.</p>
+        }
         <app-ipa-course-lines [rows]="lines" [options]="options()" [(piaName)]="form.piaName" [(sdcAddress)]="form.sdcAddress"
           (addRow)="lines.push(newLine(lines[lines.length - 1]))" (removeRow)="lines.splice($event, 1)" />
         <app-ipa-target-summary-table [rows]="summaryRows()" />
@@ -67,7 +70,7 @@ import { IpaContentForm, IpaLineForm, contentChanged, inr, linesChanged, newLine
           listClass="list-none m-0 p-0 space-y-1.5 text-slate-900" labelClass="shrink-0 w-6" labelFormat="alpha"
           (add)="form.terms.push('')" (remove)="form.terms.splice($event, 1)" />
         <app-ipa-signatory-block [copyToList]="form.copyTo" />
-        <app-sanction-footer />
+        <app-sanction-footer [lines]="form.footerLines" [editable]="true" />
       }
 
       <ng-container actions>

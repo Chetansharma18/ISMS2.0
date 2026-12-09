@@ -138,6 +138,8 @@ export interface ContentForm {
   preamble: string;
   terms: { text: string }[];
   copyTo: { text: string }[];
+  /** Contact lines at the foot of the letter (edited in place by the footer block). */
+  footerLines: string[];
   dispatchFileNo: string;
   dispatchDated: string;
   signatoryName: string;
@@ -150,8 +152,8 @@ const TEXT_FIELDS = [
 ] as const;
 
 export function toContentForm(c: SanctionContent): ContentForm {
-  const form = Object.fromEntries(TEXT_FIELDS.map(k => [k, c[k] ?? ''])) as Omit<ContentForm, 'terms' | 'copyTo'>;
-  return { ...form, terms: (c.terms ?? []).map(text => ({ text })), copyTo: (c.copyTo ?? []).map(text => ({ text })) };
+  const form = Object.fromEntries(TEXT_FIELDS.map(k => [k, c[k] ?? ''])) as Omit<ContentForm, 'terms' | 'copyTo' | 'footerLines'>;
+  return { ...form, terms: (c.terms ?? []).map(text => ({ text })), copyTo: (c.copyTo ?? []).map(text => ({ text })), footerLines: [...(c.footerLines ?? [])] };
 }
 
 /** Trimmed text; empty fields are sent as null (the backend then prints its default for them). */
@@ -160,6 +162,7 @@ export function toContent(form: ContentForm): SanctionContent {
   for (const k of TEXT_FIELDS) content[k] = form[k].trim() || null;
   content.terms = form.terms.map(t => t.text.trim()).filter(Boolean);
   content.copyTo = form.copyTo.map(t => t.text.trim()).filter(Boolean);
+  content.footerLines = form.footerLines.map(t => t.trim()).filter(Boolean);
   return content;
 }
 

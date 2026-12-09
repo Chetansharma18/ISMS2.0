@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent, IconComponent, InputDirective } from '../../../shared';
+import { SanctionFooterComponent } from '../../eoi/pages/eoi-sanction-editor/components/sanction-footer.component';
 import { ContentForm, isSubClause } from '../sanction-orders.util';
 
 /**
@@ -11,7 +12,7 @@ import { ContentForm, isSubClause } from '../sanction-orders.util';
   selector: 'app-sanction-letter-tail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [FormsModule, ButtonComponent, IconComponent, InputDirective],
+  imports: [FormsModule, ButtonComponent, IconComponent, InputDirective, SanctionFooterComponent],
   template: `
     @let f = form();
     <p class="m-0 mt-5 mb-1.5 font-bold">Terms and Conditions:</p>
@@ -70,6 +71,7 @@ import { ContentForm, isSubClause } from '../sanction-orders.util';
         </button>
       }
     </div>
+    <app-sanction-footer [lines]="f.footerLines" [editable]="editable()" />
   `
 })
 export class SanctionLetterTailComponent {

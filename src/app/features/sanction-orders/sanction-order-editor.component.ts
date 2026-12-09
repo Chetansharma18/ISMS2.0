@@ -40,7 +40,7 @@ type ReasonDialog = { kind: 'exclude'; company: SanctionCompany } | { kind: 'can
       } @else if (!order() || !form) {
         <p class="m-0 font-sans text-xs text-slate-500">Loading the sanction order...</p>
       } @else {
-        <app-sanction-letter-head [form]="form" [editable]="canEdit()" [orderNo]="order()!.orderNo" />
+        <app-sanction-letter-head [form]="form" [editable]="canEdit()" [orderNo]="order()!.orderNo" [placeholders]="order()!.placeholders" />
 
         <div class="mt-3">
           <app-sanction-targets [order]="order()!" [options]="options()" [editable]="canEdit()" [busy]="busy()"

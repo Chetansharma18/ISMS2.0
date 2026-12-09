@@ -14,6 +14,7 @@ import {
   TableColumn,
   openBlob
 } from '../../shared';
+import { TableAccessService } from '../../core/permissions/table-access.service';
 import { errorText } from '../eoi/components/scheme-form/eoi-apply.util';
 import { SanctionReasonModalComponent } from '../sanction-orders/components/sanction-reason-modal.component';
 import { formatDateTime } from '../sanction-orders/sanction-orders.util';
@@ -64,7 +65,7 @@ type StatusFilter = 'All' | MouStatus;
           <app-icon name="back" size="sm" />
           <span>All EOIs</span>
         </button>
-        <button headerActions appButton variant="outline" size="sm" (click)="openText(eoiRefNo())">
+        <button headerActions appButton variant="outline" size="sm" [disabled]="!canText()" (click)="openText(eoiRefNo())">
           <app-icon name="edit" size="sm" />
           <span>MoU Text</span>
         </button>
@@ -99,8 +100,8 @@ type StatusFilter = 'All' | MouStatus;
     </ng-template>
     <ng-template #eoiActionTemplate let-row>
       <div class="flex items-center justify-center gap-2">
-        <button appButton variant="outline" size="sm" (click)="openText(row.eoiRefNo)">MoU Text</button>
-        <button appButton size="sm" (click)="openEoi(row.eoiRefNo)">Agencies</button>
+        @if (canText()) { <button appButton variant="outline" size="sm" (click)="openText(row.eoiRefNo)">MoU Text</button> }
+        @if (canMous()) { <button appButton size="sm" (click)="openEoi(row.eoiRefNo)">Agencies</button> }
       </div>
     </ng-template>
 
@@ -164,6 +165,7 @@ type StatusFilter = 'All' | MouStatus;
 })
 export class MouManagementComponent {
   private readonly api = inject(MouApiService);
+  private readonly access = inject(TableAccessService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -182,6 +184,9 @@ export class MouManagementComponent {
   readonly list = signal<MouList | null>(null);
   readonly toAccept = signal<MouItem | null>(null);
   readonly toReject = signal<MouItem | null>(null);
+  /** Role permissions: the MoUs (Mou) and the MoU text (MouTemplates, or Mou to read it). */
+  readonly canMous = computed(() => this.access.can('Mou', 'GET'));
+  readonly canText = computed(() => this.access.can('MouTemplates', 'GET') || this.canMous());
 
   readonly eoiColumns: TableColumn<MouEoi>[] = [
     { key: '$index', label: 'S. No.', type: 'number', align: 'center', width: 'w-12' },

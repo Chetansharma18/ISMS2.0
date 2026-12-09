@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ButtonComponent, ListPageComponent, TableColumn } from '../../shared';
+import { TableAccessService } from '../../core/permissions/table-access.service';
 import { errorText } from '../eoi/components/scheme-form/eoi-apply.util';
 import { IpaApiService } from './ipa-api.service';
 import type { IpaEoi } from './ipa.models';
@@ -40,13 +41,14 @@ import { inr } from './ipa.util';
     <ng-template #actionTemplate let-row>
       <div class="flex items-center justify-center gap-2">
         <button appButton variant="outline" size="sm" (click)="openTemplate(row)">IPA Text</button>
-        <button appButton size="sm" (click)="open(row)">Companies</button>
+        @if (canIpas()) { <button appButton size="sm" (click)="open(row)">Companies</button> }
       </div>
     </ng-template>
   `
 })
 export class IpaEoisComponent implements OnInit {
   private readonly api = inject(IpaApiService);
+  private readonly access = inject(TableAccessService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -55,6 +57,8 @@ export class IpaEoisComponent implements OnInit {
   readonly eois = signal<IpaEoi[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
+  /** Role permissions: any IPA permission opens the companies; IpaTemplates alone only the text. */
+  readonly canIpas = computed(() => ['Ipa', 'IpaSign', 'IpaPublish'].some(t => this.access.can(t, t === 'Ipa' ? 'GET' : 'POST')));
 
   readonly columns: TableColumn<IpaEoi>[] = [
     { key: '$index', label: 'S. No.', type: 'number', align: 'center', width: 'w-12' },

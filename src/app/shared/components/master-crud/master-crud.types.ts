@@ -116,7 +116,7 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   hasStatus?: boolean;
   /** Primary submit button label in the modal (defaults to 'Save') */
   primaryActionLabel?: string;
-  /** Primary submit button label when editing (defaults to 'Upload'). */
+  /** Primary submit button label when editing (defaults to 'Update'). */
   editPrimaryActionLabel?: string;
   /** Secondary button label when editing (defaults to 'Discard'). */
   editSecondaryActionLabel?: string;

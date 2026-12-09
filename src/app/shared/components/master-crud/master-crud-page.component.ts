@@ -1030,7 +1030,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   protected modalPrimaryLabel(): string {
-    if (this.editingId()) return this.config.editPrimaryActionLabel || 'Upload';
+    if (this.editingId()) return this.config.editPrimaryActionLabel || 'Update';
     return this.config.primaryActionLabel || 'Save';
   }
 

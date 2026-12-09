@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { PUBLIC_TENDERS, PublicTenderService } from '../../services/public-tender.service';
 import { TendersModalComponent } from './tenders-modal.component';
 
 describe('TendersModalComponent', () => {
@@ -11,6 +12,7 @@ describe('TendersModalComponent', () => {
       imports: [TendersModalComponent]
     }).compileComponents();
 
+    TestBed.inject(PublicTenderService).tenders.set(PUBLIC_TENDERS);
     fixture = TestBed.createComponent(TendersModalComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

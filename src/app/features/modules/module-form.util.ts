@@ -138,3 +138,50 @@ export function toModuleFormBody(schema: ModuleFormSchema, values: Record<string
   }
   return fd;
 }
+
+function tableCategoryChoicesOf(raw: unknown): { value: string; label: string; prefix?: string }[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const list: { value: string; label: string; prefix?: string }[] = [];
+  for (const item of raw) {
+    if (item && typeof item === 'object') {
+      const obj = item as Record<string, unknown>;
+      const rawVal = obj['value'] ?? obj['id'];
+      const rawLbl = obj['label'] ?? obj['name'] ?? obj['category'];
+      const value = rawVal !== null && rawVal !== undefined ? String(rawVal).trim() : '';
+      const text = rawLbl !== null && rawLbl !== undefined ? String(rawLbl).trim() : '';
+      if (!value && !text) continue;
+      const finalValue = value || text;
+      list.push(
+        text && value && text !== value
+          ? { value: finalValue, label: text, prefix: value }
+          : { value: finalValue, label: text || value }
+      );
+    } else if (item !== null && item !== undefined) {
+      const s = String(item).trim();
+      if (s) list.push({ value: s, label: s });
+    }
+  }
+  return list.length > 0 ? list : undefined;
+}
+
+/**
+ * Enables search and split `{prefix, label}` display on Table List's `tableCategoryId` select field
+ * without affecting any other module or dropdown.
+ */
+export function withTableListCategoryDropdown(schema: ModuleFormSchema, res: unknown): ModuleFormSchema {
+  if (!res || typeof res !== 'object') return schema;
+  const rawFields = (res as Record<string, unknown>)['fields'];
+  if (!Array.isArray(rawFields)) return schema;
+  const rawCat = rawFields.find(
+    f => f && typeof f === 'object' && String((f as Record<string, unknown>)['key'] ?? '').toLowerCase() === 'tablecategoryid'
+  ) as Record<string, unknown> | undefined;
+  const choices = rawCat ? tableCategoryChoicesOf(rawCat['options']) : undefined;
+  return {
+    ...schema,
+    fields: schema.fields.map(field =>
+      field.key.toLowerCase() === 'tablecategoryid'
+        ? { ...field, searchable: true, ...(choices ? { choices } : {}) }
+        : field
+    )
+  };
+}

@@ -41,8 +41,7 @@ type AccessKey = keyof Access;
 const ACCESS_OPTIONS: { key: AccessKey; label: string }[] = [
   { key: 'get', label: 'View' },
   { key: 'post', label: 'Add' },
-  { key: 'put', label: 'Edit' },
-  { key: 'delete', label: 'Delete' }
+  { key: 'put', label: 'Edit' }
 ];
 
 interface PermissionForm extends Access {

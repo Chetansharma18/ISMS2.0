@@ -1,4 +1,4 @@
-import { fileNameOf, formatDetailValue, humanizeKey, recordFileUrls, recordFormValues } from './master-view.util';
+import { fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
 import type { MasterFieldConfig } from './master-crud.types';
 
 describe('recordFormValues', () => {
@@ -58,5 +58,19 @@ describe('master-view.util', () => {
     expect(formatDetailValue('2026-11-27')).toContain('2026');
     expect(formatDetailValue('2026-11-27T10:41:47.860769')).toContain('Nov');
     expect(formatDetailValue('pdf')).toBe('pdf');
+  });
+
+  it('tracks edited field values accurately across field types', () => {
+    const textField: MasterFieldConfig = { key: 'tableName', label: 'Table Name', type: 'text' };
+    const selectField: MasterFieldConfig = { key: 'tableCategoryId', label: 'Table Category', type: 'select' };
+    const boolField: MasterFieldConfig = { key: 'active', label: 'Active', type: 'boolean' };
+
+    const snap = snapshotFormValues({ tableName: 'Users', tableCategoryId: '2', active: true, tags: ['a'] });
+    (snap['tags'] as string[]).push('b');
+    expect(isMasterFieldEdited(textField, 'Users', snap['tableName'])).toBe(false);
+    expect(isMasterFieldEdited(textField, 'Users Updated', snap['tableName'])).toBe(true);
+    expect(isMasterFieldEdited(selectField, '2', snap['tableCategoryId'])).toBe(false);
+    expect(isMasterFieldEdited(selectField, '3', snap['tableCategoryId'])).toBe(true);
+    expect(isMasterFieldEdited(boolField, false, snap['active'])).toBe(true);
   });
 });

@@ -118,3 +118,25 @@ export function formatDetailValue(value: unknown): string {
   }
   return String(value);
 }
+
+/** Shallow-clones form values (copying arrays) so edits can be compared against the opened record. */
+export function snapshotFormValues(values: Record<string, unknown>): Record<string, unknown> {
+  const copy: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(values)) {
+    copy[k] = Array.isArray(v) ? [...v] : v;
+  }
+  return copy;
+}
+
+/** True when `current` differs from `initial` for the given field configuration. */
+export function isMasterFieldEdited(field: MasterFieldConfig, current: unknown, initial: unknown): boolean {
+  if (field.type === 'file') return typeof File !== 'undefined' && current instanceof File;
+  if (field.type === 'boolean') return Boolean(current) !== Boolean(initial);
+  if (Array.isArray(current) || Array.isArray(initial)) {
+    const a = Array.isArray(current) ? current.map(String) : [];
+    const b = Array.isArray(initial) ? initial.map(String) : [];
+    return a.length !== b.length || a.some((v, i) => v !== b[i]);
+  }
+  const norm = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+  return norm(current) !== norm(initial);
+}

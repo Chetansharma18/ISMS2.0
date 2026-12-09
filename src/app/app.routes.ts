@@ -218,28 +218,41 @@ export const routes: Routes = [
       import('./features/sanction-orders/sanction-order-editor.component').then((m) => m.SanctionOrderEditorComponent)
   },
   {
+    // In-Principal Approvals on the backend (features/ipa-orders): EOIs, then the companies of one EOI
+    // (?eoiRefNo=, sign / publish all), one IPA, and the EOI's IPA text.
     path: 'admin/ipa',
-    loadComponent: () =>
-      import('./features/eoi/pages/ipa-list/ipa-list.component').then((m) => m.IpaListComponent)
+    loadComponent: () => import('./features/ipa-orders/ipa-eois.component').then((m) => m.IpaEoisComponent)
   },
   {
-    path: 'admin/ipa/:schemeId',
-    loadComponent: () =>
-      import('./features/eoi/pages/ipa-list/ipa-approved-tps.component').then(
-        (m) => m.IpaApprovedTpsComponent
-      )
+    path: 'admin/ipa/companies',
+    loadComponent: () => import('./features/ipa-orders/ipa-companies.component').then((m) => m.IpaCompaniesComponent)
   },
   {
+    path: 'admin/ipa/edit/:id',
+    loadComponent: () => import('./features/ipa-orders/ipa-editor.component').then((m) => m.IpaOrderEditorComponent)
+  },
+  {
+    path: 'admin/ipa-template',
+    loadComponent: () => import('./features/ipa-orders/ipa-template.component').then((m) => m.IpaTemplateComponent)
+  },
+  {
+    // MoU on the backend (features/mou): EOIs, then the agencies of one EOI (?eoiRefNo=, accept / reject).
     path: 'admin/mou',
-    loadComponent: () =>
-      import('./features/eoi/pages/mou-management/mou-management.component').then(
-        (m) => m.MouManagementComponent
-      )
+    loadComponent: () => import('./features/mou/mou-management.component').then((m) => m.MouManagementComponent)
   },
   {
+    // The MoU text of one EOI (?eoiRefNo=), versioned and published to the agencies.
+    path: 'admin/mou-template',
+    loadComponent: () => import('./features/mou/mou-template.component').then((m) => m.MouTemplateComponent)
+  },
+  {
+    // The old browser-only MoU draft and IPA pages: the text and the IPAs now come from the backend.
     path: 'admin/mou-draft/:schemeId',
-    loadComponent: () =>
-      import('./features/eoi/pages/mou/mou-draft.component').then((m) => m.MouDraftComponent)
+    redirectTo: 'admin/mou'
+  },
+  {
+    path: 'admin/ipa-editor/:schemeId/:appId',
+    redirectTo: 'admin/ipa'
   },
   {
     // The old sanction editor kept its text in the browser; sanction orders and their template now come from the backend.
@@ -258,13 +271,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/eoi/pages/applicant-submissions/applicant-submissions.component').then(
         (m) => m.ApplicantSubmissionsComponent
-      )
-  },
-  {
-    path: 'admin/ipa-editor/:schemeId/:appId',
-    loadComponent: () =>
-      import('./features/eoi/pages/ipa-editor/ipa-editor.component').then(
-        (m) => m.IpaEditorComponent
       )
   },
   {
@@ -601,6 +607,11 @@ export const routes: Routes = [
     path: 'sanction-orders',
     redirectTo: 'tp/sanction-orders',
     pathMatch: 'full'
+  },
+  {
+    // The agency's MoUs: download, upload the signed copy, status.
+    path: 'tp/mou',
+    loadComponent: () => import('./features/mou/my-mou.component').then((m) => m.MyMouComponent)
   },
   {
     path: 'mou',

@@ -6,6 +6,7 @@ export * from './modal/modal.component';
 export * from './dropdown/dropdown.component';
 export * from './backdrop/backdrop.component';
 export * from './otp-input/otp-input.component';
+export * from './otp-dialog/otp-dialog.component';
 export * from './progress-ring/progress-ring.component';
 export * from './table/doc-table.directive';
 export * from './switch/switch.component';

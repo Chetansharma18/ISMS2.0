@@ -507,14 +507,19 @@ export class SidebarComponent {
       return 'tender-status';
     }
 
-    // IPA (department admin): list, approved TPs and the IPA editor
+    // IPA (department admin): EOIs, companies, the IPA editor and the IPA text
     if (url.startsWith('/admin/ipa')) {
       return 'dept-ipa';
     }
 
-    // MoU Management (department admin): list, upload and MoU draft
+    // MoU Management (department admin): EOIs, agencies and the MoU text
     if (url.startsWith('/admin/mou') || url.startsWith('/mou')) {
       return 'dept-mou';
+    }
+
+    // The agency's MoU
+    if (url.startsWith('/tp/mou')) {
+      return 'tp-mou';
     }
 
     // 4. Sanction Order

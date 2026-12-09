@@ -17,7 +17,6 @@ import type {
   SanctionListItem,
   SanctionOptions,
   SanctionOrderDetail,
-  SanctionOtp,
   SanctionSigner
 } from './sanction-orders.models';
 
@@ -123,18 +122,12 @@ export class SanctionOrdersService {
     return this.edit(E.CANCEL, order, `${order.id}`, { reason });
   }
 
-  requestESignOtp(id: number): Observable<SanctionOtp> {
-    return this.http.call(E.ESIGN_OTP, { id, flags: { skipErrorToast: true } });
-  }
-
+  /** E-sign with the OTP of ActionOtpService.send('sanction-sign', id). */
   eSign(id: number, otp: string): Observable<SanctionOrderDetail> {
     return this.http.call(E.ESIGN, { id, body: { otp }, flags: { skipErrorToast: true } });
   }
 
-  requestPublishOtp(id: number): Observable<SanctionOtp> {
-    return this.http.call(E.PUBLISH_OTP, { id, flags: { skipErrorToast: true } });
-  }
-
+  /** Publish with the OTP of ActionOtpService.send('sanction-publish', id). */
   publish(id: number, otp: string): Observable<SanctionOrderDetail> {
     return this.http.call(E.PUBLISH, { id, body: { otp }, flags: { skipErrorToast: true } });
   }

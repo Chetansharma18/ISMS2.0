@@ -262,14 +262,6 @@ export interface SanctionSigner {
   roles: string[];
 }
 
-export interface SanctionOtp {
-  destinationMasked: string | null;
-  expiresAt: string;
-  resendAllowedAt: string;
-  /** Only in development with the log SMS sender. */
-  demoOtp: string | null;
-}
-
 export interface SanctionLineRequest {
   applicationId: number;
   districtId: number | null;

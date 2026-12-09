@@ -357,9 +357,9 @@ export const API_ENDPOINTS = {
     /** Latest draft PDF (`${orderId}`) or one draft (`${orderId}/${draftNo}`). */
     DRAFT: endpoint('GET', (key: string | number) => sanctionPath(key, 'drafts')),
     DISCARD: endpoint('POST', (id: string | number) => sanctionPath(id, 'discard')),
-    ESIGN_OTP: endpoint('POST', (id: string | number) => sanctionPath(id, 'esign', 'otp')),
+    /** `{ otp }` from OTP.SEND `{ action: 'sanction-sign', id }` */
     ESIGN: endpoint('POST', (id: string | number) => sanctionPath(id, 'esign')),
-    PUBLISH_OTP: endpoint('POST', (id: string | number) => sanctionPath(id, 'publish', 'otp')),
+    /** `{ otp }` from OTP.SEND `{ action: 'sanction-publish', id }` */
     PUBLISH: endpoint('POST', (id: string | number) => sanctionPath(id, 'publish')),
     /** `{ reason }` */
     CANCEL: endpoint('POST', (id: string | number) => sanctionPath(id, 'cancel')),
@@ -379,10 +379,84 @@ export const API_ENDPOINTS = {
     /** `{ schemeId, content }`: saves a new active version. */
     SAVE: endpoint('POST', '/sanction-order-templates')
   },
-  /** Signed MoU documents */
+  /**
+   * The one OTP call for every action confirmed with an OTP: `{ action, id }` sends the code to the signed-in user's
+   * mobile. Actions: sanction-sign, sanction-publish (id = order), ipa-sign, ipa-publish (id = EOI). The action's own
+   * endpoint then takes `{ otp }`.
+   */
+  OTP: {
+    SEND: endpoint('POST', '/otp/send')
+  },
+
+  /** MoU of the agencies on a released sanction order (Features/Mou). */
+  MOU: {
+    /** EOIs with a released sanction order, with MoU counts. */
+    EOIS: endpoint('GET', '/mou/eois'),
+    /** `?eoiRefNo=`: the EOI's MoU text (newest version or built-in) and its versions. */
+    TEMPLATE: endpoint('GET', '/mou/template'),
+    /** `{ eoiRefNo, content }`: a new version. */
+    SAVE_TEMPLATE: endpoint('PUT', '/mou/template'),
+    /** `{ eoiRefNo }`: agencies download the newest version from now on. */
+    PUBLISH_TEMPLATE: endpoint('POST', '/mou/template/publish'),
+    /** `?eoiRefNo=&version=`: preview PDF. */
+    TEMPLATE_PDF: endpoint('GET', '/mou/template/pdf'),
+    /** `?eoiRefNo=&status=`: every agency of the EOI with its MoU. */
+    LIST: endpoint('GET', '/mou'),
+    GET: endpoint('GET', byId('/mou')),
+    /** `${mouId}` (newest upload) or `${mouId}?uploadNo=` via params. */
+    FILE: endpoint('GET', (id: string | number) => `/mou/${encodeURIComponent(String(id))}/file`),
+    /** If-Match; creates the company's first IPA draft. */
+    ACCEPT: endpoint('POST', (id: string | number) => `/mou/${encodeURIComponent(String(id))}/accept`),
+    /** If-Match; `{ reason }` */
+    REJECT: endpoint('POST', (id: string | number) => `/mou/${encodeURIComponent(String(id))}/reject`)
+  },
+  /** The signed-in agency's MoUs (id = EOI id). */
+  MY_MOU: {
+    LIST: endpoint('GET', '/my/mou'),
+    PDF: endpoint('GET', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/pdf`),
+    /** multipart `file` (PDF) */
+    UPLOAD: endpoint('POST', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/upload`),
+    FILE: endpoint('GET', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/file`)
+  },
+
+  /** In-Principal Approvals on the backend (Features/Ipa). */
+  IPA_ORDERS: {
+    EOIS: endpoint('GET', '/ipa/eois'),
+    /** `?eoiRefNo=` */
+    TEMPLATE: endpoint('GET', '/ipa/template'),
+    /** `{ eoiRefNo, content }` */
+    SAVE_TEMPLATE: endpoint('PUT', '/ipa/template'),
+    /** `?eoiRefNo=`: companies with their targets and IPAs; what can be signed / published. */
+    SUMMARY: endpoint('GET', '/ipa/summary'),
+    /** `?eoiRefNo=&status=&page=` */
+    LIST: endpoint('GET', '/ipa'),
+    OPTIONS: endpoint('GET', '/ipa/options'),
+    GET: endpoint('GET', byId('/ipa')),
+    /** The IPA as a PDF: a draft as it will print, a signed one as signed. */
+    PDF: endpoint('GET', (id: string | number) => `/ipa/${encodeURIComponent(String(id))}/pdf`),
+    /** If-Match; `{ content, lines }` */
+    SAVE: endpoint('PUT', byId('/ipa')),
+    /** If-Match */
+    DISCARD: endpoint('DELETE', byId('/ipa')),
+    /** `{ applicationId }`: additional IPA. */
+    CREATE: endpoint('POST', '/ipa'),
+    /** `{ applicationId, reason }` */
+    WITHDRAW: endpoint('POST', '/ipa/withdraw'),
+    /** `{ eoiRefNo, otp }` from OTP.SEND `{ action: 'ipa-sign', id: eoiId }` */
+    SIGN: endpoint('POST', '/ipa/sign'),
+    /** `{ eoiRefNo, otp }` from OTP.SEND `{ action: 'ipa-publish', id: eoiId }` */
+    PUBLISH: endpoint('POST', '/ipa/publish')
+  },
+  /** The signed-in company's published IPAs. */
+  MY_IPA: {
+    LIST: endpoint('GET', '/my/ipa'),
+    PDF: endpoint('GET', (id: string | number) => `/my/ipa/${encodeURIComponent(String(id))}/pdf`)
+  },
+
+  /** Signed MoU documents of the old browser-only MoU page (unrouted; replaced by MOU). */
   MOU_DOCUMENTS: crud('/mou/documents'),
 
-  // In-Principle Approvals
+  // In-Principle Approvals (mock data of the SDC screens)
   IPA: crud('/ipa/items'),
   /** IPAs issued to the signed-in training partner */
   TP_IPAS: readOnly('/tp/ipas'),

@@ -3,11 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
-import { ButtonComponent, DocumentPageComponent, IconComponent } from '../../shared';
+import { ButtonComponent, DocumentPageComponent, IconComponent, OtpDialogComponent } from '../../shared';
 import { errorText } from '../eoi/components/scheme-form/eoi-apply.util';
 import { SanctionLetterHeadComponent } from './components/sanction-letter-head.component';
 import { SanctionLetterTailComponent } from './components/sanction-letter-tail.component';
-import { SanctionOtpModalComponent } from './components/sanction-otp-modal.component';
 import { SanctionPanelComponent } from './components/sanction-panel.component';
 import { SanctionReasonModalComponent } from './components/sanction-reason-modal.component';
 import { SanctionTargetsComponent } from './components/sanction-targets.component';
@@ -32,7 +31,7 @@ type ReasonDialog = { kind: 'exclude'; company: SanctionCompany } | { kind: 'can
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule, DocumentPageComponent, ButtonComponent, IconComponent, SanctionLetterHeadComponent, SanctionLetterTailComponent,
-    SanctionTargetsComponent, SanctionPanelComponent, SanctionOtpModalComponent, SanctionReasonModalComponent
+    SanctionTargetsComponent, SanctionPanelComponent, OtpDialogComponent, SanctionReasonModalComponent
   ],
   template: `
     <app-document-page [title]="pageTitle()" [badge]="badge()" [subtitle]="subtitle()" backLabel="Back to Sanction Orders" [toast]="toast()" (back)="goBack()">
@@ -105,7 +104,18 @@ type ReasonDialog = { kind: 'exclude'; company: SanctionCompany } | { kind: 'can
       }
 
       @if (otpMode() && order(); as o) {
-        <app-sanction-otp-modal overlay [order]="o" [mode]="otpMode()!" (done)="afterOtp($event)" (close)="otpMode.set(null)" />
+        <app-otp-dialog overlay
+          [title]="otpMode() === 'esign' ? 'E-Sign Sanction Order' : 'Publish Sanction Order'"
+          [subtitle]="o.eoiRefNo + ' · ' + o.schemeName"
+          [action]="otpMode() === 'esign' ? 'sanction-sign' : 'sanction-publish'" [refId]="o.id"
+          [submit]="otpMode() === 'esign' ? eSign : publish" [confirmLabel]="otpMode() === 'esign' ? 'E-Sign' : 'Publish'"
+          (done)="afterOtp($any($event))" (close)="otpMode.set(null)">
+          @if (otpMode() === 'esign') {
+            Signing gives the order its number, puts your e-signature on every page and freezes the targets ({{ o.totalTarget }} candidates).
+          } @else {
+            Publishing releases {{ o.orderNo }} and notifies every agency on it by SMS, email and portal notice. It cannot be undone.
+          }
+        </app-otp-dialog>
       }
       @if (dialog(); as d) {
         <app-sanction-reason-modal overlay
@@ -277,6 +287,10 @@ export class SanctionOrderEditorComponent implements OnInit {
     this.dialog.set(null);
     this.dialogError.set('');
   }
+
+  /** The OTP dialog's action calls: e-sign / publish with the entered code. */
+  readonly eSign = (otp: string): Observable<SanctionOrderDetail> => this.api.eSign(this.order()!.id, otp);
+  readonly publish = (otp: string): Observable<SanctionOrderDetail> => this.api.publish(this.order()!.id, otp);
 
   afterOtp(order: SanctionOrderDetail): void {
     const mode = this.otpMode();

@@ -6,21 +6,15 @@ export interface FilterTabOption<T extends string = string> {
   count?: number;
 }
 
-export interface FilterStateOptions<T = any> {
+export interface FilterStateOptions {
   /** Optional unique key to register this filter state in FilterEngineService. */
   scopeKey?: string;
   defaultStatus?: string;
   defaultTab?: string;
   defaultFilters?: Record<string, string>;
   defaultPageSize?: number;
-  /** Optional reactive source list for centralized client-side filtering. */
-  source?: Signal<readonly T[]>;
-  /** Keys or extractors used when `searchQuery` is non-empty. */
-  searchFields?: (keyof T | ((item: T) => unknown))[];
-  /** Field name on `T` compared against `status` (when not 'ALL'). */
-  statusField?: keyof T;
-  /** Optional custom predicate applied after search/status/tab or instead of defaults. */
-  predicate?: (item: T, snapshot: FilterSnapshot) => boolean;
+  /** Whether filtering is handled by the backend API (defaults to true). */
+  apiFilter?: boolean;
 }
 
 export interface FilterSnapshot {
@@ -41,10 +35,10 @@ export interface FilterState<T = any> {
   readonly pageSize: WritableSignal<number>;
   readonly snapshot: Signal<FilterSnapshot>;
   readonly isActive: Signal<boolean>;
+  /** Whether filtering is handled by the backend API. */
+  readonly apiFilter: boolean;
   /** Normalized query params for backend API calls (omits empty, 'ALL', and 'all'). */
   readonly queryParams: Signal<Record<string, string>>;
-  /** Centralized filtered items when `source` is provided. */
-  readonly filteredItems: Signal<T[]>;
   setSearch(value: string): void;
   setStatus(value: string): void;
   setTab(value: string): void;
@@ -63,11 +57,12 @@ export class FilterEngineService {
   private readonly injector = inject(Injector);
   private readonly registry = new Map<string, FilterState<any>>();
 
-  createState<T = any>(options: FilterStateOptions<T> = {}): FilterState<T> {
+  createState<T = any>(options: FilterStateOptions = {}): FilterState<T> {
     const defaultStatus = options.defaultStatus ?? 'ALL';
     const defaultTab = options.defaultTab ?? 'all';
     const defaultFilters = { ...(options.defaultFilters ?? {}) };
     const defaultPageSize = options.defaultPageSize ?? 10;
+    const apiFilter = options.apiFilter ?? true;
 
     const searchQuery = signal('');
     const status = signal(defaultStatus);
@@ -111,35 +106,6 @@ export class FilterEngineService {
       return params;
     });
 
-    const filteredItems = computed<T[]>(() => {
-      const items = options.source ? options.source() : [];
-      if (!items.length) return [];
-
-      const snap = snapshot();
-      const q = snap.searchQuery.trim().toLowerCase();
-
-      return items.filter(item => {
-        if (q && options.searchFields?.length) {
-          const matchesSearch = options.searchFields.some(field => {
-            const raw = typeof field === 'function' ? field(item) : item[field];
-            return raw != null && String(raw).toLowerCase().includes(q);
-          });
-          if (!matchesSearch) return false;
-        }
-
-        if (options.statusField && snap.status && snap.status !== 'ALL' && snap.status !== 'all') {
-          const val = String(item[options.statusField] ?? '').toLowerCase();
-          if (val !== snap.status.toLowerCase()) return false;
-        }
-
-        if (options.predicate && !options.predicate(item, snap)) {
-          return false;
-        }
-
-        return true;
-      });
-    });
-
     const state: FilterState<T> = {
       searchQuery,
       status,
@@ -149,8 +115,8 @@ export class FilterEngineService {
       pageSize,
       snapshot,
       isActive,
+      apiFilter,
       queryParams,
-      filteredItems,
       setSearch: (value: string) => {
         searchQuery.set(value);
         page.set(1);

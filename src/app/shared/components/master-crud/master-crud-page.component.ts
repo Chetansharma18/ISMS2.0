@@ -35,7 +35,7 @@ import { HttpService } from '../../../core/http/http.service';
 import { ApiActionName, actionEndpoint, actionOf, actionsOf, recordActionsOf } from '../../../core/http/api-actions';
 import { MasterAddForm, MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage } from './master-crud.types';
 import { masterFieldError } from './master-field-validation.util';
-import { fileNameOf, formatDetailValue, humanizeKey, recordFileUrls, recordFormValues } from './master-view.util';
+import { fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
 import { FormFileUploadComponent } from '../form-controls/form-file-upload/form-file-upload.component';
 import type { FileDoc } from '../../../features/registration/models/otr-form.model';
 import { LoaderComponent } from '../loader/loader.component';
@@ -282,8 +282,8 @@ const ADD_FORM = '\u0000add';
             [closeOnBackdrop]="false"
             [reverseButtons]="true"
             [showAccentBar]="false"
-            [primaryLabel]="config.primaryActionLabel || 'Save'"
-            secondaryLabel=""
+            [primaryLabel]="modalPrimaryLabel()"
+            [secondaryLabel]="modalSecondaryLabel()"
             [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
             [primaryLoading]="saving()"
             (primaryAction)="submit()"
@@ -496,7 +496,7 @@ const ADD_FORM = '\u0000add';
             <div [ngClass]="colSpanClass(field)" class="relative">
               <!-- The file upload draws its own label -->
               @if (field.type !== 'file') {
-                <label class="block text-slate-700 font-medium mb-1">
+                <label class="block font-medium mb-1" [class.text-slate-700]="!isFieldEdited(field)" [class.text-[#2459B3]]="isFieldEdited(field)">
                   {{ field.label }}{{ field.required ? '*' : '' }}
                 </label>
               }
@@ -521,6 +521,7 @@ const ADD_FORM = '\u0000add';
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
                     [invalid]="fieldInvalid(field)"
+                    [class.is-edited]="isFieldEdited(field)"
                     class="w-full"
                   />
                 }
@@ -547,6 +548,7 @@ const ADD_FORM = '\u0000add';
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
                     [invalid]="fieldInvalid(field)"
+                    [class.is-edited]="isFieldEdited(field)"
                     class="w-full"
                   ></textarea>
                   @if (field.maxLength) {
@@ -563,6 +565,7 @@ const ADD_FORM = '\u0000add';
                     [(value)]="formData[field.key]"
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [invalid]="fieldInvalid(field)"
+                    [edited]="isFieldEdited(field)"
                   />
                 }
                 @case ('multiselect') {
@@ -574,6 +577,7 @@ const ADD_FORM = '\u0000add';
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [summary]="getMultiselectLabel(field)"
                     [invalid]="fieldInvalid(field)"
+                    [edited]="isFieldEdited(field)"
                     [selectAllLabel]="field.key === 'schemes' ? 'All Schemes' : 'Select All'"
                     (optionToggled)="toggleMultiselectOption(field, $event)"
                     (selectAllToggled)="toggleAllMultiselect(field)"
@@ -587,6 +591,7 @@ const ADD_FORM = '\u0000add';
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
                     [invalid]="fieldInvalid(field)"
+                    [class.is-edited]="isFieldEdited(field)"
                     class="w-full"
                   />
                 }
@@ -633,6 +638,7 @@ const ADD_FORM = '\u0000add';
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
                     [invalid]="fieldInvalid(field)"
+                    [class.is-edited]="isFieldEdited(field)"
                     [ngClass]="field.uppercase ? 'tabular-nums text-xs' : ''"
                     class="w-full"
                   />
@@ -1019,6 +1025,21 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return this.backendForm()?.title || `Add New ${this.config.entityLabel}`;
   }
 
+  protected modalPrimaryLabel(): string {
+    if (this.editingId() && this.config.editPrimaryActionLabel) return this.config.editPrimaryActionLabel;
+    return this.config.primaryActionLabel || 'Save';
+  }
+
+  protected modalSecondaryLabel(): string {
+    if (this.editingId() && this.config.editSecondaryActionLabel) return this.config.editSecondaryActionLabel;
+    return '';
+  }
+
+  protected isFieldEdited(field: MasterFieldConfig): boolean {
+    if (!this.config.highlightEditedFields || !this.editingId()) return false;
+    return isMasterFieldEdited(field, this.formData[field.key], this.initialEditValues[field.key]);
+  }
+
   booleanLabel(field: MasterFieldConfig): string {
     const on = !!this.formData[field.key];
     return /^(status|isactive|active)$/i.test(field.key) ? (on ? 'Active' : 'Inactive') : on ? 'Yes' : 'No';
@@ -1210,6 +1231,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private showAddForm(form: MasterAddForm | null): void {
     this.editingId.set(null);
     this.selectedEditItem = null;
+    this.initialEditValues = {};
     this.submitted.set(false);
     this.serverErrors.set({});
     this.pendingPermission = '';
@@ -1227,6 +1249,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   /** The record being edited (from the row or from View, whose record carries the "view" response's fields). */
   private selectedEditItem: T | null = null;
+  private initialEditValues: Record<string, unknown> = {};
 
   openEditModal(item: T): void {
     const viewAction = actionOf(item, 'view');
@@ -1244,7 +1267,17 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         .call<Record<string, unknown>>({ method: 'GET', url: path }, { flags: { skipErrorToast: true } })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: detail => openWith(detail && typeof detail === 'object' ? ({ ...item, ...detail } as T) : item),
+          next: res => {
+            const body = res && typeof res === 'object' && 'data' in res ? res['data'] : res;
+            if (!body || typeof body !== 'object' || Array.isArray(body)) return openWith(item);
+            const detail = body as Record<string, unknown>;
+            const resolved = recordActionsOf(detail, null);
+            const merged = { ...item, ...detail } as T;
+            if (resolved?.edit || actionsOf(item)) {
+              (merged as Record<string, unknown>)['actions'] = resolved?.edit ? resolved : actionsOf(item);
+            }
+            openWith(merged);
+          },
           error: () => openWith(item)
         });
       return;
@@ -1271,6 +1304,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         this.fileDocs[key] = { fileName: fileNameOf(url), fileSize: 'Current file', uploadDate: '', status: 'uploaded', fileUrl: url };
       }
       this.syncAllMultiselectValues();
+      this.initialEditValues = snapshotFormValues(this.formData);
       this.showModal.set(true);
       return;
     }
@@ -1286,10 +1320,12 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       }
     }
     this.syncAllMultiselectValues();
+    this.initialEditValues = snapshotFormValues(this.formData);
     this.showModal.set(true);
   }
 
   closeModal(): void {
+    this.initialEditValues = {};
     this.showModal.set(false);
   }
 
@@ -1329,8 +1365,9 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       const editAction = editId ? actionOf(currentItem, 'edit') ?? undefined : undefined;
       backendForm.submit({ ...this.formData }, editAction).pipe(finalize(stopSaving)).subscribe({
         next: () => {
-          this.showModal.set(false);
+          this.closeModal();
           this.load();
+          this.cdr.markForCheck();
         },
         error: onError
       });

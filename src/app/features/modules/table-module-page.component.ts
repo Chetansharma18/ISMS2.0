@@ -2027,6 +2027,9 @@ export class TableModulePageComponent {
       statusBody: shape.activeKey ? (active: boolean) => ({ [shape.activeKey!]: active }) : undefined,
       showDeleteAction: true,
       reloadAfterSave: true,
+      ...(path.toLowerCase() === '/tablelist'
+        ? { editPrimaryActionLabel: 'Upload', editSecondaryActionLabel: 'Discard', highlightEditedFields: true }
+        : {}),
       fields,
       addForm: this.addFormLoader(path, createAction ?? null),
       createDefaults: () => moduleDefaults(shape),
@@ -2095,7 +2098,10 @@ export class TableModulePageComponent {
                 submit: (values, target) => {
                   const action = target ?? schema.submitAction ?? createAction;
                   const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
-                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
+                  const bodyValues = isTableList && /^\d+$/.test(String(values['tableCategoryId'] ?? '').trim())
+                    ? { ...values, tableCategoryId: Number(values['tableCategoryId']) }
+                    : values;
+                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, bodyValues) });
                 }
               }
             : null;

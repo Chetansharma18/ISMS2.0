@@ -86,6 +86,7 @@ let nextDropdownId = 0;
         class="form-control flex items-center justify-between gap-2 text-left cursor-pointer"
         [class.form-control-sm]="size() === 'sm'"
         [class.is-invalid]="invalid()"
+        [class.is-edited]="edited()"
         [class.pr-14]="showClear()"
       >
         <span class="flex-1 min-w-0 truncate" [class.text-slate-400]="!hasValue()">{{ triggerLabel() }}</span>
@@ -245,6 +246,8 @@ export class DropdownComponent implements OnDestroy {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Shows the error border. */
   readonly invalid = input(false, { transform: booleanAttribute });
+  /** Highlights the control when its value was edited. */
+  readonly edited = input(false, { transform: booleanAttribute });
   readonly size = input<DropdownSize>('md');
   /** Adds a filter box at the top of the list. */
   readonly searchable = input(false, { transform: booleanAttribute });

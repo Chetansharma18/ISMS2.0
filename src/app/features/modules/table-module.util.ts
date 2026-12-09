@@ -202,7 +202,7 @@ export interface ModuleShape {
 }
 
 /** Fields the backend fills in itself, never typed in the form. */
-const SYSTEM_FIELD = /^(id|createdAt|createdBy|createdOn|updatedAt|updatedBy|updatedOn|modifiedAt|modifiedBy|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
+const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
 const LONG_TEXT_KEY = /description|content|remarks?|body|message|details|address|notes?/i;
 const FLAG_OPTIONS = ['Yes', 'No'];
 

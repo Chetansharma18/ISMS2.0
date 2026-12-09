@@ -92,7 +92,6 @@ export const API_ENDPOINTS = {
     TWO_STEP_PIN_SEND_OTP: endpoint('POST', '/auth/two-step/pin/send-otp'),
     REFRESH_TOKEN: endpoint('POST', '/auth/refresh-token'),
     SESSION: endpoint('GET', '/auth/me'),
-    CHECK: endpoint('GET', '/auth/check'),
     PERMISSIONS: endpoint('GET', '/auth/permissions'),
     KEEP_ALIVE: endpoint('POST', '/auth/sso/keep-alive'),
     LOGOUT: endpoint('POST', '/auth/logout'),
@@ -193,10 +192,7 @@ export const API_ENDPOINTS = {
     GET: endpoint('GET', byId('/form-manager')),
     ADD: endpoint('POST', '/form-manager'),
     /** Body: title / moduleName / description / isActive, and `newSchema` + `changelog` to publish a new version. */
-    UPDATE: endpoint('PUT', byId('/form-manager')),
-    SUBMIT: endpoint('POST', (id: string | number) => `/form-manager/${encodeURIComponent(String(id))}/submissions`),
-    /** `?referenceType=&referenceId=` */
-    SUBMISSION: endpoint('GET', (id: string | number) => `/form-manager/${encodeURIComponent(String(id))}/submissions`)
+    UPDATE: endpoint('PUT', byId('/form-manager'))
   },
 
   // One Time Registration (OTR) of the signed-in organisation. FORM returns the steps and their fields (plus any
@@ -241,11 +237,7 @@ export const API_ENDPOINTS = {
   },
 
   // Expression of Interest submissions & scrutiny
-  EOI: {
-    ...crud('/eoi/submissions'),
-    SCRUTINY_DETAIL: endpoint('GET', byId('/eoi/scrutiny')),
-    UPDATE_SCRUTINY: endpoint('PUT', byId('/eoi/scrutiny'))
-  },
+  EOI: crud('/eoi/submissions'),
   /** Schemes as the EOI scrutiny / sanction workflow sees them */
   EOI_SCHEMES: readOnly('/eoi/schemes'),
   /** Applicant responses under department scrutiny */
@@ -304,15 +296,12 @@ export const API_ENDPOINTS = {
   IPA_DOCUMENTS: crud('/eoi/ipa-documents'),
   /** Applicant EOI submissions shown on Tender Status */
   SUBMITTED_TENDERS: crud('/eoi/submitted-tenders'),
-  /** Department sanction orders */
-  SANCTION_ORDERS: crud('/sanction-orders'),
   /** Sanction orders that sanction the signed-in training partner */
   TP_SANCTION_ORDERS: readOnly('/tp/sanction-orders'),
   /** Signed MoU documents */
   MOU_DOCUMENTS: crud('/mou/documents'),
 
   // In-Principle Approvals
-  IPA: crud('/ipa/items'),
   /** IPAs issued to the signed-in training partner */
   TP_IPAS: readOnly('/tp/ipas'),
   /** IPA allowance tied to the SDCs registered for it */
@@ -334,7 +323,6 @@ export const API_ENDPOINTS = {
   // Skill Development Centres, batches, aspirants
   SDC: crud('/sdc/centres'),
   BATCHES: crud('/batches'),
-  CAMERA_BATCHES: crud('/camera/batches'),
   ASPIRANTS: crud('/aspirants'),
   /** Aspirants who expressed interest on the aspirant portal */
   EXPRESSED_INTEREST: readOnly('/aspirants/expressed-interest'),
@@ -373,12 +361,7 @@ export const API_ENDPOINTS = {
     MARK_ALL_READ: endpoint('POST', '/notifications/read-all')
   },
 
-  // Grievance redressal
-  GRIEVANCES: crud('/grievances'),
-  ADMIN_GRIEVANCES: crud('/admin/grievances'),
-
   // Masters
-  MASTERS: crud('/master'),
   SECTORS: master('/master/sectors'),
   DESIGNATIONS: master('/master/designations'),
   COURSES: master('/master/courses'),
@@ -392,8 +375,6 @@ export const API_ENDPOINTS = {
   ANNEXURE_MASTERS: master('/master/annexures'),
   /** Distinct departments of the designations (string[]). */
   DESIGNATION_DEPARTMENTS: { LIST: endpoint('GET', '/master/designations/departments') },
-  /** Remark types for the dropdown (defaults + any stored ones, string[]). */
-  REMARK_TYPES: { LIST: endpoint('GET', '/master/remarks/types') },
   EOI_CATEGORIES: master('/master/eoi-categories'),
   PERMISSIONS: {
     ...crud('/permissions'),
@@ -430,19 +411,16 @@ export const API_ENDPOINTS = {
   },
   /** Every backend table a permission can be granted on: `{ id, tableName, description, tableCategoryId }`. */
   TABLE_LIST: {
-    LIST: endpoint('GET', '/tablelist'),
-    CATEGORIES: endpoint('GET', '/tablelist/categories')
+    LIST: endpoint('GET', '/tablelist')
   },
   REMARK_MASTERS: master('/master/remarks'),
   GRADING_MASTERS: master('/master/gradings'),
 
   // Administration
   TWO_STEP_VERIFICATION: crud('/admin/two-step-verification'),
-  DYNAMIC_FORM_BUILDER: crud('/admin/dynamic-form-builder'),
 
   // File uploads & downloads
   FILES: {
-    UPLOAD: endpoint('POST', '/files/upload'),
     DOWNLOAD: endpoint('GET', (id: string | number) => `/files/${encodeURIComponent(String(id))}/download`)
   }
 } satisfies Record<string, Record<string, EndpointDef>>;

@@ -2027,9 +2027,6 @@ export class TableModulePageComponent {
       statusBody: shape.activeKey ? (active: boolean) => ({ [shape.activeKey!]: active }) : undefined,
       showDeleteAction: true,
       reloadAfterSave: true,
-      ...(path.toLowerCase() === '/tablelist'
-        ? { editPrimaryActionLabel: 'Upload', editSecondaryActionLabel: 'Discard', highlightEditedFields: true }
-        : {}),
       fields,
       addForm: this.addFormLoader(path, createAction ?? null),
       createDefaults: () => moduleDefaults(shape),

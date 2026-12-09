@@ -116,12 +116,10 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   hasStatus?: boolean;
   /** Primary submit button label in the modal (defaults to 'Save') */
   primaryActionLabel?: string;
-  /** Primary submit button label when editing (defaults to `primaryActionLabel || 'Save'`). */
+  /** Primary submit button label when editing (defaults to 'Upload'). */
   editPrimaryActionLabel?: string;
-  /** Secondary button label when editing (defaults to 'Cancel'). */
+  /** Secondary button label when editing (defaults to 'Discard'). */
   editSecondaryActionLabel?: string;
-  /** Highlights fields whose value differs from the initial record values during edit until submitted. */
-  highlightEditedFields?: boolean;
   /** Dynamic add/edit modal field definitions */
   fields: MasterFieldConfig<T>[];
   /** Max-width tailwind class for the add/edit modal */

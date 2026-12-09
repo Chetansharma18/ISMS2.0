@@ -197,7 +197,7 @@ const ADD_FORM = '\u0000add';
                 type="button"
                 (click)="closeModal()"
               >
-                Cancel
+                {{ modalSecondaryLabel() || 'Cancel' }}
               </button>
               <button
                 appButton
@@ -206,7 +206,7 @@ const ADD_FORM = '\u0000add';
                 [loading]="saving()"
                 (click)="submit()"
               >
-                <span>{{ config.primaryActionLabel || (editingId() ? 'Update ' + config.entityLabel : 'Save ' + config.entityLabel) }}</span>
+                <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
               </button>
             </div>
           </div>
@@ -1030,17 +1030,17 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   protected modalPrimaryLabel(): string {
-    if (this.editingId() && this.config.editPrimaryActionLabel) return this.config.editPrimaryActionLabel;
+    if (this.editingId()) return this.config.editPrimaryActionLabel || 'Upload';
     return this.config.primaryActionLabel || 'Save';
   }
 
   protected modalSecondaryLabel(): string {
-    if (this.editingId() && this.config.editSecondaryActionLabel) return this.config.editSecondaryActionLabel;
+    if (this.editingId()) return this.config.editSecondaryActionLabel || 'Discard';
     return '';
   }
 
   protected isFieldEdited(field: MasterFieldConfig): boolean {
-    if (!this.config.highlightEditedFields || !this.editingId()) return false;
+    if (!this.editingId()) return false;
     return isMasterFieldEdited(field, this.formData[field.key], this.initialEditValues[field.key]);
   }
 

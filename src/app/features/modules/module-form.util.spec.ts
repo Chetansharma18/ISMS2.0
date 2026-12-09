@@ -1,4 +1,4 @@
-import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
+import { toModuleFormBody, toModuleFormSchema, withTableListCategoryDropdown } from './module-form.util';
 
 const newsForm = {
   title: 'Add News',
@@ -50,5 +50,33 @@ describe('toModuleFormBody', () => {
   it('sends JSON when the form is not multipart', () => {
     const schema = toModuleFormSchema({ fields: [{ key: 'name', type: 'text' }] })!;
     expect(toModuleFormBody(schema, { name: ' A ', other: 1 })).toEqual({ name: 'A' });
+  });
+});
+
+describe('withTableListCategoryDropdown', () => {
+  it('enables search and shows both value and label for tableCategoryId only', () => {
+    const raw = {
+      fields: [
+        { key: 'tableName', label: 'Table Name', type: 'text' },
+        {
+          key: 'tableCategoryId',
+          label: 'Table Category',
+          type: 'select',
+          options: [
+            { label: 'Own', value: 1 },
+            { label: 'User Management', value: 2 }
+          ]
+        }
+      ]
+    };
+    const schema = withTableListCategoryDropdown(toModuleFormSchema(raw)!, raw);
+    const nameField = schema.fields.find(f => f.key === 'tableName')!;
+    const categoryField = schema.fields.find(f => f.key === 'tableCategoryId')!;
+    expect(nameField.searchable).toBeUndefined();
+    expect(categoryField.searchable).toBe(true);
+    expect(categoryField.choices).toEqual([
+      { value: '1', label: 'Own', prefix: '1' },
+      { value: '2', label: 'User Management', prefix: '2' }
+    ]);
   });
 });

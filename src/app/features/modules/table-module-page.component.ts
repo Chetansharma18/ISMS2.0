@@ -36,7 +36,7 @@ import { FormTextareaComponent } from '../../shared/components/form-controls/for
 import { FormFileUploadComponent } from '../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
 import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
-import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
+import { toModuleFormBody, toModuleFormSchema, withTableListCategoryDropdown } from './module-form.util';
 import { TableMetadataService } from '../../core/permissions/table-metadata.service';
 import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.service';
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
@@ -2027,6 +2027,9 @@ export class TableModulePageComponent {
       statusBody: shape.activeKey ? (active: boolean) => ({ [shape.activeKey!]: active }) : undefined,
       showDeleteAction: true,
       reloadAfterSave: true,
+      ...(path.toLowerCase() === '/tablelist'
+        ? { editPrimaryActionLabel: 'Upload', editSecondaryActionLabel: 'Discard', highlightEditedFields: true }
+        : {}),
       fields,
       addForm: this.addFormLoader(path, createAction ?? null),
       createDefaults: () => moduleDefaults(shape),
@@ -2078,10 +2081,14 @@ export class TableModulePageComponent {
    */
   private addFormLoader(path: string, createAction: ApiAction | null): () => Observable<MasterAddForm | null> {
     let cached: MasterAddForm | null | undefined;
+    const isTableList = path.toLowerCase() === '/tablelist';
     return () => {
       if (cached !== undefined) return of(cached);
       return this.http.call<unknown>({ method: 'GET', url: `${path}/form` }, { flags: { skipErrorToast: true } }).pipe(
-        map(res => toModuleFormSchema(res)),
+        map(res => {
+          const schema = toModuleFormSchema(res);
+          return schema && isTableList ? withTableListCategoryDropdown(schema, res) : schema;
+        }),
         map(schema => {
           cached = schema
             ? {
@@ -2091,7 +2098,10 @@ export class TableModulePageComponent {
                 submit: (values, target) => {
                   const action = target ?? schema.submitAction ?? createAction;
                   const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
-                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
+                  const bodyValues = isTableList && /^\d+$/.test(String(values['tableCategoryId'] ?? '').trim())
+                    ? { ...values, tableCategoryId: Number(values['tableCategoryId']) }
+                    : values;
+                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, bodyValues) });
                 }
               }
             : null;

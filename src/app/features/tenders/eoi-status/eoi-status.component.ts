@@ -10,7 +10,6 @@ import {
   IconComponent,
   InputDirective,
   ListPageComponent,
-  MasterFilterBarComponent,
   StatusBadgeComponent,
   TableColumn,
   TableComponent
@@ -82,7 +81,6 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
     IconComponent,
     InputDirective,
     ListPageComponent,
-    MasterFilterBarComponent,
     StatusBadgeComponent,
     TableComponent,
     OtrReviewComponent,
@@ -93,7 +91,14 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
       <app-list-page
         title="EOI Status"
         [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'EOI Status' }]"
-        [searchable]="false"
+        [(searchQuery)]="search"
+        searchPlaceholder="Search application no., EOI ref. no. or scheme..."
+        [showStatusFilter]="statusFilterOptions().length > 1"
+        [statusOptions]="statusFilterOptions()"
+        [(status)]="statusFilter"
+        [filters]="dynamicFilters()"
+        [(filterValues)]="filterValues"
+        (resetFilters)="clearListFilters()"
         [columns]="listColumns"
         [data]="filteredRows()"
         [pagination]="true"
@@ -101,23 +106,9 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
         [emptyMessage]="loading() ? 'Loading your applications...' : 'You have not applied for any EOI yet.'"
         [customTemplates]="{ application: appTpl, status: statusTpl, action: actionTpl }"
       >
-        <div beforeTable class="space-y-2">
-          @if (loadError()) {
-            <p class="m-0 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700" role="alert">{{ loadError() }}</p>
-          }
-          <app-master-filter-bar
-            [(searchQuery)]="search"
-            searchPlaceholder="Search application no., EOI ref. no. or scheme..."
-            [showStatusFilter]="statusFilterOptions().length > 1"
-            [statusOptions]="statusFilterOptions()"
-            [(status)]="statusFilter"
-            [filters]="dynamicFilters()"
-            [filterValues]="filterValues()"
-            (filterValuesChange)="filterValues.set($event)"
-            [showCount]="false"
-            (resetFilters)="clearListFilters()"
-          />
-        </div>
+        @if (loadError()) {
+          <p beforeTable class="m-0 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700" role="alert">{{ loadError() }}</p>
+        }
 
         <ng-template #appTpl let-row>
           <span class="block text-[13px] text-slate-800 tabular-nums">{{ row.applicationNo }}</span>

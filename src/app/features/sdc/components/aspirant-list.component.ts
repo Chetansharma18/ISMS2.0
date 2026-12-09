@@ -13,10 +13,10 @@ import {
   ButtonComponent,
   DropdownComponent,
   DropdownOption,
-  FilterTabsComponent,
+  FilterEngineService,
   IconComponent,
-  InputDirective,
   ListPageComponent,
+  MasterFilterConfig,
   ModalComponent,
   TableColumn
 } from '../../../shared';
@@ -58,14 +58,17 @@ export function aspirantStatusClass(status: AspirantTrainingStatus): string {
   selector: 'app-aspirant-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, FilterTabsComponent, ListPageComponent, ButtonComponent, IconComponent, ModalComponent, DropdownComponent],
+  imports: [FormsModule, ListPageComponent, ButtonComponent, IconComponent, ModalComponent, DropdownComponent],
   template: `
     <app-list-page
       title="Aspirants Management"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Aspirants Management' }]"
       [searchable]="true"
-      [(searchQuery)]="searchQuery"
+      [filterState]="filterState"
       searchPlaceholder="Search Aspirant ID, Name, Aadhaar, Mobile, Batch, Center..."
+      [tabs]="statusTabs()"
+      [filters]="filterConfigs()"
+      (resetFilters)="resetFilters()"
       [columns]="columns"
       [data]="filteredAspirants()"
       [pagination]="true"
@@ -90,55 +93,12 @@ export function aspirantStatusClass(status: AspirantTrainingStatus): string {
         <span>Export CSV</span>
       </button>
 
-      <div beforeTable class="flex items-center justify-between gap-3 pt-1">
-        <app-filter-tabs [options]="statusTabs()" [value]="activeStatus()" (valueChange)="activeStatus.set($event)" />
-      </div>
-
       @if (message()) {
         <div beforeTable class="p-3 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 flex items-center justify-between text-xs">
           <span class="font-medium">{{ message() }}</span>
           <button appButton variant="ghost" size="sm" iconOnly aria-label="Dismiss" (click)="message.set('')"><app-icon name="close" size="xs" /></button>
         </div>
       }
-
-      <div beforeTable class="bg-slate-50 border border-border rounded-lg p-2.5 flex flex-wrap items-center gap-2.5 text-xs shadow-2xs relative z-10">
-        <div class="flex items-center gap-1.5 min-w-[200px]">
-          <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Center:</label>
-          <app-dropdown
-            size="sm"
-            class="flex-1 min-w-[180px] max-w-[240px]"
-            [options]="centerDropdownOptions()"
-            [value]="selectedSdc()"
-            (valueChange)="selectedSdc.set($event)"
-            placeholder="Select Center"
-          />
-        </div>
-        <div class="flex items-center gap-1.5 min-w-[200px]">
-          <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Batch:</label>
-          <app-dropdown
-            size="sm"
-            class="flex-1 min-w-[180px] max-w-[240px]"
-            [options]="batchDropdownOptions()"
-            [value]="selectedBatch()"
-            (valueChange)="selectedBatch.set($event)"
-            placeholder="Select Batch"
-          />
-        </div>
-        <div class="flex items-center gap-1.5 min-w-[180px]">
-          <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Scheme:</label>
-          <app-dropdown
-            size="sm"
-            class="flex-1 min-w-[160px]"
-            [options]="schemeDropdownOptions()"
-            [value]="selectedScheme()"
-            (valueChange)="selectedScheme.set($event)"
-            placeholder="Select Scheme"
-          />
-        </div>
-        @if (hasActiveFilters()) {
-          <button appButton variant="danger" size="sm" type="button" (click)="resetFilters()" class="ml-auto">Reset Filters</button>
-        }
-      </div>
 
       <!-- Aspirant: name with the ID below -->
       <ng-template #aspirantTemplate let-a>
@@ -297,12 +257,9 @@ export class AspirantListComponent {
   readonly batchService = inject(BatchService);
   readonly sdcService = inject(SdcService);
   readonly router = inject(Router);
+  private readonly filterEngine = inject(FilterEngineService);
 
-  readonly searchQuery = signal<string>('');
-  readonly activeStatus = signal<string>('ALL');
-  readonly selectedSdc = signal<string>('ALL');
-  readonly selectedBatch = signal<string>('ALL');
-  readonly selectedScheme = signal<string>('ALL');
+  readonly filterState = this.filterEngine.createState({ scopeKey: 'aspirant-list', defaultTab: 'ALL' });
   readonly message = signal<string>('');
   readonly pageSize = 10;
 
@@ -339,19 +296,25 @@ export class AspirantListComponent {
 
   readonly schemeOptions = computed(() => Array.from(new Set(this.aspirantService.aspirants().map(a => a.scheme).filter((s): s is string => !!s))));
 
-  readonly centerDropdownOptions = computed<DropdownOption[]>(() => [
-    { label: 'All Centers', value: 'ALL' },
-    ...this.sdcOptions().map(s => ({ label: s.name, value: s.code }))
-  ]);
-
-  readonly batchDropdownOptions = computed<DropdownOption[]>(() => [
-    { label: 'All Batches', value: 'ALL' },
-    ...this.batchOptions().map(b => ({ label: `${b.code} - ${b.course}`, value: b.code }))
-  ]);
-
-  readonly schemeDropdownOptions = computed<DropdownOption[]>(() => [
-    { label: 'All Schemes', value: 'ALL' },
-    ...this.schemeOptions().map(s => ({ label: s, value: s }))
+  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
+    {
+      key: 'sdcCode',
+      label: 'Center',
+      placeholder: 'All Centers',
+      choices: this.sdcOptions().map(s => ({ label: s.name, value: s.code }))
+    },
+    {
+      key: 'batchCode',
+      label: 'Batch',
+      placeholder: 'All Batches',
+      choices: this.batchOptions().map(b => ({ label: `${b.code} - ${b.course}`, value: b.code }))
+    },
+    {
+      key: 'scheme',
+      label: 'Scheme',
+      placeholder: 'All Schemes',
+      choices: this.schemeOptions().map(s => ({ label: s, value: s }))
+    }
   ]);
 
   readonly statusTabs = computed(() => {
@@ -367,18 +330,16 @@ export class AspirantListComponent {
     ];
   });
 
-  readonly hasActiveFilters = computed(
-    () => this.selectedSdc() !== 'ALL' || this.selectedBatch() !== 'ALL' || this.selectedScheme() !== 'ALL' || this.searchQuery().trim() !== ''
-  );
-
   readonly filteredAspirants = computed(() => {
     let list = this.aspirantService.aspirants();
-    if (this.activeStatus() !== 'ALL') list = list.filter(a => a.trainingStatus === this.activeStatus());
-    if (this.selectedSdc() !== 'ALL') list = list.filter(a => a.sdcCode === this.selectedSdc());
-    if (this.selectedBatch() !== 'ALL') list = list.filter(a => a.batchCode === this.selectedBatch());
-    if (this.selectedScheme() !== 'ALL') list = list.filter(a => a.scheme === this.selectedScheme());
+    const activeTab = this.filterState.tab();
+    const fv = this.filterState.filterValues();
+    if (activeTab && activeTab !== 'ALL') list = list.filter(a => a.trainingStatus === activeTab);
+    if (fv['sdcCode']) list = list.filter(a => a.sdcCode === fv['sdcCode']);
+    if (fv['batchCode']) list = list.filter(a => a.batchCode === fv['batchCode']);
+    if (fv['scheme']) list = list.filter(a => a.scheme === fv['scheme']);
 
-    const q = this.searchQuery().toLowerCase().trim();
+    const q = this.filterState.searchQuery().toLowerCase().trim();
     if (q) {
       list = list.filter(a =>
         [a.id, a.aspirantName, a.aadhaarMasked, a.aadhaarNo, a.mobileNo, a.email, a.sdcName, a.sdcCode, a.sdcDistrict, a.batchCode, a.courseName, a.scheme, a.relationName, a.permCity, a.permDistrict, a.janaadhaarId]
@@ -392,10 +353,7 @@ export class AspirantListComponent {
   });
 
   resetFilters(): void {
-    this.selectedSdc.set('ALL');
-    this.selectedBatch.set('ALL');
-    this.selectedScheme.set('ALL');
-    this.searchQuery.set('');
+    this.filterState.reset();
   }
 
   statusText(status: AspirantTrainingStatus): string {

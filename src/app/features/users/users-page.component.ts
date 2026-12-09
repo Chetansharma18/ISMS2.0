@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import {
   ButtonComponent,
+  FilterEngineService,
   IconComponent,
-  InputDirective,
   ListPageComponent,
+  MasterFilterConfig,
   ModalComponent,
   TableColumn
 } from '../../shared';
@@ -33,35 +33,20 @@ const NO_ROLE = '__none__';
   selector: 'app-users-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, IconComponent, InputDirective, ListPageComponent, ModalComponent],
+  imports: [ButtonComponent, IconComponent, ListPageComponent, ModalComponent],
   template: `
     <app-list-page
       title="Users"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Users' }]"
       searchPlaceholder="Search name, SSO ID, email, mobile or role..."
-      [(searchQuery)]="searchQuery"
+      [filterState]="filterState"
+      [filters]="filterConfigs()"
       [columns]="columns"
       [data]="rows()"
       itemUnit="users"
       [emptyMessage]="loading() ? 'Loading users...' : 'No users found.'"
       [customTemplates]="{ name: nameTpl, roles: rolesTpl, action: actionTpl }"
-    >
-      <select
-        headerActions
-        appInput
-        size="sm"
-        aria-label="Filter by role"
-        class="w-auto whitespace-nowrap shrink-0"
-        [ngModel]="roleFilter()"
-        (ngModelChange)="roleFilter.set($event)"
-      >
-        <option value="all">All roles</option>
-        @for (role of roleNames(); track role) {
-          <option [value]="role">{{ roleLabel(role) }}</option>
-        }
-        <option [value]="noRole">No role</option>
-      </select>
-    </app-list-page>
+    />
 
     <ng-template #nameTpl let-row>
       <div class="min-w-[180px]">
@@ -124,22 +109,30 @@ const NO_ROLE = '__none__';
 })
 export class UsersPageComponent {
   private readonly api = inject(UsersApiService);
+  private readonly filterEngine = inject(FilterEngineService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly noRole = NO_ROLE;
+  readonly filterState = this.filterEngine.createState({ scopeKey: 'users-page' });
   readonly users = signal<PortalUser[]>([]);
   readonly loading = signal(true);
-  readonly searchQuery = signal('');
-  readonly roleFilter = signal('all');
   readonly selected = signal<PortalUser | null>(null);
 
   readonly roleNames = computed(() => [...new Set(this.users().flatMap(u => u.roles.map(r => r.name)))].sort());
+  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
+    {
+      key: 'role',
+      label: 'Role',
+      placeholder: 'All roles',
+      choices: [...this.roleNames().map(r => ({ value: r, label: this.roleLabel(r) })), { value: NO_ROLE, label: 'No role' }]
+    }
+  ]);
 
   readonly rows = computed<UserRow[]>(() => {
-    const filter = this.roleFilter();
+    const filter = this.filterState.filterValues()['role'] || '';
+    const q = this.filterState.searchQuery();
     return this.users()
-      .filter(u => (filter === 'all' ? true : filter === NO_ROLE ? u.roles.length === 0 : u.roles.some(r => r.name === filter)))
-      .filter(u => userMatches(u, this.searchQuery()))
+      .filter(u => (!filter ? true : filter === NO_ROLE ? u.roles.length === 0 : u.roles.some(r => r.name === filter)))
+      .filter(u => userMatches(u, q))
       .map((u, i) => ({ ...u, sNo: i + 1 }));
   });
 
@@ -225,7 +218,7 @@ export class UsersPageComponent {
       next: full => {
         if (this.selected()?.id === user.id) this.selected.set(full);
       },
-      error: () => {}
+      error: () => { }
     });
   }
 }

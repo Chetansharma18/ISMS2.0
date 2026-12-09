@@ -1712,23 +1712,119 @@ pre {
 }
 
 /* =========================================================
-   UNIVERSAL MINIMAL SIGNATURE FLOW LOADER
+   ISMS 2.0 — ACTIVITY-BASED MULTI-LOADER SYSTEM
    ========================================================= */
+:root {
+  --loader-primary: var(--color-primary, #7C0E44);
+  --loader-secondary: var(--color-secondary, #AA5E7A);
+  --loader-muted: var(--color-muted-rose, #D49A9A);
+  --loader-accent: var(--color-light-peach, #F2DACE);
+  --loader-surface: var(--color-background, #FFFFFF);
+  --loader-soft-surface: #FCF8FA;
+  --loader-track: #F6E7EA;
+}
+
+app-loader.loader-inverse {
+  --loader-primary: #FFFFFF;
+  --loader-secondary: rgba(255, 255, 255, 0.78);
+  --loader-muted: rgba(255, 255, 255, 0.55);
+  --loader-accent: var(--color-light-peach, #F2DACE);
+  --loader-track: rgba(255, 255, 255, 0.25);
+}
+
+.app-loading-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--loader-surface);
+  z-index: var(--z-index-loader, 10000);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.app-loading-overlay--solid {
+  background: #FFFFFF;
+}
+
 .app-loader {
   display: grid;
   place-items: center;
   min-width: 0;
   box-sizing: border-box;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-.app-loader--fullscreen {
-  position: fixed;
-  inset: 0;
-  background: var(--color-background, #FFFFFF);
-  z-index: var(--z-index-loader, 10000);
+.app-loader--page {
+  width: 100%;
+  min-height: 220px;
 }
 
-.signature-wave {
+.app-loader--section {
+  width: 100%;
+  min-height: 120px;
+}
+
+.app-loader--modal {
+  width: 100%;
+  min-height: 96px;
+}
+
+.app-loader--table {
+  width: 100%;
+  min-height: 72px;
+}
+
+.app-loader--file {
+  width: 100%;
+  min-height: 48px;
+}
+
+.app-loader--soft {
+  background: var(--loader-soft-surface);
+  border-radius: 12px;
+}
+
+.app-loader--inline {
+  display: inline-grid;
+  vertical-align: middle;
+}
+
+.app-loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px 24px;
+  text-align: center;
+}
+
+.app-loading-message {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--loader-primary);
+  letter-spacing: 0.01em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Variant 1 — Signature Flow (9 bars) */
+.signature-flow {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1737,167 +1833,229 @@ pre {
   flex-shrink: 0;
 }
 
-.signature-wave span {
+.signature-flow span {
   display: block;
   width: 5px;
   height: 34px;
   border-radius: 10px;
-  background: var(--color-primary, #7C0E44);
+  background: var(--loader-primary);
   transform-origin: center;
-  animation: signatureFlow 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: ismsSignatureFlow 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: calc(-1.12s + (var(--i, 0) * 0.14s));
 }
 
-.signature-wave span:nth-child(1) {
-  background: var(--color-muted-rose, #D49A9A);
-  animation-delay: -1.12s;
+.signature-flow span:nth-child(1) {
+  background: var(--loader-muted);
 }
 
-.signature-wave span:nth-child(2) {
-  background: var(--color-secondary, #AA5E7A);
-  animation-delay: -0.98s;
+.signature-flow span:nth-child(2),
+.signature-flow span:nth-child(7) {
+  background: var(--loader-secondary);
 }
 
-.signature-wave span:nth-child(3) {
-  animation-delay: -0.84s;
+.signature-flow span:nth-child(8) {
+  background: var(--loader-muted);
 }
 
-.signature-wave span:nth-child(4) {
-  animation-delay: -0.70s;
+.signature-flow span:nth-child(9) {
+  background: var(--loader-accent);
 }
 
-.signature-wave span:nth-child(5) {
-  animation-delay: -0.56s;
-}
-
-.signature-wave span:nth-child(6) {
-  animation-delay: -0.42s;
-}
-
-.signature-wave span:nth-child(7) {
-  background: var(--color-secondary, #AA5E7A);
-  animation-delay: -0.28s;
-}
-
-.signature-wave span:nth-child(8) {
-  background: var(--color-muted-rose, #D49A9A);
-  animation-delay: -0.14s;
-}
-
-.signature-wave span:nth-child(9) {
-  background: var(--color-light-peach, #F2DACE);
-  animation-delay: 0s;
-}
-
-@keyframes signatureFlow {
-
-  0%,
-  100% {
+@keyframes ismsSignatureFlow {
+  0%, 100% {
     transform: scaleY(0.28);
   }
-
   45% {
     transform: scaleY(1.55);
   }
 }
 
-.app-loader.is-leaving {
-  opacity: 0;
-  transition: opacity 180ms ease;
+/* Variant 2 — Infinity Flow */
+.infinity-flow {
+  width: 84px;
+  height: 49px;
+  display: block;
 }
 
-/* Content-area loading (5 bars) */
-.app-loader--content {
-  position: relative;
-  width: 100%;
-  min-height: 120px;
-  background: transparent;
+.infinity-track {
+  stroke: var(--loader-track);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.app-loader--content .signature-wave {
+.infinity-ribbon {
+  stroke: var(--loader-primary);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 64 180;
+  animation: ismsInfinityFlow 1.6s linear infinite;
+}
+
+@keyframes ismsInfinityFlow {
+  to {
+    stroke-dashoffset: -244;
+  }
+}
+
+/* Variant 3 — Morphing Blocks (3x3 grid) */
+.morphing-blocks {
+  display: grid;
+  grid-template-columns: repeat(3, 10px);
   gap: 4px;
-  height: 42px;
 }
 
-.app-loader--content .signature-wave span {
-  width: 4px;
-  height: 23px;
-}
-
-/* Compact modal loading (5 bars) */
-.app-loader--compact {
-  position: relative;
-  min-height: 60px;
-}
-
-.app-loader--compact .signature-wave {
-  gap: 3px;
-  height: 30px;
-}
-
-.app-loader--compact .signature-wave span {
-  width: 3px;
-  height: 16px;
-}
-
-/* Inline / Button loading (3 bars) */
-.app-loader--inline {
-  display: inline-grid;
-  vertical-align: middle;
-}
-
-.app-loader--inline .signature-wave {
-  gap: 2px;
-  height: 18px;
-}
-
-.app-loader--inline .signature-wave span {
-  width: 2px;
+.morphing-blocks span {
+  width: 10px;
   height: 10px;
+  border-radius: 3px;
+  background: var(--loader-primary);
+  animation: ismsMorphingBlocks 1.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: calc(var(--i, 0) * 0.08s);
 }
 
-.btn-primary .app-loader--inline .signature-wave span,
-.btn-danger .app-loader--inline .signature-wave span {
-  background: currentColor;
+.morphing-blocks span:nth-child(2n) {
+  background: var(--loader-secondary);
 }
 
-.signature-wave--light span {
-  background: #FFFFFF;
+.morphing-blocks span:nth-child(3n) {
+  background: var(--loader-muted);
 }
 
-.signature-wave--light span:nth-child(1),
-.signature-wave--light span:nth-child(8) {
-  background: rgba(255, 255, 255, 0.55);
+@keyframes ismsMorphingBlocks {
+  0%, 100% {
+    transform: scale(0.55);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
-.signature-wave--light span:nth-child(2),
-.signature-wave--light span:nth-child(7) {
-  background: rgba(255, 255, 255, 0.78);
+/* Variant 4 — Soft Pulse (5 dots) */
+.soft-pulse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
 }
 
-.signature-wave--light span:nth-child(9) {
-  background: var(--color-light-peach, #F2DACE);
+.soft-pulse span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--loader-primary);
+  animation: ismsSoftPulse 1.2s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 0.12s);
+}
+
+.soft-pulse span:nth-child(2),
+.soft-pulse span:nth-child(4) {
+  background: var(--loader-secondary);
+}
+
+.soft-pulse span:nth-child(5) {
+  background: var(--loader-muted);
+}
+
+@keyframes ismsSoftPulse {
+  0%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}
+
+/* Variant 5 — Linear Flow */
+.linear-flow {
+  position: relative;
+  width: min(260px, 70vw);
+  height: 5px;
+  border-radius: 999px;
+  background: var(--loader-track);
+  overflow: hidden;
+}
+
+.linear-flow span {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 38%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--loader-secondary), var(--loader-primary));
+  animation: ismsLinearFlow 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.linear-flow.is-determinate span {
+  animation: none;
+  transition: width 180ms ease;
+}
+
+@keyframes ismsLinearFlow {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+/* Variant 6 — Minimal Orbit */
+.minimal-orbit {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--loader-track);
+  border-top-color: var(--loader-primary);
+  border-right-color: var(--loader-secondary);
+  animation: ismsMinimalOrbit 0.75s linear infinite;
+}
+
+.app-loader--inline .minimal-orbit {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+.btn-primary .app-loader--inline .minimal-orbit,
+.btn-danger .app-loader--inline .minimal-orbit {
+  border-color: rgba(255, 255, 255, 0.3);
+  border-top-color: #FFFFFF;
+  border-right-color: rgba(255, 255, 255, 0.85);
+}
+
+@keyframes ismsMinimalOrbit {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (max-width: 480px) {
-  .app-loader--fullscreen .signature-wave {
+  .signature-flow {
     gap: 4px;
     height: 55px;
   }
 
-  .app-loader--fullscreen .signature-wave span {
+  .signature-flow span {
     width: 4px;
     height: 28px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .signature-wave span {
+  .signature-flow span,
+  .infinity-ribbon,
+  .morphing-blocks span,
+  .soft-pulse span,
+  .linear-flow span,
+  .minimal-orbit {
     animation: none;
-    transform: scaleY(0.7);
-  }
-
-  .app-loader.is-leaving {
-    transition: none;
   }
 }
 

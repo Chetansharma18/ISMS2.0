@@ -16,19 +16,18 @@ import {
   TableComponent,
   ButtonComponent,
   IconComponent,
-  InputDirective,
   PageShellComponent,
-  DropdownComponent,
+  MasterFilterBarComponent,
+  MasterFilterConfig,
+  FilterEngineService,
   TableColumn
 } from '../../../shared';
-import { FilterTabsComponent } from '../../../shared';
 
 @Component({
   selector: 'app-sdc-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FilterTabsComponent,
     CommonModule,
     FormsModule,
     PageHeaderComponent,
@@ -36,7 +35,7 @@ import { FilterTabsComponent } from '../../../shared';
     ButtonComponent,
     IconComponent,
     PageShellComponent,
-    DropdownComponent,
+    MasterFilterBarComponent,
     CenterHeadAssignModalComponent
   ],
   template: `
@@ -46,9 +45,6 @@ import { FilterTabsComponent } from '../../../shared';
         <app-page-header
           title="Skill Development Centers (SDC)"
           [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'SDC Management' }]"
-          [searchable]="true"
-          [(searchQuery)]="searchQuery"
-          searchPlaceholder="Search TP, SDC, code, sector, district..."
         ></app-page-header>
 
         <!-- Success Alert Notification -->
@@ -62,72 +58,14 @@ import { FilterTabsComponent } from '../../../shared';
           </div>
         }
 
-        <!-- Status Filter Badges / Pills Toolbar -->
-        <div class="flex items-center justify-between gap-3 pt-1">
-          
-          <app-filter-tabs [options]="filterOptions()" [value]="activeFilter()" (valueChange)="setFilter($event)" />
-
-        </div>
-
-        <!-- Admin Advanced Filter Bar (TP filter, Scheme filter, District filter, and Search) -->
-        @if (isAdmin()) {
-          <div class="bg-slate-50 border border-border rounded-lg p-2.5 flex flex-wrap items-center gap-2.5 text-xs shadow-2xs relative z-10">
-            
-            <!-- Filter: TP Name -->
-            <div class="flex items-center gap-1.5 min-w-[200px] max-w-[280px]">
-              <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">TP Name:</label>
-              <app-dropdown
-                size="sm"
-                class="flex-1"
-                [options]="tpDropdownOptions()"
-                [value]="selectedTp()"
-                (valueChange)="selectedTp.set($event)"
-                placeholder="All Training Partners"
-              />
-            </div>
-
-            <!-- Filter: Scheme -->
-            <div class="flex items-center gap-1.5 min-w-[170px] max-w-[260px]">
-              <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Scheme:</label>
-              <app-dropdown
-                size="sm"
-                class="flex-1"
-                [options]="schemeDropdownOptions()"
-                [value]="selectedScheme()"
-                (valueChange)="selectedScheme.set($event)"
-                placeholder="All Schemes"
-              />
-            </div>
-
-            <!-- Filter: District -->
-            <div class="flex items-center gap-1.5 min-w-[150px] max-w-[220px]">
-              <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">District:</label>
-              <app-dropdown
-                size="sm"
-                class="flex-1"
-                [options]="districtDropdownOptions()"
-                [value]="selectedDistrict()"
-                (valueChange)="selectedDistrict.set($event)"
-                placeholder="All Districts"
-              />
-            </div>
-
-            <!-- Reset filters -->
-            @if (hasActiveFilters()) {
-              <button
-                appButton
-                variant="danger"
-                size="sm"
-                type="button"
-                (click)="resetFilters()"
-                class="ml-auto"
-              >
-                Reset Filters
-              </button>
-            }
-
-          </div>
-        }
+        <!-- Centralized Filter Bar: Tabs, Search, TP Name, Scheme, District -->
+        <app-master-filter-bar
+          [state]="filterState"
+          searchPlaceholder="Search TP, SDC, code, sector, district..."
+          [showStatusFilter]="false"
+          [tabs]="filterOptions()"
+          [filters]="isAdmin() ? adminFilters() : []"
+        />
 
         <!-- SDC Table via Reusable TableComponent -->
         <app-table
@@ -301,11 +239,8 @@ export class SdcListComponent {
     return this.permissions.hasRole('dept_admin') || (this.router.url.startsWith('/sdc') && !this.router.url.startsWith('/sdcs'));
   });
 
-  activeFilter = signal<string>('All');
-  selectedTp = signal<string>('ALL');
-  selectedScheme = signal<string>('ALL');
-  selectedDistrict = signal<string>('ALL');
-  searchQuery = signal<string>('');
+  private readonly filterEngine = inject(FilterEngineService);
+  readonly filterState = this.filterEngine.createState({ scopeKey: 'sdc-list', defaultTab: 'All' });
   successMessage = signal<string>('');
 
   /** The approved center whose Center Head is being assigned. */
@@ -353,40 +288,21 @@ export class SdcListComponent {
     return Array.from(new Set(list.map(s => s.tpName).filter(Boolean)));
   });
 
-  readonly tpDropdownOptions = computed(() => [
-    { value: 'ALL', label: 'All Training Partners' },
-    ...this.tpList().map(tp => ({ value: tp, label: tp }))
-  ]);
-
   readonly schemeList = computed(() => {
     const list = this.sdcService.sdcs();
     return Array.from(new Set(list.map(s => s.scheme).filter(Boolean)));
   });
-
-  readonly schemeDropdownOptions = computed(() => [
-    { value: 'ALL', label: 'All Schemes' },
-    ...this.schemeList().map(s => ({ value: s, label: s }))
-  ]);
 
   readonly districtList = computed(() => {
     const list = this.sdcService.sdcs();
     return Array.from(new Set(list.map(s => s.district).filter(Boolean)));
   });
 
-  readonly districtDropdownOptions = computed(() => [
-    { value: 'ALL', label: 'All Districts' },
-    ...this.districtList().map(d => ({ value: d, label: d }))
+  readonly adminFilters = computed<MasterFilterConfig[]>(() => [
+    { key: 'tpName', label: 'TP Name', placeholder: 'All Training Partners', options: this.tpList() },
+    { key: 'scheme', label: 'Scheme', placeholder: 'All Schemes', options: this.schemeList() },
+    { key: 'district', label: 'District', placeholder: 'All Districts', options: this.districtList() }
   ]);
-
-  readonly hasActiveFilters = computed(() => {
-    return (
-      this.selectedTp() !== 'ALL' ||
-      this.selectedScheme() !== 'ALL' ||
-      this.selectedDistrict() !== 'ALL' ||
-      this.searchQuery().trim() !== '' ||
-      this.activeFilter() !== 'All'
-    );
-  });
 
   /** Scheme category in normal case ("Rajvik", "Samarth"), the same way the other tables show it. */
   categoryText(value?: string): string {
@@ -428,11 +344,12 @@ export class SdcListComponent {
 
   readonly filteredSdcs = computed(() => {
     let list = this.sdcService.sdcs();
-    const filter = this.activeFilter();
-    const tp = this.selectedTp();
-    const scheme = this.selectedScheme();
-    const district = this.selectedDistrict();
-    const q = this.searchQuery().trim().toLowerCase();
+    const filter = this.filterState.tab();
+    const fv = this.filterState.filterValues();
+    const tp = fv['tpName'] || '';
+    const scheme = fv['scheme'] || '';
+    const district = fv['district'] || '';
+    const q = this.filterState.searchQuery().trim().toLowerCase();
 
     // 1. Status Pill filter
     if (filter === 'APPROVED') {
@@ -448,17 +365,17 @@ export class SdcListComponent {
     }
 
     // 2. TP Name Filter
-    if (tp !== 'ALL') {
+    if (tp) {
       list = list.filter(s => s.tpName === tp);
     }
 
     // 3. Scheme Filter
-    if (scheme !== 'ALL') {
+    if (scheme) {
       list = list.filter(s => s.scheme === scheme);
     }
 
     // 4. District Filter
-    if (district !== 'ALL') {
+    if (district) {
       list = list.filter(s => s.district === district);
     }
 
@@ -478,15 +395,11 @@ export class SdcListComponent {
   });
 
   setFilter(filterId: string): void {
-    this.activeFilter.set(filterId);
+    this.filterState.setTab(filterId);
   }
 
   resetFilters(): void {
-    this.activeFilter.set('All');
-    this.selectedTp.set('ALL');
-    this.selectedScheme.set('ALL');
-    this.selectedDistrict.set('ALL');
-    this.searchQuery.set('');
+    this.filterState.reset();
   }
 
   /** Batches of the center that count against its limit (rejected and cancelled batches do not). */

@@ -7,7 +7,7 @@ import { GenerateEmpanelmentOrderModalComponent } from '../../components/generat
 import { HttpService } from '../../../../core/http/http.service';
 import { API_ENDPOINTS } from '../../../../core/config/api.config';
 import { ApiError } from '../../../../core/http/api-error';
-import { ButtonComponent, FilterTabsComponent, IconComponent, ListPageComponent, TableColumn } from '../../../../shared';
+import { ButtonComponent, IconComponent, ListPageComponent, TableColumn } from '../../../../shared';
 import {
   EMPTY_COUNTS,
   ReviewApplicationList,
@@ -33,7 +33,6 @@ const QUIET = { skipErrorToast: true };
     RouterModule,
     ListPageComponent,
     ButtonComponent,
-    FilterTabsComponent,
     IconComponent,
     GenerateEmpanelmentOrderModalComponent
   ],
@@ -47,6 +46,10 @@ const QUIET = { skipErrorToast: true };
       ]"
       searchPlaceholder="Search Applicant, Application No., Org..."
       [(searchQuery)]="searchQuery"
+      [tabs]="tabs()"
+      [tab]="status()"
+      (tabChange)="setStatus($event)"
+      tabAriaLabel="Filter by status"
       [columns]="submissionColumns"
       [data]="rows()"
       [pagination]="true"
@@ -102,8 +105,6 @@ const QUIET = { skipErrorToast: true };
             @if (myRoles()) { <span class="text-slate-500"> &middot; You: {{ myRoles() }}</span> }
           </p>
         }
-
-        <app-filter-tabs [options]="tabs()" [value]="status()" (valueChange)="setStatus($event)" ariaLabel="Filter by status" />
 
         @if (loadError()) {
           <p class="m-0 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700" role="alert">{{ loadError() }}</p>
@@ -239,8 +240,8 @@ export class ApplicantSubmissionsComponent {
       });
   }
 
-  setStatus(tab: SubmissionTab): void {
-    this.status.set(tab);
+  setStatus(tab: string): void {
+    this.status.set(tab as SubmissionTab);
   }
 
   goBack(): void {

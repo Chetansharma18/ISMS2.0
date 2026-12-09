@@ -29,33 +29,28 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
             </h2>
           </div>
 
-          <button
-            appButton
-            variant="outline"
-            size="sm"
-            type="button"
-            (click)="openModal()"
-            aria-label="View all published tenders"
-          >
-            <span>View All</span>
-            <app-icon name="chevron-right" size="sm" />
-          </button>
+          @if (!tenderService.loading() && !tenderService.error() && tenderService.tenders().length >= 3) {
+            <button
+              appButton
+              variant="outline"
+              size="sm"
+              type="button"
+              (click)="openModal()"
+              aria-label="View all published tenders"
+            >
+              <span>View All</span>
+              <app-icon name="chevron-right" size="sm" />
+            </button>
+          }
         </div>
 
         <!-- TENDER LIST (Controlled internal vertical scrolling, no auto-scroll) -->
         <div class="flex-1 overflow-y-auto divide-y divide-[#EADCE2] bg-white tender-custom-scroll overscroll-contain">
-          @if (tenderService.loading()) {
+          @if (tenderService.loading() || tenderService.error()) {
             <div class="p-4 space-y-3" aria-busy="true" aria-label="Loading published tenders">
               @for (s of [1, 2, 3]; track s) {
                 <div class="h-20 rounded-lg bg-slate-100 animate-pulse"></div>
               }
-            </div>
-          } @else if (tenderService.error()) {
-            <div class="p-6 text-center space-y-3">
-              <p class="m-0 text-sm text-[#64748B]">Unable to load tender information at the moment. Please try again.</p>
-              <button appButton variant="outline" size="sm" type="button" (click)="tenderService.loadPublicTenders(true)">
-                Retry
-              </button>
             </div>
           } @else if (tenderService.tenders().length === 0) {
             <div class="p-6 text-center">

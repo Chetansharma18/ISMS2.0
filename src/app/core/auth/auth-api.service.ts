@@ -129,6 +129,11 @@ export class AuthApiService {
 
   // ---- Session ------------------------------------------------------------------------------
 
+  /** True while a refresh is under way: other API calls wait for it instead of going out with the old token. */
+  get refreshing(): boolean {
+    return this.refreshInFlight$ !== null;
+  }
+
   /** `refresh()`, shared: requests failing with 401 at the same time wait for one refresh call. */
   refreshOnce(): Observable<void> {
     this.refreshInFlight$ ??= this.refresh().pipe(

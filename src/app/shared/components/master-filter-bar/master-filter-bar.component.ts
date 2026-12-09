@@ -86,7 +86,26 @@ export interface StatusFilterOption {
 
         <!-- Dynamic Master Filters (e.g. Sector, Scheme, Category, Role dropdowns & Date filters) -->
         @for (filter of filters(); track filter.key) {
-          @if (filter.type === 'date') {
+          @if (filter.type === 'text') {
+            <div class="flex flex-col gap-1 w-full min-w-0 sm:flex-1 sm:min-w-[220px]">
+              <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
+              <div class="relative w-full">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <app-icon name="search" size="sm" />
+                </span>
+                <input
+                  appInput
+                  [size]="inputSize()"
+                  type="text"
+                  [attr.aria-label]="filter.label"
+                  [placeholder]="filter.placeholder || filter.label + '...'"
+                  [ngModel]="filterValues()[filter.key] || ''"
+                  (ngModelChange)="setFilterValue(filter.key, $event)"
+                  class="w-full pl-9 text-[13px] font-normal"
+                />
+              </div>
+            </div>
+          } @else if (filter.type === 'date') {
             <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[148px]">
               <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
               <input
@@ -193,9 +212,12 @@ export class MasterFilterBarComponent {
   }
 
   resolveDropdownFilterOptions(filter: MasterFilterConfig): DropdownOption[] {
-    const raw = this.resolveFilterOptions(filter);
     const options: DropdownOption[] = [{ value: '', label: filter.placeholder || 'All ' + filter.label }];
-    for (const opt of raw) {
+    if (filter.choices?.length) {
+      for (const choice of filter.choices) options.push({ value: choice.value, label: choice.label });
+      return options;
+    }
+    for (const opt of this.resolveFilterOptions(filter)) {
       options.push({ value: opt, label: opt });
     }
     return options;

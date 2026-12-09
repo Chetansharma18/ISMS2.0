@@ -351,7 +351,14 @@ export class FormSelectComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Every option as value and shown text. */
   protected entries(): SelectItem[] {
-    return this.items ?? (this.options || []).map(option => ({ value: option, label: option }));
+    if (this.items) return this.items;
+    return (this.options || []).map((option: unknown) => {
+      if (option && typeof option === 'object' && 'value' in option && 'label' in option) {
+        const opt = option as { value: unknown; label: unknown };
+        return { value: String(opt.value), label: String(opt.label) };
+      }
+      return { value: String(option), label: String(option) };
+    });
   }
 
   shouldShowSearch(): boolean {

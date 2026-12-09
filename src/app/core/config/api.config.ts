@@ -116,7 +116,7 @@ export const API_ENDPOINTS = {
     ADD: endpoint('POST', '/eoi/configurations'),
     /** Header `If-Match: <concurrencyStamp>`. */
     UPDATE: endpoint('PUT', byId('/eoi/configurations')),
-    SET_STATUS: endpoint('PATCH', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/status`),
+    SET_STATUS: endpoint('PUT', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/status`),
     DELETE: endpoint('DELETE', byId('/eoi/configurations')),
     /** multipart: title, kind (Document | Corrigendum), file */
     ADD_ATTACHMENT: endpoint('POST', (id: string | number) => `/eoi/configurations/${encodeURIComponent(String(id))}/attachments`),
@@ -131,7 +131,10 @@ export const API_ENDPOINTS = {
 
   // EOIs open to applicants (EoiApplications permission): the "Active Schemes" list on /tenders.
   EOI_APPLY: {
+<<<<<<< HEAD
     // Published notices moved to /eoi/notices (EoiNoticesController); /eoi/apply keeps the applicant's applications.
+=======
+>>>>>>> 3ea41a76925de8aec194efdfa567087b45e36f1b
     NOTICES: endpoint('GET', '/eoi/notices'),
     /** Open EOI with its required documents, annexures and published files. */
     NOTICE: endpoint('GET', byId('/eoi/notices')),
@@ -370,7 +373,8 @@ export const API_ENDPOINTS = {
 
   // Public news & announcements
   NEWS: {
-    LIST: endpoint('GET', '/news')
+    LIST: endpoint('GET', '/news'),
+    GET: endpoint('GET', byId('/news'))
   },
 
   // Portal notifications (bell icon)
@@ -402,7 +406,10 @@ export const API_ENDPOINTS = {
   /** Remark types for the dropdown (defaults + any stored ones, string[]). */
   REMARK_TYPES: { LIST: endpoint('GET', '/master/remarks/types') },
   EOI_CATEGORIES: master('/master/eoi-categories'),
-  PERMISSIONS: crud('/permissions'),
+  PERMISSIONS: {
+    ...crud('/permissions'),
+    TABLE_METADATA: endpoint('GET', '/permissions/table-metadata')
+  },
   SCHEME_MASTERS: master('/master/schemes'),
   SCHEME_CATEGORIES: master('/master/scheme-categories'),
   /** Roles: `{ id, name, description, isActive, userCount, permissions[] }` (see core/models/role.normalizer). */

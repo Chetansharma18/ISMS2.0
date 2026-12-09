@@ -7,6 +7,7 @@ import { Observable, catchError, distinctUntilChanged, map, of, startWith, switc
 import { ApiError } from '../../core/http/api-error';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
+import { ApiAction, ApiActions, actionEndpoint, createActionOf } from '../../core/http/api-actions';
 import { OtrLookups } from '../registration/models/otr-api.model';
 import { toLookups } from '../registration/services/otr-registration.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -34,7 +35,9 @@ import { FormSelectComponent } from '../../shared/components/form-controls/form-
 import { FormTextareaComponent } from '../../shared/components/form-controls/form-textarea/form-textarea.component';
 import { FormFileUploadComponent } from '../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
-import type { MasterCrudConfig, MasterFieldConfig } from '../../shared/components/master-crud/master-crud.types';
+import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
+import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
+import { TableMetadataService } from '../../core/permissions/table-metadata.service';
 import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.service';
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
 import { FIELD_TYPE_CHOICES } from '../dynamic-form-builder/form-manager.util';
@@ -58,8 +61,12 @@ const METHOD_LABELS: Record<string, string> = { GET: 'View', POST: 'Add', PUT: '
 type LoadState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'ready'; path: string; data: ModuleData }
+  // backendFilters: the endpoint pages and filters on the backend (it accepts `filter`, see table metadata).
+  | { status: 'ready'; path: string; data: ModuleData; backendFilters?: boolean }
   | { status: 'error'; message: string };
+
+/** Rows per page when the backend pages the list. */
+const SERVER_PAGE_SIZE = 10;
 
 interface StepFieldSummary {
   key: string;
@@ -1101,6 +1108,7 @@ interface FormStepSummary {
 export class TableModulePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly tableAccess = inject(TableAccessService);
+  private readonly tableMetadata = inject(TableMetadataService);
   private readonly http = inject(HttpService);
   private readonly formApi = inject(FormManagerApiService);
   private readonly notifications = inject(NotificationService);
@@ -1170,8 +1178,15 @@ export class TableModulePageComponent {
             takeUntilDestroyed(this.destroyRef)
           ).subscribe(lookups => this.otrLookups.set(lookups));
         }
-        return this.get(path).pipe(
-          map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res) })),
+        // An endpoint whose policy lets this role send `filter` pages and filters on the backend: its first page is
+        // asked with filter=true (the filter definitions); later pages and filter changes go without it.
+        return this.acceptsBackendFilters(path).pipe(
+          switchMap(backendFilters =>
+            (backendFilters
+              ? this.getPage(path, { page: 1, pageSize: SERVER_PAGE_SIZE, filters: {}, includeFilters: true })
+              : this.get(path)
+            ).pipe(map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res), backendFilters })))
+          ),
           catchError((error: unknown) =>
             of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' })
           ),
@@ -1187,8 +1202,61 @@ export class TableModulePageComponent {
     const s = this.load();
     if (s.status !== 'ready' || !s.data.rows) return null;
     const shape = moduleShape(s.data.rows);
-    return shape ? this.buildConfig(s.path, s.data.rows, shape) : null;
+    if (!shape) return null;
+    const config = this.buildConfig(s.path, s.data.rows, shape, s.data.listActions ?? null);
+    const paging = s.data.paging;
+    if (!s.backendFilters || !paging) return config;
+
+    // Backend paging and filters: no search / status of the screen's own, only what the backend sent.
+    const path = s.path;
+    const listActions = s.data.listActions ?? null;
+    return {
+      ...config,
+      serverPageSize: paging.pageSize || SERVER_PAGE_SIZE,
+      serverInitial: {
+        items: s.data.rows.map((raw, i) => toModuleItem(raw, i, shape, listActions)),
+        totalCount: paging.totalCount,
+        page: paging.page,
+        pageSize: paging.pageSize,
+        filters: s.data.filters ?? []
+      },
+      serverList: query =>
+        this.getPage(path, query).pipe(
+          map(res => {
+            const data = toModuleData(res);
+            const p = data.paging ?? { page: query.page, pageSize: query.pageSize, totalCount: (data.rows ?? []).length };
+            // Each page carries its own list actions (they follow the role, not the page).
+            const actions = data.listActions ?? listActions;
+            return {
+              items: (data.rows ?? []).map((raw, i) => toModuleItem(raw, i, shape, actions)),
+              totalCount: p.totalCount,
+              page: p.page,
+              pageSize: p.pageSize,
+              filters: data.filters ?? undefined
+            };
+          })
+        )
+    };
   });
+
+  /**
+   * True when the backend lets this role send `filter` on the endpoint (GET /permissions/table-metadata,
+   * `availableFilters`). Cached per endpoint by TableMetadataService; false when it cannot be read.
+   */
+  private acceptsBackendFilters(path: string): Observable<boolean> {
+    const endpoint = path.startsWith('/api/') ? path : `/api${path}`;
+    return this.tableMetadata.load(endpoint, this.tableName()).pipe(
+      map(meta => this.tableMetadata.isFilterAllowed(meta, 'filter')),
+      catchError(() => of(false))
+    );
+  }
+
+  /** One page of a backend-paged list: page, size, the selected filters, and `filter=true` only when asked. */
+  private getPage(path: string, query: ServerListQuery): Observable<unknown> {
+    const params: Record<string, string | number | boolean> = { ...query.filters, page: query.page, pageSize: query.pageSize };
+    if (query.includeFilters) params['filter'] = true;
+    return this.http.call<unknown>({ method: 'GET', url: path }, { params, flags: { skipErrorToast: true } });
+  }
 
   protected readonly readOnlyColumns = computed(() => {
     const s = this.load();
@@ -1917,11 +1985,19 @@ export class TableModulePageComponent {
     return this.http.call<unknown>({ method: 'GET', url: bustUrl }, { flags: { skipErrorToast: true } });
   }
 
-  private buildConfig(path: string, firstRows: ModuleRowList, shape: ModuleShape): MasterCrudConfig<ModuleItem> {
+  /**
+   * `listActions`: the actions the list response sent (null when none). Their record templates (`/api/news/{id}`)
+   * become each row's buttons; `add` / `create` drives Add (undefined: no list actions, Add follows the permission;
+   * null: actions without a create, Add hidden).
+   */
+  private buildConfig(
+    path: string, firstRows: ModuleRowList, shape: ModuleShape, listActions: ApiActions | null
+  ): MasterCrudConfig<ModuleItem> {
     const tableName = this.tableName();
     const label = this.label();
     const entity = entityName(label);
-    const normalize = (raw: unknown, i: number) => toModuleItem(raw, i, shape);
+    const createAction: ApiAction | null | undefined = listActions ? createActionOf(listActions) : undefined;
+    const normalize = (raw: unknown, i: number) => toModuleItem(raw, i, shape, listActions);
     const fields: MasterFieldConfig<ModuleItem>[] = shape.fields.map(f => ({
       key: f.key,
       label: f.label,
@@ -1934,7 +2010,8 @@ export class TableModulePageComponent {
     return {
       dataKey: `MODULE_${tableName}`,
       permissionTable: tableName,
-      repository: this.repository(path, firstRows, normalize),
+      repository: this.repository(path, firstRows, normalize, createAction ?? null),
+      createAction,
       entityLabel: entity,
       title: label,
       subtitle: this.table()?.description || undefined,
@@ -1945,9 +2022,12 @@ export class TableModulePageComponent {
       viewColumns: shape.fields.map(f => ({ key: f.key, label: f.label })),
       hasStatus: !!shape.activeKey,
       hideStatusToggle: !shape.activeKey,
+      // A record's own "status" action gets the record's flag back, e.g. News { status: true }.
+      statusBody: shape.activeKey ? (active: boolean) => ({ [shape.activeKey!]: active }) : undefined,
       showDeleteAction: true,
       reloadAfterSave: true,
       fields,
+      addForm: this.addFormLoader(path, createAction ?? null),
       createDefaults: () => moduleDefaults(shape),
       buildPayload: (form: Record<string, unknown>) =>
         Object.fromEntries(shape.fields.map(f => [f.key, form[f.key]])) as Partial<ModuleItem>,
@@ -1958,9 +2038,13 @@ export class TableModulePageComponent {
   }
 
   /**
-   * CRUD on the table's endpoint: GET / POST `path`, PUT / DELETE `path/{id}`.
+   * CRUD on the table's endpoint: GET / POST `path`, PUT / DELETE `path/{id}`. Create goes through the list's own
+   * create action when the backend sent one; rows with their own actions are edited / deleted through those by the
+   * master table.
    */
-  private repository(path: string, firstRows: ModuleRowList, normalize: (raw: unknown, i: number) => ModuleItem): ResourceRepository<ModuleItem> {
+  private repository(
+    path: string, firstRows: ModuleRowList, normalize: (raw: unknown, i: number) => ModuleItem, createAction: ApiAction | null
+  ): ResourceRepository<ModuleItem> {
     let cached: ModuleRowList | null = firstRows;
     const byId = (id: string | number) => `${path}/${encodeURIComponent(String(id))}`;
     const rowsOf = (res: unknown) => (toModuleData(res).rows ?? []).map(normalize);
@@ -1979,10 +2063,42 @@ export class TableModulePageComponent {
       getById: id => this.http.call<unknown>({ method: 'GET', url: byId(id) }).pipe(map(one)),
       create: body => {
         const reqBody = path.toLowerCase() === '/news' ? this.toNewsFormData(body as Record<string, unknown>) : body;
-        return this.http.call<unknown>({ method: 'POST', url: path }, { body: reqBody }).pipe(map(one));
+        const endpoint = createAction ? actionEndpoint(createAction) : { method: 'POST' as const, url: path };
+        return this.http.call<unknown>(endpoint, { body: reqBody }).pipe(map(one));
       },
       update: (id, body) => this.http.call<unknown>({ method: 'PUT', url: byId(id) }, { body }).pipe(map(one)),
       delete: id => this.http.call<unknown>({ method: 'DELETE', url: byId(id) }).pipe(map(() => true))
+    };
+  }
+
+  /**
+   * The Add form from GET `path/form` (e.g. /api/news/form: fields, validation, defaults, submit action), read once
+   * per table when Add is first clicked. Null when the endpoint has no form (the guessed fields are used then).
+   */
+  private addFormLoader(path: string, createAction: ApiAction | null): () => Observable<MasterAddForm | null> {
+    let cached: MasterAddForm | null | undefined;
+    return () => {
+      if (cached !== undefined) return of(cached);
+      return this.http.call<unknown>({ method: 'GET', url: `${path}/form` }, { flags: { skipErrorToast: true } }).pipe(
+        map(res => toModuleFormSchema(res)),
+        map(schema => {
+          cached = schema
+            ? {
+                title: schema.title,
+                fields: schema.fields,
+                defaults: schema.defaults,
+                submit: (values, target) => {
+                  const action = target ?? schema.submitAction ?? createAction;
+                  const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
+                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
+                }
+              }
+            : null;
+          return cached;
+        }),
+        // Not cached: a failed read is tried again on the next Add.
+        catchError(() => of(null))
+      );
     };
   }
 

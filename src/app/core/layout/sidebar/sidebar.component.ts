@@ -141,9 +141,17 @@ import { TableAccessService } from '../../permissions/table-access.service';
               </div>
               }
             } @empty {
-              <p class="px-3 py-2 text-[12px] leading-5 text-white/70 m-0">
-                {{ permissionsLoading() ? 'Loading your modules...' : 'No modules are assigned to your role yet.' }}
-              </p>
+              @if (permissionsLoading()) {
+                <p class="px-3 py-2 text-[12px] leading-5 text-white/70 m-0">Loading your modules...</p>
+              } @else if (permissionsFailed()) {
+                <!-- GET /auth/permissions failed: no menu is shown from an old copy -->
+                <div class="px-3 py-2 flex flex-col items-start gap-2" role="alert">
+                  <p class="text-[12px] leading-5 text-white/80 m-0">Your modules could not be loaded.</p>
+                  <button appButton variant="secondary" size="sm" type="button" (click)="retryPermissions()">Retry</button>
+                </div>
+              } @else {
+                <p class="px-3 py-2 text-[12px] leading-5 text-white/70 m-0">No modules are assigned to your role yet.</p>
+              }
             }
 
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: profileNav }" />
@@ -333,6 +341,11 @@ export class SidebarComponent {
   readonly permissionDriven = computed(() => !this.authService.isMockAuth() && !!this.currentUser());
   readonly navGroups = this.tableAccess.navGroups;
   readonly permissionsLoading = this.tableAccess.loading;
+  readonly permissionsFailed = this.tableAccess.failed;
+
+  retryPermissions(): void {
+    this.tableAccess.refresh();
+  }
   protected readonly profileNav = PROFILE_NAV;
   /** One icon for every top-level module row (group headers and "Own" links), one for every link inside a group. */
   protected readonly parentIcon: IconName = 'squares-grid';

@@ -1,0 +1,62 @@
+import { fileNameOf, formatDetailValue, humanizeKey, recordFileUrls, recordFormValues } from './master-view.util';
+import type { MasterFieldConfig } from './master-crud.types';
+
+describe('recordFormValues', () => {
+  const fields: MasterFieldConfig[] = [
+    { key: 'title', label: 'Title', type: 'text' },
+    { key: 'content', label: 'Content', type: 'textarea' },
+    { key: 'status', label: 'Status', type: 'boolean' },
+    { key: 'attachment', label: 'Attachment', type: 'file' },
+    { key: 'attachmentLink', label: 'Attachment Link', type: 'url' }
+  ];
+
+  it('fills the backend form with the record, defaults for the rest', () => {
+    const record = { id: '9', title: 'Notice 1', content: null, status: 'Inactive', attachmentUrl: '/api/media/x.pdf' };
+    expect(recordFormValues(fields, { status: true }, record)).toEqual({
+      title: 'Notice 1',
+      content: '',
+      status: false,
+      attachment: null,
+      attachmentLink: ''
+    });
+  });
+
+  it('puts a stored link into the link field and a stored file into the file field', () => {
+    const fileField: MasterFieldConfig = { key: 'attachment', label: 'Attachment', type: 'file', allowedExtensions: ['.pdf'] };
+    const link = { attachmentUrl: 'https://x.org/n', attachmentType: 'url' };
+    const pdf = { attachmentUrl: '/api/media/news/seed/eoi_2026.pdf?token=abc', attachmentType: 'pdf' };
+
+    expect(recordFormValues(fields, {}, link)['attachmentLink']).toBe('https://x.org/n');
+    expect(recordFileUrls([fileField], link)).toEqual({});
+
+    expect(recordFormValues(fields, {}, pdf)['attachmentLink']).toBe('');
+    expect(recordFileUrls([fileField], pdf)).toEqual({ attachment: pdf.attachmentUrl });
+    expect(fileNameOf(pdf.attachmentUrl)).toBe('eoi_2026.pdf');
+
+    // Without a type: the address decides.
+    expect(recordFileUrls([fileField], { attachmentUrl: '/files/a.PDF' })).toEqual({ attachment: '/files/a.PDF' });
+    expect(recordFileUrls([fileField], { attachmentUrl: 'https://x.org/page' })).toEqual({});
+  });
+
+  it('reads raw booleans and matches keys case-insensitively', () => {
+    expect(recordFormValues(fields, {}, { Title: 'A', status: true })['title']).toBe('A');
+    expect(recordFormValues(fields, {}, { status: true })['status']).toBe(true);
+  });
+});
+
+describe('master-view.util', () => {
+  it('turns keys into labels', () => {
+    expect(humanizeKey('attachmentUrl')).toBe('Attachment Url');
+    expect(humanizeKey('created_at')).toBe('Created At');
+  });
+
+  it('formats empty, boolean, list and date values', () => {
+    expect(formatDetailValue(null)).toBe('-');
+    expect(formatDetailValue('')).toBe('-');
+    expect(formatDetailValue(true)).toBe('Yes');
+    expect(formatDetailValue(['a', 'b'])).toBe('a, b');
+    expect(formatDetailValue('2026-11-27')).toContain('2026');
+    expect(formatDetailValue('2026-11-27T10:41:47.860769')).toContain('Nov');
+    expect(formatDetailValue('pdf')).toBe('pdf');
+  });
+});

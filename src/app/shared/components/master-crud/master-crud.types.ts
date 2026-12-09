@@ -1,6 +1,11 @@
 import { TableColumn } from '../table/table.types';
 
-export type MasterFieldType = 'text' | 'number' | 'textarea' | 'select' | 'multiselect' | 'permissions';
+/**
+ * 'boolean': an on / off switch. 'url': an http(s) address. 'file': one file (the form value is the `File`), checked
+ * against `allowedExtensions` and `maxFileSizeMb`.
+ */
+export type MasterFieldType =
+  | 'text' | 'number' | 'textarea' | 'select' | 'multiselect' | 'permissions' | 'boolean' | 'url' | 'file';
 
 export interface MasterFieldConfig<T = any> {
   /** Key on the form data object (not necessarily the same as the entity key) */
@@ -9,7 +14,13 @@ export interface MasterFieldConfig<T = any> {
   type: MasterFieldType;
   required?: boolean;
   placeholder?: string;
+  /** Minimum length of a text value (trimmed). */
+  minLength?: number;
   maxLength?: number;
+  /** 'file': allowed extensions with the dot, e.g. ['.pdf', '.png']. */
+  allowedExtensions?: string[];
+  /** 'file': largest allowed size in MB. */
+  maxFileSizeMb?: number;
   /** Minimum numeric value (only used for type: 'number') */
   min?: number;
   /** Static options, or a function returning options (used for 'select'/'permissions') */
@@ -23,9 +34,48 @@ export interface MasterFieldConfig<T = any> {
 export interface MasterFilterConfig {
   key: string;
   label: string;
-  type?: 'select' | 'date';
+  /** 'text': a typed value (e.g. a backend `search` filter). */
+  type?: 'select' | 'date' | 'text';
   options?: string[] | (() => string[]);
+  /** Options whose sent value differs from the label (e.g. backend `{ label: 'Active', value: true }`). */
+  choices?: { value: string; label: string }[];
   placeholder?: string;
+}
+
+/** One page request of a server-paged list (backend filters, see `MasterCrudConfig.serverList`). */
+export interface ServerListQuery {
+  page: number;
+  pageSize: number;
+  /** The selected filter values by the backend's filter key (empty values left out). */
+  filters: Record<string, string>;
+  /** True when the screen has no filter definitions yet: ask the backend for them (`filter=true`). */
+  includeFilters: boolean;
+}
+
+/** One page of a server-paged list. */
+export interface ServerListPage<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  /** The filters the backend offers, when it sent them (only asked for once, see `includeFilters`). */
+  filters?: MasterFilterConfig[];
+}
+
+/** An Add form the backend describes (e.g. GET /api/news/form): its fields, starting values and how to send it. */
+export interface MasterAddForm {
+  /** Heading of the form, e.g. "Add News". */
+  title?: string;
+  fields: MasterFieldConfig[];
+  /** Starting values by field key (the backend's `defaultValue`s). */
+  defaults: Record<string, unknown>;
+  /**
+   * Sends the entered values (by field key; a 'file' field holds its `File`) to the form's own submit action, or to
+   * `action` when given (Edit: the record's "edit" action, e.g. PUT /api/news/9), in the form's content type.
+   */
+  submit: (
+    values: Record<string, unknown>, action?: import('../../../core/http/api-actions').ApiAction
+  ) => import('rxjs').Observable<unknown>;
 }
 
 export interface MasterCrudConfig<T extends { id: string; status?: string } = any> {
@@ -111,4 +161,32 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   showDeleteAction?: boolean;
   /** Hides the Active / Inactive switch in the action column (records without a status). */
   hideStatusToggle?: boolean;
+  /**
+   * Body of the record's own `actions.status` call (see core/http/api-actions). Defaults to `{ isActive }`;
+   * e.g. News expects `{ status }`.
+   */
+  statusBody?: (active: boolean, item: T) => unknown;
+  /**
+   * The list's own "create" action (core/http/api-actions). `undefined`: the response carries no list actions, so
+   * Add follows the POST permission alone. `null`: the response carries actions without one, so Add is hidden.
+   * The repository should create through it.
+   */
+  createAction?: import('../../../core/http/api-actions').ApiAction | null;
+  /**
+   * Server-side list: the backend pages and filters, and decides which filters to show. When set, the page shows
+   * no search box or status dropdown of its own, only the filters the backend returned; each page or filter
+   * change fetches through this. The filter definitions are asked for only while the page has none.
+   */
+  serverList?: (query: ServerListQuery) => import('rxjs').Observable<ServerListPage<T>>;
+  /** Rows per page with `serverList` (defaults to 10). */
+  serverPageSize?: number;
+  /** The first page (with its filters) when the screen already loaded it: shown without fetching it again. */
+  serverInitial?: ServerListPage<T>;
+  /**
+   * The form comes from the backend: loaded when Add (or Edit of a record with its own "edit" action) is clicked;
+   * its fields, defaults, validation and submit replace `fields` / `createDefaults` / `repository.create` and
+   * update. Edit fills it with the record and sends it to the record's "edit" action. Emits null when the backend
+   * has no form (then `fields` are used as before).
+   */
+  addForm?: () => import('rxjs').Observable<MasterAddForm | null>;
 }

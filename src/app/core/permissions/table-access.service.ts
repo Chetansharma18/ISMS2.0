@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, retry, shareReplay, tap, throwError, timer } from 'rxjs';
 import { API_ENDPOINTS } from '../config/api.config';
 import { HttpService } from '../http/http.service';
 import { isMockEnabled } from '../mock/mock.config';
@@ -17,10 +17,21 @@ import {
 import { TABLE_SCREENS } from './table-screens';
 import { FORBIDDEN_RELOAD_GAP_MS, isPermissionsCacheStale, permissionsVersionChanged } from './permissions-cache.util';
 import { isPublicPath, isSignedInPath } from './open-routes.util';
+import { TableMetadataService } from './table-metadata.service';
 
 // v2: tables carry the menu fields (enableInMenu / menuCallingName). Copies under the old key are dropped.
 const STORAGE_KEY = 'isms_permitted_tables_v2';
 const OLD_STORAGE_KEY = 'isms_permitted_tables';
+
+/** Retries of a failed permissions call, and the wait before each (ms). Only for errors that may pass. */
+const PERMISSIONS_RETRIES = 2;
+const PERMISSIONS_RETRY_DELAY_MS = 3000;
+
+/** Too many requests (429), no connection (0) or a server error: worth trying again shortly. */
+export function isTransientError(error: unknown): boolean {
+  const status = error && typeof error === 'object' ? (error as { status?: unknown }).status : undefined;
+  return typeof status === 'number' && (status === 0 || status === 429 || status >= 500);
+}
 
 /**
  * Table permissions of the signed-in user, from GET /auth/permissions (backend RolePermissions).
@@ -39,6 +50,7 @@ const OLD_STORAGE_KEY = 'isms_permitted_tables';
 export class TableAccessService {
   private readonly http = inject(HttpService);
   private readonly storage = inject(StorageService);
+  private readonly tableMetadata = inject(TableMetadataService);
 
   private readonly state = signal<PermittedTablesState | null>(this.readCache());
   private inFlight$: Observable<void> | null = null;
@@ -49,6 +61,11 @@ export class TableAccessService {
   /** True once permissions are known (from the API or the cache). */
   readonly loaded = computed(() => this.state() !== null);
   readonly loading = signal(false);
+  /**
+   * True when the last GET /auth/permissions failed (after its retries). The cached copy is then dropped: the
+   * sidebar, buttons and routes show nothing the backend has not just confirmed, and the sidebar offers a retry.
+   */
+  readonly failed = signal(false);
   readonly tables = computed(() => this.state()?.tables ?? []);
   readonly categories = computed(() => this.state()?.categories ?? []);
   /** Sidebar groups built from the API response. */
@@ -67,10 +84,23 @@ export class TableAccessService {
     this.inFlight$ ??= this.http
       .call<unknown>(API_ENDPOINTS.AUTH.PERMISSIONS, { flags: { skipErrorToast: true } })
       .pipe(
+        retry({
+          count: PERMISSIONS_RETRIES,
+          delay: (error, attempt) =>
+            isTransientError(error) ? timer(attempt * PERMISSIONS_RETRY_DELAY_MS) : throwError(() => error)
+        }),
         map(res => ({ ...toPermittedTablesState(res), version: this.incomingVersion })),
-        tap(state => {
-          this.state.set(state);
-          this.storage.setSessionItem(STORAGE_KEY, state);
+        tap({
+          next: state => {
+            this.state.set(state);
+            this.failed.set(false);
+            this.storage.setSessionItem(STORAGE_KEY, state);
+          },
+          // Never keep showing permissions the backend did not confirm.
+          error: () => {
+            this.state.set(null);
+            this.failed.set(true);
+          }
         }),
         map(() => undefined),
         finalize(() => {
@@ -83,7 +113,7 @@ export class TableAccessService {
     return this.inFlight$;
   }
 
-  /** Reloads in the background. Keeps the cached permissions if the call fails. */
+  /** Reloads in the background. When the call fails the cached permissions are dropped (`failed()`). */
   refresh(): void {
     this.load().subscribe({ error: () => {} });
   }
@@ -176,9 +206,11 @@ export class TableAccessService {
 
   clear(): void {
     this.state.set(null);
+    this.failed.set(false);
     this.incomingVersion = null;
     this.storage.removeSessionItem(STORAGE_KEY);
     this.dropOldCaches();
+    this.tableMetadata.clear();
   }
 
   /** The tab's cached permissions. Drops the copies older builds kept (localStorage, pre-menu format). */

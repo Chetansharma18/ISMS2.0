@@ -1447,10 +1447,6 @@ pre {
   .main-workspace {
     background-size: 100% 120px;
   }
-
-  .sidebar-decoration {
-    display: none;
-  }
 }
 
 /* =========================================================
@@ -1459,6 +1455,22 @@ pre {
 .sidebar-navigation {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 115px),
+    rgba(0, 0, 0, 0.45) calc(100% - 90px),
+    transparent calc(100% - 68px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 115px),
+    rgba(0, 0, 0, 0.45) calc(100% - 90px),
+    transparent calc(100% - 68px),
+    transparent 100%
+  );
 }
 
 .sidebar-navigation::-webkit-scrollbar {
@@ -1479,35 +1491,66 @@ pre {
 }
 
 .sidebar-decoration {
-  position: relative;
-  flex: 0 0 116px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 84px;
   width: 100%;
-  min-height: 0;
   background-image: var(--asset-sidebar-fort);
   background-repeat: no-repeat;
   background-position: center bottom;
-  background-size: contain;
+  background-size: 100% auto;
   opacity: 0.65;
   pointer-events: none;
   user-select: none;
   overflow: hidden;
-}
-
-@media (max-height: 850px) {
-  .sidebar-decoration {
-    flex-basis: 100px;
-  }
+  z-index: 1;
 }
 
 @media (max-height: 720px) {
   .sidebar-decoration {
-    flex-basis: 75px;
+    height: 72px;
+  }
+
+  .sidebar-navigation {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - 102px),
+      rgba(0, 0, 0, 0.45) calc(100% - 78px),
+      transparent calc(100% - 58px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - 102px),
+      rgba(0, 0, 0, 0.45) calc(100% - 78px),
+      transparent calc(100% - 58px),
+      transparent 100%
+    );
   }
 }
 
-@media (max-height: 600px) {
+@media (max-height: 600px), (max-width: 768px) {
   .sidebar-decoration {
     display: none;
+  }
+
+  .sidebar-navigation {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - 36px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - 36px),
+      transparent 100%
+    );
   }
 }
 
@@ -1600,6 +1643,13 @@ pre {
   flex-shrink: 0;
 }
 
+.page-banner-actions .btn:not(.btn-icon) {
+  height: var(--height-button);
+  padding: 0 var(--space-5);
+  font-size: var(--font-size-button);
+  line-height: var(--line-height-body);
+}
+
 @media (max-width: 1366px) {
   .page-title-banner {
     min-height: 78px;
@@ -1678,6 +1728,12 @@ pre {
 
   .page-title-banner--panorama::after {
     opacity: 0.35;
+  }
+
+  .page-banner-actions .btn:not(.btn-icon) {
+    height: 36px;
+    padding: 0 var(--space-4);
+    font-size: 13px;
   }
 }
 

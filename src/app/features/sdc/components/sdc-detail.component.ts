@@ -44,6 +44,14 @@ const DEFAULT_CAPACITY = 100;
     <app-page-shell>
       @if (sdc(); as center) {
         @if (isAdmin()) {
+          @if (inspectionOpen()) {
+            <app-sdc-inspection-modal
+              [sdc]="center"
+              [sdcLabel]="center.sdcName + ' (' + center.sdcCode + ')'"
+              (confirmed)="confirmInspection(center, $event)"
+              (close)="inspectionOpen.set(false)"
+            />
+          } @else {
           <!-- Department: review page -->
           <app-sdc-review-toolbar
             [sdc]="center"
@@ -78,14 +86,6 @@ const DEFAULT_CAPACITY = 100;
               (close)="modal.set(null)"
             />
           }
-
-          @if (inspectionOpen()) {
-            <app-sdc-inspection-modal
-              [sdc]="center"
-              [sdcLabel]="center.sdcName + ' (' + center.sdcCode + ')'"
-              (confirmed)="confirmInspection(center, $event)"
-              (close)="inspectionOpen.set(false)"
-            />
           }
         } @else {
           <!-- Training partner: the registered SDC, read-only, or the edit form when it was returned -->

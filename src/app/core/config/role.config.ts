@@ -5,7 +5,7 @@ export const USER_ROLES_CONFIG: RoleConfig[] = [
     role: 'new_user',
     label: 'New Applicant',
     badge: 'First Time User',
-    description: 'First time applicant with incomplete OTR profile'
+    description: 'First time applicant with incomplete One Time Registration profile'
   },
   {
     role: 'existing_user',

@@ -35,6 +35,9 @@ import { TpUserViewModalComponent } from './tp-user-view-modal.component';
     TpUserViewModalComponent
   ],
   template: `
+    @if (viewing(); as user) {
+      <app-tp-user-view-modal [user]="user" (closed)="viewing.set(null)" />
+    } @else {
     <app-list-page
       title="User Management"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'User Management' }]"
@@ -138,9 +141,6 @@ import { TpUserViewModalComponent } from './tp-user-view-modal.component';
         </div>
       </ng-template>
     </app-list-page>
-
-    @if (viewing(); as user) {
-      <app-tp-user-view-modal [user]="user" (closed)="viewing.set(null)" />
     }
 
     @if (editingFaculty(); as user) {

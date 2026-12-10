@@ -5,14 +5,15 @@ import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, ma
 import {
   ActionModalComponent,
   ButtonComponent,
+  DetailFieldComponent,
   DropdownComponent,
   FilterEngineService,
   IconComponent,
   InputDirective,
   ListPageComponent,
   MasterFilterConfig,
-  ModalComponent,
   StatusFilterOption,
+  SubPageComponent,
   TableColumn
 } from '../../shared';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
@@ -75,37 +76,230 @@ const SSO_CHECK_DELAY_MS = 400;
     FormsModule,
     ActionModalComponent,
     ButtonComponent,
+    DetailFieldComponent,
     DropdownComponent,
     IconComponent,
     InputDirective,
     ListPageComponent,
-    ModalComponent
+    SubPageComponent
   ],
   template: `
-    <app-list-page
-      title="Department Users"
-      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]"
-      searchPlaceholder="Search SSO ID, role, designation, scheme or district..."
-      [filterState]="filterState"
-      [showStatusFilter]="true"
-      [statusOptions]="statusOptions"
-      [filters]="filterConfigs()"
-      [columns]="columns"
-      [data]="rows()"
-      itemUnit="department users"
-      [rowClass]="rowClass"
-      [emptyMessage]="loading() ? 'Loading department users...' : 'No department users yet.'"
-      [customTemplates]="{ user: userTpl, role: roleTpl, coverage: coverageTpl, status: statusTpl, action: actionTpl }"
-    >
-      <ng-container headerActions>
-        @if (canAdd()) {
-          <button appButton size="sm" type="button" class="shrink-0" (click)="openAdd()">
-            <app-icon name="plus" size="sm" />
-            <span>Add Department User</span>
+    @if (viewing(); as u) {
+      <app-sub-page
+        [title]="u.ssoId"
+        [tabularTitle]="true"
+        [subtitle]="roleLabel(roleNameOf(u)) + (u.active ? ' - Active' : ' - Not activated')"
+        backLabel="Back to Department Users"
+        (back)="viewing.set(null)"
+      >
+        @if (canEdit()) {
+          <button
+            headerActions
+            appButton
+            size="sm"
+            type="button"
+            (click)="viewing.set(null); openEdit(u)"
+            class="inline-flex items-center gap-1.5"
+          >
+            <app-icon name="edit" size="sm" />
+            <span>Edit Department User</span>
           </button>
         }
-      </ng-container>
-    </app-list-page>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+          @for (field of viewFields(); track field.label) {
+            <app-detail-field [label]="field.label" [value]="field.value || '-'" [span]="field.wide ? 3 : 1" />
+          }
+        </div>
+
+        <section class="space-y-3 pt-2 border-t border-slate-100">
+          <h2 class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500">Role history</h2>
+          <ol class="m-0 list-none space-y-2 p-0">
+            @for (h of u.roleHistory; track $index) {
+              <li class="rounded-lg border border-slate-200 px-3.5 py-2.5">
+                <p class="m-0 font-semibold text-slate-800">{{ roleLabel(h.roleName || '#' + h.roleId) }}</p>
+                <p class="m-0 text-xs text-slate-500">By {{ h.assignedBySsoId || '#' + h.assignedByUserId }} on {{ date(h.assignedAt) }}</p>
+                @if (h.remarks) {
+                  <p class="m-0 mt-1 text-xs text-slate-700">{{ h.remarks }}</p>
+                }
+              </li>
+            } @empty {
+              <li class="text-xs text-slate-500">No role changes recorded.</li>
+            }
+          </ol>
+        </section>
+      </app-sub-page>
+    } @else if (formOpen()) {
+      <app-sub-page
+        [title]="editing() ? 'Edit Department User' : 'Add Department User'"
+        subtitle="Map an SSO ID to a role, designation and the schemes, districts and blocks it covers."
+        backLabel="Back to Department Users"
+        [backDisabled]="busy()"
+        (back)="closeForm()"
+      >
+        <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="block mb-1 font-medium text-slate-700" for="du-sso">SSO ID*</label>
+                <!-- Checked as it is typed: does a portal user with this SSO ID exist? -->
+                <div class="flex items-center gap-2">
+                  <input
+                    appInput
+                    id="du-sso"
+                    class="min-w-0 flex-1"
+                    maxlength="100"
+                    placeholder="e.g. RJ.OFFICER1"
+                    autocomplete="off"
+                    [invalid]="ssoCheck().state === 'invalid'"
+                    [ngModel]="form.ssoId"
+                    (ngModelChange)="onSsoInput($event)"
+                  />
+                  <span class="flex w-5 shrink-0 items-center justify-center" aria-live="polite">
+                    @switch (ssoCheck().state) {
+                      @case ('checking') {
+                        <app-icon name="spinner" size="sm" class="animate-spin text-slate-400" aria-label="Checking SSO ID" />
+                      }
+                      @case ('found') {
+                        <app-icon name="check" size="sm" [stroke]="2.5" class="text-emerald-600" aria-label="User found" />
+                      }
+                      @case ('missing') {
+                        <app-icon name="close" size="sm" [stroke]="2.5" class="text-rose-600" aria-label="User not found" />
+                      }
+                      @case ('invalid') {
+                        <app-icon name="close" size="sm" [stroke]="2.5" class="text-rose-600" aria-label="Invalid SSO ID" />
+                      }
+                    }
+                  </span>
+                </div>
+              </div>
+              <div>
+                <label class="block mb-1 font-medium text-slate-700" for="du-role">Role*</label>
+                <select appInput id="du-role" class="w-full" [(ngModel)]="form.roleId">
+                  <option value="" disabled>Select role</option>
+                  @for (role of activeRoles(); track role.id) {
+                    <option [value]="role.id">{{ roleLabel(role.roleTypeName) }}</option>
+                  }
+                </select>
+              </div>
+              <!-- Result of the SSO ID check -->
+              @if (ssoCheck(); as check) {
+                @if (check.state === 'found' && check.user) {
+                  <div class="sm:col-span-2 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2.5" role="status">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold uppercase text-white" aria-hidden="true">
+                      {{ (check.user.name || check.user.ssoId).charAt(0) }}
+                    </span>
+                    <div class="min-w-0 text-xs text-slate-700">
+                      <p class="m-0 text-[13px] font-semibold text-slate-900">{{ check.user.name || check.user.ssoId }}</p>
+                      <p class="m-0">{{ joined(' | ', check.user.email, check.user.mobile) || 'No contact details' }}</p>
+                      @if (check.user.designation || check.user.department) {
+                        <p class="m-0">{{ joined(', ', check.user.designation, check.user.department) }}</p>
+                      }
+                      <p class="m-0 mt-0.5">
+                        Current roles: {{ check.user.roles.length ? roleList(check.user) : 'none' }}
+                      </p>
+                    </div>
+                  </div>
+                } @else if (check.state === 'missing') {
+                  <div
+                    class="sm:col-span-2 -mt-1 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900"
+                    role="status"
+                  >
+                    <app-icon name="info" size="sm" class="mt-0.5 shrink-0 text-amber-600" />
+                    <p class="m-0">
+                      <span class="font-semibold">Note:</span>
+                      No portal user has this SSO ID yet. You can still save; verify the user once they have signed in.
+                    </p>
+                  </div>
+                } @else if (check.state === 'invalid') {
+                  <p class="sm:col-span-2 m-0 -mt-2 text-xs text-rose-700">Only letters, numbers, dots, underscores and hyphens.</p>
+                } @else if (check.state === 'error') {
+                  <p class="sm:col-span-2 m-0 -mt-2 text-xs text-amber-700">The SSO ID could not be checked right now.</p>
+                }
+              }
+              <div class="sm:col-span-2">
+                <label class="block mb-1 font-medium text-slate-700" for="du-designation">Designation</label>
+                <select appInput id="du-designation" class="w-full" [(ngModel)]="form.designationId">
+                  <option value="">No designation</option>
+                  @for (d of activeDesignations(); track d.id) {
+                    <option [value]="d.id">{{ d.designationName }}</option>
+                  }
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block mb-1 font-medium text-slate-700">Schemes</label>
+                <app-dropdown
+                  multiple
+                  [searchable]="true"
+                  placeholder="Select schemes"
+                  selectAllLabel="All schemes"
+                  [options]="schemeOptions()"
+                  [(values)]="form.schemeIds"
+                />
+              </div>
+              <div>
+                <label class="block mb-1 font-medium text-slate-700">Districts</label>
+                <app-dropdown
+                  multiple
+                  [searchable]="true"
+                  placeholder="Select districts"
+                  selectAllLabel="All districts"
+                  [options]="districtOptions()"
+                  [(values)]="form.districtIds"
+                />
+              </div>
+              <div>
+                <label class="block mb-1 font-medium text-slate-700">Blocks</label>
+                <app-dropdown
+                  multiple
+                  [searchable]="true"
+                  placeholder="Select blocks"
+                  selectAllLabel="All blocks"
+                  emptyText="No blocks in the selected districts"
+                  [options]="blockOptions()"
+                  [(values)]="form.blockIds"
+                />
+                @if (form.districtIds.length > 0) {
+                  <p class="m-0 mt-1 text-xs text-slate-500">Blocks of the selected districts.</p>
+                }
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block mb-1 font-medium text-slate-700" for="du-remarks">Remarks</label>
+                <textarea appInput id="du-remarks" class="w-full" rows="2" maxlength="500" [placeholder]="editing() ? 'Reason for the change (kept in the role history)' : 'Optional'" [(ngModel)]="form.remarks"></textarea>
+              </div>
+            </div>
+
+        @if (formError()) {
+          <p class="m-0 text-xs font-semibold text-rose-700" role="alert">{{ formError() }}</p>
+        }
+
+        <button pageFooter appButton variant="outline" type="button" [disabled]="busy()" (click)="closeForm()">Cancel</button>
+        <button pageFooter appButton type="button" [loading]="busy()" (click)="submit()">{{ editing() ? 'Save changes' : 'Create' }}</button>
+      </app-sub-page>
+    } @else {
+      <app-list-page
+        title="Department Users"
+        [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]"
+        searchPlaceholder="Search SSO ID, role, designation, scheme or district..."
+        [filterState]="filterState"
+        [showStatusFilter]="true"
+        [statusOptions]="statusOptions"
+        [filters]="filterConfigs()"
+        [columns]="columns"
+        [data]="rows()"
+        itemUnit="department users"
+        [rowClass]="rowClass"
+        [emptyMessage]="loading() ? 'Loading department users...' : 'No department users yet.'"
+        [customTemplates]="{ user: userTpl, role: roleTpl, coverage: coverageTpl, status: statusTpl, action: actionTpl }"
+      >
+        <ng-container headerActions>
+          @if (canAdd()) {
+            <button appButton size="sm" type="button" class="shrink-0" (click)="openAdd()">
+              <app-icon name="plus" size="sm" />
+              <span>Add Department User</span>
+            </button>
+          }
+        </ng-container>
+      </app-list-page>
+    }
 
     <ng-template #userTpl let-row>
       <div class="min-w-[170px]">
@@ -185,190 +379,6 @@ const SSO_CHECK_DELAY_MS = 400;
         }
       </div>
     </ng-template>
-
-    <!-- Add / edit -->
-    @if (formOpen()) {
-      <app-modal
-        [title]="editing() ? 'Edit Department User' : 'Add Department User'"
-        subtitle="Map an SSO ID to a role, designation and the schemes, districts and blocks it covers."
-        size="lg"
-        [closeOnBackdrop]="false"
-        [showClose]="false"
-        (close)="closeForm()"
-      >
-        <div class="grid gap-4 text-[13px] sm:grid-cols-2">
-          <div>
-            <label class="block mb-1 font-medium text-slate-700" for="du-sso">SSO ID*</label>
-            <!-- Checked as it is typed: does a portal user with this SSO ID exist? -->
-            <div class="flex items-center gap-2">
-              <input
-                appInput
-                id="du-sso"
-                class="min-w-0 flex-1"
-                maxlength="100"
-                placeholder="e.g. RJ.OFFICER1"
-                autocomplete="off"
-                [invalid]="ssoCheck().state === 'invalid'"
-                [ngModel]="form.ssoId"
-                (ngModelChange)="onSsoInput($event)"
-              />
-              <span class="flex w-5 shrink-0 items-center justify-center" aria-live="polite">
-                @switch (ssoCheck().state) {
-                  @case ('checking') {
-                    <app-icon name="spinner" size="sm" class="animate-spin text-slate-400" aria-label="Checking SSO ID" />
-                  }
-                  @case ('found') {
-                    <app-icon name="check" size="sm" [stroke]="2.5" class="text-emerald-600" aria-label="User found" />
-                  }
-                  @case ('missing') {
-                    <app-icon name="close" size="sm" [stroke]="2.5" class="text-rose-600" aria-label="User not found" />
-                  }
-                  @case ('invalid') {
-                    <app-icon name="close" size="sm" [stroke]="2.5" class="text-rose-600" aria-label="Invalid SSO ID" />
-                  }
-                }
-              </span>
-            </div>
-          </div>
-          <div>
-            <label class="block mb-1 font-medium text-slate-700" for="du-role">Role*</label>
-            <select appInput id="du-role" class="w-full" [(ngModel)]="form.roleId">
-              <option value="" disabled>Select role</option>
-              @for (role of activeRoles(); track role.id) {
-                <option [value]="role.id">{{ roleLabel(role.roleTypeName) }}</option>
-              }
-            </select>
-          </div>
-          <!-- Result of the SSO ID check -->
-          @if (ssoCheck(); as check) {
-            @if (check.state === 'found' && check.user) {
-              <div class="sm:col-span-2 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2.5" role="status">
-                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold uppercase text-white" aria-hidden="true">
-                  {{ (check.user.name || check.user.ssoId).charAt(0) }}
-                </span>
-                <div class="min-w-0 text-xs text-slate-700">
-                  <p class="m-0 text-[13px] font-semibold text-slate-900">{{ check.user.name || check.user.ssoId }}</p>
-                  <p class="m-0">{{ joined(' | ', check.user.email, check.user.mobile) || 'No contact details' }}</p>
-                  @if (check.user.designation || check.user.department) {
-                    <p class="m-0">{{ joined(', ', check.user.designation, check.user.department) }}</p>
-                  }
-                  <p class="m-0 mt-0.5">
-                    Current roles: {{ check.user.roles.length ? roleList(check.user) : 'none' }}
-                  </p>
-                </div>
-              </div>
-            } @else if (check.state === 'missing') {
-              <div
-                class="sm:col-span-2 -mt-1 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900"
-                role="status"
-              >
-                <app-icon name="info" size="sm" class="mt-0.5 shrink-0 text-amber-600" />
-                <p class="m-0">
-                  <span class="font-semibold">Note:</span>
-                  No portal user has this SSO ID yet. You can still save; verify the user once they have signed in.
-                </p>
-              </div>
-            } @else if (check.state === 'invalid') {
-              <p class="sm:col-span-2 m-0 -mt-2 text-xs text-rose-700">Only letters, numbers, dots, underscores and hyphens.</p>
-            } @else if (check.state === 'error') {
-              <p class="sm:col-span-2 m-0 -mt-2 text-xs text-amber-700">The SSO ID could not be checked right now.</p>
-            }
-          }
-          <div class="sm:col-span-2">
-            <label class="block mb-1 font-medium text-slate-700" for="du-designation">Designation</label>
-            <select appInput id="du-designation" class="w-full" [(ngModel)]="form.designationId">
-              <option value="">No designation</option>
-              @for (d of activeDesignations(); track d.id) {
-                <option [value]="d.id">{{ d.designationName }}</option>
-              }
-            </select>
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block mb-1 font-medium text-slate-700">Schemes</label>
-            <app-dropdown
-              multiple
-              [searchable]="true"
-              placeholder="Select schemes"
-              selectAllLabel="All schemes"
-              [options]="schemeOptions()"
-              [(values)]="form.schemeIds"
-            />
-          </div>
-          <div>
-            <label class="block mb-1 font-medium text-slate-700">Districts</label>
-            <app-dropdown
-              multiple
-              [searchable]="true"
-              placeholder="Select districts"
-              selectAllLabel="All districts"
-              [options]="districtOptions()"
-              [(values)]="form.districtIds"
-            />
-          </div>
-          <div>
-            <label class="block mb-1 font-medium text-slate-700">Blocks</label>
-            <app-dropdown
-              multiple
-              [searchable]="true"
-              placeholder="Select blocks"
-              selectAllLabel="All blocks"
-              emptyText="No blocks in the selected districts"
-              [options]="blockOptions()"
-              [(values)]="form.blockIds"
-            />
-            @if (form.districtIds.length > 0) {
-              <p class="m-0 mt-1 text-xs text-slate-500">Blocks of the selected districts.</p>
-            }
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block mb-1 font-medium text-slate-700" for="du-remarks">Remarks</label>
-            <textarea appInput id="du-remarks" class="w-full" rows="2" maxlength="500" [placeholder]="editing() ? 'Reason for the change (kept in the role history)' : 'Optional'" [(ngModel)]="form.remarks"></textarea>
-          </div>
-        </div>
-        @if (formError()) {
-          <p class="m-0 mt-3 text-xs font-semibold text-rose-700" role="alert">{{ formError() }}</p>
-        }
-        <ng-container modalFooter>
-          <button appButton variant="outline" type="button" [disabled]="busy()" (click)="closeForm()">Cancel</button>
-          <button appButton type="button" [loading]="busy()" (click)="submit()">{{ editing() ? 'Save changes' : 'Create' }}</button>
-        </ng-container>
-      </app-modal>
-    }
-
-    <!-- View -->
-    @if (viewing(); as u) {
-      <app-modal [title]="u.ssoId" [subtitle]="roleLabel(roleNameOf(u)) + (u.active ? ' - Active' : ' - Not activated')" size="lg" [showClose]="false" (close)="viewing.set(null)">
-        <div class="space-y-5 text-[13px]">
-          <dl class="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            @for (field of viewFields(); track field.label) {
-              <div [class]="field.wide ? 'sm:col-span-2' : ''">
-                <dt class="text-xs text-slate-500">{{ field.label }}</dt>
-                <dd class="m-0 mt-0.5 font-medium text-slate-900 break-words">{{ field.value || '-' }}</dd>
-              </div>
-            }
-          </dl>
-          <section>
-            <h3 class="m-0 mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Role history</h3>
-            <ol class="m-0 list-none space-y-2 p-0">
-              @for (h of u.roleHistory; track $index) {
-                <li class="rounded-lg border border-slate-200 px-3 py-2">
-                  <p class="m-0 font-semibold text-slate-800">{{ roleLabel(h.roleName || '#' + h.roleId) }}</p>
-                  <p class="m-0 text-xs text-slate-500">By {{ h.assignedBySsoId || '#' + h.assignedByUserId }} on {{ date(h.assignedAt) }}</p>
-                  @if (h.remarks) {
-                    <p class="m-0 mt-1 text-xs text-slate-700">{{ h.remarks }}</p>
-                  }
-                </li>
-              } @empty {
-                <li class="text-xs text-slate-500">No role changes recorded.</li>
-              }
-            </ol>
-          </section>
-        </div>
-        <ng-container modalFooter>
-          <button appButton variant="outline" type="button" (click)="viewing.set(null)">Close</button>
-        </ng-container>
-      </app-modal>
-    }
 
     <!-- Activate / deactivate / delete confirmation -->
     <app-action-modal

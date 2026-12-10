@@ -41,6 +41,8 @@ import { fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, record
 import { FormFileUploadComponent } from '../form-controls/form-file-upload/form-file-upload.component';
 import type { FileDoc } from '../../../features/registration/models/otr-form.model';
 import { LoaderComponent } from '../loader/loader.component';
+import { SubPageComponent, shouldOpenAsPage } from '../sub-page/sub-page.component';
+import { DetailFieldComponent } from '../sub-page/detail-field.component';
 
 /** `formLoadingFor` value while the Add form is being read (record ids are never this). */
 const ADD_FORM = '\u0000add';
@@ -75,144 +77,111 @@ const ADD_FORM = '\u0000add';
     SwitchComponent,
     MasterFilterBarComponent,
     FormFileUploadComponent,
-    LoaderComponent
+    LoaderComponent,
+    SubPageComponent,
+    DetailFieldComponent
   ],
   template: `
     <app-page-shell>
 
-      @if (config.displayMode === 'screen' && showViewModal() && selectedViewItem(); as viewItem) {
+      @if (useScreenForView() && showViewModal() && selectedViewItem(); as viewItem) {
         <!-- In-Screen View Details View -->
-        <div class="space-y-5 animate-in fade-in duration-150 font-sans">
-          <!-- Top Navigation Bar -->
-          <div class="flex items-center justify-between gap-3 flex-wrap">
+        <app-sub-page
+          [wrapped]="false"
+          [title]="config.entityLabel + ' Details'"
+          [backLabel]="'Back to ' + config.title"
+          (back)="closeViewModal()"
+        >
+          @if (!viewLoading() && canEditItem(viewItem)) {
             <button
+              headerActions
               appButton
-              variant="outline"
               size="sm"
               type="button"
-              (click)="closeViewModal()"
-              class="group inline-flex items-center gap-2"
+              [loading]="isFormLoading(viewItem.id)"
+              (click)="openEditFromView()"
+              class="inline-flex items-center gap-1.5"
             >
-              <app-icon name="back" size="sm" />
-              <span>Back to {{ config.title }}</span>
+              <app-icon name="edit" size="sm" />
+              <span>Edit {{ config.entityLabel }}</span>
             </button>
+          }
 
-            @if (!viewLoading() && canEditItem(viewItem)) {
-              <button
-                appButton
-                size="sm"
-                type="button"
-                [loading]="isFormLoading(viewItem.id)"
-                (click)="openEditFromView()"
-                class="inline-flex items-center gap-1.5"
-              >
-                <app-icon name="edit" size="sm" />
-                <span>Edit {{ config.entityLabel }}</span>
-              </button>
-            }
-          </div>
-
-          <!-- Page Title Matching Government Theme -->
-          <div>
-            <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0">
-              {{ config.entityLabel }} Details
-            </h1>
-          </div>
-
-          <!-- Main Container Card -->
-          <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-6 text-[13px]">
-            @if (viewLoading()) {
-              <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
-            } @else {
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          @if (viewLoading()) {
+            <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
+          } @else {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
               @for (col of viewableColumns(); track col.key) {
-                <div class="bg-slate-50/80 p-3.5 rounded-lg border border-slate-200/70 flex flex-col gap-1">
-                  <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                    {{ col.label }}
-                  </span>
-                  @if (isTagArray(col.key, viewItem)) {
+                @if (isTagArray(col.key, viewItem)) {
+                  <app-detail-field [label]="col.label">
                     <div class="flex flex-wrap gap-1.5 mt-0.5">
                       @for (tag of viewItem[col.key]; track tag) {
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-brand border border-sky-200">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-normal bg-sky-50 text-brand border border-sky-200">
                           {{ tag }}
                         </span>
                       }
                     </div>
-                  } @else {
-                    <span class="text-sm font-semibold text-slate-900 break-words leading-relaxed">
+                  </app-detail-field>
+                } @else if (isUrlValue(col, viewItem)) {
+                  <app-detail-field [label]="col.label">
+                    <a
+                      [href]="resolveUrlValue(col, viewItem)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-sm font-normal text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
+                    >
                       {{ formatViewValue(col, viewItem) }}
-                    </span>
-                  }
-                </div>
+                    </a>
+                  </app-detail-field>
+                } @else {
+                  <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" />
+                }
               }
 
               @if (config.hasStatus) {
-                <div class="bg-slate-50/80 p-3.5 rounded-lg border border-slate-200/70 flex flex-col gap-1">
-                  <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</span>
+                <app-detail-field label="Status">
                   <span
-                    class="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full text-xs font-semibold border select-none mt-0.5"
+                    class="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full text-xs font-medium border select-none mt-0.5"
                     [ngClass]="viewItem.status === 'Inactive' ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
                   >
                     {{ viewItem.status === 'Inactive' ? 'Inactive' : 'Active' }}
                   </span>
-                </div>
+                </app-detail-field>
               }
             </div>
-            }
-          </div>
-        </div>
-      } @else if (config.displayMode === 'screen' && showModal()) {
+          }
+        </app-sub-page>
+      } @else if (useScreenForForm() && showModal()) {
         <!-- In-Screen Add / Edit Form View -->
-        <div class="space-y-5 animate-in fade-in duration-150 font-sans">
-          <!-- Top Navigation Bar -->
-          <div class="flex items-center justify-between gap-3 flex-wrap">
-            <button
-              appButton
-              variant="outline"
-              size="sm"
-              type="button"
-              (click)="closeModal()"
-              class="group inline-flex items-center gap-2"
-            >
-              <app-icon name="back" size="sm" />
-              <span>Back to {{ config.title }}</span>
-            </button>
-          </div>
+        <app-sub-page
+          [wrapped]="false"
+          [title]="formTitle()"
+          [backLabel]="'Back to ' + config.title"
+          (back)="closeModal()"
+        >
+          <ng-container *ngTemplateOutlet="formFieldsTemplate" />
 
-          <!-- Page Title Matching Government Theme -->
-          <div>
-            <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0">
-              {{ formTitle() }}
-            </h1>
-          </div>
-
-          <!-- Main Container Card -->
-          <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-6 text-[13px]">
-            <ng-container *ngTemplateOutlet="formFieldsTemplate" />
-
-            <!-- Form Actions -->
-            <div class="flex items-center justify-end gap-3 pt-5 border-t border-slate-200">
-              <button
-                appButton
-                variant="outline"
-                size="md"
-                type="button"
-                (click)="closeModal()"
-              >
-                {{ modalSecondaryLabel() || 'Cancel' }}
-              </button>
-              <button
-                appButton
-                size="md"
-                type="button"
-                [loading]="saving()"
-                (click)="submit()"
-              >
-                <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
-              </button>
-            </div>
-          </div>
-        </div>
+          <button
+            pageFooter
+            appButton
+            variant="outline"
+            size="md"
+            type="button"
+            (click)="closeModal()"
+          >
+            {{ modalSecondaryLabel() || 'Cancel' }}
+          </button>
+          <button
+            pageFooter
+            appButton
+            size="md"
+            type="button"
+            [loading]="saving()"
+            (click)="submit()"
+          >
+            <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
+          </button>
+        </app-sub-page>
       } @else {
         <!-- Table List View -->
         <!-- Page Header -->
@@ -276,7 +245,7 @@ const ADD_FORM = '\u0000add';
         >
         </app-table>
 
-        @if (config.displayMode !== 'screen') {
+        @if (!useScreenForForm()) {
           <!-- Add / Edit Modal -->
           <app-action-modal
             [isOpen]="showModal()"
@@ -300,7 +269,9 @@ const ADD_FORM = '\u0000add';
               <ng-container *ngTemplateOutlet="formFieldsTemplate" />
             </div>
           </app-action-modal>
+        }
 
+        @if (!useScreenForView()) {
           <!-- View Details Modal -->
           <app-action-modal
             [isOpen]="showViewModal()"
@@ -1107,6 +1078,22 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   formFields(): MasterFieldConfig[] {
     return this.backendForm()?.fields ?? this.config.fields;
   }
+
+  /** Open Add/Edit as a full page whenever the form has more than 6 fields (or screen mode is configured). */
+  protected useScreenForForm(): boolean {
+    return this.config?.displayMode === 'screen' || shouldOpenAsPage(this.formFields().length);
+  }
+
+  /** Open View as a full page whenever the detail view has more than 6 fields (or screen mode is configured). */
+  protected readonly useScreenForView = computed(() => {
+    const detailCount = this.viewableColumns().length + (this.config?.hasStatus ? 1 : 0);
+    const formCount = (this.backendForm()?.fields ?? this.config?.fields ?? []).length;
+    return (
+      this.config?.displayMode === 'screen' ||
+      shouldOpenAsPage(detailCount) ||
+      (this.viewLoading() && shouldOpenAsPage(formCount))
+    );
+  });
 
   formTitle(): string {
     if (this.editingId()) return `Edit ${this.config.entityLabel}`;

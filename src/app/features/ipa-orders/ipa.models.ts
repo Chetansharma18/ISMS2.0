@@ -200,8 +200,11 @@ export interface IpaBudget {
   thisIpa: number;
   afterThisIpa: number | null;
   held: boolean;
+  /** Trainees per batch of a row without a priced course (30). */
   batchSize: number;
   reservedByThisIpa: number;
+  /** Each priced course's own trainees per batch (Course Finance), by course id. */
+  courseBatchSizes: Record<string, number>;
 }
 
 /** What a person enters on a row. C, H and days are filled by the server from Finance Master (sent as null). */

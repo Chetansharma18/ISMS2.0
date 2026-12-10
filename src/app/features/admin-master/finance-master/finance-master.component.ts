@@ -21,26 +21,24 @@ import {
 import { NotificationService } from '../../../core/services/notification.service';
 import { errorText } from '../../eoi/components/scheme-form/eoi-apply.util';
 import { FinanceApiService } from './finance-api.service';
-import type { CourseFinance, FinanceEntry, FinanceFilterOption, FinanceForm, FinanceHistory, FinanceStatus, FinanceType, FinanceTypeCode, SchemeFinance } from './finance.models';
+import type {
+  CourseFinance, FinanceEntry, FinanceFilterOption, FinanceForm, FinanceHistory, FinanceStatus, FinanceType, FinanceTypeCode, SchemeFinance
+} from './finance.models';
 import {
-  CourseFinanceForm, FINANCE_STATUS_BADGE, SchemeFinanceForm, courseFormErrors, coursePreview, dmy, inr, newCourseForm, newSchemeForm, schemeFormErrors,
-  toCourseForm, toCourseRequest, toSchemeForm, toSchemeRequest, validity
+  CourseFinanceForm, FINANCE_STATUS_BADGE, SchemeFinanceForm, categoriesOf, courseFacts, courseFormErrors, coursePreview, dmy, dmyTime, fieldOf,
+  fitModes, inr, newCourseForm, newSchemeForm, schemeFormErrors, toCourseForm, toCourseRequest, toSchemeForm, toSchemeRequest, validity
 } from './finance.util';
 
 type Row = SchemeFinance | CourseFinance;
 
-/** The residential categories offered by a Course Finance form (its hostels group). */
-function categoriesOf(form: FinanceForm): string[] | null {
-  const hostels = form.fields.find(f => f.key === 'hostels');
-  return hostels?.items?.find(i => i.key === 'residentialCategory')?.options?.map(o => o.value) ?? null;
-}
-
 /**
- * Finance Master: every money figure of the system in one place, one tab per finance type (Scheme Finance: budget,
- * batch size, residential categories; Course Finance: class fee C and hostel fee H per course). Each row is the version
- * in force; older versions are in its History. An approved version is never edited: Revise makes a new version,
- * approved by someone other than its preparer. The days, code, hours and Min. Qual. of a course are in Course Master.
- * The types, rows and buttons come from the backend.
+ * Finance Master: every money figure of the system in one place, one tab per finance type.
+ *   Scheme Finance: the scheme's budget (signed IPAs are deducted from it) and a remark.
+ *   Course Finance: per course in a scheme, trainees per batch, the modes priced (NR / R), class fee C and the hostel fee H
+ *   of each residential category. Code, hours and days are read from Course Master.
+ * Each row is the version in force; older versions are in its History. An approved version is never edited: Revise makes
+ * a new version, approved by someone other than its preparer, in force from its approval. The EOI a version was published
+ * with is recorded by the system. The types, form fields, rows and buttons come from the backend.
  */
 @Component({
   selector: 'app-finance-master',
@@ -55,13 +53,13 @@ function categoriesOf(form: FinanceForm): string[] | null {
       title="Finance Master"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Master' }, { label: 'Finance Master' }]"
       [(searchQuery)]="search"
-      [searchPlaceholder]="type() === 'scheme' ? 'Search scheme or order...' : 'Search course, QP code or scheme...'"
+      [searchPlaceholder]="type() === 'scheme' ? 'Search scheme or EOI Ref No...' : 'Search course, QP code or scheme...'"
       [columns]="type() === 'scheme' ? schemeColumns : courseColumns"
       [data]="filtered()"
       [loading]="loading()"
       [itemUnit]="type() === 'scheme' ? 'schemes' : 'courses'"
       [emptyMessage]="error() || 'No finance record yet.'"
-      [customTemplates]="{ name: nameTemplate, money: moneyTemplate, version: versionTemplate, action: actionTemplate }"
+      [customTemplates]="{ name: nameTemplate, money: moneyTemplate, batch: batchTemplate, version: versionTemplate, dates: datesTemplate, action: actionTemplate }"
     >
       @if (canAdd()) {
         <button headerActions appButton size="sm" type="button" (click)="openAdd()">
@@ -84,33 +82,47 @@ function categoriesOf(form: FinanceForm): string[] | null {
     </app-list-page>
 
     <ng-template #nameTemplate let-row>
-      <span class="block font-semibold text-slate-900">{{ type() === 'scheme' ? row.schemeName : row.courseName }}</span>
-      @if (type() === 'course') {
-        <span class="block text-[11px] text-slate-500 tabular-nums">{{ row.courseCode }} · {{ row.sectorName }} · Cat. {{ row.courseCategory || '-' }} · {{ row.hoursLabel }}</span>
-        <span class="block text-[11px] text-slate-500">{{ row.schemeName }}</span>
+      @if (type() === 'scheme') {
+        <span class="block font-semibold text-slate-900">{{ row.schemeName }}</span>
+        @if (row.remark) { <span class="block text-[11px] text-slate-600">{{ row.remark }}</span> }
+        <span class="block text-[11px] text-slate-500 tabular-nums">{{ row.eoiRefNo ? 'EOI ' + row.eoiRefNo : 'Not published with an EOI yet' }}</span>
       } @else {
-        <span class="block text-[11px] text-slate-500">{{ row.orderRef || '' }}</span>
+        <span class="block font-semibold text-slate-900">{{ row.courseName }}</span>
+        <span class="block text-[11px] text-slate-500 tabular-nums">{{ row.courseCode }} · {{ row.sectorName }} · Cat. {{ row.courseCategory || '-' }} · {{ row.hoursLabel }}</span>
+        <span class="block text-[11px] text-slate-500">{{ row.schemeName }}{{ row.eoiRefNo ? ' · EOI ' + row.eoiRefNo : '' }}</span>
       }
     </ng-template>
     <ng-template #moneyTemplate let-row>
       @if (type() === 'scheme') {
-        <span class="block text-xs tabular-nums">Budget {{ inr(row.budget) }} · batch {{ row.batchSize }} · R.Cat {{ row.residentialCategories.join(', ') }}</span>
+        <span class="block text-xs font-semibold tabular-nums">Rs {{ inr(row.budget) }}</span>
         @if (row.account; as a) {
           <span class="block text-[11px] text-slate-500 tabular-nums">Reserved {{ inr(a.reserved) }} · used {{ inr(a.used) }} · available {{ inr(a.available) }}</span>
         }
       } @else {
-        <span class="block text-xs tabular-nums">C {{ inr(row.classFeeC) }}@for (h of row.hostels; track h.residentialCategory) { · H({{ h.residentialCategory }}) {{ inr(h.hostelFeeH) }} }</span>
+        <span class="block text-xs tabular-nums">C {{ inr(row.classFeeC) }}@for (h of row.hostels; track h.residentialCategory) { · H (R.Cat {{ h.residentialCategory }}) {{ inr(h.hostelFeeH) }} }</span>
         <span class="block text-[11px] text-slate-500 tabular-nums">
-          @if (row.allowNonResidential) { NR {{ row.daysNonResidential ?? '-' }} days, batch {{ inr(row.costPerBatchNr) }} }
-          @if (row.allowResidential) { · R {{ row.daysResidential ?? '-' }} days@for (h of row.hostels; track h.residentialCategory) {, {{ h.residentialCategory }} batch {{ inr(h.costPerBatch) }}} }
+          @if (row.allowNonResidential) { NR batch {{ inr(row.costPerBatchNr) }} }
+          @for (h of row.hostels; track h.residentialCategory; let first = $first) {
+            {{ row.allowNonResidential || !first ? ' · ' : '' }}R-{{ h.residentialCategory }} batch {{ inr(h.costPerBatch) }}
+          }
         </span>
       }
     </ng-template>
+    <ng-template #batchTemplate let-row>
+      <span class="block text-xs font-semibold tabular-nums">{{ row.batchSize }} trainees</span>
+      <span class="block text-[11px] text-slate-500 tabular-nums">
+        {{ row.allowNonResidential ? 'NR ' + (row.daysNonResidential ?? '-') + ' days' : '' }}{{ row.allowNonResidential && row.allowResidential ? ' · ' : '' }}{{ row.allowResidential ? 'R ' + (row.daysResidential ?? '-') + ' days' : '' }}
+      </span>
+    </ng-template>
     <ng-template #versionTemplate let-row>
       <app-status-badge [variant]="badgeOf(row.status)">{{ row.versionLabel }} {{ row.status }}</app-status-badge>
-      <span class="block text-[11px] text-slate-500 tabular-nums">{{ validity(row.effectiveFrom, row.effectiveTo) }}</span>
+      @if (row.status !== 'Draft') { <span class="block text-[11px] text-slate-500 tabular-nums">In force {{ validity(row.effectiveFrom, row.effectiveTo) }}</span> }
       @if (row.pendingRevisionId) { <span class="block text-[11px] text-amber-700">Revision waiting for approval</span> }
       @if (row.blockers.length) { <span class="block text-[11px] text-amber-700">{{ row.blockers.join(' ') }}</span> }
+    </ng-template>
+    <ng-template #datesTemplate let-row>
+      <span class="block text-[11px] text-slate-600 tabular-nums">Created {{ dmyTime(row.createdAt) }}</span>
+      <span class="block text-[11px] text-slate-500 tabular-nums">Modified {{ row.updatedAt ? dmyTime(row.updatedAt) : '-' }}</span>
     </ng-template>
     <ng-template #actionTemplate let-row>
       <div class="flex items-center justify-center gap-1 flex-wrap">
@@ -131,87 +143,103 @@ function categoriesOf(form: FinanceForm): string[] | null {
 
     @if (editing()) {
       <app-modal [title]="(editRow() ? 'Edit ' : 'Add ') + typeLabel() + (editRow() ? ' ' + editRow()!.versionLabel : '')"
-        [subtitle]="editRow() ? (type() === 'scheme' ? editRow()!.schemeName : $any(editRow()).courseName + ' · ' + editRow()!.schemeName) : 'A draft is approved by someone other than you.'"
-        size="lg" [scrollBody]="true" (close)="closeEdit()">
+        [subtitle]="editSubtitle()" size="lg" [scrollBody]="true" (close)="closeEdit()">
         @if (type() === 'scheme') {
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="grid grid-cols-1 gap-4 text-sm">
             @if (!editRow()) {
-              <label class="md:col-span-2 space-y-1"><span class="font-medium text-slate-700">Scheme *</span>
+              <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('schemeId', 'Scheme') }} *</span>
                 <app-dropdown searchable placeholder="Choose the scheme" ariaLabel="Scheme" [options]="formSchemes()" [(value)]="schemeForm.schemeId" />
+                @if (hint('schemeId'); as h) { <span class="block text-xs text-slate-500">{{ h }}</span> }
               </label>
             }
-            <label class="space-y-1"><span class="font-medium text-slate-700">Budget (Rs) *</span>
-              <input appInput type="number" min="0" [(ngModel)]="schemeForm.budget" aria-label="Budget" />
+            <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('budget', 'Budget (Rs)') }} *</span>
+              <input appInput type="number" min="0" inputmode="decimal" [(ngModel)]="schemeForm.budget" aria-label="Budget" />
+              @if (schemeForm.budget) { <span class="block text-xs text-slate-600 tabular-nums">Rs {{ inr(+schemeForm.budget) }}</span> }
+              @if (hint('budget'); as h) { <span class="block text-xs text-slate-500">{{ h }}</span> }
             </label>
-            <label class="space-y-1"><span class="font-medium text-slate-700">Trainees per batch *</span>
-              <input appInput type="number" min="1" max="100" [(ngModel)]="schemeForm.batchSize" aria-label="Trainees per batch" />
+            <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('remark', 'Remark') }}</span>
+              <textarea appInput rows="3" maxlength="1000" [(ngModel)]="schemeForm.remark" aria-label="Remark"></textarea>
             </label>
-            <label class="space-y-1"><span class="font-medium text-slate-700">Residential categories *</span>
-              <input appInput [(ngModel)]="schemeForm.residentialCategories" placeholder="X, Y, Z" aria-label="Residential categories" />
-            </label>
-            <label class="space-y-1"><span class="font-medium text-slate-700">Effective from *</span>
-              <input appInput type="date" [(ngModel)]="schemeForm.effectiveFrom" aria-label="Effective from" />
-            </label>
-            <label class="md:col-span-2 space-y-1"><span class="font-medium text-slate-700">Order reference</span>
-              <input appInput maxlength="300" [(ngModel)]="schemeForm.orderRef" aria-label="Order reference" />
-            </label>
-            <label class="md:col-span-2 space-y-1"><span class="font-medium text-slate-700">Remark</span>
-              <textarea appInput rows="2" maxlength="1000" [(ngModel)]="schemeForm.remark" aria-label="Remark"></textarea>
-            </label>
-            <p class="md:col-span-2 m-0 text-xs text-slate-500">The budget is the pot signed IPAs are deducted from. It is never shown to a company.</p>
           </div>
         } @else {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             @if (!editRow()) {
-              <label class="space-y-1"><span class="font-medium text-slate-700">Scheme *</span>
-                <app-dropdown searchable placeholder="Scheme with approved Scheme Finance" ariaLabel="Scheme" [options]="formSchemes()"
+              <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('schemeId', 'Scheme') }} *</span>
+                <app-dropdown searchable placeholder="Choose the scheme" ariaLabel="Scheme" [options]="formSchemes()"
                   [value]="courseForm.schemeId" (valueChange)="chooseCourseScheme($event)" />
+                @if (hint('schemeId'); as h) { <span class="block text-xs text-slate-500">{{ h }}</span> }
               </label>
-              <label class="space-y-1"><span class="font-medium text-slate-700">Course (Course Master) *</span>
-                <app-dropdown searchable placeholder="Choose the course" ariaLabel="Course" [options]="formCourses()" [(value)]="courseForm.courseId" />
+              <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('courseId', 'Course') }} *</span>
+                <app-dropdown searchable [placeholder]="courseForm.schemeId ? 'Choose the course' : 'Choose the scheme first'" ariaLabel="Course"
+                  [disabled]="!courseForm.schemeId" [options]="formCourses()" [value]="courseForm.courseId" (valueChange)="chooseCourse($event)" />
+                @if (hint('courseId'); as h) { <span class="block text-xs text-slate-500">{{ h }}</span> }
               </label>
             }
-            <div class="space-y-2">
-              <span class="block font-medium text-slate-700">Non-residential (NR) priced</span>
-              <app-switch label="Non-residential priced" color="navy" [checked]="courseForm.allowNonResidential" (toggled)="courseForm.allowNonResidential = $event" />
-              <span class="block text-xs text-slate-500">Days: {{ courseDays().nr ?? 'from Course Master' }}</span>
-            </div>
-            <div class="space-y-2">
-              <span class="block font-medium text-slate-700">Residential (R) priced</span>
-              <app-switch label="Residential priced" color="navy" [checked]="courseForm.allowResidential" (toggled)="courseForm.allowResidential = $event" />
-              <span class="block text-xs text-slate-500">Days: {{ courseDays().r ?? 'from Course Master' }}</span>
-            </div>
-            <label class="space-y-1"><span class="font-medium text-slate-700">Class fee per trainee - C *</span>
-              <input appInput type="number" min="0" [(ngModel)]="courseForm.classFeeC" aria-label="Class fee C" />
-            </label>
-            <label class="space-y-1"><span class="font-medium text-slate-700">Effective from *</span>
-              <input appInput type="date" [(ngModel)]="courseForm.effectiveFrom" aria-label="Effective from" />
-            </label>
-            @if (courseForm.allowResidential) {
-              <div class="md:col-span-2 grid grid-cols-3 gap-3">
-                @for (h of courseForm.hostels; track h.residentialCategory) {
-                  <label class="space-y-1"><span class="font-medium text-slate-700">Hostel fee H - R.Cat {{ h.residentialCategory }}</span>
-                    <input appInput type="number" min="0" [(ngModel)]="h.hostelFeeH" [attr.aria-label]="'Hostel fee ' + h.residentialCategory" />
-                  </label>
-                }
+            @if (facts().info; as info) {
+              <div class="md:col-span-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs">
+                <span class="font-semibold text-slate-700">{{ label('course', 'From Course Master') }}:</span>
+                <span class="text-slate-700 tabular-nums"> {{ info }}</span>
               </div>
             }
-            <label class="md:col-span-2 space-y-1"><span class="font-medium text-slate-700">Order reference</span>
-              <input appInput maxlength="300" [(ngModel)]="courseForm.orderRef" aria-label="Order reference" />
-            </label>
-            <div class="md:col-span-2 rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
-              <span class="block font-semibold text-slate-700">Per trainee T = C + H, per batch of {{ batchSize() }}</span>
-              @for (p of preview(); track p.mode) {
-                <span class="block tabular-nums">{{ p.mode }}: T {{ inr(p.t) }} · batch {{ inr(p.batch) }}</span>
-              } @empty { <span class="block text-slate-500">Enter C (and H for residential).</span> }
-              <span class="block text-slate-500">The code, days, hours and Min. Qual. the IPA prints come from Course Master.</span>
-            </div>
+            @if (courseReady()) {
+              <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('batchSize', 'Trainees per batch') }} *</span>
+                <input appInput type="number" min="1" max="100" inputmode="numeric" [(ngModel)]="courseForm.batchSize" aria-label="Trainees per batch" />
+                @if (hint('batchSize'); as h) { <span class="block text-xs text-slate-500">{{ h }}</span> }
+              </label>
+              <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('classFeeC', 'Class fee per trainee - C (Rs)') }} *</span>
+                <input appInput type="number" min="0" inputmode="decimal" [(ngModel)]="courseForm.classFeeC" aria-label="Class fee C" />
+              </label>
+              <div class="space-y-1">
+                <span class="block font-medium text-slate-700">{{ label('allowNonResidential', 'Non-residential (NR)') }}</span>
+                <app-switch label="Non-residential priced" color="navy" [disabled]="!facts().nrOpen"
+                  [checked]="courseForm.allowNonResidential" (toggled)="courseForm.allowNonResidential = $event" />
+                <span class="block text-xs" [class.text-amber-700]="!facts().nrOpen" [class.text-slate-500]="facts().nrOpen">{{ facts().nrHint }}</span>
+              </div>
+              <div class="space-y-1">
+                <span class="block font-medium text-slate-700">{{ label('allowResidential', 'Residential (R)') }}</span>
+                <app-switch label="Residential priced" color="navy" [disabled]="!facts().rOpen"
+                  [checked]="courseForm.allowResidential" (toggled)="courseForm.allowResidential = $event" />
+                <span class="block text-xs" [class.text-amber-700]="!facts().rOpen" [class.text-slate-500]="facts().rOpen">{{ facts().rHint }}</span>
+              </div>
+              @if (courseForm.allowResidential) {
+                <div class="md:col-span-2 space-y-2">
+                  <span class="block font-medium text-slate-700">Residential categories and {{ label('hostels', 'hostel fee H') }} *</span>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    @for (h of courseForm.hostels; track h.residentialCategory) {
+                      <div class="rounded-lg border border-slate-200 p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-semibold text-slate-800">R.Cat {{ h.residentialCategory }}</span>
+                          <app-switch [label]="'Price R.Cat ' + h.residentialCategory" color="navy" [checked]="h.priced" (toggled)="h.priced = $event" />
+                        </div>
+                        @if (h.priced) {
+                          <input appInput size="sm" type="number" min="0" inputmode="decimal" placeholder="H (Rs)" [(ngModel)]="h.hostelFeeH"
+                            [attr.aria-label]="'Hostel fee H of R.Cat ' + h.residentialCategory" />
+                        } @else {
+                          <span class="block text-xs text-slate-500">Not priced</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                  @if (hint('hostels'); as hh) { <span class="block text-xs text-slate-500">{{ hh }}</span> }
+                </div>
+              }
+              <label class="md:col-span-2 space-y-1"><span class="font-medium text-slate-700">{{ label('remark', 'Remark') }}</span>
+                <textarea appInput rows="2" maxlength="1000" [(ngModel)]="courseForm.remark" aria-label="Remark"></textarea>
+              </label>
+              <div class="md:col-span-2 rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
+                <span class="block font-semibold text-slate-700">T = C + H per trainee · cost per batch of {{ courseForm.batchSize || '-' }}</span>
+                @for (p of preview(); track p.mode) {
+                  <span class="block tabular-nums">{{ p.mode }}: T Rs {{ inr(p.t) }} · batch Rs {{ inr(p.batch) }}</span>
+                } @empty { <span class="block text-slate-500">Enter trainees per batch and C (and H for each residential category).</span> }
+              </div>
+            } @else {
+              <p class="md:col-span-2 m-0 text-xs text-slate-500">Choose the scheme and the course: the fees are entered for that course.</p>
+            }
           </div>
         }
         @if (formError()) { <p class="mt-3 mb-0 text-sm text-red-700" role="alert">{{ formError() }}</p> }
         <div modalFooter class="flex justify-end gap-2">
-          <button appButton variant="outline" size="sm" type="button" (click)="closeEdit()">Cancel</button>
-          <button appButton size="sm" type="button" [disabled]="busy()" (click)="saveEdit()">Save Draft</button>
+          <button appButton size="sm" type="button" [disabled]="busy() || (type() === 'course' && !courseReady())" (click)="saveEdit()">Save Draft</button>
         </div>
       </app-modal>
     }
@@ -223,21 +251,20 @@ function categoriesOf(form: FinanceForm): string[] | null {
           <h3 class="mt-5 mb-2 text-sm font-semibold text-slate-800">Budget ledger</h3>
           <app-table [columns]="ledgerColumns" [data]="h.entries" />
         }
-        <div modalFooter class="flex justify-end">
-          <button appButton variant="outline" size="sm" type="button" (click)="history.set(null)">Close</button>
-        </div>
       </app-modal>
     }
     <ng-template #hVersionTemplate let-row>
       <app-status-badge [variant]="badgeOf(row.status)">{{ row.versionLabel }} {{ row.status }}</app-status-badge>
-      <span class="block text-[11px] text-slate-500 tabular-nums">{{ validity(row.effectiveFrom, row.effectiveTo) }}</span>
+      @if (row.status !== 'Draft') { <span class="block text-[11px] text-slate-500 tabular-nums">{{ validity(row.effectiveFrom, row.effectiveTo) }}</span> }
+      @if (row.eoiRefNo) { <span class="block text-[11px] text-slate-500 tabular-nums">EOI {{ row.eoiRefNo }}</span> }
     </ng-template>
     <ng-template #hFiguresTemplate let-row>
       @if (type() === 'scheme') {
-        <span class="text-xs tabular-nums">Budget {{ inr(row.budget) }} · batch {{ row.batchSize }} · R.Cat {{ row.residentialCategories.join(', ') }}</span>
+        <span class="block text-xs tabular-nums">Budget Rs {{ inr(row.budget) }}</span>
       } @else {
-        <span class="text-xs tabular-nums">C {{ inr(row.classFeeC) }}@for (x of row.hostels; track x.residentialCategory) { · H({{ x.residentialCategory }}) {{ inr(x.hostelFeeH) }} } · NR {{ row.allowNonResidential ? 'priced' : 'no' }} / R {{ row.allowResidential ? 'priced' : 'no' }}</span>
+        <span class="block text-xs tabular-nums">{{ row.batchSize }} per batch · C {{ inr(row.classFeeC) }}@for (x of row.hostels; track x.residentialCategory) { · H ({{ x.residentialCategory }}) {{ inr(x.hostelFeeH) }} } · NR {{ row.allowNonResidential ? 'yes' : 'no' }} / R {{ row.allowResidential ? 'yes' : 'no' }}</span>
       }
+      @if (row.remark) { <span class="block text-[11px] text-slate-500">{{ row.remark }}</span> }
     </ng-template>
   `
 })
@@ -250,6 +277,7 @@ export class FinanceMasterComponent implements OnInit {
 
   protected readonly inr = inr;
   protected readonly validity = validity;
+  protected readonly dmyTime = dmyTime;
   protected badgeOf(status: FinanceStatus): BadgeVariant {
     return FINANCE_STATUS_BADGE[status];
   }
@@ -278,23 +306,26 @@ export class FinanceMasterComponent implements OnInit {
 
   readonly schemeColumns: TableColumn<SchemeFinance>[] = [
     { key: '$index', label: 'S. No.', type: 'number', align: 'center', width: 'w-12' },
-    { key: 'name', label: 'Scheme', type: 'custom', width: 'min-w-[240px]' },
-    { key: 'money', label: 'Budget and account', type: 'custom', width: 'min-w-[280px]' },
-    { key: 'version', label: 'Version', type: 'custom', width: 'min-w-[170px]' },
+    { key: 'name', label: 'Scheme', type: 'custom', width: 'min-w-[260px]' },
+    { key: 'money', label: 'Budget', type: 'custom', width: 'min-w-[240px]' },
+    { key: 'version', label: 'Version', type: 'custom', width: 'min-w-[160px]' },
+    { key: 'dates', label: 'Created / Modified', type: 'custom', width: 'min-w-[150px]' },
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[200px]' }
   ];
   readonly courseColumns: TableColumn<CourseFinance>[] = [
     { key: '$index', label: 'S. No.', type: 'number', align: 'center', width: 'w-12' },
     { key: 'name', label: 'Course', type: 'custom', width: 'min-w-[260px]' },
-    { key: 'money', label: 'Fees (C, H) and days', type: 'custom', width: 'min-w-[300px]' },
-    { key: 'version', label: 'Version', type: 'custom', width: 'min-w-[170px]' },
+    { key: 'batch', label: 'Batch and days', type: 'custom', width: 'min-w-[140px]' },
+    { key: 'money', label: 'Fees (C, H) and cost per batch', type: 'custom', width: 'min-w-[260px]' },
+    { key: 'version', label: 'Version', type: 'custom', width: 'min-w-[160px]' },
+    { key: 'dates', label: 'Created / Modified', type: 'custom', width: 'min-w-[150px]' },
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[200px]' }
   ];
   readonly historyColumns: TableColumn<Row>[] = [
     { key: 'hVersion', label: 'Version', type: 'custom', width: 'min-w-[170px]' },
     { key: 'hFigures', label: 'Figures', type: 'custom' },
-    { key: 'preparedBy', label: 'Prepared by' },
-    { key: 'approvedBy', label: 'Approved by', format: (v, row) => (v ? `${v} (${dmy(String(row.approvedAt ?? ''))})` : '-') }
+    { key: 'preparedBy', label: 'Prepared by', format: (v, row) => `${v} (${dmyTime(String(row.updatedAt ?? row.createdAt))})` },
+    { key: 'approvedBy', label: 'Approved by', format: (v, row) => (v ? `${v} (${dmyTime(String(row.approvedAt ?? ''))})` : '-') }
   ];
   readonly ledgerColumns: TableColumn<FinanceEntry>[] = [
     { key: 'at', label: 'Date', format: v => dmy(String(v)) },
@@ -309,7 +340,7 @@ export class FinanceMasterComponent implements OnInit {
     const q = this.search().trim().toLowerCase();
     const list = this.rows();
     if (!q) return list;
-    return list.filter(r => [r.schemeName, r.orderRef ?? '', 'courseName' in r ? r.courseName : '', 'courseCode' in r ? r.courseCode : '']
+    return list.filter(r => [r.schemeName, r.eoiRefNo ?? '', r.remark ?? '', 'courseName' in r ? r.courseName : '', 'courseCode' in r ? r.courseCode : '']
       .some(v => v.toLowerCase().includes(q)));
   });
 
@@ -317,20 +348,31 @@ export class FinanceMasterComponent implements OnInit {
   readonly editing = signal(false);
   readonly editRow = signal<Row | null>(null);
   readonly formError = signal('');
-  readonly formSchemes = signal<FinanceFilterOption[]>([]);
-  readonly formCourses = signal<FinanceFilterOption[]>([]);
-  readonly batchSize = signal(30);
-  /** The course's days from Course Master (shown on the form; the IPA reads them there). */
-  readonly courseDays = computed(() => {
+  /** The backend's form of the open dialog: labels, hints, options and (Course Finance) the chosen course's facts. */
+  readonly form = signal<FinanceForm | null>(null);
+  readonly formSchemes = computed<FinanceFilterOption[]>(() => fieldOf(this.form(), 'schemeId')?.options ?? []);
+  readonly formCourses = computed<FinanceFilterOption[]>(() => fieldOf(this.form(), 'courseId')?.options ?? []);
+  readonly facts = computed(() => courseFacts(this.form()));
+  /** The course part of the form shows once a course is chosen (or when editing). */
+  readonly courseReady = signal(false);
+  readonly editSubtitle = computed(() => {
     const row = this.editRow();
-    return row && 'daysResidential' in row ? { r: row.daysResidential, nr: row.daysNonResidential } : { r: null as number | null, nr: null as number | null };
+    if (!row) return 'Saved as a draft. Someone other than you approves it; it is in force from the approval.';
+    return 'courseName' in row ? `${row.courseName} (${row.courseCode}) · ${row.schemeName}` : row.schemeName;
   });
   readonly history = signal<FinanceHistory<Row> | null>(null);
   readonly historyTitle = signal('');
-  schemeForm: SchemeFinanceForm = newSchemeForm(today());
-  courseForm: CourseFinanceForm = newCourseForm(today(), ['X', 'Y', 'Z']);
-  protected preview = () => coursePreview(this.courseForm, this.batchSize());
-  private readonly schemeCategories = new Map<string, string[]>();
+  schemeForm: SchemeFinanceForm = newSchemeForm();
+  courseForm: CourseFinanceForm = newCourseForm();
+  protected preview = () => coursePreview(this.courseForm);
+
+  protected label(key: string, fallback: string): string {
+    return fieldOf(this.form(), key)?.label ?? fallback;
+  }
+
+  protected hint(key: string): string {
+    return fieldOf(this.form(), key)?.hint ?? '';
+  }
 
   ngOnInit(): void {
     this.api.types().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -382,33 +424,29 @@ export class FinanceMasterComponent implements OnInit {
 
   openAdd(): void {
     this.editRow.set(null);
-    this.schemeForm = newSchemeForm(today());
-    this.courseForm = newCourseForm(today(), ['X', 'Y', 'Z']);
-    this.openForm(null);
+    this.schemeForm = newSchemeForm();
+    this.courseForm = newCourseForm();
+    this.courseReady.set(false);
+    this.openForm(null, null);
   }
 
   openEdit(row: Row): void {
     this.editRow.set(row);
     if (this.type() === 'scheme') this.schemeForm = toSchemeForm(row as SchemeFinance);
-    else {
-      const c = row as CourseFinance;
-      this.batchSize.set(c.batchSize);
-      this.courseForm = toCourseForm(c, this.schemeCategories.get(String(c.schemeId)) ?? ['X', 'Y', 'Z']);
-    }
-    this.openForm(row.schemeId);
+    else this.courseForm = toCourseForm(row as CourseFinance);
+    this.courseReady.set(this.type() === 'course');
+    this.openForm(row.schemeId, 'courseId' in row ? row.courseId : null);
   }
 
-  private openForm(schemeId: number | null): void {
+  private openForm(schemeId: number | null, courseId: number | null): void {
     this.formError.set('');
-    this.api.form(this.type(), schemeId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.form(this.type(), schemeId, courseId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: form => {
-        this.formSchemes.set(form.fields.find(f => f.key === 'schemeId')?.options ?? []);
-        this.formCourses.set(form.fields.find(f => f.key === 'courseId')?.options ?? []);
-        const cats = categoriesOf(form);
+        this.form.set(form);
         const row = this.editRow();
-        if (cats && schemeId) {
-          this.schemeCategories.set(String(schemeId), cats);
-          if (row && this.type() === 'course') this.courseForm = toCourseForm(row as CourseFinance, cats);
+        if (row && 'courseId' in row) {
+          this.courseForm = toCourseForm(row, categoriesOf(form));
+          fitModes(this.courseForm, courseFacts(form));
         }
         this.editing.set(true);
       },
@@ -416,21 +454,39 @@ export class FinanceMasterComponent implements OnInit {
     });
   }
 
+  /** The scheme of a new Course Finance: the course list becomes the courses not priced in it yet. */
   chooseCourseScheme(schemeId: string): void {
     this.courseForm.schemeId = schemeId;
-    if (!schemeId) return;
-    this.api.form('course', Number(schemeId)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.courseForm.courseId = '';
+    this.courseReady.set(false);
+    this.refreshCourseForm();
+  }
+
+  /** The course of a new Course Finance: its Course Master facts decide which modes can be priced. */
+  chooseCourse(courseId: string): void {
+    this.courseForm.courseId = courseId;
+    this.refreshCourseForm();
+  }
+
+  private refreshCourseForm(): void {
+    const schemeId = Number(this.courseForm.schemeId) || null;
+    const courseId = Number(this.courseForm.courseId) || null;
+    this.api.form('course', schemeId, courseId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: form => {
-        const cats = categoriesOf(form) ?? ['X', 'Y', 'Z'];
-        this.courseForm.hostels = cats.map(c => ({ residentialCategory: c, hostelFeeH: this.courseForm.hostels.find(h => h.residentialCategory === c)?.hostelFeeH ?? '' }));
-        this.schemeCategories.set(schemeId, cats);
-      }
+        this.form.set(form);
+        if (courseId) {
+          fitModes(this.courseForm, courseFacts(form));
+          this.courseReady.set(true);
+        }
+      },
+      error: (e: unknown) => this.formError.set(errorText(e, 'The course could not be loaded.'))
     });
   }
 
   closeEdit(): void {
     this.editing.set(false);
     this.editRow.set(null);
+    this.form.set(null);
   }
 
   saveEdit(): void {
@@ -448,7 +504,7 @@ export class FinanceMasterComponent implements OnInit {
       next: saved => {
         this.busy.set(false);
         this.closeEdit();
-        this.notify.success(saved.blockers.length ? 'Draft saved. ' + saved.blockers.join(' ') : 'Draft saved. It can now be approved by someone other than you.');
+        this.notify.success(saved.blockers.length ? 'Draft saved. ' + saved.blockers.join(' ') : 'Draft saved. Someone other than you can now approve it.');
         this.load();
       },
       error: (e: unknown) => {
@@ -461,7 +517,7 @@ export class FinanceMasterComponent implements OnInit {
   // ------------------------------------------------------------------ lifecycle
 
   approve(row: Row): void {
-    this.run(this.api.approve<Row>(this.type(), row), `${row.versionLabel} approved.`);
+    this.run(this.api.approve<Row>(this.type(), row), `${row.versionLabel} approved. It is in force from today.`);
   }
 
   revise(row: Row): void {
@@ -521,9 +577,4 @@ export class FinanceMasterComponent implements OnInit {
       }
     });
   }
-}
-
-/** Today in India as "yyyy-mm-dd" (the default effective date). */
-function today(): string {
-  return new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 }

@@ -2,7 +2,7 @@ import { Component, computed, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent, DocTableDirective, IconComponent, InputDirective } from '../../../shared';
 import type { IpaCourseOption, IpaOptions } from '../ipa.models';
-import { IpaLineForm, clearFees, inr, lineBudget, lineCostPerBatch, lineCostPerTrainee, totals } from '../ipa.util';
+import { BatchSizeOf, IpaLineForm, clearFees, inr, lineBudget, lineCostPerBatch, lineCostPerTrainee, totals } from '../ipa.util';
 
 /**
  * The approved-course table of an IPA, in the layout of the printed IPA: the agency and its SDC address across the
@@ -100,7 +100,7 @@ import { IpaLineForm, clearFees, inr, lineBudget, lineCostPerBatch, lineCostPerT
                   <span class="block font-bold">T- {{ inr(costPerTrainee(row)) }}</span>
                 }
               </td>
-              <td class="p-0.5 border border-slate-900"><input appInput variant="plain" type="number" min="0" [max]="batchSize()" aria-label="Approved trainees per batch" class="w-full text-center" [(ngModel)]="row.traineesPerBatch" /></td>
+              <td class="p-0.5 border border-slate-900"><input appInput variant="plain" type="number" min="0" [max]="batchSizeOf()(row)" aria-label="Approved trainees per batch" class="w-full text-center" [(ngModel)]="row.traineesPerBatch" /></td>
               <td class="p-0.5 border border-slate-900 tabular-nums">{{ inr(costPerBatch(row)) }}</td>
               <td class="p-0.5 border border-slate-900"><input appInput variant="plain" type="number" min="0" aria-label="Cycles" class="w-full text-center" [(ngModel)]="row.cycles" /></td>
               <td class="p-0.5 border border-slate-900 tabular-nums">{{ inr(budget(row)) }}</td>
@@ -116,7 +116,7 @@ import { IpaLineForm, clearFees, inr, lineBudget, lineCostPerBatch, lineCostPerT
         </tbody>
       </table>
       <div class="mt-2 flex items-center justify-between gap-3 font-sans print:hidden">
-        <span class="text-[11px] text-slate-500">C, H and days come from Finance Master for the chosen course, R/NR and R.Cat. Batches of {{ batchSize() }}; only the last row may be shorter.</span>
+        <span class="text-[11px] text-slate-500">C, H and days come from Finance Master for the chosen course, R/NR and R.Cat. Each row is one batch of its course's trainees per batch (Finance Master); only the last row may be shorter.</span>
         <button appButton variant="outline" size="sm" type="button" (click)="addRow.emit()">
           <app-icon name="plus" size="sm" />
           <span>Add Batch Row</span>
@@ -128,7 +128,8 @@ import { IpaLineForm, clearFees, inr, lineBudget, lineCostPerBatch, lineCostPerT
 export class IpaCourseLinesComponent {
   readonly rows = input.required<IpaLineForm[]>();
   readonly options = input<IpaOptions | null>(null);
-  readonly batchSize = input(30);
+  /** A row's trainees per batch: its course's (Course Finance), else 30. */
+  readonly batchSizeOf = input<BatchSizeOf>(() => 30);
   readonly piaName = model('');
   readonly sdcAddress = model('');
   readonly addRow = output<void>();

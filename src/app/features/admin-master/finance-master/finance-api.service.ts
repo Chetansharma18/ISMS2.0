@@ -23,8 +23,12 @@ export class FinanceApiService {
     return this.http.call(ep(type).LIST, { params, flags: quiet });
   }
 
-  form(type: FinanceTypeCode, schemeId?: number | null): Observable<FinanceForm> {
-    return this.http.call(ep(type).FORM, { params: schemeId ? { schemeId } : {}, flags: quiet });
+  /** The draft form; for Course Finance, `schemeId` limits the courses to unpriced ones and `courseId` adds its Course Master facts. */
+  form(type: FinanceTypeCode, schemeId?: number | null, courseId?: number | null): Observable<FinanceForm> {
+    const params: Record<string, number> = {};
+    if (schemeId) params['schemeId'] = schemeId;
+    if (courseId) params['courseId'] = courseId;
+    return this.http.call(ep(type).FORM, { params, flags: quiet });
   }
 
   history<T extends AnyFinance>(type: FinanceTypeCode, id: number): Observable<FinanceHistory<T>> {

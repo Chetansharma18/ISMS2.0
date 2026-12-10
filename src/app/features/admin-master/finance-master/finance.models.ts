@@ -30,10 +30,12 @@ interface FinanceRecord {
   schemeName: string;
   version: number;
   versionLabel: string;
+  /** Set by the system: the approval day; effectiveTo once a revision supersedes it. */
   effectiveFrom: string;
   effectiveTo: string | null;
   status: FinanceStatus;
-  orderRef: string | null;
+  /** The Ref No. of the first EOI published while this version was in force (set at publish). */
+  eoiRefNo: string | null;
   remark: string | null;
   preparedBy: string;
   approvedBy: string | null;
@@ -49,10 +51,9 @@ interface FinanceRecord {
   actions: FinanceActions;
 }
 
+/** The scheme's training budget (signed IPAs are deducted from it) and a remark. */
 export interface SchemeFinance extends FinanceRecord {
   budget: number;
-  batchSize: number;
-  residentialCategories: string[];
   account: FinanceAccount | null;
 }
 
@@ -81,6 +82,7 @@ export interface CourseFinance extends FinanceRecord {
   hostels: HostelFee[];
   costPerTraineeNr: number | null;
   costPerBatchNr: number | null;
+  /** Trainees per batch of this course (an IPA splits a target into batches of this size). */
   batchSize: number;
 }
 
@@ -123,15 +125,23 @@ export interface FinanceHistory<T> {
   entries: FinanceEntry[];
 }
 
-/** The fields of a draft form (GET .../form): options of the selects; a group field has its own items. */
+/**
+ * The fields of a draft form (GET .../form): label, hint, limits and options; a group field has its own items. Type
+ * `info` is read-only text in `hint` (the chosen course as Course Master holds it); `readOnly` fields cannot be changed
+ * now (the hint says why).
+ */
 export interface FinanceFormField {
   key: string;
   label: string;
   type: string;
   required?: boolean;
+  min?: number | null;
+  max?: number | null;
+  placeholder?: string | null;
   options?: FinanceFilterOption[] | null;
   hint?: string | null;
   items?: FinanceFormField[] | null;
+  readOnly?: boolean;
 }
 
 export interface FinanceForm {
@@ -139,25 +149,21 @@ export interface FinanceForm {
   fields: FinanceFormField[];
 }
 
+/** The scheme's budget and a remark. Effective dates (approval) and the EOI Ref No. (EOI publish) are set by the system. */
 export interface SchemeFinanceRequest {
   schemeId?: number | null;
   budget: number | null;
-  batchSize: number | null;
-  residentialCategories: string;
-  effectiveFrom: string | null;
-  orderRef: string | null;
   remark: string | null;
 }
 
-/** C, H and the modes priced. The days of each mode are in Course Master. */
+/** Trainees per batch, the modes priced, C and H per residential category. The days of each mode are in Course Master. */
 export interface CourseFinanceRequest {
   schemeId?: number | null;
   courseId?: number | null;
+  batchSize: number | null;
   allowNonResidential: boolean;
   allowResidential: boolean;
   classFeeC: number | null;
   hostels: { residentialCategory: string; hostelFeeH: number | null }[];
-  effectiveFrom: string | null;
-  orderRef: string | null;
   remark: string | null;
 }

@@ -1,5 +1,5 @@
 import type { BadgeVariant } from '../../shared';
-import type { IpaContent, IpaLine, IpaLineRequest, IpaStatus } from './ipa.models';
+import type { IpaBudget, IpaContent, IpaLine, IpaLineRequest, IpaStatus } from './ipa.models';
 
 export const IPA_STATUS_BADGE: Record<IpaStatus, BadgeVariant> = {
   Draft: 'neutral',
@@ -102,13 +102,24 @@ export function toLineRequest(l: IpaLineForm): IpaLineRequest {
   };
 }
 
-/** Rows above the batch size, and short batches that are not the last row (the backend refuses to sign either). */
-export function batchProblems(lines: IpaLineForm[], batchSize: number): string[] {
+/** The trainees per batch of a row: its course's (Course Finance), else the default. */
+export type BatchSizeOf = (line: Pick<IpaLineForm, 'courseId'>) => number;
+
+/** A row's batch size from the IPA's budget block: `courseBatchSizes` per priced course, else `batchSize` (30). */
+export function batchSizeLookup(budget: Pick<IpaBudget, 'batchSize' | 'courseBatchSizes'> | null | undefined): BatchSizeOf {
+  return l => (l.courseId !== null && budget?.courseBatchSizes?.[String(l.courseId)]) || budget?.batchSize || 30;
+}
+
+/** Rows above their course's batch size, and short batches that are not the last row (the backend refuses to sign either). */
+export function batchProblems(lines: IpaLineForm[], batchSize: number | BatchSizeOf): string[] {
+  const sizeOf: BatchSizeOf = typeof batchSize === 'number' ? () => batchSize : batchSize;
   const problems: string[] = [];
-  const over = lines.filter(l => n(l.traineesPerBatch) > batchSize).length;
-  if (over) problems.push(`${over} row(s) have more than ${batchSize} trainees.`);
-  const short = lines.map((l, i) => ({ t: n(l.traineesPerBatch), i })).filter(x => x.t > 0 && x.t < batchSize);
-  if (short.length > 1 || (short.length === 1 && short[0].i !== lines.length - 1)) problems.push(`Only the last row may be a short batch (fewer than ${batchSize}).`);
+  const over = lines.map((l, i) => ({ l, i })).filter(x => n(x.l.traineesPerBatch) > sizeOf(x.l)).map(x => x.i + 1);
+  if (over.length) problems.push(`Row(s) ${over.join(', ')} have more trainees than the course's trainees per batch.`);
+  const short = lines.map((l, i) => ({ t: n(l.traineesPerBatch), i, size: sizeOf(l) })).filter(x => x.t > 0 && x.t < x.size);
+  if (short.length > 1 || (short.length === 1 && short[0].i !== lines.length - 1)) {
+    problems.push("Only the last row may be a short batch (fewer trainees than its course's trainees per batch).");
+  }
   return problems;
 }
 

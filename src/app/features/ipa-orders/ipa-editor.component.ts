@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonComponent, DocumentPageComponent, IconComponent, openBlob } from '../../shared';
@@ -18,7 +18,7 @@ import { formatDateTime } from '../sanction-orders/sanction-orders.util';
 import { IpaCourseLinesComponent } from './components/ipa-course-lines.component';
 import { IpaApiService } from './ipa-api.service';
 import type { IpaDetail, IpaOptions } from './ipa.models';
-import { IpaContentForm, IpaLineForm, batchProblems, contentChanged, inr, linesChanged, newLineForm, toContent, toContentForm, toLineForm, toLineRequest, totals } from './ipa.util';
+import { IpaContentForm, IpaLineForm, batchProblems, batchSizeLookup, contentChanged, inr, linesChanged, newLineForm, toContent, toContentForm, toLineForm, toLineRequest, totals } from './ipa.util';
 
 /**
  * One In-Principal Approval (`/admin/ipa/edit/:id`), in the layout of the printed IPA. A draft is edited here and saved
@@ -62,8 +62,8 @@ import { IpaContentForm, IpaLineForm, batchProblems, contentChanged, inr, linesC
         @if (ipa()!.placeholders.length) {
           <p class="m-0 mb-2 font-sans text-[11px] text-slate-500 print:hidden">Filled in on the PDF: {{ ipa()!.placeholders.join(', ') }}.</p>
         }
-        <app-ipa-course-lines [rows]="lines" [options]="options()" [batchSize]="ipa()!.budget.batchSize" [(piaName)]="form.piaName" [(sdcAddress)]="form.sdcAddress"
-          (addRow)="lines.push(newLine(lines[lines.length - 1], ipa()!.budget.batchSize))" (removeRow)="lines.splice($event, 1)" />
+        <app-ipa-course-lines [rows]="lines" [options]="options()" [batchSizeOf]="batchSizeOf()" [(piaName)]="form.piaName" [(sdcAddress)]="form.sdcAddress"
+          (addRow)="lines.push(newLine(lines[lines.length - 1], lines.length ? batchSizeOf()(lines[lines.length - 1]) : ipa()!.budget.batchSize))" (removeRow)="lines.splice($event, 1)" />
         <app-ipa-target-summary-table [rows]="summaryRows()" />
         <app-ipa-qualification-block [(note)]="form.qualificationNote" [(title)]="form.qualificationTitle" [(text)]="form.qualificationText" />
         <app-clause-list [official]="true" [clauses]="form.terms" intro="IPA is issued subject to following terms and conditions: -"
@@ -186,7 +186,9 @@ export class IpaOrderEditorComponent implements OnInit {
   }
 
   /** Batch rules of the rows on screen (the backend checks the same when signing). */
-  protected batchIssues = (): string[] => batchProblems(this.lines, this.ipa()?.budget.batchSize ?? 30);
+  /** A row's trainees per batch: its course's (Course Finance), else 30. */
+  protected readonly batchSizeOf = computed(() => batchSizeLookup(this.ipa()?.budget));
+  protected batchIssues = (): string[] => batchProblems(this.lines, this.batchSizeOf());
 
   canEdit(): boolean {
     return this.has('edit');

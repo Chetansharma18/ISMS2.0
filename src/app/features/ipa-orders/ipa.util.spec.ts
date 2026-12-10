@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IpaContent, IpaLine } from './ipa.models';
-import { batchProblems, clearFees, contentChanged, linesChanged, newLineForm, toContent, toContentForm, toLineForm, toLineRequest, totals } from './ipa.util';
+import { batchProblems, batchSizeLookup, clearFees, contentChanged, linesChanged, newLineForm, toContent, toContentForm, toLineForm, toLineRequest, totals } from './ipa.util';
 
 // Row 1 of the RAJKViK Bundi IPA: residential, R.Cat Z, fees filled by the server from Finance Master.
 const line: IpaLine = {
@@ -39,9 +39,19 @@ describe('ipa.util', () => {
     const rows = [30, 30, 30, 30, 10].map(t => ({ ...toLineForm(line), traineesPerBatch: t }));
     expect(batchProblems(rows, 30)).toEqual([]);
     rows[1].traineesPerBatch = 20;
-    expect(batchProblems(rows, 30)).toEqual(['Only the last row may be a short batch (fewer than 30).']);
+    expect(batchProblems(rows, 30)).toEqual(["Only the last row may be a short batch (fewer trainees than its course's trainees per batch)."]);
     rows[1].traineesPerBatch = 35;
-    expect(batchProblems(rows, 30)[0]).toBe('1 row(s) have more than 30 trainees.');
+    expect(batchProblems(rows, 30)[0]).toBe("Row(s) 2 have more trainees than the course's trainees per batch.");
+  });
+
+  it("checks each row against its own course's trainees per batch", () => {
+    const sizeOf = batchSizeLookup({ batchSize: 30, courseBatchSizes: { '7': 25 } });
+    expect([sizeOf({ courseId: 7 }), sizeOf({ courseId: 8 }), sizeOf({ courseId: null })]).toEqual([25, 30, 30]);
+    // Course 7 runs batches of 25: 25, 25, 10 is fine; 30 is above its batch size.
+    const rows = [25, 25, 10].map(t => ({ ...toLineForm(line), courseId: 7, traineesPerBatch: t }));
+    expect(batchProblems(rows, sizeOf)).toEqual([]);
+    rows[0].traineesPerBatch = 30;
+    expect(batchProblems(rows, sizeOf)).toEqual(["Row(s) 1 have more trainees than the course's trainees per batch."]);
   });
 
   it('sees changes to the text and the rows only', () => {

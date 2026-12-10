@@ -1,4 +1,4 @@
-import { fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
+import { detailBulletList, fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
 import type { MasterFieldConfig } from './master-crud.types';
 
 describe('recordFormValues', () => {
@@ -72,5 +72,13 @@ describe('master-view.util', () => {
     expect(isMasterFieldEdited(selectField, '2', snap['tableCategoryId'])).toBe(false);
     expect(isMasterFieldEdited(selectField, '3', snap['tableCategoryId'])).toBe(true);
     expect(isMasterFieldEdited(boolField, false, snap['active'])).toBe(true);
+  });
+
+  it('extracts bullet items for scheme arrays and comma-separated scheme strings', () => {
+    expect(detailBulletList('schemes', ['Scheme A', 'Scheme B'])).toEqual(['Scheme A', 'Scheme B']);
+    expect(detailBulletList('schemes', 'Scheme A, Scheme B, Test')).toEqual(['Scheme A', 'Scheme B', 'Test']);
+    expect(detailBulletList('schemes', [{ schemeName: 'Scheme 1' }, { name: 'Scheme 2' }])).toEqual(['Scheme 1', 'Scheme 2']);
+    expect(detailBulletList('schemes', [])).toBeNull();
+    expect(detailBulletList('description', 'One, two')).toBeNull();
   });
 });

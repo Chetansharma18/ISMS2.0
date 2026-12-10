@@ -192,8 +192,11 @@ describe('DropdownComponent', () => {
     expect(fixture.componentInstance.values).toEqual(['Gamma', 'Beta']);
   });
 
-  it('filters the options with the search box', () => {
-    const fixture = render(host => (host.searchable = true));
+  it('filters the options with the search box when there are more than 5 options', () => {
+    const fixture = render(host => {
+      host.searchable = true;
+      host.options = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'];
+    });
     open(fixture);
     const box = portalRoot().querySelector('input[type="text"]') as HTMLInputElement;
     box.value = 'ga';
@@ -271,7 +274,11 @@ describe('DropdownComponent', () => {
       host.searchable = true;
       host.options = [
         { value: '1', label: 'Own', prefix: '1' },
-        { value: '2', label: 'User Management', prefix: '2' }
+        { value: '2', label: 'User Management', prefix: '2' },
+        { value: '3', label: 'Master', prefix: '3' },
+        { value: '4', label: 'EOI Management', prefix: '4' },
+        { value: '5', label: 'OTR Management', prefix: '5' },
+        { value: '6', label: 'Form Builder', prefix: '6' }
       ];
       host.value = '2';
     });
@@ -291,42 +298,53 @@ describe('DropdownComponent', () => {
     expect(optionEls(fixture)[0].textContent).toContain('Own');
   });
 
-  it('automatically shows search when rendered inside a dialog modal', () => {
+  it('shows search and sort inside a dialog modal only when there are more than 5 options', () => {
     @Component({
       standalone: true,
       imports: [DropdownComponent],
-      template: `<div role="dialog"><app-dropdown [options]="['One', 'Two']" /></div>`
+      template: `<div role="dialog"><app-dropdown [options]="opts" /></div>`
     })
-    class DialogHost {}
+    class DialogHost {
+      opts = ['One', 'Two', 'Three', 'Four', 'Five'];
+    }
 
     const fixture = TestBed.createComponent(DialogHost);
     fixture.detectChanges();
     const btn = fixture.nativeElement.querySelector('[role="combobox"]') as HTMLButtonElement;
     btn.click();
     fixture.detectChanges();
+    expect(portalRoot().querySelector('input[type="text"]')).toBeNull();
+    expect(portalRoot().querySelector('button[aria-label*="Sort"]')).toBeNull();
+
+    btn.click();
+    fixture.componentInstance.opts = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+    fixture.detectChanges();
+    btn.click();
+    fixture.detectChanges();
     expect(portalRoot().querySelector('input[type="text"]')).not.toBeNull();
+    expect(portalRoot().querySelector('button[aria-label*="Sort"]')).not.toBeNull();
   });
 
   it('sorts options alphabetically ascending and descending when clicking the sort button', () => {
     const fixture = render(host => {
       host.searchable = true;
-      host.options = ['Charlie', 'Alpha', 'Beta'];
+      host.options = ['Charlie', 'Alpha', 'Beta', 'Echo', 'Delta', 'Foxtrot'];
     });
     open(fixture);
     const labels = () => optionEls(fixture).map(el => el.textContent?.trim());
-    expect(labels()).toEqual(['Charlie', 'Alpha', 'Beta']);
+    expect(labels()).toEqual(['Charlie', 'Alpha', 'Beta', 'Echo', 'Delta', 'Foxtrot']);
 
     const sortBtn = portalRoot().querySelector('button[aria-label*="Sort"]') as HTMLButtonElement;
     sortBtn.click();
     fixture.detectChanges();
-    expect(labels()).toEqual(['Alpha', 'Beta', 'Charlie']);
+    expect(labels()).toEqual(['Alpha', 'Beta', 'Charlie', 'Delta', 'Echo', 'Foxtrot']);
 
     sortBtn.click();
     fixture.detectChanges();
-    expect(labels()).toEqual(['Charlie', 'Beta', 'Alpha']);
+    expect(labels()).toEqual(['Foxtrot', 'Echo', 'Delta', 'Charlie', 'Beta', 'Alpha']);
 
     sortBtn.click();
     fixture.detectChanges();
-    expect(labels()).toEqual(['Charlie', 'Alpha', 'Beta']);
+    expect(labels()).toEqual(['Charlie', 'Alpha', 'Beta', 'Echo', 'Delta', 'Foxtrot']);
   });
 });

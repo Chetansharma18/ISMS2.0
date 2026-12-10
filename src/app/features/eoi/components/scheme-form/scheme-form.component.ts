@@ -1,12 +1,9 @@
 // ui-guard-allow: page-frame - the Apply-for-EOI wizard has its own stepper layout
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Location } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { DocumentViewerModalComponent } from '../../../../shared/components/document-viewer-modal/document-viewer-modal.component';
 import { StepperComponent } from '../../../../shared/components/stepper/stepper.component';
 import {
   ButtonComponent,
-  IconComponent,
   PageHeaderComponent,
   PaymentSuccessModalComponent,
   type PaymentReceiptRow
@@ -29,7 +26,6 @@ export type { EoiDocumentItem } from './scheme-form.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonComponent,
-    IconComponent,
     PageHeaderComponent,
     PaymentSuccessModalComponent,
     StepperComponent,

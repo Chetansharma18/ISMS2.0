@@ -23,6 +23,7 @@ export interface MasterFieldConfig<T = any> {
   maxFileSizeMb?: number;
   /** Minimum numeric value (only used for type: 'number') */
   min?: number;
+  max?: number;
   /** Static options, or a function returning options (used for 'select'/'permissions') */
   options?: string[] | (() => string[]);
   /** Options whose displayed label differs from the sent value (e.g. `{ value: '1', label: 'Own', prefix: '1' }`). */

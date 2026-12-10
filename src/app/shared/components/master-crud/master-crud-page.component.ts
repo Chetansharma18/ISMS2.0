@@ -591,8 +591,11 @@ const ADD_FORM = '\u0000add';
                     appInput
                     type="number"
                     [min]="field.min ?? 0"
+                    [max]="field.max ?? 9999999999"
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
+                    (keydown)="onNumberKeyDown($event, field)"
+                    (input)="onNumberInput($event, field)"
                     [invalid]="fieldInvalid(field)"
                     [class.is-edited]="isFieldEdited(field)"
                     class="w-full"
@@ -1022,6 +1025,36 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   onSearchChange(val: string): void {
     this.searchQuery.set(val);
     if (!this.isServer()) this.load();
+  }
+
+  onNumberKeyDown(event: KeyboardEvent, field: MasterFieldConfig): void {
+    const min = field.min ?? 0;
+    if (min >= 0 && (event.key === '-' || event.key === '+' || event.key === 'e' || event.key === 'E')) {
+      event.preventDefault();
+      return;
+    }
+    const maxDigits = field.maxLength ?? 10;
+    if (/^\d$/.test(event.key)) {
+      const input = event.target as HTMLInputElement | null;
+      const currentDigits = (input?.value ?? '').replace(/\D/g, '');
+      const hasSelection = input && input.selectionStart !== null && input.selectionEnd !== null && input.selectionStart !== input.selectionEnd;
+      if (!hasSelection && currentDigits.length >= maxDigits) {
+        event.preventDefault();
+      }
+    }
+  }
+
+  onNumberInput(event: Event, field: MasterFieldConfig): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const maxDigits = field.maxLength ?? 10;
+    const raw = input.value;
+    const digitsOnly = raw.replace(/\D/g, '');
+    if (digitsOnly.length > maxDigits) {
+      const trimmed = digitsOnly.slice(0, maxDigits);
+      input.value = trimmed;
+      this.formData[field.key] = trimmed === '' ? null : Number(trimmed);
+    }
   }
 
   colSpanClass(field: MasterFieldConfig): string {

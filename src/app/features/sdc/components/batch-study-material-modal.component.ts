@@ -7,7 +7,7 @@ import {
   FormSectionComponent,
   FormSelectComponent,
   IconComponent,
-  ModalComponent,
+  SubPageComponent,
   TableColumn,
   TableComponent
 } from '../../../shared';
@@ -55,21 +55,19 @@ interface MaterialRow {
     FormSectionComponent,
     FormSelectComponent,
     IconComponent,
-    ModalComponent,
+    SubPageComponent,
     TableComponent
   ],
   template: `
     @if (batch(); as b) {
-      <app-modal
+      <app-sub-page
         title="Study Material"
         [subtitle]="b.batchCode + ' • ' + b.courseName"
-        size="xl"
-        [closeOnBackdrop]="false"
-        (close)="closed.emit()"
+        backLabel="Back to Batch Management"
+        (back)="closed.emit()"
       >
         @let errs = errors();
-        <div class="space-y-5">
-          <app-filter-tabs [options]="tabs()" [value]="tab()" (valueChange)="onTab($event)" />
+        <app-filter-tabs [options]="tabs()" [value]="tab()" (valueChange)="onTab($event)" />
 
           @if (tab() === 'UPLOAD') {
             <app-form-section class="block" [title]="editingId() ? 'Edit Material' : 'Add Material'">
@@ -217,8 +215,7 @@ interface MaterialRow {
               />
             </app-form-section>
           }
-        </div>
-      </app-modal>
+      </app-sub-page>
     }
 
     <!-- Title with its description below -->

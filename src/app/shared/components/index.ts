@@ -36,3 +36,5 @@ export * from './bar-chart/bar-chart.component';
 export * from './document-sheet-modal/document-sheet-modal.component';
 export * from './detail-view/detail-view.component';
 export * from './form-controls/form-field/form-field.component';
+export * from './sub-page/sub-page.component';
+export * from './sub-page/detail-field.component';

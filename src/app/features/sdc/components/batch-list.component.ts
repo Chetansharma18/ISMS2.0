@@ -45,6 +45,10 @@ import {
     IconComponent
   ],
   template: `
+    @if (materialBatchId(); as batchId) {
+      <!-- In-Screen Study Material Page (approved batches) -->
+      <app-batch-study-material-modal [batchId]="batchId" (closed)="materialBatchId.set(null)" />
+    } @else {
     <!-- Page Header + Search + Batches Table via the shared ListPageComponent -->
     <app-list-page
       title="Batch Management"
@@ -257,6 +261,7 @@ import {
         </ng-template>
 
     </app-list-page>
+    }
 
     <!-- Assign Attender User (approved batches) -->
     @if (assigningBatch(); as target) {
@@ -268,11 +273,6 @@ import {
         (confirmed)="confirmAttender($event)"
         (closed)="assigningBatch.set(null)"
       />
-    }
-
-    <!-- Upload Study Material (approved batches) -->
-    @if (materialBatchId(); as batchId) {
-      <app-batch-study-material-modal [batchId]="batchId" (closed)="materialBatchId.set(null)" />
     }
 
     <!-- Confirmation Modal for Withdrawing Batch -->

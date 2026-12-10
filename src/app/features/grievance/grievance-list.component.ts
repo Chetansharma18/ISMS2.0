@@ -6,11 +6,12 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {
   ListPageComponent,
+  SubPageComponent,
+  DetailFieldComponent,
   ButtonComponent,
   IconComponent,
   ActionModalComponent,
   StatusBadgeComponent,
-  EmptyStateComponent,
   InputDirective,
   DropdownComponent,
   TableColumn
@@ -31,6 +32,8 @@ export type { Grievance };
     RouterModule,
     FormsModule,
     ListPageComponent,
+    SubPageComponent,
+    DetailFieldComponent,
     ButtonComponent,
     IconComponent,
     ActionModalComponent,
@@ -39,6 +42,46 @@ export type { Grievance };
     DropdownComponent
   ],
   template: `
+    @if (isViewModalOpen() && selectedTicket(); as ticket) {
+      <app-sub-page
+        title="Ticket Details"
+        [subtitle]="ticket.title"
+        backLabel="Back to Grievance"
+        (back)="closeViewModal()"
+      >
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+          <app-detail-field label="Status">
+            <div class="flex items-center mt-0.5">
+              <app-status-badge [variant]="statusVariant(ticket.status)" class="whitespace-nowrap min-w-fit">
+                {{ ticket.status }}
+              </app-status-badge>
+            </div>
+          </app-detail-field>
+          <app-detail-field label="Issue Type" [value]="ticket.issueType" />
+          <app-detail-field label="Scheme" [value]="ticket.schemeName || 'General / All Schemes'" />
+          <app-detail-field label="Date & Time" [value]="(ticket.submittedAt | date:'medium') || '-'" />
+          <app-detail-field label="Title" [value]="ticket.title" [span]="2" />
+          <app-detail-field label="Description" [span]="3">
+            <div class="text-sm font-normal text-slate-800 whitespace-pre-wrap leading-relaxed">{{ ticket.description }}</div>
+          </app-detail-field>
+        </div>
+
+        @if (ticket.attachment && ticket.attachment !== 'None') {
+          <app-detail-field label="Attachment">
+            <a href="#" (click)="openPreview(ticket); $event.preventDefault();" class="text-sm font-normal text-sky-600 hover:text-sky-700 hover:underline flex items-center gap-1.5 w-fit break-all">
+              <app-icon name="paperclip" [stroke]="2" class="shrink-0" />
+              {{ ticket.attachment }}
+            </a>
+          </app-detail-field>
+        }
+
+        @if (ticket.status !== 'Open' && ticket.comments) {
+          <app-detail-field label="Admin Comments">
+            <div class="text-sm font-normal text-amber-900 whitespace-pre-wrap leading-relaxed">{{ ticket.comments }}</div>
+          </app-detail-field>
+        }
+      </app-sub-page>
+    } @else {
     <app-list-page
       [title]="'Grievance'"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Grievance' }]"
@@ -122,6 +165,7 @@ export type { Grievance };
         </div>
       </div>
     </app-list-page>
+    }
 
     <ng-template #schemeTemplate let-item>
       <div class="max-w-[220px]" [title]="item.schemeName || 'General / All Schemes'">
@@ -225,78 +269,6 @@ export type { Grievance };
             }
           </div>
         </div>
-      </app-action-modal>
-
-      <!-- View Ticket Modal -->
-      <app-action-modal
-        [isOpen]="isViewModalOpen()"
-        [title]="'Ticket Details'"
-        primaryLabel="Close"
-        secondaryLabel=""
-        [showPrimaryArrow]="false"
-        [showCloseButton]="true"
-        [showAccentBar]="false"
-        [showFooterDivider]="false"
-        (primaryAction)="closeViewModal()"
-        (close)="closeViewModal()"
-      >
-        @if (selectedTicket()) {
-          <div class="mt-5 space-y-4 text-left">
-            <div class="grid grid-cols-2 gap-4">
-              <div class="min-w-0">
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Status</label>
-                <div class="flex items-center">
-                  <app-status-badge [variant]="statusVariant(selectedTicket()!.status)" class="whitespace-nowrap min-w-fit">
-                    {{ selectedTicket()!.status }}
-                  </app-status-badge>
-                </div>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Issue Type</label>
-                <div class="text-[13px] font-semibold text-slate-800">{{ selectedTicket()!.issueType }}</div>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Scheme</label>
-              <div class="text-[13px] font-semibold text-slate-800">{{ selectedTicket()!.schemeName || 'General / All Schemes' }}</div>
-            </div>
-            
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Date & Time</label>
-              <div class="text-[13px] font-semibold text-slate-800">{{ selectedTicket()!.submittedAt | date:'medium' }}</div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Title</label>
-              <div class="text-[14px] font-medium text-slate-800">{{ selectedTicket()!.title }}</div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Description</label>
-              <div class="text-[13px] text-slate-700 bg-slate-50 p-3 rounded-md border border-slate-200 whitespace-pre-wrap leading-relaxed">{{ selectedTicket()!.description }}</div>
-            </div>
-
-            @if (selectedTicket()!.attachment && selectedTicket()!.attachment !== 'None') {
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Attachment</label>
-                <a href="#" (click)="openPreview(selectedTicket()!); $event.preventDefault();" class="text-[13px] font-medium text-sky-600 hover:text-sky-700 hover:underline flex items-center gap-1.5 w-fit break-all">
-                  <app-icon name="paperclip" [stroke]="2" class="shrink-0" />
-                  {{ selectedTicket()!.attachment }}
-                </a>
-              </div>
-            }
-
-            @if (selectedTicket()!.status !== 'Open' && selectedTicket()!.comments) {
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Admin Comments</label>
-                <div class="text-[13px] text-amber-900 bg-amber-50 p-3 rounded-md border border-amber-200/60 whitespace-pre-wrap leading-relaxed">
-                  {{ selectedTicket()!.comments }}
-                </div>
-              </div>
-            }
-          </div>
-        }
       </app-action-modal>
   `
 })

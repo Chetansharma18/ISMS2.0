@@ -517,6 +517,11 @@ export class SidebarComponent {
       return 'dept-mou';
     }
 
+    // The agency's MoU
+    if (url.startsWith('/tp/mou')) {
+      return 'tp-mou';
+    }
+
     // 4. Sanction Order
     if (url.includes('sanction-order')) {
       return this.isDeptAdmin() ? 'dept-sanction-orders' : 'sanction-order';

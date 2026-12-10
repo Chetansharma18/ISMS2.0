@@ -23,15 +23,35 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   EoiApplications: {
     route: '/tenders',
     icon: 'clipboard',
-    alsoGoverns: ['/scheme-form', '/tender-status'],
+    alsoGoverns: ['/scheme-form', '/tender-status', '/tp/sanction-orders', '/tp/mou', '/ipa'],
     /** The applicant follows each application (clarifications, result, result order, appeal) on EOI Status. */
-    extraLinks: [{ key: 'eoi-status', label: 'EOI Status', route: '/tender-status', icon: 'clock' }]
+    extraLinks: [
+      { key: 'eoi-status', label: 'EOI Status', route: '/tender-status', icon: 'clock' },
+      { key: 'my-sanction-orders', label: 'Sanction Order', route: '/tp/sanction-orders', icon: 'inbox' },
+      { key: 'my-mou', label: 'MoU', route: '/tp/mou', icon: 'file' },
+      { key: 'my-ipa', label: 'In-Principal Approval (IPA)', route: '/ipa', icon: 'document' }
+    ]
   },
   /**
    * Committee review of submitted EOI applications: the EOI list first (EOI Responses), then each EOI's
    * Applicant Submissions and the Scrutiny Desk of one application.
    */
   EoiResponses: { route: '/admin/eoi-view', icon: 'clipboard', alsoGoverns: ['/admin/responses', '/admin/review', '/admin/result-orders'] },
+  /** Sanction orders: prepare (EoiSanctionOrders) and sign / publish (EoiSanctionApprove) share one screen and one link. */
+  EoiSanctionOrders: { route: '/admin/sanction-orders', icon: 'document' },
+  EoiSanctionApprove: { route: '/admin/sanction-orders', icon: 'document' },
+  /** The sanction order text template (backend): one active version per scheme plus a default. */
+  SanctionOrderTemplates: { route: '/admin/sanction-order-templates', icon: 'edit' },
+  /**
+   * After the sanction order: the agencies' MoUs (accept / reject) and their In-Principal Approvals (draft, sign, publish
+   * share one screen). The texts are edited per EOI from those screens (MouTemplates, IpaTemplates).
+   */
+  Mou: { route: '/admin/mou', icon: 'document' },
+  MouTemplates: { route: '/admin/mou', icon: 'edit', alsoGoverns: ['/admin/mou-template'] },
+  Ipa: { route: '/admin/ipa', icon: 'shield-check' },
+  IpaSign: { route: '/admin/ipa', icon: 'shield-check' },
+  IpaPublish: { route: '/admin/ipa', icon: 'shield-check' },
+  IpaTemplates: { route: '/admin/ipa', icon: 'edit', alsoGoverns: ['/admin/ipa-template'] },
   /** One Time Registration of the organisation. */
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },
@@ -42,5 +62,11 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   FormManager: { route: '/admin/dynamic-form-builder', icon: 'list' },
 
   // Category: transactions
-  PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' }
+  PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' },
+
+  // Category: master data
+  /** Finance Master (backend Features/Finance): one screen with a tab per finance type; any finance permission opens it. */
+  FinanceSchemes: { route: '/admin/master/finance', icon: 'list' },
+  FinanceCourses: { route: '/admin/master/finance', icon: 'list' },
+  FinanceApprove: { route: '/admin/master/finance', icon: 'list' }
 };

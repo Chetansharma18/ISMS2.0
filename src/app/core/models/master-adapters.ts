@@ -205,11 +205,20 @@ export const COURSE_ADAPTER: ResourceAdapter<CourseMasterItem> = {
       courseValidUpToDate:
         raw['courseValidUpToDate'] !== undefined ? text(raw['courseValidUpToDate']) || '-' : formatShortDate(raw['validUpToDate']),
       remark: firstText(raw, 'remark'),
+      daysResidential: raw['daysResidential'] == null ? null : num(raw['daysResidential']),
+      daysNonResidential: raw['daysNonResidential'] == null ? null : num(raw['daysNonResidential']),
+      minQualification: firstText(raw, 'minQualification') || '*As per MC',
+      qualificationDetails: firstText(raw, 'qualificationDetails'),
       status: statusOf(raw)
     };
   },
   toApi: patch =>
     buildRequest(patch as Raw, {
+      // 0 clears a day count on the backend.
+      daysResidential: v => ['daysResidential', numOrNull(v) ?? 0],
+      daysNonResidential: v => ['daysNonResidential', numOrNull(v) ?? 0],
+      minQualification: v => ['minQualification', text(v)],
+      qualificationDetails: v => ['qualificationDetails', text(v)],
       sector: v => ['sectorName', text(v)],
       jobRoleName: 'qpJobRoleName',
       jobRoleCode: 'qpJobRoleCode',

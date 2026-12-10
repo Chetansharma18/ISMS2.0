@@ -54,6 +54,7 @@ export const EXISTING_USER_NAV: NavItem[] = [
   ACTIVE_SCHEMES,
   { key: 'tender-status', label: 'EOI Status', link: '/tender-status', icon: 'clock' },
   { key: 'sanction-order', label: 'Sanction Order', link: '/tp/sanction-orders', icon: 'inbox' },
+  { key: 'tp-mou', label: 'MoU', link: '/tp/mou', icon: 'file' },
   { key: 'ipa', label: 'In-Principal Approval (IPA)', link: '/ipa', icon: 'document' },
   { key: 'sdc-management', label: 'SDC Management', link: '/sdcs', icon: 'building' },
   { key: 'batch-management', label: 'Batch Management', link: '/batches', icon: 'users' },
@@ -98,7 +99,8 @@ export const MASTER_NAV: NavSubItem[] = [
   { label: 'Doc Master', link: '/admin/master/doc' },
   { label: 'Annexure Master', link: '/admin/master/annexure' },
   { label: 'Remark Master', link: '/admin/master/remark' },
-  { label: 'Grading Master', link: '/admin/master/grading' }
+  { label: 'Grading Master', link: '/admin/master/grading' },
+  { label: 'Finance Master', link: '/admin/master/finance' }
 ];
 
 export const USER_MANAGEMENT_NAV: NavSubItem[] = [

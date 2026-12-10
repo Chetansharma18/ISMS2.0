@@ -15,16 +15,16 @@ function create(): CourseMasterComponent {
 }
 
 describe('CourseMasterComponent', () => {
-  it('configures exactly 6 compact table columns to prevent table slider', () => {
+  it("configures 8 compact table columns: the course plus the IPA's days and Min. Qual.", () => {
     const comp = create();
     expect(comp.config.title).toBe('Course Master');
     expect(comp.config.entityLabel).toBe('Course');
     expect(comp.config.dataKey).toBe('COURSES');
 
-    // Exactly 6 primary table columns: sNo, jobRoleName, jobRoleCode, sector, nsqfLevel, totalQpHours
-    expect(comp.config.columns.length).toBe(6);
+    // The course, and the IPA's Duration (days R / NR, hours) and Min. Qual. columns.
+    expect(comp.config.columns.length).toBe(8);
     const keys = comp.config.columns.map(c => c.key);
-    expect(keys).toEqual(['sNo', 'jobRoleName', 'jobRoleCode', 'sector', 'nsqfLevel', 'totalQpHours']);
+    expect(keys).toEqual(['sNo', 'jobRoleName', 'jobRoleCode', 'sector', 'nsqfLevel', 'totalQpHours', 'daysResidential', 'minQualification']);
   });
 
   it('provides all 12+ comprehensive detail columns for the View modal', () => {

@@ -30,6 +30,31 @@ export type CrudAction = keyof MasterEndpoints;
 const endpoint = (method: ApiMethod, url: EndpointUrlResolver): EndpointDef => ({ url, method });
 const byId = (base: string) => (id: string | number) => `${base}/${encodeURIComponent(String(id))}`;
 
+/** The endpoints every Finance Master type has: list, form, one version, its history, add / edit / delete a draft, approve, revise. */
+function financeType(base: string) {
+  const sub = (path: string) => (id: string | number) => `${byId(base)(id)}/${path}`;
+  return {
+    LIST: endpoint('GET', base),
+    FORM: endpoint('GET', `${base}/form`),
+    GET: endpoint('GET', byId(base)),
+    HISTORY: endpoint('GET', sub('history')),
+    ADD: endpoint('POST', base),
+    SAVE: endpoint('PUT', byId(base)),
+    DELETE: endpoint('DELETE', byId(base)),
+    APPROVE: endpoint('POST', sub('approve')),
+    REVISE: endpoint('POST', sub('revise'))
+  };
+}
+
+/**
+ * `${orderId}` or `${orderId}/${childId}` -> /sanction-orders/{orderId}/<segments>[/{childId}] (each part encoded),
+ * e.g. sanctionPath('7/12', 'lines') -> /sanction-orders/7/lines/12.
+ */
+const sanctionPath = (key: string | number, ...segments: string[]): string => {
+  const [orderId, childId] = String(key).split('/').map(encodeURIComponent);
+  return `/sanction-orders/${orderId}/${segments.join('/')}${childId ? `/${childId}` : ''}`;
+};
+
 /** `${eoiId}/${orderId}/<rest>` -> /eoi/responses/notices/{eoiId}/orders/{orderId}/<rest> (each segment encoded). */
 const orderPath = (id: string | number): string => {
   const [eoiId, orderId, ...rest] = String(id).split('/').map(encodeURIComponent);
@@ -298,7 +323,143 @@ export const API_ENDPOINTS = {
   SUBMITTED_TENDERS: crud('/eoi/submitted-tenders'),
   /** Sanction orders that sanction the signed-in training partner */
   TP_SANCTION_ORDERS: readOnly('/tp/sanction-orders'),
-  /** Signed MoU documents */
+  /**
+   * Sanction orders on the backend (Features/SanctionOrders). Ids with several parts are passed as one string:
+   * `${orderId}/${lineId}`, `${orderId}/${applicationId}`, `${orderId}/${draftNo}`.
+   */
+  SANCTION: {
+    LIST: endpoint('GET', '/sanction-orders'),
+    /** Every released order, newest first: `?eoiRefNo=` (part of it), `search=` (order no., scheme, agency), `from=` / `to=` (release date), `page=`. */
+    PUBLISHED: endpoint('GET', '/sanction-orders/published'),
+    /** `?eoiRefNo=` (exact): every order of the EOI, oldest first, with changes and download links. */
+    HISTORY: endpoint('GET', '/sanction-orders/history'),
+    /** `?eoiRefNo=`: are the EOI's results final, and is there already an order. */
+    ELIGIBILITY: endpoint('GET', '/sanction-orders/eligibility'),
+    /** `{ eoiRefNo }` */
+    OPEN: endpoint('POST', '/sanction-orders'),
+    GET: endpoint('GET', byId('/sanction-orders')),
+    OPTIONS: endpoint('GET', (id: string | number) => sanctionPath(id, 'options')),
+    SIGNERS: endpoint('GET', (id: string | number) => sanctionPath(id, 'signers')),
+    /** `?key=` Application ID or SSO ID */
+    LOOKUP: endpoint('GET', (id: string | number) => sanctionPath(id, 'candidates', 'lookup')),
+    ADD_LINE: endpoint('POST', (id: string | number) => sanctionPath(id, 'lines')),
+    UPDATE_LINE: endpoint('PUT', (key: string | number) => sanctionPath(key, 'lines')),
+    DELETE_LINE: endpoint('DELETE', (key: string | number) => sanctionPath(key, 'lines')),
+    /** PUT `{ reason }` leaves the agency out; DELETE brings it back. */
+    EXCLUDE: endpoint('PUT', (key: string | number) => sanctionPath(key, 'exclusions')),
+    INCLUDE: endpoint('DELETE', (key: string | number) => sanctionPath(key, 'exclusions')),
+    /** `{ content, signerSsoId, budgetOverrunReason }` */
+    CONTENT: endpoint('PUT', (id: string | number) => sanctionPath(id, 'content')),
+    /** The draft's text = the scheme's current template (backend). */
+    RELOAD_TEMPLATE: endpoint('POST', (id: string | number) => sanctionPath(id, 'content', 'reload-template')),
+    GENERATE: endpoint('POST', (id: string | number) => sanctionPath(id, 'generate')),
+    /** Latest draft PDF (`${orderId}`) or one draft (`${orderId}/${draftNo}`). */
+    DRAFT: endpoint('GET', (key: string | number) => sanctionPath(key, 'drafts')),
+    DISCARD: endpoint('POST', (id: string | number) => sanctionPath(id, 'discard')),
+    /** `{ otp }` from OTP.SEND `{ action: 'sanction-sign', id }` */
+    ESIGN: endpoint('POST', (id: string | number) => sanctionPath(id, 'esign')),
+    /** `{ otp }` from OTP.SEND `{ action: 'sanction-publish', id }` */
+    PUBLISH: endpoint('POST', (id: string | number) => sanctionPath(id, 'publish')),
+    /** `{ reason }` */
+    CANCEL: endpoint('POST', (id: string | number) => sanctionPath(id, 'cancel')),
+    SIGNED: endpoint('GET', (id: string | number) => sanctionPath(id, 'signed')),
+    /** The signed-in agency's released orders (its own lines only) and their signed PDFs. */
+    MINE: endpoint('GET', '/my/sanction-orders'),
+    MY_SIGNED: endpoint('GET', (id: string | number) => `/my/sanction-orders/${encodeURIComponent(String(id))}/signed`)
+  },
+  /** Sanction order text templates, kept on the backend (one active version per scheme, plus a default for all). */
+  SANCTION_TEMPLATES: {
+    /** `?schemeId=`: every version, newest first. */
+    LIST: endpoint('GET', '/sanction-order-templates'),
+    /** The default row and every active scheme with its active template version. */
+    SCHEMES: endpoint('GET', '/sanction-order-templates/schemes'),
+    /** `?schemeId=` (none: the default): the text a new order starts from, and its source. */
+    EFFECTIVE: endpoint('GET', '/sanction-order-templates/effective'),
+    /** `{ schemeId, content }`: saves a new active version. */
+    SAVE: endpoint('POST', '/sanction-order-templates')
+  },
+  /**
+   * The one OTP call for every action confirmed with an OTP: `{ action, id }` sends the code to the signed-in user's
+   * mobile. Actions: sanction-sign, sanction-publish (id = order), ipa-sign, ipa-publish (id = EOI). The action's own
+   * endpoint then takes `{ otp }`.
+   */
+  OTP: {
+    SEND: endpoint('POST', '/otp/send')
+  },
+
+  /** MoU of the agencies on a released sanction order (Features/Mou). */
+  MOU: {
+    /** EOIs with a released sanction order, with MoU counts. */
+    EOIS: endpoint('GET', '/mou/eois'),
+    /** `?eoiRefNo=`: the EOI's MoU text (newest version or built-in) and its versions. */
+    TEMPLATE: endpoint('GET', '/mou/template'),
+    /** `{ eoiRefNo, content }`: a new version. */
+    SAVE_TEMPLATE: endpoint('PUT', '/mou/template'),
+    /** `{ eoiRefNo }`: agencies download the newest version from now on. */
+    PUBLISH_TEMPLATE: endpoint('POST', '/mou/template/publish'),
+    /** `?eoiRefNo=&version=`: preview PDF. */
+    TEMPLATE_PDF: endpoint('GET', '/mou/template/pdf'),
+    /** `?eoiRefNo=&status=`: every agency of the EOI with its MoU. */
+    LIST: endpoint('GET', '/mou'),
+    GET: endpoint('GET', byId('/mou')),
+    /** `${mouId}` (newest upload) or `${mouId}?uploadNo=` via params. */
+    FILE: endpoint('GET', (id: string | number) => `/mou/${encodeURIComponent(String(id))}/file`),
+    /** If-Match; creates the company's first IPA draft. */
+    ACCEPT: endpoint('POST', (id: string | number) => `/mou/${encodeURIComponent(String(id))}/accept`),
+    /** If-Match; `{ reason }` */
+    REJECT: endpoint('POST', (id: string | number) => `/mou/${encodeURIComponent(String(id))}/reject`)
+  },
+  /** The signed-in agency's MoUs (id = EOI id). */
+  MY_MOU: {
+    LIST: endpoint('GET', '/my/mou'),
+    PDF: endpoint('GET', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/pdf`),
+    /** multipart `file` (PDF) */
+    UPLOAD: endpoint('POST', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/upload`),
+    FILE: endpoint('GET', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/file`)
+  },
+
+  /** In-Principal Approvals on the backend (Features/Ipa). */
+  IPA_ORDERS: {
+    EOIS: endpoint('GET', '/ipa/eois'),
+    /** `?eoiRefNo=` */
+    TEMPLATE: endpoint('GET', '/ipa/template'),
+    /** `{ eoiRefNo, content }` */
+    SAVE_TEMPLATE: endpoint('PUT', '/ipa/template'),
+    /** `?eoiRefNo=`: companies with their targets and IPAs; what can be signed / published. */
+    SUMMARY: endpoint('GET', '/ipa/summary'),
+    /** `?eoiRefNo=&status=&page=` */
+    LIST: endpoint('GET', '/ipa'),
+    OPTIONS: endpoint('GET', '/ipa/options'),
+    GET: endpoint('GET', byId('/ipa')),
+    /** The IPA as a PDF: a draft as it will print, a signed one as signed. */
+    PDF: endpoint('GET', (id: string | number) => `/ipa/${encodeURIComponent(String(id))}/pdf`),
+    /** If-Match; `{ content, lines }` */
+    SAVE: endpoint('PUT', byId('/ipa')),
+    /** If-Match */
+    DISCARD: endpoint('DELETE', byId('/ipa')),
+    /** `{ applicationId }`: additional IPA. */
+    CREATE: endpoint('POST', '/ipa'),
+    /** `{ applicationId, reason }` */
+    WITHDRAW: endpoint('POST', '/ipa/withdraw'),
+    /** `{ eoiRefNo, otp }` from OTP.SEND `{ action: 'ipa-sign', id: eoiId }` */
+    SIGN: endpoint('POST', '/ipa/sign'),
+    /** `{ eoiRefNo, otp }` from OTP.SEND `{ action: 'ipa-publish', id: eoiId }` */
+    PUBLISH: endpoint('POST', '/ipa/publish')
+  },
+  /** The signed-in company's published IPAs. */
+  MY_IPA: {
+    LIST: endpoint('GET', '/my/ipa'),
+    PDF: endpoint('GET', (id: string | number) => `/my/ipa/${encodeURIComponent(String(id))}/pdf`)
+  },
+  // Finance Master (backend Features/Finance): one screen, one tab per finance type. Edits, deletes and approvals send
+  // the record's concurrencyStamp as If-Match. Approve: FinanceApprove (never by the record's own preparer).
+  FINANCE: {
+    TYPES: endpoint('GET', '/finance/types')
+  },
+  FINANCE_SCHEMES: financeType('/finance/schemes'),
+  FINANCE_COURSES: financeType('/finance/courses'),
+
+  /** Signed MoU documents of the old browser-only MoU page (replaced by MOU). */
   MOU_DOCUMENTS: crud('/mou/documents'),
 
   // In-Principle Approvals

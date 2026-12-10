@@ -80,9 +80,15 @@ export function recordFormValues(
     if (f.type === 'file') values[f.key] = null;
     else if (f.type === 'boolean') values[f.key] = value === undefined ? false : isOn(value);
     else if (f.type === 'multiselect') {
-      values[f.key] = Array.isArray(value)
-        ? value.map(v => String(v))
-        : typeof value === 'string' && value.trim() ? value.split(',').map(s => s.trim()).filter(Boolean) : [];
+      let multi = value;
+      if ((multi === undefined || multi === null || (Array.isArray(multi) && multi.length === 0)) && f.key.endsWith('Ids')) {
+        const base = f.key.slice(0, -3);
+        const alt = valueOf(`${base}s`) ?? valueOf(base);
+        if (Array.isArray(alt)) multi = alt;
+      }
+      values[f.key] = Array.isArray(multi)
+        ? multi.map(v => (typeof v === 'object' && v !== null && 'id' in v ? String((v as { id: unknown }).id) : String(v)))
+        : typeof multi === 'string' && multi.trim() ? multi.split(',').map(s => s.trim()).filter(Boolean) : [];
     } else values[f.key] = value === undefined || value === null ? '' : typeof value === 'number' && f.type === 'number' ? value : String(value);
   }
   return values;

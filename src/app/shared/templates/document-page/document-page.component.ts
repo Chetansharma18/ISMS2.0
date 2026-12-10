@@ -13,7 +13,6 @@ import { IconComponent } from '../../components/icon/icon.component';
  *       <button appButton variant="outline" size="lg" (click)="save()">Save</button>
  *       <button appButton size="lg" (click)="sign()">E-Sign</button>
  *     </ng-container>
- *     <app-checklist afterSheet ... />   (not printed, below the actions)
  *     <app-esign-modal overlay ... />
  *   </app-document-page>
  *
@@ -29,7 +28,7 @@ import { IconComponent } from '../../components/icon/icon.component';
     <div class="w-full min-h-screen bg-slate-50 text-[#1F2933] font-sans py-6 px-3 sm:px-6 lg:px-8 print:bg-white print:p-0">
 
       @if (toast()) {
-        <div class="fixed top-5 right-5 z-50 px-4 py-3 bg-navy text-white rounded-lg shadow-xl text-xs sm:text-sm font-semibold" role="status">
+        <div class="fixed top-5 right-5 z-[1100] px-4 py-3 bg-navy text-white rounded-lg shadow-xl text-xs sm:text-sm font-semibold" role="status">
           {{ toast() }}
         </div>
       }
@@ -59,11 +58,7 @@ import { IconComponent } from '../../components/icon/icon.component';
 
         <div class="flex items-center justify-end gap-2.5 font-sans print:hidden pt-2 empty:hidden">
           <ng-content select="[actions]" />
-        </div>        <!-- Working parts that are not printed (checklists, history): below the action bar. -->
-        <div class="font-sans print:hidden empty:hidden">
-          <ng-content select="[afterSheet]" />
         </div>
-
       </div>
 
       <ng-content select="[overlay]" />

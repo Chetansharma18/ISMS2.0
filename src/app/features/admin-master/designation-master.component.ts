@@ -9,6 +9,8 @@ import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
 import { DesignationMasterItem } from '../../core/models/admin-masters.model';
 import { DataEngineService } from '../../core/services/data-engine.service';
+import { StorageService } from '../../core/services/storage.service';
+import { TableAccessService } from '../../core/permissions/table-access.service';
 
 export type { DesignationMasterItem };
 
@@ -79,7 +81,9 @@ export class DesignationMasterComponent {
   readonly config = CONFIG;
 
   constructor() {
-    if (inject(DataEngineService).isMock('DESIGNATIONS')) return;
+    const tableAccess = inject(TableAccessService);
+    if (!inject(StorageService).getItem('isms_user') || inject(DataEngineService).isMock('DESIGNATIONS')) return;
+    if (tableAccess.loaded() && !tableAccess.can('Designations', 'GET')) return;
     inject(HttpService)
       .call<unknown>(API_ENDPOINTS.DESIGNATION_DEPARTMENTS.LIST, { flags: { skipErrorToast: true } })
       .pipe(takeUntilDestroyed())

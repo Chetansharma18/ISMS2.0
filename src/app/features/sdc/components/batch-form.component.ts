@@ -3,13 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  ActionModalComponent,
   ButtonComponent,
   FormInputComponent,
   FormSectionComponent,
   FormSelectComponent,
   IconComponent,
   PageShellComponent,
+  PaymentSuccessModalComponent,
+  type PaymentReceiptRow,
   StepperComponent,
   StepperStep,
   formatDateTime,
@@ -48,9 +49,6 @@ import {
 import { BatchCameraTableComponent } from './batch-form/batch-camera-table.component';
 import { BatchFacultyTableComponent } from './batch-form/batch-faculty-table.component';
 import { BatchHostelTableComponent } from './batch-form/batch-hostel-table.component';
-
-/** How long the payment success screen stays up before the batch details open by themselves. */
-const PSD_SUCCESS_REDIRECT_MS = 2500;
 
 /** Details of the selected course, worked out from the Course Master (or from the IPA when the master has no such course). */
 interface CourseInfo {
@@ -96,7 +94,7 @@ function sumHours(text: string): number {
   selector: 'app-batch-form',
   standalone: true,
   imports: [
-    ActionModalComponent,
+    PaymentSuccessModalComponent,
     ButtonComponent,
     FormInputComponent,
     FormSectionComponent,
@@ -454,51 +452,21 @@ function sumHours(text: string): number {
       </div>
 
       <!-- =====================================================================
-           PSD PAYMENT SUCCESS (cannot be dismissed: it opens Step 2 by itself)
+           PSD PAYMENT SUCCESS MODAL
            ===================================================================== -->
-      <app-action-modal
+      <app-payment-success-modal
         [isOpen]="showSuccessModal()"
-        accentBarClass="bg-navy"
-        [showCloseButton]="false"
-        [closeOnBackdrop]="false"
-        maxWidthClass="max-w-md"
-        primaryLabel=""
-        secondaryLabel=""
-        (close)="keepOpen()"
-      >
-        <div class="text-center space-y-5">
-          <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 text-navy flex items-center justify-center shadow-inner ring-4 ring-slate-50">
-            <app-icon name="check" size="2xl" [stroke]="3" />
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="text-xl sm:text-2xl font-black text-slate-900 m-0">Payment Successful</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
-              Performance Security Deposit of <strong class="text-slate-900">{{ psdAmountText }}</strong> has been paid.
-            </p>
-          </div>
-
-          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs space-y-2.5">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-              <span class="text-slate-500 text-[11px] font-medium">Transaction ID</span>
-              <span class="tabular-nums font-semibold text-slate-800 text-xs">{{ transactionId() }}</span>
-            </div>
-            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-              <span class="text-slate-500 text-[11px] font-medium">Paid On</span>
-              <span class="font-semibold text-slate-800 text-xs">{{ paymentTimestamp() }}</span>
-            </div>
-            <div class="flex items-center justify-between pt-1">
-              <span class="font-bold text-slate-700 text-xs">Amount Paid</span>
-              <span class="font-black text-navy text-sm">{{ psdAmountText }}</span>
-            </div>
-          </div>
-
-          <p class="flex items-center justify-center gap-2 text-xs text-slate-500 m-0" role="status">
-            <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-slate-300 border-t-navy animate-spin" aria-hidden="true"></span>
-            Taking you to Step 2...
-          </p>
-        </div>
-      </app-action-modal>
+        title="Payment Successful"
+        statusBadge="Payment Verified"
+        [amount]="psdAmountText"
+        subtitle="Your Performance Security Deposit (PSD) has been received and confirmed."
+        [rows]="psdReceiptRows()"
+        [showDownloadReceipt]="true"
+        primaryLabel="Continue to Batch Details"
+        footerNote="Transaction verified · Receipt available for download anytime"
+        (downloadReceipt)="downloadPaymentReceipt()"
+        (closed)="closePsdSuccessModal()"
+      />
     </app-page-shell>
   `
 })
@@ -875,12 +843,6 @@ export class BatchFormComponent implements OnInit {
         });
       }
       this.showSuccessModal.set(true);
-      // The success screen cannot be dismissed: it carries the partner on to Step 2 by itself.
-      setTimeout(() => {
-        this.showSuccessModal.set(false);
-        this.currentStep.set(2);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, PSD_SUCCESS_REDIRECT_MS);
     }, 600);
   }
 
@@ -906,9 +868,18 @@ export class BatchFormComponent implements OnInit {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /** The success screen cannot be dismissed (Escape included). */
-  keepOpen(): void {
-    // intentionally empty
+  readonly psdReceiptRows = computed<PaymentReceiptRow[]>(() => [
+    { label: 'Transaction ID', value: this.transactionId() || '-', numeric: true },
+    { label: 'Receipt Number', value: this.receiptNumber() || '-', numeric: true },
+    { label: 'Paid On', value: this.paymentTimestamp() || '-' },
+    { label: 'Paid To', value: 'RSLDC, Govt. of Rajasthan' },
+    { label: 'Amount Paid', value: this.psdAmountText, numeric: true, highlight: 'emerald' }
+  ]);
+
+  closePsdSuccessModal(): void {
+    this.showSuccessModal.set(false);
+    this.currentStep.set(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   downloadPaymentReceipt(): void {

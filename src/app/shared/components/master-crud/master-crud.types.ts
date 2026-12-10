@@ -23,12 +23,11 @@ export interface MasterFieldConfig<T = any> {
   maxFileSizeMb?: number;
   /** Minimum numeric value (only used for type: 'number') */
   min?: number;
+  max?: number;
   /** Static options, or a function returning options (used for 'select'/'permissions') */
   options?: string[] | (() => string[]);
   /** Options whose displayed label differs from the sent value (e.g. `{ value: '1', label: 'Own', prefix: '1' }`). */
   choices?: { value: string; label: string; prefix?: string }[];
-  /** Adds a search box inside a 'select' dropdown. */
-  searchable?: boolean;
   uppercase?: boolean;
   rows?: number;
   /** Column span out of a 3-column responsive grid (1, 2 or 3). Defaults to 3 (full width). */
@@ -116,12 +115,10 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   hasStatus?: boolean;
   /** Primary submit button label in the modal (defaults to 'Save') */
   primaryActionLabel?: string;
-  /** Primary submit button label when editing (defaults to `primaryActionLabel || 'Save'`). */
+  /** Primary submit button label when editing (defaults to 'Update'). */
   editPrimaryActionLabel?: string;
-  /** Secondary button label when editing (defaults to 'Cancel'). */
+  /** Secondary button label when editing (defaults to 'Discard'). */
   editSecondaryActionLabel?: string;
-  /** Highlights fields whose value differs from the initial record values during edit until submitted. */
-  highlightEditedFields?: boolean;
   /** Dynamic add/edit modal field definitions */
   fields: MasterFieldConfig<T>[];
   /** Max-width tailwind class for the add/edit modal */

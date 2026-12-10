@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, retry, shareReplay, tap, throwError, timer } from 'rxjs';
 import { API_ENDPOINTS } from '../config/api.config';
+import { ApiReadCacheService } from '../http/api-read-cache.service';
 import { HttpService } from '../http/http.service';
 import { isMockEnabled } from '../mock/mock.config';
 import { StorageService } from '../services/storage.service';
@@ -49,6 +50,7 @@ export function isTransientError(error: unknown): boolean {
 @Injectable({ providedIn: 'root' })
 export class TableAccessService {
   private readonly http = inject(HttpService);
+  private readonly apiCache = inject(ApiReadCacheService);
   private readonly storage = inject(StorageService);
   private readonly tableMetadata = inject(TableMetadataService);
 
@@ -80,7 +82,7 @@ export class TableAccessService {
 
   /** Loads the permissions from the API (parallel callers share one request). */
   load(): Observable<void> {
-    if (this.isMock()) return of(undefined);
+    if (this.isMock() || !this.storage.getItem('isms_user')) return of(undefined);
     this.inFlight$ ??= this.http
       .call<unknown>(API_ENDPOINTS.AUTH.PERMISSIONS, { flags: { skipErrorToast: true } })
       .pipe(
@@ -134,7 +136,10 @@ export class TableAccessService {
       this.incomingVersion = version?.trim() || null;
       return;
     }
-    if (!this.inFlight$ && permissionsVersionChanged(this.state(), version)) this.refresh();
+    if (!this.inFlight$ && permissionsVersionChanged(this.state(), version)) {
+      this.apiCache.clear();
+      this.refresh();
+    }
   }
 
   /** Called on a 403: the role may have lost access, so reload (at most once per short window). */
@@ -142,6 +147,7 @@ export class TableAccessService {
     if (this.isMock() || !this.loaded() || this.inFlight$) return;
     if (now - this.lastForbiddenReload < FORBIDDEN_RELOAD_GAP_MS) return;
     this.lastForbiddenReload = now;
+    this.apiCache.clear();
     this.refresh();
   }
 

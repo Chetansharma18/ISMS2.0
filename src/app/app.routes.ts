@@ -195,69 +195,42 @@ export const routes: Routes = [
     redirectTo: 'admin/empanelment-order'
   },
   {
-    // Sanction orders on the backend (features/sanction-orders): list, open by EOI Ref No., editor.
     path: 'admin/sanction-orders',
     loadComponent: () =>
-      import('./features/sanction-orders/sanction-order-list.component').then((m) => m.SanctionOrderListComponent)
+      import('./features/eoi/pages/sanction-order-list/sanction-order-list.component').then(
+        (m) => m.SanctionOrderListComponent
+      )
   },
   {
-    // The sanction order text template, stored on the backend.
-    path: 'admin/sanction-order-templates',
-    loadComponent: () =>
-      import('./features/sanction-orders/sanction-order-templates.component').then((m) => m.SanctionOrderTemplatesComponent)
-  },
-  {
-    // Every published sanction order, searchable by EOI Ref No., with download and the EOI's history.
-    path: 'admin/sanction-orders/published',
-    loadComponent: () =>
-      import('./features/sanction-orders/published-sanction-orders.component').then((m) => m.PublishedSanctionOrdersComponent)
-  },
-  {
-    path: 'admin/sanction-orders/:id',
-    loadComponent: () =>
-      import('./features/sanction-orders/sanction-order-editor.component').then((m) => m.SanctionOrderEditorComponent)
-  },
-  {
-    // In-Principal Approvals on the backend (features/ipa-orders): EOIs, then the companies of one EOI
-    // (?eoiRefNo=, sign / publish all), one IPA, and the EOI's IPA text.
     path: 'admin/ipa',
-    loadComponent: () => import('./features/ipa-orders/ipa-eois.component').then((m) => m.IpaEoisComponent)
+    loadComponent: () =>
+      import('./features/eoi/pages/ipa-list/ipa-list.component').then((m) => m.IpaListComponent)
   },
   {
-    path: 'admin/ipa/companies',
-    loadComponent: () => import('./features/ipa-orders/ipa-companies.component').then((m) => m.IpaCompaniesComponent)
+    path: 'admin/ipa/:schemeId',
+    loadComponent: () =>
+      import('./features/eoi/pages/ipa-list/ipa-approved-tps.component').then(
+        (m) => m.IpaApprovedTpsComponent
+      )
   },
   {
-    path: 'admin/ipa/edit/:id',
-    loadComponent: () => import('./features/ipa-orders/ipa-editor.component').then((m) => m.IpaOrderEditorComponent)
-  },
-  {
-    path: 'admin/ipa-template',
-    loadComponent: () => import('./features/ipa-orders/ipa-template.component').then((m) => m.IpaTemplateComponent)
-  },
-  {
-    // MoU on the backend (features/mou): EOIs, then the agencies of one EOI (?eoiRefNo=, accept / reject).
     path: 'admin/mou',
-    loadComponent: () => import('./features/mou/mou-management.component').then((m) => m.MouManagementComponent)
+    loadComponent: () =>
+      import('./features/eoi/pages/mou-management/mou-management.component').then(
+        (m) => m.MouManagementComponent
+      )
   },
   {
-    // The MoU text of one EOI (?eoiRefNo=), versioned and published to the agencies.
-    path: 'admin/mou-template',
-    loadComponent: () => import('./features/mou/mou-template.component').then((m) => m.MouTemplateComponent)
-  },
-  {
-    // The old browser-only MoU draft and IPA pages: the text and the IPAs now come from the backend.
     path: 'admin/mou-draft/:schemeId',
-    redirectTo: 'admin/mou'
+    loadComponent: () =>
+      import('./features/eoi/pages/mou/mou-draft.component').then((m) => m.MouDraftComponent)
   },
   {
-    path: 'admin/ipa-editor/:schemeId/:appId',
-    redirectTo: 'admin/ipa'
-  },
-  {
-    // The old sanction editor kept its text in the browser; sanction orders and their template now come from the backend.
     path: 'admin/eoi-sanction-editor/:schemeId',
-    redirectTo: 'admin/sanction-orders'
+    loadComponent: () =>
+      import('./features/eoi/pages/eoi-sanction-editor/eoi-sanction-editor.component').then(
+        (m) => m.EoiSanctionEditorComponent
+      )
   },
   {
     path: 'admin/responses/:schemeId',
@@ -274,12 +247,25 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/ipa-editor/:schemeId/:appId',
+    loadComponent: () =>
+      import('./features/eoi/pages/ipa-editor/ipa-editor.component').then(
+        (m) => m.IpaEditorComponent
+      )
+  },
+  {
     path: 'admin/sanction-order/:schemeId',
-    redirectTo: 'admin/sanction-orders'
+    loadComponent: () =>
+      import('./features/eoi/pages/sanction-order/sanction-order.component').then(
+        (m) => m.SanctionOrderComponent
+      )
   },
   {
     path: 'admin/sanction-order',
-    redirectTo: 'admin/sanction-orders'
+    loadComponent: () =>
+      import('./features/eoi/pages/sanction-order/sanction-order.component').then(
+        (m) => m.SanctionOrderComponent
+      )
   },
   {
     path: 'admin/review/:applicationId',
@@ -411,10 +397,8 @@ export const routes: Routes = [
   },
   {
     path: 'admin/master/annexure',
-    loadComponent: () =>
-      import('./features/admin-master/annexure-master.component').then(
-        (m) => m.AnnexureMasterComponent
-      )
+    redirectTo: '/modules/MasterAnnexures',
+    pathMatch: 'full'
   },
   {
     path: 'admin/master/remark',
@@ -599,19 +583,17 @@ export const routes: Routes = [
   },
   {
     path: 'tp/sanction-orders',
-    // The agency's released sanction orders: its own targets and the signed order.
+    // Same table as the department's; the training partner can only view released orders.
+    data: { viewOnly: true },
     loadComponent: () =>
-      import('./features/sanction-orders/my-sanction-orders.component').then((m) => m.MySanctionOrdersComponent)
+      import('./features/eoi/pages/sanction-order-list/sanction-order-list.component').then(
+        (m) => m.SanctionOrderListComponent
+      )
   },
   {
     path: 'sanction-orders',
     redirectTo: 'tp/sanction-orders',
     pathMatch: 'full'
-  },
-  {
-    // The agency's MoUs: download, upload the signed copy, status.
-    path: 'tp/mou',
-    loadComponent: () => import('./features/mou/my-mou.component').then((m) => m.MyMouComponent)
   },
   {
     path: 'mou',

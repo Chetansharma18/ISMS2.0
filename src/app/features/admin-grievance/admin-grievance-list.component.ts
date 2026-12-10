@@ -7,10 +7,10 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { PermissionService } from '../../core/permissions/permission.service';
 import {
   ListPageComponent,
+  SubPageComponent,
+  DetailFieldComponent,
   ButtonComponent,
-  ActionModalComponent,
   StatusBadgeComponent,
-  EmptyStateComponent,
   IconComponent,
   InputDirective,
   DropdownComponent,
@@ -32,14 +32,121 @@ export type { AdminGrievance };
     RouterModule,
     FormsModule,
     ListPageComponent,
+    SubPageComponent,
+    DetailFieldComponent,
     ButtonComponent,
-    ActionModalComponent,
     StatusBadgeComponent,
     IconComponent,
     InputDirective,
     DropdownComponent
   ],
   template: `
+    @if (isViewModalOpen() && selectedTicket(); as ticket) {
+      <app-sub-page
+        title="Ticket Details"
+        [subtitle]="ticket.title"
+        backLabel="Back to Grievance Management"
+        (back)="closeViewModal()"
+      >
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+          <app-detail-field label="Status">
+            <div class="flex items-center mt-0.5">
+              <app-status-badge [variant]="statusVariant(ticket.status)" class="whitespace-nowrap min-w-fit">
+                {{ ticket.status }}
+              </app-status-badge>
+            </div>
+          </app-detail-field>
+          <app-detail-field label="Issue Type" [value]="ticket.issueType" />
+          <app-detail-field label="User Name" [value]="ticket.userName" />
+          <app-detail-field label="Scheme" [value]="ticket.schemeName || 'General / All Schemes'" />
+          <app-detail-field label="Date & Time" [value]="(ticket.submittedAt | date:'medium') || '-'" />
+          <app-detail-field label="Title" [value]="ticket.title" />
+          <app-detail-field label="Description" [span]="3">
+            <div class="text-sm font-normal text-slate-800 whitespace-pre-wrap leading-relaxed">{{ ticket.description }}</div>
+          </app-detail-field>
+        </div>
+
+        @if (ticket.attachment && ticket.attachment !== 'None') {
+          <app-detail-field label="Attachment">
+            <a href="#" (click)="openPreview(ticket); $event.preventDefault();" class="text-sm font-normal text-sky-600 hover:text-sky-700 hover:underline flex items-center gap-1.5 w-fit break-all">
+              <app-icon name="paperclip" [stroke]="2" class="shrink-0" />
+              {{ ticket.attachment }}
+            </a>
+          </app-detail-field>
+        }
+
+        @if (ticket.status !== 'Open' && ticket.comments) {
+          <app-detail-field label="Admin Comments">
+            <div class="text-sm font-normal text-amber-900 whitespace-pre-wrap leading-relaxed">{{ ticket.comments }}</div>
+          </app-detail-field>
+        }
+
+        <!-- Forward Form Section -->
+        @if (isForwarding()) {
+          <div class="pt-5 border-t border-slate-200">
+            <h2 class="text-sm font-bold text-navy mb-4 flex items-center gap-2 m-0">
+              <app-icon name="forward" [stroke]="2" />
+              Forward Ticket
+            </h2>
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Priority <span class="text-rose-500">*</span></label>
+                  <app-dropdown
+                    [options]="['Low', 'Medium', 'High']"
+                    [(value)]="forwardForm.priority"
+                    placeholder="Select priority"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Concerned User <span class="text-rose-500">*</span></label>
+                  <app-dropdown
+                    [options]="['Admin User 1', 'Admin User 2', 'Admin User 3']"
+                    [(value)]="forwardForm.concernedUser"
+                    placeholder="Select admin user"
+                  />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Comments <span class="text-rose-500">*</span></label>
+                <textarea appInput [(ngModel)]="forwardForm.comments" class="w-full" rows="3" placeholder="Enter comments for forwarding"></textarea>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Comment Form Section -->
+        @if (isCommenting()) {
+          <div class="pt-5 border-t border-slate-200">
+            <h2 class="text-sm font-bold text-navy mb-4 flex items-center gap-2 m-0">
+              <app-icon name="chat-bubble" [stroke]="2" />
+              Add Comment
+            </h2>
+            <div>
+              <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Your Comments <span class="text-rose-500">*</span></label>
+              <textarea appInput [(ngModel)]="commentForm.comments" class="w-full" rows="4" placeholder="Enter your response or remarks here"></textarea>
+            </div>
+          </div>
+        }
+
+        @if (ticket.status === 'Open') {
+          <ng-container pageFooter>
+            @if (!isForwarding() && !isCommenting() && isDeptAdmin()) {
+              <button appButton variant="outline" size="md" type="button" (click)="handleSecondaryAction()">Comment</button>
+            }
+            <button
+              appButton
+              size="md"
+              type="button"
+              [disabled]="(isForwarding() && !isForwardFormValid()) || (isCommenting() && !isCommentFormValid())"
+              (click)="handlePrimaryAction()"
+            >
+              {{ (isForwarding() || isCommenting()) ? 'Submit' : 'Forward' }}
+            </button>
+          </ng-container>
+        }
+      </app-sub-page>
+    } @else {
     <app-list-page
       [title]="'Grievance Management'"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Grievance Management' }]"
@@ -118,6 +225,7 @@ export type { AdminGrievance };
         </div>
       </div>
     </app-list-page>
+    }
 
     <ng-template #schemeTemplate let-item>
       <div class="max-w-[220px]" [title]="item.schemeName || 'General / All Schemes'">
@@ -157,134 +265,6 @@ export type { AdminGrievance };
         <app-icon name="eye" size="sm" />
       </button>
     </ng-template>
-
-      <!-- View Ticket Modal -->
-      <app-action-modal
-        [isOpen]="isViewModalOpen()"
-        [title]="'Ticket Details'"
-        [primaryLabel]="selectedTicket()?.status === 'Open' ? ((isForwarding() || isCommenting()) ? 'Submit' : 'Forward') : ''"
-        [secondaryLabel]="selectedTicket()?.status === 'Open' && !isForwarding() && !isCommenting() && isDeptAdmin() ? 'Comment' : ''"
-        [showPrimaryArrow]="false"
-        [showCloseButton]="true"
-        [showAccentBar]="false"
-        [showFooterDivider]="false"
-        [disablePrimary]="(isForwarding() && !isForwardFormValid()) || (isCommenting() && !isCommentFormValid())"
-        (primaryAction)="handlePrimaryAction()"
-        (secondaryAction)="handleSecondaryAction()"
-        (close)="closeViewModal()"
-      >
-        @if (selectedTicket()) {
-          <div class="mt-5 space-y-4 text-left">
-            <div class="grid grid-cols-2 gap-4">
-              <div class="min-w-0">
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Status</label>
-                <div class="flex items-center">
-                  <app-status-badge [variant]="statusVariant(selectedTicket()!.status)" class="whitespace-nowrap min-w-fit">
-                    {{ selectedTicket()!.status }}
-                  </app-status-badge>
-                </div>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Issue Type</label>
-                <div class="text-[13px] font-semibold text-slate-800">{{ selectedTicket()!.issueType }}</div>
-              </div>
-            </div>
-            
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">User Name</label>
-                <div class="text-[13px] font-semibold text-slate-800">{{ selectedTicket()!.userName }}</div>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Scheme</label>
-                <div class="text-[13px] font-semibold text-slate-800">{{ selectedTicket()!.schemeName || 'General / All Schemes' }}</div>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Date & Time</label>
-              <div class="text-[13px] font-semibold text-slate-800">{{ selectedTicket()!.submittedAt | date:'medium' }}</div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Title</label>
-              <div class="text-[14px] font-medium text-slate-800">{{ selectedTicket()!.title }}</div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Description</label>
-              <div class="text-[13px] text-slate-700 bg-slate-50 p-3 rounded-md border border-slate-200 whitespace-pre-wrap leading-relaxed">{{ selectedTicket()!.description }}</div>
-            </div>
-
-            @if (selectedTicket()!.attachment && selectedTicket()!.attachment !== 'None') {
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Attachment</label>
-                <a href="#" (click)="openPreview(selectedTicket()!); $event.preventDefault();" class="text-[13px] font-medium text-sky-600 hover:text-sky-700 hover:underline flex items-center gap-1.5 w-fit break-all">
-                  <app-icon name="paperclip" [stroke]="2" class="shrink-0" />
-                  {{ selectedTicket()!.attachment }}
-                </a>
-              </div>
-            }
-
-            @if (selectedTicket()!.status !== 'Open' && selectedTicket()!.comments) {
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Admin Comments</label>
-                <div class="text-[13px] text-amber-900 bg-amber-50 p-3 rounded-md border border-amber-200/60 whitespace-pre-wrap leading-relaxed">
-                  {{ selectedTicket()!.comments }}
-                </div>
-              </div>
-            }
-
-            <!-- Forward Form Section -->
-            @if (isForwarding()) {
-              <div class="mt-6 pt-5 border-t border-slate-200">
-                <h4 class="text-[14px] font-bold text-navy mb-4 flex items-center gap-2">
-                  <app-icon name="forward" [stroke]="2" />
-                  Forward Ticket
-                </h4>
-                <div class="space-y-4">
-                  <div class="grid grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Priority <span class="text-rose-500">*</span></label>
-                      <app-dropdown
-                        [options]="['Low', 'Medium', 'High']"
-                        [(value)]="forwardForm.priority"
-                        placeholder="Select priority"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Concerned User <span class="text-rose-500">*</span></label>
-                      <app-dropdown
-                        [options]="['Admin User 1', 'Admin User 2', 'Admin User 3']"
-                        [(value)]="forwardForm.concernedUser"
-                        placeholder="Select admin user"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Comments <span class="text-rose-500">*</span></label>
-                    <textarea appInput [(ngModel)]="forwardForm.comments" class="w-full" rows="3" placeholder="Enter comments for forwarding"></textarea>
-                  </div>
-                </div>
-              </div>
-            }
-
-            <!-- Comment Form Section -->
-            @if (isCommenting()) {
-              <div class="mt-6 pt-5 border-t border-slate-200">
-                <h4 class="text-[14px] font-bold text-navy mb-4 flex items-center gap-2">
-                  <app-icon name="chat-bubble" [stroke]="2" />
-                  Add Comment
-                </h4>
-                <div>
-                  <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Your Comments <span class="text-rose-500">*</span></label>
-                  <textarea appInput [(ngModel)]="commentForm.comments" class="w-full" rows="4" placeholder="Enter your response or remarks here"></textarea>
-                </div>
-              </div>
-            }
-          </div>
-        }
-      </app-action-modal>
   `
 })
 export class AdminGrievanceListComponent {

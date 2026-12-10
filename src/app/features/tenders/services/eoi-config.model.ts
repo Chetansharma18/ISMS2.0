@@ -1,6 +1,6 @@
 /*
  * Shapes of the backend's EOI Configuration API (`/api/eoi/configurations`, Features/Eoi) and of the applicant
- * notices list (`/api/eoi/notices`). Dates are ISO calendar dates (yyyy-MM-dd); fees are numbers.
+ * notices list (`/api/eoi/apply/notices`). Dates are ISO calendar dates (yyyy-MM-dd); fees are numbers.
  */
 import type { EoiPublishedInfo } from '../tenders-page/publish-fields.util';
 
@@ -193,7 +193,7 @@ export interface EoiOpenNotice {
   myApplication: { id: number; applicationNo: string; status: string } | null;
 }
 
-/** GET /eoi/notices/{id}: an open EOI with its required documents and published files (EoiOpenNoticeDetailDto). */
+/** GET /eoi/apply/notices/{id}: an open EOI with its required documents and published files (EoiOpenNoticeDetailDto). */
 export interface EoiOpenNoticeDetail {
   notice: EoiOpenNotice;
   requiredDocuments: EoiRequiredDocument[];

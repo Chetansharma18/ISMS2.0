@@ -2,7 +2,9 @@ import { PopupService } from '../../ui/popup/services/popup.service';
 import {
   Component,
   Input,
+  OnChanges,
   OnInit,
+  SimpleChanges,
   AfterViewInit,
   ViewChild,
   TemplateRef,
@@ -16,7 +18,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Observable, debounceTime, distinctUntilChanged, finalize, map, of, skip, switchMap } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
@@ -35,10 +37,12 @@ import { HttpService } from '../../../core/http/http.service';
 import { ApiActionName, actionEndpoint, actionOf, actionsOf, recordActionsOf } from '../../../core/http/api-actions';
 import { MasterAddForm, MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage } from './master-crud.types';
 import { masterFieldError } from './master-field-validation.util';
-import { fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
+import { detailBulletList, fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
 import { FormFileUploadComponent } from '../form-controls/form-file-upload/form-file-upload.component';
 import type { FileDoc } from '../../../features/registration/models/otr-form.model';
 import { LoaderComponent } from '../loader/loader.component';
+import { SubPageComponent, shouldOpenAsPage } from '../sub-page/sub-page.component';
+import { DetailFieldComponent } from '../sub-page/detail-field.component';
 
 /** `formLoadingFor` value while the Add form is being read (record ids are never this). */
 const ADD_FORM = '\u0000add';
@@ -73,144 +77,119 @@ const ADD_FORM = '\u0000add';
     SwitchComponent,
     MasterFilterBarComponent,
     FormFileUploadComponent,
-    LoaderComponent
+    LoaderComponent,
+    SubPageComponent,
+    DetailFieldComponent
   ],
   template: `
     <app-page-shell>
 
-      @if (config.displayMode === 'screen' && showViewModal() && selectedViewItem(); as viewItem) {
+      @if (useScreenForView() && showViewModal() && selectedViewItem(); as viewItem) {
         <!-- In-Screen View Details View -->
-        <div class="space-y-5 animate-in fade-in duration-150 font-sans">
-          <!-- Top Navigation Bar -->
-          <div class="flex items-center justify-between gap-3 flex-wrap">
+        <app-sub-page
+          [wrapped]="false"
+          [title]="config.entityLabel + ' Details'"
+          [backLabel]="'Back to ' + config.title"
+          (back)="closeViewModal()"
+        >
+          @if (!viewLoading() && canEditItem(viewItem)) {
             <button
+              headerActions
               appButton
-              variant="outline"
               size="sm"
               type="button"
-              (click)="closeViewModal()"
-              class="group inline-flex items-center gap-2"
+              [loading]="isFormLoading(viewItem.id)"
+              (click)="openEditFromView()"
+              class="inline-flex items-center gap-1.5"
             >
-              <app-icon name="back" size="sm" />
-              <span>Back to {{ config.title }}</span>
+              <app-icon name="edit" size="sm" />
+              <span>Edit {{ config.entityLabel }}</span>
             </button>
+          }
 
-            @if (!viewLoading() && canEditItem(viewItem)) {
-              <button
-                appButton
-                size="sm"
-                type="button"
-                [loading]="isFormLoading(viewItem.id)"
-                (click)="openEditFromView()"
-                class="inline-flex items-center gap-1.5"
-              >
-                <app-icon name="edit" size="sm" />
-                <span>Edit {{ config.entityLabel }}</span>
-              </button>
-            }
-          </div>
-
-          <!-- Page Title Matching Government Theme -->
-          <div>
-            <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0">
-              {{ config.entityLabel }} Details
-            </h1>
-          </div>
-
-          <!-- Main Container Card -->
-          <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-6 text-[13px]">
-            @if (viewLoading()) {
-              <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
-            } @else {
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          @if (viewLoading()) {
+            <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
+          } @else {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
               @for (col of viewableColumns(); track col.key) {
-                <div class="bg-slate-50/80 p-3.5 rounded-lg border border-slate-200/70 flex flex-col gap-1">
-                  <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                    {{ col.label }}
-                  </span>
-                  @if (isTagArray(col.key, viewItem)) {
+                @if (isTagArray(col.key, viewItem)) {
+                  <app-detail-field [label]="col.label">
                     <div class="flex flex-wrap gap-1.5 mt-0.5">
                       @for (tag of viewItem[col.key]; track tag) {
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-brand border border-sky-200">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-normal bg-sky-50 text-brand border border-sky-200">
                           {{ tag }}
                         </span>
                       }
                     </div>
-                  } @else {
-                    <span class="text-sm font-semibold text-slate-900 break-words leading-relaxed">
+                  </app-detail-field>
+                } @else if (bulletItems(col.key, viewItem); as bullets) {
+                  <app-detail-field [label]="col.label">
+                    <ul class="m-0 pl-4 list-disc space-y-1 text-sm font-normal text-slate-800 leading-relaxed">
+                      @for (entry of bullets; track $index) {
+                        <li>{{ entry }}</li>
+                      }
+                    </ul>
+                  </app-detail-field>
+                } @else if (isUrlValue(col, viewItem)) {
+                  <app-detail-field [label]="col.label">
+                    <a
+                      [href]="resolveUrlValue(col, viewItem)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-sm font-normal text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
+                    >
                       {{ formatViewValue(col, viewItem) }}
-                    </span>
-                  }
-                </div>
+                    </a>
+                  </app-detail-field>
+                } @else {
+                  <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" />
+                }
               }
 
               @if (config.hasStatus) {
-                <div class="bg-slate-50/80 p-3.5 rounded-lg border border-slate-200/70 flex flex-col gap-1">
-                  <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</span>
+                <app-detail-field label="Status">
                   <span
-                    class="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full text-xs font-semibold border select-none mt-0.5"
+                    class="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full text-xs font-medium border select-none mt-0.5"
                     [ngClass]="viewItem.status === 'Inactive' ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
                   >
                     {{ viewItem.status === 'Inactive' ? 'Inactive' : 'Active' }}
                   </span>
-                </div>
+                </app-detail-field>
               }
             </div>
-            }
-          </div>
-        </div>
-      } @else if (config.displayMode === 'screen' && showModal()) {
+          }
+        </app-sub-page>
+      } @else if (useScreenForForm() && showModal()) {
         <!-- In-Screen Add / Edit Form View -->
-        <div class="space-y-5 animate-in fade-in duration-150 font-sans">
-          <!-- Top Navigation Bar -->
-          <div class="flex items-center justify-between gap-3 flex-wrap">
-            <button
-              appButton
-              variant="outline"
-              size="sm"
-              type="button"
-              (click)="closeModal()"
-              class="group inline-flex items-center gap-2"
-            >
-              <app-icon name="back" size="sm" />
-              <span>Back to {{ config.title }}</span>
-            </button>
-          </div>
+        <app-sub-page
+          [wrapped]="false"
+          [title]="formTitle()"
+          [backLabel]="'Back to ' + config.title"
+          (back)="closeModal()"
+        >
+          <ng-container *ngTemplateOutlet="formFieldsTemplate" />
 
-          <!-- Page Title Matching Government Theme -->
-          <div>
-            <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0">
-              {{ formTitle() }}
-            </h1>
-          </div>
-
-          <!-- Main Container Card -->
-          <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-6 text-[13px]">
-            <ng-container *ngTemplateOutlet="formFieldsTemplate" />
-
-            <!-- Form Actions -->
-            <div class="flex items-center justify-end gap-3 pt-5 border-t border-slate-200">
-              <button
-                appButton
-                variant="outline"
-                size="md"
-                type="button"
-                (click)="closeModal()"
-              >
-                Cancel
-              </button>
-              <button
-                appButton
-                size="md"
-                type="button"
-                [loading]="saving()"
-                (click)="submit()"
-              >
-                <span>{{ config.primaryActionLabel || (editingId() ? 'Update ' + config.entityLabel : 'Save ' + config.entityLabel) }}</span>
-              </button>
-            </div>
-          </div>
-        </div>
+          <button
+            pageFooter
+            appButton
+            variant="outline"
+            size="md"
+            type="button"
+            (click)="closeModal()"
+          >
+            {{ modalSecondaryLabel() || 'Cancel' }}
+          </button>
+          <button
+            pageFooter
+            appButton
+            size="md"
+            type="button"
+            [loading]="saving()"
+            (click)="submit()"
+          >
+            <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
+          </button>
+        </app-sub-page>
       } @else {
         <!-- Table List View -->
         <!-- Page Header -->
@@ -274,7 +253,7 @@ const ADD_FORM = '\u0000add';
         >
         </app-table>
 
-        @if (config.displayMode !== 'screen') {
+        @if (!useScreenForForm()) {
           <!-- Add / Edit Modal -->
           <app-action-modal
             [isOpen]="showModal()"
@@ -298,7 +277,9 @@ const ADD_FORM = '\u0000add';
               <ng-container *ngTemplateOutlet="formFieldsTemplate" />
             </div>
           </app-action-modal>
+        }
 
+        @if (!useScreenForView()) {
           <!-- View Details Modal -->
           <app-action-modal
             [isOpen]="showViewModal()"
@@ -322,7 +303,18 @@ const ADD_FORM = '\u0000add';
             } @else if (selectedViewItem(); as viewItem) {
               <div class="mt-2.5 font-sans text-xs divide-y divide-slate-100">
                 @for (col of viewableColumns(); track col.key) {
-                  @if (isLongText(col, viewItem)) {
+                  @if (!isTagArray(col.key, viewItem) && bulletItems(col.key, viewItem); as bullets) {
+                    <div class="py-1.5 flex flex-col gap-1 text-xs first:pt-0">
+                      <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                        {{ col.label }}
+                      </span>
+                      <ul class="m-0 pl-4 list-disc space-y-0.5 text-xs font-semibold text-slate-800 leading-relaxed">
+                        @for (entry of bullets; track $index) {
+                          <li>{{ entry }}</li>
+                        }
+                      </ul>
+                    </div>
+                  } @else if (isLongText(col, viewItem)) {
                     <div class="py-1.5 flex flex-col gap-0.5 text-xs first:pt-0">
                       <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         {{ col.label }}
@@ -561,7 +553,7 @@ const ADD_FORM = '\u0000add';
                   <app-dropdown
                     [overlay]="true"
                     [options]="resolveSelectOptions(field)"
-                    [searchable]="!!field.searchable"
+                    [searchable]="true"
                     [(value)]="formData[field.key]"
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [invalid]="fieldInvalid(field)"
@@ -572,7 +564,8 @@ const ADD_FORM = '\u0000add';
                   <app-dropdown
                     multiple
                     [overlay]="true"
-                    [options]="resolveOptions(field)"
+                    [options]="resolveSelectOptions(field)"
+                    [searchable]="true"
                     [values]="valuesOf(field)"
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [summary]="getMultiselectLabel(field)"
@@ -588,8 +581,11 @@ const ADD_FORM = '\u0000add';
                     appInput
                     type="number"
                     [min]="field.min ?? 0"
+                    [max]="field.max ?? 9999999999"
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
+                    (keydown)="onNumberKeyDown($event, field)"
+                    (input)="onNumberInput($event, field)"
                     [invalid]="fieldInvalid(field)"
                     [class.is-edited]="isFieldEdited(field)"
                     class="w-full"
@@ -599,6 +595,7 @@ const ADD_FORM = '\u0000add';
                   <div class="flex items-center gap-2">
                     <app-dropdown
                       class="flex-1"
+                      [searchable]="true"
                       [options]="unselectedPermissions(field)"
                       [(value)]="pendingPermission"
                       placeholder="Select permission to add..."
@@ -656,7 +653,7 @@ const ADD_FORM = '\u0000add';
     </app-page-shell>
   `
 })
-export class MasterCrudPageComponent<T extends { id: string; status?: string } = any> implements OnInit, AfterViewInit {
+export class MasterCrudPageComponent<T extends { id: string; status?: string } = any> implements OnInit, OnChanges, AfterViewInit {
   @Input({ required: true }) config!: MasterCrudConfig<T>;
 
   // Table permissions from GET /auth/permissions (always true with mock sign-in).
@@ -705,7 +702,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       : action;
     return this.http.call<unknown>(actionEndpoint(resolved), body === undefined ? {} : { body });
   }
-  private can(method: 'POST' | 'PUT' | 'DELETE'): boolean {
+  private can(method: 'GET' | 'POST' | 'PUT' | 'DELETE'): boolean {
     const table = this.config?.permissionTable;
     return table ? this.tableAccess.can(table, method) : this.tableAccess.canDataKey(this.config?.dataKey, method);
   }
@@ -770,6 +767,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   private initialUsed = false;
+  private loadSeq = 0;
 
   private showServerPage(result: ServerListPage<T>): void {
     if (result.filters && this.serverFilterDefs() === null) this.serverFilterDefs.set(result.filters);
@@ -782,6 +780,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private fetchServerPage(page: number): void {
     const list = this.config.serverList;
     if (!list) return;
+    const seq = ++this.loadSeq;
     // The first page the screen already loaded (with the filters) is shown as it is.
     const initial = this.config.serverInitial;
     if (initial && !this.initialUsed) {
@@ -800,10 +799,13 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: result => {
+          if (seq !== this.loadSeq) return;
           this.showServerPage(result);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false)
+        error: () => {
+          if (seq === this.loadSeq) this.loading.set(false);
+        }
       });
   }
 
@@ -829,16 +831,19 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   setStatusFilter(status: 'ALL' | 'Active' | 'Inactive'): void {
     this.statusFilter.set(status);
+    if (!this.isServer()) this.load();
   }
 
   setFilterValue(key: string, value: string): void {
     this.filterValues.update(prev => ({ ...prev, [key]: value }));
+    if (!this.isServer()) this.load();
   }
 
   resetFilters(): void {
     this.statusFilter.set('ALL');
     this.filterValues.set({});
     this.searchQuery.set('');
+    if (!this.isServer()) this.load();
   }
 
   resolveFilterOptions(filter: { options: string[] | (() => string[]) }): string[] {
@@ -892,6 +897,34 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   customTemplates = signal<Record<string, TemplateRef<unknown>>>({});
 
   ngOnInit(): void {
+    this.initFromConfig();
+    // A changed filter value asks the backend for page 1 (with the filter definitions it already has).
+    this.filterChanges$
+      .pipe(
+        skip(1),
+        debounceTime(400),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        filter(() => this.isServer()),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.fetchServerPage(1));
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['config'] && !changes['config'].firstChange) {
+      this.loadSeq++;
+      this.initialUsed = false;
+      this.serverFilterDefs.set(null);
+      this.serverPage.set(1);
+      this.serverTotal.set(0);
+      this.filterValues.set({});
+      this.searchQuery.set('');
+      this.statusFilter.set('ALL');
+      this.initFromConfig();
+    }
+  }
+
+  private initFromConfig(): void {
     const normalize = this.config.normalizer;
     let index = 0;
     this.repo = this.config.repository ?? this.dataEngine.for<T>(this.config.dataKey, {
@@ -900,12 +933,6 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     });
     this.buildColumns();
     this.rebuildTemplates();
-    if (this.isServer()) {
-      // A changed filter value asks the backend for page 1 (with the filter definitions it already has).
-      this.filterChanges$
-        .pipe(skip(1), debounceTime(400), distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)), takeUntilDestroyed(this.destroyRef))
-        .subscribe(() => this.fetchServerPage(1));
-    }
     this.load();
   }
 
@@ -952,25 +979,72 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   load(): void {
+    if (!this.config.repository && !this.dataEngine.isMock(this.config.dataKey) && this.tableAccess.loaded() && !this.can('GET')) {
+      this.items.set([]);
+      return;
+    }
     // Server-side list: reload the page being shown (after a save or delete).
     if (this.isServer()) return this.fetchServerPage(this.serverPage());
     this.loading.set(true);
     const afterLoad = this.config.afterLoad;
-    this.repo.getAll().pipe(
+    const params: Record<string, unknown> = {
+      filter: true,
+      ...this.serverFilterValues()
+    };
+    const q = this.searchQuery().trim();
+    if (q) params['search'] = q;
+    if (this.statusFilter() !== 'ALL') params['status'] = this.statusFilter();
+
+    const seq = ++this.loadSeq;
+    this.repo.getAll(params).pipe(
       switchMap((list: T[]) => (afterLoad ? afterLoad(list) : of(list))),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: (list: T[]) => {
+        if (seq !== this.loadSeq) return;
         // Row numbers follow the list order, whatever the normalizer counted before.
         this.items.set(this.config.normalizer ? list.map((it: any, i) => ({ ...it, sNo: i + 1 })) : list);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false)
+      error: () => {
+        if (seq === this.loadSeq) this.loading.set(false);
+      }
     });
   }
 
   onSearchChange(val: string): void {
     this.searchQuery.set(val);
+    if (!this.isServer()) this.load();
+  }
+
+  onNumberKeyDown(event: KeyboardEvent, field: MasterFieldConfig): void {
+    const min = field.min ?? 0;
+    if (min >= 0 && (event.key === '-' || event.key === '+' || event.key === 'e' || event.key === 'E')) {
+      event.preventDefault();
+      return;
+    }
+    const maxDigits = field.maxLength ?? 10;
+    if (/^\d$/.test(event.key)) {
+      const input = event.target as HTMLInputElement | null;
+      const currentDigits = (input?.value ?? '').replace(/\D/g, '');
+      const hasSelection = input && input.selectionStart !== null && input.selectionEnd !== null && input.selectionStart !== input.selectionEnd;
+      if (!hasSelection && currentDigits.length >= maxDigits) {
+        event.preventDefault();
+      }
+    }
+  }
+
+  onNumberInput(event: Event, field: MasterFieldConfig): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const maxDigits = field.maxLength ?? 10;
+    const raw = input.value;
+    const digitsOnly = raw.replace(/\D/g, '');
+    if (digitsOnly.length > maxDigits) {
+      const trimmed = digitsOnly.slice(0, maxDigits);
+      input.value = trimmed;
+      this.formData[field.key] = trimmed === '' ? null : Number(trimmed);
+    }
   }
 
   colSpanClass(field: MasterFieldConfig): string {
@@ -1024,23 +1098,39 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return this.backendForm()?.fields ?? this.config.fields;
   }
 
+  /** Open Add/Edit as a full page whenever the form has more than 6 fields (or screen mode is configured). */
+  protected useScreenForForm(): boolean {
+    return this.config?.displayMode === 'screen' || shouldOpenAsPage(this.formFields().length);
+  }
+
+  /** Open View as a full page whenever the detail view has more than 6 fields (or screen mode is configured). */
+  protected readonly useScreenForView = computed(() => {
+    const detailCount = this.viewableColumns().length + (this.config?.hasStatus ? 1 : 0);
+    const formCount = (this.backendForm()?.fields ?? this.config?.fields ?? []).length;
+    return (
+      this.config?.displayMode === 'screen' ||
+      shouldOpenAsPage(detailCount) ||
+      (this.viewLoading() && shouldOpenAsPage(formCount))
+    );
+  });
+
   formTitle(): string {
     if (this.editingId()) return `Edit ${this.config.entityLabel}`;
     return this.backendForm()?.title || `Add New ${this.config.entityLabel}`;
   }
 
   protected modalPrimaryLabel(): string {
-    if (this.editingId() && this.config.editPrimaryActionLabel) return this.config.editPrimaryActionLabel;
+    if (this.editingId()) return this.config.editPrimaryActionLabel || 'Update';
     return this.config.primaryActionLabel || 'Save';
   }
 
   protected modalSecondaryLabel(): string {
-    if (this.editingId() && this.config.editSecondaryActionLabel) return this.config.editSecondaryActionLabel;
+    if (this.editingId()) return this.config.editSecondaryActionLabel || 'Discard';
     return '';
   }
 
   protected isFieldEdited(field: MasterFieldConfig): boolean {
-    if (!this.config.highlightEditedFields || !this.editingId()) return false;
+    if (!this.editingId()) return false;
     return isMasterFieldEdited(field, this.formData[field.key], this.initialEditValues[field.key]);
   }
 
@@ -1504,6 +1594,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   isTagArray(key: string, item: Record<string, unknown>): boolean {
     return this.isTagsColumn(key) && Array.isArray(item[key]);
+  }
+
+  bulletItems(key: string, item: Record<string, unknown>): string[] | null {
+    return detailBulletList(key, this.viewDetail()?.[key] ?? item[key]);
   }
 
   isUrlValue(col: TableColumn<T>, item: any): boolean {

@@ -6,7 +6,7 @@ import type { DistrictBlockMasterItem, DistrictMasterItem } from '../../core/mod
  * District / Block tab.
  *
  * - District tab: `/api/master/districts` (`{ id, name, code, state, isActive }`), table DistrictMasters.
- * - Block tab: `/api/master/blocks` (`{ id, districtId, name, code, isActive }`, DataEngine key DISTRICTS),
+ * - Block tab: `/api/master/district-blocks` (`{ id, districtId, name, code, isActive }`, DataEngine key DISTRICTS),
  *   table BlockMasters. A block names its district by name and code; the backend links it by them.
  */
 

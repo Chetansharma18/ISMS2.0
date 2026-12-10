@@ -87,7 +87,7 @@ export function documentFields(
   };
 }
 
-/** An open EOI as an applicant (TP / User) sees it: GET /eoi/notices/{id}. */
+/** An open EOI as an applicant (TP / User) sees it: GET /eoi/apply/notices/{id}. */
 export function noticeDetailToScheme(detail: EoiOpenNoticeDetail): SchemeTenderItem {
   return {
     ...noticeToScheme(detail.notice, 0),

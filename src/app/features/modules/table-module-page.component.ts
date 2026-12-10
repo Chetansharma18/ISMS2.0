@@ -22,12 +22,12 @@ import {
   IconComponent,
   InputDirective,
   MasterCrudPageComponent,
-  ModalComponent,
   PageHeaderComponent,
   PageShellComponent,
   SectionCardComponent,
   StepperComponent,
   StepperStep,
+  SubPageComponent,
   TableComponent
 } from '../../shared';
 import { FormInputComponent } from '../../shared/components/form-controls/form-input/form-input.component';
@@ -36,7 +36,7 @@ import { FormTextareaComponent } from '../../shared/components/form-controls/for
 import { FormFileUploadComponent } from '../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
 import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
-import { toModuleFormBody, toModuleFormSchema, withTableListCategoryDropdown } from './module-form.util';
+import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
 import { TableMetadataService } from '../../core/permissions/table-metadata.service';
 import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.service';
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
@@ -131,10 +131,10 @@ interface FormStepSummary {
     IconComponent,
     InputDirective,
     MasterCrudPageComponent,
-    ModalComponent,
     PageHeaderComponent,
     PageShellComponent,
     SectionCardComponent,
+    SubPageComponent,
     TableComponent,
     StepperComponent,
     FormInputComponent,
@@ -145,12 +145,229 @@ interface FormStepSummary {
   ],
   template: `
     @if (crudConfig(); as config) {
-      <!-- One master table per module: recreated when the module changes -->
-      @for (c of [config]; track tableName()) {
+      <!-- One master table per module: recreated whenever config changes -->
+      @for (c of [config]; track c) {
         <app-master-crud-page [config]="c" />
       }
     } @else {
       <app-page-shell>
+        @if (activeModalStep(); as targetStep) {
+          <!-- In-Screen Add / Edit Dynamic Field Page -->
+          <app-sub-page
+            [wrapped]="false"
+            [title]="(editingField() ? 'Edit Dynamic Field in ' : 'Add Dynamic Field to ') + targetStep.stepTitle"
+            [subtitle]="modalSubtitle()"
+            [backLabel]="'Back to ' + label()"
+            [backDisabled]="modalSaving()"
+            (back)="closeAddFieldModal()"
+          >
+            <div class="space-y-5 text-xs">
+              @if (modalError()) {
+                <div class="p-3 rounded-lg border border-red-200 bg-red-50 text-red-700 font-medium">
+                  {{ modalError() }}
+                </div>
+              }
+
+              <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-slate-700">
+                    {{ newFieldLabel || 'Untitled Field' }}
+                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-purple-50 text-purple-700 border border-purple-200 tabular-nums" title="Target form parent attach key">
+                    Parent Key: {{ targetStep.formLevelAttachKey || ('otr-' + targetStep.stepKey.toLowerCase()) }}
+                  </span>
+                </div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  Dynamic Schema Field
+                </span>
+              </div>
+
+              <!-- Grid matching Dynamic Form Builder -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start">
+                <div class="sm:col-span-4">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Label *</label>
+                  <input
+                    appInput
+                    size="sm"
+                    type="text"
+                    class="w-full"
+                    [(ngModel)]="newFieldLabel"
+                    (ngModelChange)="onModalLabelChange()"
+                    placeholder="e.g. Center Address"
+                  />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Field Key *</label>
+                  <input
+                    appInput
+                    size="sm"
+                    type="text"
+                    class="w-full tabular-nums"
+                    [(ngModel)]="newFieldKey"
+                    (input)="onKeyManuallyEdited()"
+                    [disabled]="editingField() !== null"
+                    placeholder="center_address"
+                  />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Field Type *</label>
+                  <select appInput size="sm" class="w-full" [(ngModel)]="newFieldType">
+                    @for (t of fieldTypes; track t.value) {
+                      <option [value]="t.value">{{ t.label }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="sm:col-span-2 sm:pt-6">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-700">
+                    <input type="checkbox" class="w-4 h-4 accent-[#7C0E44] cursor-pointer" [(ngModel)]="newFieldRequired" />
+                    <span>Required</span>
+                  </label>
+                </div>
+
+                <div class="sm:col-span-4">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Placeholder</label>
+                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="newFieldPlaceholder" placeholder="Hint text inside the input" />
+                </div>
+                <div class="sm:col-span-4">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Help Text</label>
+                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="newFieldTooltip" placeholder="Explanation tooltip shown on hover" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Default Value</label>
+                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="newFieldDefaultValue" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Width</label>
+                  <select appInput size="sm" class="w-full" [(ngModel)]="newFieldColSpan">
+                    <option [ngValue]="6">Half</option>
+                    <option [ngValue]="12">Full</option>
+                  </select>
+                </div>
+
+                <div class="sm:col-span-12">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Section Subheading</label>
+                  <input
+                    appInput
+                    size="sm"
+                    type="text"
+                    class="w-full"
+                    [(ngModel)]="newFieldSection"
+                    placeholder="e.g. 1. Basic Organisation Details or Custom Details"
+                  />
+                </div>
+
+                <!-- Options (for dropdown, multiselect, radio) -->
+                @if (hasOptions(newFieldType)) {
+                  <div class="sm:col-span-12">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Options (comma-separated)</label>
+                    <input
+                      appInput
+                      size="sm"
+                      type="text"
+                      class="w-full"
+                      [(ngModel)]="newFieldOptionsText"
+                      placeholder="e.g. Yes, No or opt_1:Option 1, opt_2:Option 2"
+                    />
+                  </div>
+                }
+
+                <!-- Length Rules -->
+                @if (hasLengthRules(newFieldType)) {
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Min Length</label>
+                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMinLength" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Max Length</label>
+                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMaxLength" />
+                  </div>
+                  <div class="sm:col-span-8">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pattern (regular expression)</label>
+                    <input
+                      appInput
+                      size="sm"
+                      type="text"
+                      class="w-full tabular-nums"
+                      [(ngModel)]="newFieldRegexPattern"
+                      placeholder="e.g. ^[A-Z]{5}[0-9]{4}[A-Z]$"
+                    />
+                  </div>
+                }
+
+                <!-- Number Range -->
+                @if (isNumberType(newFieldType)) {
+                  <div class="sm:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Min Value</label>
+                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMinValue" />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Max Value</label>
+                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMaxValue" />
+                  </div>
+                }
+
+                <!-- File Upload Rules -->
+                @if (isFileType(newFieldType)) {
+                  <div class="sm:col-span-6">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Allowed File Types</label>
+                    <input
+                      appInput
+                      size="sm"
+                      type="text"
+                      class="w-full tabular-nums"
+                      [(ngModel)]="newFieldAllowedExtensions"
+                      placeholder=".pdf,.jpg,.png"
+                    />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Max Size (MB)</label>
+                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMaxFileSizeMb" />
+                  </div>
+                }
+
+                <!-- Error Message & Conditional Visibility -->
+                <div class="sm:col-span-6">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Error Message</label>
+                  <input
+                    appInput
+                    size="sm"
+                    type="text"
+                    class="w-full"
+                    [(ngModel)]="newFieldCustomErrorMessage"
+                    placeholder="Shown when the value is not accepted"
+                  />
+                </div>
+                <div class="sm:col-span-6">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Show Only When</label>
+                  <input
+                    appInput
+                    size="sm"
+                    type="text"
+                    class="w-full tabular-nums"
+                    [(ngModel)]="newFieldVisibilityCondition"
+                    placeholder="e.g. gst_registered == 'Yes'"
+                  />
+                </div>
+              </div>
+
+            </div>
+
+            <button pageFooter appButton variant="outline" size="md" type="button" [disabled]="modalSaving()" (click)="closeAddFieldModal()">
+              Cancel
+            </button>
+            <button
+              pageFooter
+              appButton
+              size="md"
+              type="button"
+              [disabled]="modalSaving() || !newFieldLabel.trim() || !newFieldKey.trim()"
+              (click)="saveDynamicField(targetStep)"
+            >
+              <app-icon [name]="modalSaving() ? 'spinner' : 'check'" size="xs" />
+              <span>{{ modalSaving() ? 'Saving Schema...' : (editingField() ? 'Update Dynamic Field' : 'Save & Attach Field') }}</span>
+            </button>
+          </app-sub-page>
+        } @else {
         <app-page-header [title]="label()" [subtitle]="table()?.description || ''" />
 
         @let s = load();
@@ -878,230 +1095,8 @@ interface FormStepSummary {
         }
 
         <p class="mt-6 text-xs text-slate-400">Your access: {{ access() || 'None' }}</p>
+        }
       </app-page-shell>
-
-      <!-- Add / Edit Dynamic Field Modal (Styled exactly like Dynamic Form Builder) -->
-      @if (activeModalStep(); as targetStep) {
-        <app-modal
-          [title]="(editingField() ? 'Edit Dynamic Field in ' : 'Add Dynamic Field to ') + targetStep.stepTitle"
-          [subtitle]="modalSubtitle()"
-          size="xl"
-          [showClose]="false"
-          (close)="closeAddFieldModal()"
-        >
-          <div class="space-y-4 text-xs font-sans">
-            @if (modalError()) {
-              <div class="p-3 rounded-lg border border-red-200 bg-red-50 text-red-700 font-medium">
-                {{ modalError() }}
-              </div>
-            }
-
-            <!-- Builder Field Card Box -->
-            <div class="p-4 rounded-xl border border-slate-200 bg-white shadow-2xs space-y-3">
-              <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 flex-wrap">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold text-slate-700">
-                    {{ newFieldLabel || 'Untitled Field' }}
-                  </span>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-purple-50 text-purple-700 border border-purple-200" title="Target form parent attach key">
-                    Parent Key: {{ targetStep.formLevelAttachKey || ('otr-' + targetStep.stepKey.toLowerCase()) }}
-                  </span>
-                </div>
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  Dynamic Schema Field
-                </span>
-              </div>
-
-              <!-- Grid matching Dynamic Form Builder -->
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-                <div class="sm:col-span-4">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Label *</label>
-                  <input
-                    appInput
-                    size="sm"
-                    type="text"
-                    class="w-full"
-                    [(ngModel)]="newFieldLabel"
-                    (ngModelChange)="onModalLabelChange()"
-                    placeholder="e.g. Center Address"
-                  />
-                </div>
-                <div class="sm:col-span-3">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Field Key *</label>
-                  <input
-                    appInput
-                    size="sm"
-                    type="text"
-                    class="w-full font-mono"
-                    [(ngModel)]="newFieldKey"
-                    (input)="onKeyManuallyEdited()"
-                    [disabled]="editingField() !== null"
-                    placeholder="center_address"
-                  />
-                </div>
-                <div class="sm:col-span-3">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Field Type *</label>
-                  <select appInput size="sm" class="w-full" [(ngModel)]="newFieldType">
-                    @for (t of fieldTypes; track t.value) {
-                      <option [value]="t.value">{{ t.label }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="sm:col-span-2 sm:pt-6">
-                  <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-700">
-                    <input type="checkbox" class="w-4 h-4 accent-[#7C0E44] cursor-pointer" [(ngModel)]="newFieldRequired" />
-                    <span>Required</span>
-                  </label>
-                </div>
-
-                <div class="sm:col-span-4">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Placeholder</label>
-                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="newFieldPlaceholder" placeholder="Hint text inside the input" />
-                </div>
-                <div class="sm:col-span-4">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Help Text</label>
-                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="newFieldTooltip" placeholder="Explanation tooltip shown on hover" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Default Value</label>
-                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="newFieldDefaultValue" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Width</label>
-                  <select appInput size="sm" class="w-full" [(ngModel)]="newFieldColSpan">
-                    <option [ngValue]="6">Half</option>
-                    <option [ngValue]="12">Full</option>
-                  </select>
-                </div>
-
-                <div class="sm:col-span-12">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Section Subheading</label>
-                  <input
-                    appInput
-                    size="sm"
-                    type="text"
-                    class="w-full"
-                    [(ngModel)]="newFieldSection"
-                    placeholder="e.g. 1. Basic Organisation Details or Custom Details"
-                  />
-                </div>
-
-                <!-- Options (for dropdown, multiselect, radio) -->
-                @if (hasOptions(newFieldType)) {
-                  <div class="sm:col-span-12">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Options (comma-separated)</label>
-                    <input
-                      appInput
-                      size="sm"
-                      type="text"
-                      class="w-full"
-                      [(ngModel)]="newFieldOptionsText"
-                      placeholder="e.g. Yes, No or opt_1:Option 1, opt_2:Option 2"
-                    />
-                  </div>
-                }
-
-                <!-- Length Rules -->
-                @if (hasLengthRules(newFieldType)) {
-                  <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Min Length</label>
-                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMinLength" />
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Max Length</label>
-                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMaxLength" />
-                  </div>
-                  <div class="sm:col-span-8">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pattern (regular expression)</label>
-                    <input
-                      appInput
-                      size="sm"
-                      type="text"
-                      class="w-full font-mono"
-                      [(ngModel)]="newFieldRegexPattern"
-                      placeholder="e.g. ^[A-Z]{5}[0-9]{4}[A-Z]$"
-                    />
-                  </div>
-                }
-
-                <!-- Number Range -->
-                @if (isNumberType(newFieldType)) {
-                  <div class="sm:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Min Value</label>
-                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMinValue" />
-                  </div>
-                  <div class="sm:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Max Value</label>
-                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMaxValue" />
-                  </div>
-                }
-
-                <!-- File Upload Rules -->
-                @if (isFileType(newFieldType)) {
-                  <div class="sm:col-span-6">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Allowed File Types</label>
-                    <input
-                      appInput
-                      size="sm"
-                      type="text"
-                      class="w-full font-mono"
-                      [(ngModel)]="newFieldAllowedExtensions"
-                      placeholder=".pdf,.jpg,.png"
-                    />
-                  </div>
-                  <div class="sm:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Max Size (MB)</label>
-                    <input appInput size="sm" type="number" class="w-full" [(ngModel)]="newFieldMaxFileSizeMb" />
-                  </div>
-                }
-
-                <!-- Error Message & Conditional Visibility -->
-                <div class="sm:col-span-6">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Error Message</label>
-                  <input
-                    appInput
-                    size="sm"
-                    type="text"
-                    class="w-full"
-                    [(ngModel)]="newFieldCustomErrorMessage"
-                    placeholder="Shown when the value is not accepted"
-                  />
-                </div>
-                <div class="sm:col-span-6">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Show Only When</label>
-                  <input
-                    appInput
-                    size="sm"
-                    type="text"
-                    class="w-full font-mono"
-                    [(ngModel)]="newFieldVisibilityCondition"
-                    placeholder="e.g. gst_registered == 'Yes'"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <ng-container modalFooter>
-            <div class="flex items-center justify-end gap-2 w-full">
-              <button appButton variant="outline" size="sm" type="button" [disabled]="modalSaving()" (click)="closeAddFieldModal()">
-                Cancel
-              </button>
-              <button
-                appButton
-                size="sm"
-                type="button"
-                class="bg-[#7C0E44] text-white hover:bg-[#680b39]"
-                [disabled]="modalSaving() || !newFieldLabel.trim() || !newFieldKey.trim()"
-                (click)="saveDynamicField(targetStep)"
-              >
-                <app-icon [name]="modalSaving() ? 'spinner' : 'check'" size="xs" />
-                <span>{{ modalSaving() ? 'Saving Schema...' : (editingField() ? 'Update Dynamic Field' : 'Save & Attach Field') }}</span>
-              </button>
-            </div>
-          </ng-container>
-        </app-modal>
-      }
     }
   `
 })
@@ -1146,16 +1141,20 @@ export class TableModulePageComponent {
     return this.canAdd() || this.canUpdate();
   });
 
-  /** The API path to read: only with View access and a valid `apiEndpoint`. */
+  /** The API path to read: only with View access, a valid `apiEndpoint`, and not a command/non-list endpoint. */
   private readonly path = computed(() => {
     const table = this.table();
-    return table?.methods.includes('GET') ? tableApiPath(table.apiEndpoint) : null;
+    if (!table?.methods.includes('GET')) return null;
+    const p = tableApiPath(table.apiEndpoint);
+    if (
+      !p ||
+      /^\/system(\/|$)/i.test(p) ||
+      /\/(publish|submit|activate|approve|reject|verify|logout|refresh-token|resend|confirm|esign|challenge|upload|download)$/i.test(p)
+    ) {
+      return null;
+    }
+    return p;
   });
-
-  /** The OTR registration form (`/api/otr/form`): its dynamic fields are edited through the OTR step-field endpoints. */
-  private isOtrForm(): boolean {
-    return this.tableName() === 'OtrForm' || (this.path()?.startsWith('/otr/form') ?? false);
-  }
 
   protected readonly idleMessage = computed(() =>
     this.table()?.apiEndpoint
@@ -1166,7 +1165,7 @@ export class TableModulePageComponent {
   protected readonly reloadTrigger = signal<number>(0);
   protected readonly otrLookups = signal<OtrLookups>({ sectors: [], districts: [] });
 
-  protected readonly load = toSignal(
+  private readonly rawLoad = toSignal(
     toObservable(computed(() => ({ path: this.path(), reload: this.reloadTrigger() }))).pipe(
       distinctUntilChanged((a, b) => a.path === b.path && a.reload === b.reload),
       switchMap(({ path }) => {
@@ -1187,15 +1186,26 @@ export class TableModulePageComponent {
               : this.get(path)
             ).pipe(map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res), backendFilters })))
           ),
-          catchError((error: unknown) =>
-            of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' })
-          ),
+          catchError((error: unknown) => {
+            if (error instanceof ApiError && [401, 403, 404, 405].includes(error.status)) {
+              return of<LoadState>({ status: 'idle' });
+            }
+            return of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' });
+          }),
           startWith<LoadState>({ status: 'loading' })
         );
       })
     ),
     { initialValue: { status: 'idle' } as LoadState }
   );
+
+  /** Prevents stale data from a previous module path from pairing with a newly selected module's header. */
+  protected readonly load = computed<LoadState>(() => {
+    const s = this.rawLoad();
+    const path = this.path();
+    if (!path) return { status: 'idle' };
+    return s.status === 'ready' && s.path !== path ? { status: 'loading' } : s;
+  });
 
   /** The masters' table for the module, when its records have an id to edit and delete by. */
   protected readonly crudConfig = computed<MasterCrudConfig<ModuleItem> | null>(() => {
@@ -1807,9 +1817,12 @@ export class TableModulePageComponent {
     this.deletingFieldKey.set(field.key);
 
     // If viewing the OTR form (/api/otr/form), use the dedicated step fields endpoint
-    const isOtr = this.isOtrForm();
+    const isOtr = this.tableName() === 'OtrForm' || (this.path()?.includes('/api/otr/form') ?? false);
     const deleteOp$ = isOtr
-      ? this.http.call<unknown>(API_ENDPOINTS.OTR.STEP_FIELD_DELETE, { id: `${step.stepKey}/${field.key}` })
+      ? this.http.call<unknown>({
+        method: 'DELETE',
+        url: `/api/otr/form/steps/${step.stepKey}/fields/${field.key}`
+      })
       : this.formApi.get(step.formLevelAttachKey || `otr-${step.stepKey.toLowerCase()}`).pipe(
         switchMap(existingForm => {
           const currentFields = existingForm.activeSchema?.fields ?? [];
@@ -1906,9 +1919,12 @@ export class TableModulePageComponent {
     };
 
     // If viewing OTR form (/api/otr/form), post directly to the dedicated OTR steps fields endpoint
-    const isOtr = this.isOtrForm();
+    const isOtr = this.tableName() === 'OtrForm' || (this.path()?.includes('/api/otr/form') ?? false);
     const saveOp$ = isOtr
-      ? this.http.call<unknown>(API_ENDPOINTS.OTR.STEP_FIELD_ADD, { id: step.stepKey, body: newField })
+      ? this.http.call<unknown>(
+        { method: 'POST', url: `/api/otr/form/steps/${step.stepKey}/fields` },
+        { body: newField }
+      )
       : this.formApi.get(formKey).pipe(
         switchMap(existingForm => {
           const currentFields = existingForm.activeSchema?.fields ?? [];
@@ -1980,9 +1996,7 @@ export class TableModulePageComponent {
   }
 
   private get(path: string): Observable<unknown> {
-    const sep = path.includes('?') ? '&' : '?';
-    const bustUrl = `${path}${sep}_t=${Date.now()}`;
-    return this.http.call<unknown>({ method: 'GET', url: bustUrl }, { flags: { skipErrorToast: true } });
+    return this.http.call<unknown>({ method: 'GET', url: path }, { flags: { skipErrorToast: true } });
   }
 
   /**
@@ -2026,9 +2040,6 @@ export class TableModulePageComponent {
       statusBody: shape.activeKey ? (active: boolean) => ({ [shape.activeKey!]: active }) : undefined,
       showDeleteAction: true,
       reloadAfterSave: true,
-      ...(path.toLowerCase() === '/tablelist'
-        ? { editPrimaryActionLabel: 'Upload', editSecondaryActionLabel: 'Discard', highlightEditedFields: true }
-        : {}),
       fields,
       addForm: this.addFormLoader(path, createAction ?? null),
       createDefaults: () => moduleDefaults(shape),
@@ -2080,14 +2091,10 @@ export class TableModulePageComponent {
    */
   private addFormLoader(path: string, createAction: ApiAction | null): () => Observable<MasterAddForm | null> {
     let cached: MasterAddForm | null | undefined;
-    const isTableList = path.toLowerCase() === '/tablelist';
     return () => {
       if (cached !== undefined) return of(cached);
       return this.http.call<unknown>({ method: 'GET', url: `${path}/form` }, { flags: { skipErrorToast: true } }).pipe(
-        map(res => {
-          const schema = toModuleFormSchema(res);
-          return schema && isTableList ? withTableListCategoryDropdown(schema, res) : schema;
-        }),
+        map(res => toModuleFormSchema(res)),
         map(schema => {
           cached = schema
             ? {
@@ -2097,10 +2104,7 @@ export class TableModulePageComponent {
                 submit: (values, target) => {
                   const action = target ?? schema.submitAction ?? createAction;
                   const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
-                  const bodyValues = isTableList && /^\d+$/.test(String(values['tableCategoryId'] ?? '').trim())
-                    ? { ...values, tableCategoryId: Number(values['tableCategoryId']) }
-                    : values;
-                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, bodyValues) });
+                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
                 }
               }
             : null;

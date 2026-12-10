@@ -53,7 +53,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-base font-bold text-slate-900 m-0">Organisation Profile</h2>
             <span class="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-medium">
-              &check; OTR Verified
+              &check; One Time Registration Verified
             </span>
           </div>
 

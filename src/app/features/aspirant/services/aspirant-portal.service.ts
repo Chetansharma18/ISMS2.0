@@ -1,4 +1,5 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
+import { environment } from '../../../../environments/environment';
 import { StorageService } from '../../../core/services/storage.service';
 import { createPersistedStore } from '../../../core/services/persisted-store';
 import { UserPersona } from '../../../core/models/user.model';
@@ -121,7 +122,7 @@ export class AspirantPortalService {
 
   /** Resource `TRAINING_CALENDAR` (read-only): the open batches an aspirant can express interest in. */
   private readonly calendarStore = createPersistedStore<TrainingCalendarItem>({
-    dataKey: 'TRAINING_CALENDAR',
+    dataKey: environment.aspirantPortal.enabled ? 'TRAINING_CALENDAR' : undefined,
     seed: INITIAL_TRAINING_CALENDAR,
     writable: false
   });

@@ -80,9 +80,15 @@ export function recordFormValues(
     if (f.type === 'file') values[f.key] = null;
     else if (f.type === 'boolean') values[f.key] = value === undefined ? false : isOn(value);
     else if (f.type === 'multiselect') {
-      values[f.key] = Array.isArray(value)
-        ? value.map(v => String(v))
-        : typeof value === 'string' && value.trim() ? value.split(',').map(s => s.trim()).filter(Boolean) : [];
+      let multi = value;
+      if ((multi === undefined || multi === null || (Array.isArray(multi) && multi.length === 0)) && f.key.endsWith('Ids')) {
+        const base = f.key.slice(0, -3);
+        const alt = valueOf(`${base}s`) ?? valueOf(base);
+        if (Array.isArray(alt)) multi = alt;
+      }
+      values[f.key] = Array.isArray(multi)
+        ? multi.map(v => (typeof v === 'object' && v !== null && 'id' in v ? String((v as { id: unknown }).id) : String(v)))
+        : typeof multi === 'string' && multi.trim() ? multi.split(',').map(s => s.trim()).filter(Boolean) : [];
     } else values[f.key] = value === undefined || value === null ? '' : typeof value === 'number' && f.type === 'number' ? value : String(value);
   }
   return values;
@@ -139,4 +145,24 @@ export function isMasterFieldEdited(field: MasterFieldConfig, current: unknown, 
   }
   const norm = (v: unknown) => (v === null || v === undefined ? '' : String(v));
   return norm(current) !== norm(initial);
+}
+
+const SCHEME_LIST_KEY = /^(schemes|applicableSchemes)$/i;
+
+/** Extracts bullet items for array fields or scheme-list strings in View Details; null when plain text applies. */
+export function detailBulletList(key: string, value: unknown): string[] | null {
+  if (!Array.isArray(value) && !SCHEME_LIST_KEY.test(key)) return null;
+  const rawItems = Array.isArray(value)
+    ? value.map(item => {
+        if (item && typeof item === 'object') {
+          const obj = item as Record<string, unknown>;
+          return String(obj['schemeName'] ?? obj['name'] ?? obj['title'] ?? obj['label'] ?? '').trim();
+        }
+        return item === null || item === undefined ? '' : String(item).trim();
+      })
+    : typeof value === 'string'
+      ? value.split(',').map(s => s.trim())
+      : [];
+  const items = rawItems.filter(Boolean);
+  return items.length > 0 ? items : null;
 }

@@ -125,14 +125,14 @@ let nextDropdownId = 0;
         [class.shadow-[0_12px_32px_rgba(31,41,51,0.16)]]="overlay()"
         (keydown)="onPanelKeydown($event)"
       >
-        @if (searchable()) {
-          <div class="shrink-0 p-2 border-b border-theme bg-surface-muted">
+        @if (isSearchable()) {
+          <div class="shrink-0 p-2 border-b border-theme bg-surface-muted flex items-center gap-1.5">
             <input
               #search
               appInput
               size="sm"
               type="text"
-              class="w-full h-[32px] px-2.5 text-[13px] rounded-[4px] border border-theme focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white text-primary"
+              class="flex-1 min-w-0 h-[32px] px-2.5 text-[13px] rounded-[4px] border border-theme focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white text-primary"
               autocomplete="off"
               [value]="query()"
               [placeholder]="searchPlaceholder()"
@@ -141,12 +141,27 @@ let nextDropdownId = 0;
               [attr.aria-activedescendant]="activeIndex() >= 0 ? rowId(activeIndex()) : null"
               (input)="onQuery($event)"
             />
+            <button
+              appButton
+              [variant]="sortOrder() ? 'secondary' : 'outline'"
+              size="sm"
+              type="button"
+              class="shrink-0 tabular-nums"
+              [attr.aria-label]="sortAriaLabel()"
+              [title]="sortAriaLabel()"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleSort()"
+            >
+              <app-icon [name]="sortOrder() === 'desc' ? 'chevron-down' : sortOrder() === 'asc' ? 'chevron-up' : 'filter'" size="xs" />
+              <span>{{ sortOrder() === 'desc' ? 'Z-A' : 'A-Z' }}</span>
+            </button>
           </div>
         }
 
         <ul
           [id]="listId"
           role="listbox"
+          (scroll)="onListScroll($event)"
           class="m-0 list-none flex-1 min-h-0 max-h-56 overflow-y-auto divide-y divide-border/40 text-[13px]"
           [class.py-1]="!hasPrefixes()"
           [attr.aria-multiselectable]="multiple() ? 'true' : null"
@@ -178,11 +193,9 @@ let nextDropdownId = 0;
               [class.border-slate-100]="row.kind === 'other'"
             >
               <div
-                class="flex min-w-0 flex-1"
+                class="flex min-w-0 flex-1 gap-2"
                 [class.items-center]="!rowPrefix(row)"
                 [class.items-stretch]="!!rowPrefix(row)"
-                [class.gap-2]="!rowPrefix(row)"
-                [class.gap-2.5]="!!rowPrefix(row)"
               >
                 @if (multiple()) {
                   <input
@@ -210,6 +223,9 @@ let nextDropdownId = 0;
           }
           @if (visibleItems().length === 0) {
             <li role="presentation" class="px-3 py-3 text-center text-slate-400">{{ emptyText() }}</li>
+          }
+          @if (loading()) {
+            <li class="px-3 py-2 text-center text-xs text-muted select-none">Loading...</li>
           }
         </ul>
 
@@ -298,9 +314,23 @@ export class DropdownComponent implements OnDestroy {
   readonly optionToggled = output<string>();
   /** Multi mode: the "Select all" row was clicked. */
   readonly selectAllToggled = output<void>();
+  /** Whether more options are currently loading. */
+  readonly loading = input<boolean>(false);
+  /** Emitted when the user scrolls near the bottom of the list. */
+  readonly loadMore = output<void>();
+
+  protected onListScroll(event: Event): void {
+    if (this.loading()) return;
+    const el = event.target as HTMLElement | null;
+    if (!el) return;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) {
+      this.loadMore.emit();
+    }
+  }
 
   protected readonly isOpen = signal(false);
   protected readonly query = signal('');
+  protected readonly sortOrder = signal<'' | 'asc' | 'desc'>('');
   protected readonly activeIndex = signal(-1);
   protected readonly listId = `app-dropdown-${nextDropdownId++}`;
 
@@ -310,14 +340,33 @@ export class DropdownComponent implements OnDestroy {
     this.options().map(option => (typeof option === 'string' ? { value: option, label: option } : option))
   );
   protected readonly enabledItems = computed(() => this.items().filter(item => !item.disabled));
+  protected readonly isSearchable = computed(() => {
+    this.isOpen();
+    return (
+      this.items().length > 5 &&
+      (this.searchable() || (typeof Element !== 'undefined' && !!this.host.nativeElement.closest('[role="dialog"]')))
+    );
+  });
   protected readonly hasPrefixes = computed(() => this.visibleItems().some(item => !!item.prefix));
   protected readonly visibleItems = computed(() => {
-    const q = this.searchable() ? this.query().trim().toLowerCase() : '';
-    return q
+    const q = this.isSearchable() ? this.query().trim().toLowerCase() : '';
+    const filtered = q
       ? this.items().filter(
           item => item.label.toLowerCase().includes(q) || (item.prefix?.toLowerCase().includes(q) ?? false)
         )
       : this.items();
+    const order = this.isSearchable() ? this.sortOrder() : '';
+    if (!order) return filtered;
+    const dir = order === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) =>
+      dir * a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true })
+    );
+  });
+
+  protected readonly sortAriaLabel = computed(() => {
+    if (this.sortOrder() === 'asc') return 'Sorted A to Z; click for Z to A';
+    if (this.sortOrder() === 'desc') return 'Sorted Z to A; click to reset order';
+    return 'Sort options alphabetically (A to Z)';
   });
 
   private readonly selectedSet = computed(() => new Set(this.values()));
@@ -411,6 +460,7 @@ export class DropdownComponent implements OnDestroy {
   private openPanel(): void {
     if (this.disabled()) return;
     this.query.set('');
+    this.sortOrder.set('');
     this.isOpen.set(true);
     const selected = this.rows().findIndex(row => row.kind === 'option' && !row.disabled && this.isRowSelected(row));
     this.activeIndex.set(selected);
@@ -433,6 +483,11 @@ export class DropdownComponent implements OnDestroy {
 
   protected onQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
+    this.activeIndex.set(-1);
+  }
+
+  protected toggleSort(): void {
+    this.sortOrder.update(order => (order === '' ? 'asc' : order === 'asc' ? 'desc' : ''));
     this.activeIndex.set(-1);
   }
 

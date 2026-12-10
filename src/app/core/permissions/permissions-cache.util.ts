@@ -31,8 +31,8 @@ export function permissionsVersionChanged(state: PermittedTablesState | null, in
   return (state.version ?? null) !== version;
 }
 
-/** True when the request is the permissions call (GET /auth/permissions) itself (its answer is the reload, so it must not trigger one). */
+/** True when the request is the permissions call itself (its answer is the reload, so it must not trigger one). */
 export function isPermissionsRequestUrl(url: string): boolean {
   const path = url.split('?')[0].replace(/\/+$/, '').toLowerCase();
-  return path.endsWith('/auth/permissions');
+  return path.endsWith('/auth/permissions') || path.endsWith('/auth/permitted-tables');
 }

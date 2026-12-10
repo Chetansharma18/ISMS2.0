@@ -31,7 +31,7 @@ const QUIET = { skipErrorToast: true };
 /**
  * EOIs on the "Active Schemes" pages, from the backend:
  * - administrators (EoiNotices permission): `/api/eoi/configurations` (list, configure, edit, status, committee);
- * - applicants: `/api/eoi/notices` (open EOIs, read only).
+ * - applicants: `/api/eoi/apply/notices` (open EOIs, read only).
  * Errors reach the caller as `ApiError`; the backend checks every save.
  */
 @Injectable({ providedIn: 'root' })

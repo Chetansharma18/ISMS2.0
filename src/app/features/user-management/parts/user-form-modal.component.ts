@@ -1,6 +1,6 @@
 import { Component, input, output, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActionModalComponent, DropdownComponent, InputDirective } from '../../../shared';
+import { ButtonComponent, DropdownComponent, InputDirective, SubPageComponent } from '../../../shared';
 import { UserFormData } from '../user-management.util';
 import { DistrictBlockMasterItem } from '../../../core/models/admin-masters.model';
 
@@ -11,29 +11,18 @@ import { DistrictBlockMasterItem } from '../../../core/models/admin-masters.mode
 @Component({
   selector: 'app-user-form-modal',
   standalone: true,
-  imports: [FormsModule, ActionModalComponent, DropdownComponent, InputDirective],
+  imports: [FormsModule, ButtonComponent, DropdownComponent, InputDirective, SubPageComponent],
   template: `
-    @let f = formData();
-    @let isSubmitted = submitted();
-    <app-action-modal
-      [isOpen]="isOpen()"
-      [showCloseButton]="true"
-      [closeOnBackdrop]="false"
-      [reverseButtons]="true"
-      [showAccentBar]="false"
-      [primaryLabel]="editing() ? 'Save Changes' : 'Submit'"
-      secondaryLabel=""
-      size="xl"
-      (primaryAction)="save.emit()"
-      (secondaryAction)="cancelled.emit()"
-      (close)="cancelled.emit()"
-    >
-      <h2 class="m-0 text-[#7C0E44] text-[18px] font-semibold leading-6 tracking-tight">
-        {{ editing() ? 'Edit User' : 'Add New User' }}
-      </h2>
-
-      <div class="mt-4 font-sans text-[13px]">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5">
+    @if (isOpen()) {
+      @let f = formData();
+      @let isSubmitted = submitted();
+      <app-sub-page
+        [wrapped]="false"
+        [title]="editing() ? 'Edit User' : 'Add New User'"
+        backLabel="Back to Users"
+        (back)="cancelled.emit()"
+      >
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
 
           <!-- ROW 1 (Col 1: SSO ID*, Col 2: Role Type*) -->
           <div>
@@ -214,8 +203,11 @@ import { DistrictBlockMasterItem } from '../../../core/models/admin-masters.mode
           </div>
 
         </div>
-      </div>
-    </app-action-modal>
+
+        <button pageFooter appButton variant="outline" size="md" type="button" (click)="cancelled.emit()">Cancel</button>
+        <button pageFooter appButton size="md" type="button" (click)="save.emit()">{{ editing() ? 'Save Changes' : 'Submit' }}</button>
+      </app-sub-page>
+    }
   `
 })
 export class UserFormModalComponent {

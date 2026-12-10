@@ -69,7 +69,7 @@ const SEED_REMARKS: Record<string, Parameters<typeof remarkLog>[1]> = {
       actor: 'Committee Member 1',
       role: 'Department Scrutiny Officer',
       at: '09/09/2026 11:05 AM',
-      text: 'Registration, PAN and GST documents verified against OTR. Training centres at Alwar and Jaipur need an infrastructure check.'
+      text: 'Registration, PAN and GST documents verified against One Time Registration. Training centres at Alwar and Jaipur need an infrastructure check.'
     },
     {
       actor: 'Committee Member 2',

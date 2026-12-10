@@ -172,7 +172,7 @@ export class EoiContinuationService {
 
     if (!this.isOtrReady()) {
       const ref: PopupRef<unknown> = this.popup.open({
-        title: 'OTR Registration Required',
+        title: 'One Time Registration Required',
         message:
           'Your One Time Registration (OTR) profile must be completed before applying for this EOI. Please complete the required registration information to continue.',
         mode: 'info',
@@ -184,7 +184,7 @@ export class EoiContinuationService {
           handler: (): void => ref.close({ action: 'secondary' })
         },
         primaryAction: {
-          label: 'Complete OTR Registration',
+          label: 'Complete One Time Registration',
           variant: 'primary',
           handler: (): void => {
             this.savePendingIntent(tender);

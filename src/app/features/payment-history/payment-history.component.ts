@@ -5,11 +5,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   BadgeVariant,
   ButtonComponent,
+  DetailFieldComponent,
   IconComponent,
   InputDirective,
   ListPageComponent,
   ModalComponent,
   StatusBadgeComponent,
+  SubPageComponent,
   TableColumn,
   TableComponent
 } from '../../shared';
@@ -47,6 +49,8 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
     CommonModule,
     FormsModule,
     ListPageComponent,
+    SubPageComponent,
+    DetailFieldComponent,
     ButtonComponent,
     IconComponent,
     InputDirective,
@@ -56,6 +60,85 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
   ],
   host: { class: 'block' },
   template: `
+    @if (selectedTx(); as tx) {
+      <app-sub-page
+        title="Transaction Details"
+        [subtitle]="'PRN: ' + tx.paymentRef"
+        [tabularSubtitle]="true"
+        backLabel="Back to Payment History"
+        (back)="closeDetailModal()"
+      >
+        @if (canVerify()) {
+          <button
+            headerActions
+            appButton
+            variant="outline"
+            size="sm"
+            type="button"
+            [disabled]="verifyingPrn() === tx.paymentRef"
+            (click)="onVerify(tx)"
+          >
+            <app-icon [name]="verifyingPrn() === tx.paymentRef ? 'spinner' : 'refresh'" size="xs" />
+            <span>Verify Status</span>
+          </button>
+        }
+        @if (isPaidStatus(tx.status)) {
+          <button headerActions appButton variant="outline" size="sm" type="button" (click)="onViewReceipt(tx)">
+            <app-icon name="document" size="xs" />
+            <span>Download Receipt</span>
+          </button>
+        }
+        @if (canRefund() && tx.status === 'Success') {
+          <button headerActions appButton variant="primary" size="sm" type="button" (click)="openRefundModal(tx)">
+            <app-icon name="switch-horizontal" size="xs" />
+            <span>Initiate Refund</span>
+          </button>
+        }
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200">
+          <div>
+            <span class="text-slate-700 block text-xs font-bold uppercase tracking-wider">Status</span>
+            <div class="mt-1">
+              <app-status-badge [variant]="statusVariant(tx.status)">
+                {{ statusLabel(tx.status) }}
+              </app-status-badge>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-slate-700 block text-xs font-bold uppercase tracking-wider">Amount</span>
+            <span class="text-lg font-normal text-slate-900 tabular-nums">{{ tx.amountFormatted }}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+          <app-detail-field label="Payment Reference (PRN)" [value]="tx.paymentRef" [tabular]="true" [selectAll]="true" />
+          <app-detail-field label="RPP Transaction ID" [value]="tx.rppTxnId || '-'" [tabular]="true" />
+          <app-detail-field label="Description / Purpose" [value]="tx.description" />
+          <app-detail-field label="Application / Reference" [value]="(tx.appRef || '-') + (tx.referenceDetail ? ' (' + tx.referenceDetail + ')' : '')" />
+          <app-detail-field label="Payer Name" [value]="tx.payerName || '-'" />
+          <app-detail-field label="Payer Contact" [value]="(tx.payerMobile || '-') + (tx.payerEmail ? ' • ' + tx.payerEmail : '')" />
+          <app-detail-field label="Payment Mode / Bank Ref" [value]="(tx.paymentMode || '-') + (tx.bankReference ? ' • ' + tx.bankReference : '')" />
+          <app-detail-field label="Date & Time" [value]="tx.completedAt || tx.createdAt || tx.date" />
+          @if (tx.lastVerifiedAt) {
+            <app-detail-field label="Last Verified (S2S)" [value]="tx.lastVerifiedAt" />
+          }
+          @if (tx.responseMessage || tx.responseCode) {
+            <app-detail-field label="Gateway Response" [value]="(tx.responseCode ? '[' + tx.responseCode + '] ' : '') + (tx.responseMessage || '-')" />
+          }
+        </div>
+
+        @if (tx.refunds && tx.refunds.length > 0) {
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 block">Refunds ({{ tx.refunds.length }})</span>
+            <app-table
+              [columns]="refundColumns"
+              [data]="tx.refunds"
+              [pagination]="false"
+            />
+          </div>
+        }
+      </app-sub-page>
+    } @else {
     <app-list-page
       title="Payment History"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Payment History' }]"
@@ -245,120 +328,6 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
         </div>
       </ng-template>
     </app-list-page>
-
-    <!-- Transaction Details Modal -->
-    @if (selectedTx(); as tx) {
-      <app-modal
-        title="Transaction Details"
-        [subtitle]="'PRN: ' + tx.paymentRef"
-        size="lg"
-        [showClose]="false"
-        (close)="closeDetailModal()"
-      >
-        <div class="space-y-4 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <div>
-              <span class="text-slate-500 block">Status</span>
-              <div class="mt-1">
-                <app-status-badge [variant]="statusVariant(tx.status)">
-                  {{ statusLabel(tx.status) }}
-                </app-status-badge>
-              </div>
-            </div>
-            <div class="text-right">
-              <span class="text-slate-500 block">Amount</span>
-              <span class="text-base font-bold text-slate-900 tabular-nums">{{ tx.amountFormatted }}</span>
-            </div>
-          </div>
-
-          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 m-0">
-            <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-              <dt class="text-slate-500 font-medium">Payment Reference (PRN)</dt>
-              <dd class="m-0 mt-0.5 font-semibold text-slate-900 tabular-nums select-all">{{ tx.paymentRef }}</dd>
-            </div>
-            <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-              <dt class="text-slate-500 font-medium">RPP Transaction ID</dt>
-              <dd class="m-0 mt-0.5 font-semibold text-slate-900 tabular-nums">{{ tx.rppTxnId || '-' }}</dd>
-            </div>
-            <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-              <dt class="text-slate-500 font-medium">Description / Purpose</dt>
-              <dd class="m-0 mt-0.5 font-semibold text-slate-900">{{ tx.description }}</dd>
-            </div>
-            <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-              <dt class="text-slate-500 font-medium">Application / Reference</dt>
-              <dd class="m-0 mt-0.5 font-semibold text-slate-900">{{ tx.appRef || '-' }}{{ tx.referenceDetail ? ' (' + tx.referenceDetail + ')' : '' }}</dd>
-            </div>
-            <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-              <dt class="text-slate-500 font-medium">Payer Name</dt>
-              <dd class="m-0 mt-0.5 font-semibold text-slate-900">{{ tx.payerName || '-' }}</dd>
-            </div>
-            <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-              <dt class="text-slate-500 font-medium">Payer Contact</dt>
-              <dd class="m-0 mt-0.5 font-semibold text-slate-900">{{ tx.payerMobile || '-' }}{{ tx.payerEmail ? ' • ' + tx.payerEmail : '' }}</dd>
-            </div>
-            <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-              <dt class="text-slate-500 font-medium">Payment Mode / Bank Ref</dt>
-              <dd class="m-0 mt-0.5 font-semibold text-slate-900">{{ tx.paymentMode || '-' }}{{ tx.bankReference ? ' • ' + tx.bankReference : '' }}</dd>
-            </div>
-            <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-              <dt class="text-slate-500 font-medium">Date &amp; Time</dt>
-              <dd class="m-0 mt-0.5 font-semibold text-slate-900">{{ tx.completedAt || tx.createdAt || tx.date }}</dd>
-            </div>
-            @if (tx.lastVerifiedAt) {
-              <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-                <dt class="text-slate-500 font-medium">Last Verified (S2S)</dt>
-                <dd class="m-0 mt-0.5 font-semibold text-slate-900">{{ tx.lastVerifiedAt }}</dd>
-              </div>
-            }
-            @if (tx.responseMessage || tx.responseCode) {
-              <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-                <dt class="text-slate-500 font-medium">Gateway Response</dt>
-                <dd class="m-0 mt-0.5 font-semibold text-slate-900">{{ tx.responseCode ? '[' + tx.responseCode + '] ' : '' }}{{ tx.responseMessage || '-' }}</dd>
-              </div>
-            }
-          </dl>
-
-          @if (tx.refunds && tx.refunds.length > 0) {
-            <div class="space-y-2 pt-2">
-              <span class="font-bold text-slate-800 block">Refunds ({{ tx.refunds.length }})</span>
-              <app-table
-                [columns]="refundColumns"
-                [data]="tx.refunds"
-                [pagination]="false"
-              />
-            </div>
-          }
-        </div>
-
-        <ng-container modalFooter>
-          @if (canVerify()) {
-            <button
-              appButton
-              variant="outline"
-              size="sm"
-              type="button"
-              [disabled]="verifyingPrn() === tx.paymentRef"
-              (click)="onVerify(tx)"
-            >
-              <app-icon [name]="verifyingPrn() === tx.paymentRef ? 'spinner' : 'refresh'" size="xs" />
-              <span>Verify Status</span>
-            </button>
-          }
-          @if (isPaidStatus(tx.status)) {
-            <button appButton variant="outline" size="sm" type="button" (click)="onViewReceipt(tx)">
-              <app-icon name="document" size="xs" />
-              <span>Download Receipt</span>
-            </button>
-          }
-          @if (canRefund() && tx.status === 'Success') {
-            <button appButton variant="primary" size="sm" type="button" (click)="openRefundModal(tx)">
-              <app-icon name="switch-horizontal" size="xs" />
-              <span>Initiate Refund</span>
-            </button>
-          }
-          <button appButton variant="outline" size="sm" type="button" (click)="closeDetailModal()">Close</button>
-        </ng-container>
-      </app-modal>
     }
 
     <!-- Initiate Refund Modal (Permission: PaymentRefunds POST) -->

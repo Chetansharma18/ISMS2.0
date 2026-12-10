@@ -26,11 +26,12 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       // "Not found" (404) and "not permitted" (403) are not announced: the screen shows an empty state or hides
       // what the user may not use (a 403 also reloads the permissions, see permissionsSyncInterceptor).
       const silent = apiError.status === 404 || apiError.status === 403;
-      if (!req.context.get(SKIP_ERROR_TOAST) && !sessionExpired && !shown && !silent) {
+      const skipToast = req.context.get(SKIP_ERROR_TOAST);
+      if (!skipToast && !sessionExpired && !shown && !silent) {
         const reference = apiError.correlationId ? ` (Ref: ${apiError.correlationId})` : '';
         notifications.show({ type: 'error', message: `${apiError.message}${reference}`, unique: true });
       }
-      if (!environment.production) {
+      if (!environment.production && !skipToast && !silent && !sessionExpired) {
         console.warn(`[HTTP ${apiError.status}] ${req.method} ${req.urlWithParams}: ${apiError.message}`, apiError);
       }
       return throwError(() => apiError);

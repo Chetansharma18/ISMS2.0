@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import {
   ButtonComponent,
+  DetailFieldComponent,
+  FilterEngineService,
   IconComponent,
-  InputDirective,
   ListPageComponent,
-  ModalComponent,
+  MasterFilterConfig,
+  SubPageComponent,
   TableColumn
 } from '../../shared';
 import { humanizeRoleName } from '../../core/auth/sso-session.util';
@@ -33,35 +34,51 @@ const NO_ROLE = '__none__';
   selector: 'app-users-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, IconComponent, InputDirective, ListPageComponent, ModalComponent],
+  imports: [ButtonComponent, DetailFieldComponent, IconComponent, ListPageComponent, SubPageComponent],
   template: `
-    <app-list-page
-      title="Users"
-      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Users' }]"
-      searchPlaceholder="Search name, SSO ID, email, mobile or role..."
-      [(searchQuery)]="searchQuery"
-      [columns]="columns"
-      [data]="rows()"
-      itemUnit="users"
-      [emptyMessage]="loading() ? 'Loading users...' : 'No users found.'"
-      [customTemplates]="{ name: nameTpl, roles: rolesTpl, action: actionTpl }"
-    >
-      <select
-        headerActions
-        appInput
-        size="sm"
-        aria-label="Filter by role"
-        class="w-auto whitespace-nowrap shrink-0"
-        [ngModel]="roleFilter()"
-        (ngModelChange)="roleFilter.set($event)"
+    @if (selected(); as user) {
+      <app-sub-page
+        [title]="user.name || user.ssoId"
+        [subtitle]="user.ssoId"
+        [tabularSubtitle]="true"
+        backLabel="Back to Users"
+        (back)="selected.set(null)"
       >
-        <option value="all">All roles</option>
-        @for (role of roleNames(); track role) {
-          <option [value]="role">{{ roleLabel(role) }}</option>
+        <div class="flex flex-wrap gap-1.5">
+          @for (role of user.roles; track role.name) {
+            <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-[#FCF0F2] px-2.5 py-0.5 text-xs font-semibold text-[#7C0E44]">
+              {{ roleLabel(role.name) }}
+            </span>
+          } @empty {
+            <span class="text-xs text-slate-500">This user has no role yet.</span>
+          }
+        </div>
+
+        @for (section of detailSections(); track section.title) {
+          <section class="space-y-3">
+            <h2 class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2">{{ section.title }}</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+              @for (field of section.fields; track field.label) {
+                <app-detail-field [label]="field.label" [value]="field.value || '-'" />
+              }
+            </div>
+          </section>
         }
-        <option [value]="noRole">No role</option>
-      </select>
-    </app-list-page>
+      </app-sub-page>
+    } @else {
+      <app-list-page
+        title="Users"
+        [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Users' }]"
+        searchPlaceholder="Search name, SSO ID, email, mobile or role..."
+        [filterState]="filterState"
+        [filters]="filterConfigs()"
+        [columns]="columns"
+        [data]="rows()"
+        itemUnit="users"
+        [emptyMessage]="loading() ? 'Loading users...' : 'No users found.'"
+        [customTemplates]="{ name: nameTpl, roles: rolesTpl, action: actionTpl }"
+      />
+    }
 
     <ng-template #nameTpl let-row>
       <div class="min-w-[180px]">
@@ -88,58 +105,34 @@ const NO_ROLE = '__none__';
         <span>View</span>
       </button>
     </ng-template>
-
-    @if (selected(); as user) {
-      <app-modal [title]="user.name || user.ssoId" [subtitle]="user.ssoId" size="lg" [showClose]="false" (close)="selected.set(null)">
-        <div class="space-y-5 text-[13px]">
-          <div class="flex flex-wrap gap-1.5">
-            @for (role of user.roles; track role.name) {
-              <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-[#FCF0F2] px-2.5 py-0.5 text-xs font-semibold text-[#7C0E44]">
-                {{ roleLabel(role.name) }}
-              </span>
-            } @empty {
-              <span class="text-xs text-slate-500">This user has no role yet.</span>
-            }
-          </div>
-          @for (section of detailSections(); track section.title) {
-            <section>
-              <h3 class="m-0 mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{{ section.title }}</h3>
-              <dl class="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                @for (field of section.fields; track field.label) {
-                  <div>
-                    <dt class="text-xs text-slate-500">{{ field.label }}</dt>
-                    <dd class="m-0 mt-0.5 font-medium text-slate-900 break-words">{{ field.value || '-' }}</dd>
-                  </div>
-                }
-              </dl>
-            </section>
-          }
-        </div>
-        <ng-container modalFooter>
-          <button appButton variant="outline" type="button" (click)="selected.set(null)">Close</button>
-        </ng-container>
-      </app-modal>
-    }
   `
 })
 export class UsersPageComponent {
   private readonly api = inject(UsersApiService);
+  private readonly filterEngine = inject(FilterEngineService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly noRole = NO_ROLE;
+  readonly filterState = this.filterEngine.createState({ scopeKey: 'users-page' });
   readonly users = signal<PortalUser[]>([]);
   readonly loading = signal(true);
-  readonly searchQuery = signal('');
-  readonly roleFilter = signal('all');
   readonly selected = signal<PortalUser | null>(null);
 
   readonly roleNames = computed(() => [...new Set(this.users().flatMap(u => u.roles.map(r => r.name)))].sort());
+  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
+    {
+      key: 'role',
+      label: 'Role',
+      placeholder: 'All roles',
+      choices: [...this.roleNames().map(r => ({ value: r, label: this.roleLabel(r) })), { value: NO_ROLE, label: 'No role' }]
+    }
+  ]);
 
   readonly rows = computed<UserRow[]>(() => {
-    const filter = this.roleFilter();
+    const filter = this.filterState.filterValues()['role'] || '';
+    const q = this.filterState.searchQuery();
     return this.users()
-      .filter(u => (filter === 'all' ? true : filter === NO_ROLE ? u.roles.length === 0 : u.roles.some(r => r.name === filter)))
-      .filter(u => userMatches(u, this.searchQuery()))
+      .filter(u => (!filter ? true : filter === NO_ROLE ? u.roles.length === 0 : u.roles.some(r => r.name === filter)))
+      .filter(u => userMatches(u, q))
       .map((u, i) => ({ ...u, sNo: i + 1 }));
   });
 
@@ -225,7 +218,7 @@ export class UsersPageComponent {
       next: full => {
         if (this.selected()?.id === user.id) this.selected.set(full);
       },
-      error: () => {}
+      error: () => { }
     });
   }
 }

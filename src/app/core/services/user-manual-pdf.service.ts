@@ -252,7 +252,7 @@ export class UserManualPdfService {
     doc.text('KEY PORTAL PILLARS:', margin + 7, y + 4.5);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(67, 56, 202);
-    doc.text('• 100% Paperless EOI Bidding  • Real-time e-GRAS Challan Settlement  • Aadhaar-Linked OTR  • Geo-tagged CCTV Batches', margin + 7, y + 8.5);
+    doc.text('• 100% Paperless EOI Bidding  • Real-time e-GRAS Challan Settlement  • Aadhaar-Linked One Time Registration  • Geo-tagged CCTV Batches', margin + 7, y + 8.5);
     y += 16;
 
     // Section 2: User Roles
@@ -263,7 +263,7 @@ export class UserManualPdfService {
         role: 'TRAINING PARTNER (TP / PIA)',
         badge: 'TP-ROLE',
         desc: [
-          'Completes mandatory 4-step OTR Profile with PAN, GSTIN, and NGO Darpan verification.',
+          'Completes mandatory 4-step One Time Registration Profile with PAN, GSTIN, and NGO Darpan verification.',
           'Browses active schemes/tenders, pays processing fee via e-GRAS, and submits EOI proposals.',
           'Manages accredited Skill Development Centres (SDCs), rosters candidates, and logs CCTV IP feeds.'
         ]
@@ -333,11 +333,11 @@ export class UserManualPdfService {
       },
       {
         badge: 'STEP 4',
-        title: 'Bank Mandate, Legal Undertaking & OTR ID Generation',
+        title: 'Bank Mandate, Legal Undertaking & One Time Registration ID Generation',
         desc: [
           'Provide verified Corporate Bank Account details (Bank Name, Branch IFSC, Account Number) with cancelled cheque.',
-          'Review the complete consolidated OTR preview and sign the statutory anti-debarment legal undertaking.',
-          'System generates permanent Unique OTR ID (e.g., ISMS-OTR-2026-9812) with downloadable OTR Profile PDF.'
+          'Review the complete consolidated One Time Registration preview and sign the statutory anti-debarment legal undertaking.',
+          'System generates permanent Unique One Time Registration ID (e.g., ISMS-OTR-2026-9812) with downloadable One Time Registration Profile PDF.'
         ]
       }
     ];
@@ -387,9 +387,9 @@ export class UserManualPdfService {
       },
       {
         badge: 'STEP 2',
-        title: 'OTR Profile Snapshot & Training Center Mapping',
+        title: 'One Time Registration Profile Snapshot & Training Center Mapping',
         desc: [
-          'System automatically imports verified organization details, pan-card data, and signatory details from OTR.',
+          'System automatically imports verified organization details, pan-card data, and signatory details from One Time Registration.',
           'Select targeted districts and training sectors (Healthcare, IT, Apparel, Renewable Energy, etc.).',
           'Propose physical training centers with proposed batch capacity.'
         ]

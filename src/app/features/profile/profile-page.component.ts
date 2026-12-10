@@ -126,7 +126,7 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
         </div>
 
         @if (otrLoading()) {
-          <app-loader text="Loading your profile..." />
+          <app-loader activity="detail-page" text="Loading your profile..." />
         } @else {
           @switch (mode()) {
             @case ('account') {

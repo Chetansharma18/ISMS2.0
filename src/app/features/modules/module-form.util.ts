@@ -15,6 +15,8 @@ export interface ModuleFormSchema {
   submitAction: ApiAction | null;
   /** The backend reads the form as multipart/form-data (needed for files). */
   multipart: boolean;
+  /** Field keys whose backend option values are numeric so JSON submits preserve number types. */
+  numericKeys?: string[];
 }
 
 const FIELD_TYPES: Record<string, MasterFieldType> = {
@@ -41,13 +43,52 @@ function humanize(key: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function optionsOf(raw: unknown): string[] | undefined {
-  if (!Array.isArray(raw)) return undefined;
-  const list = raw
-    .map(o => (o && typeof o === 'object' ? (o as Record<string, unknown>)['value'] ?? (o as Record<string, unknown>)['label'] : o))
-    .filter(o => o !== null && o !== undefined)
-    .map(o => String(o));
-  return list.length > 0 ? list : undefined;
+interface ParsedFieldOptions {
+  options?: string[];
+  choices?: { value: string; label: string; prefix?: string }[];
+  numeric: boolean;
+}
+
+const NUMERIC_RE = /^-?\d+(\.\d+)?$/;
+
+function parseFieldOptions(raw: unknown): ParsedFieldOptions {
+  if (!Array.isArray(raw)) return { numeric: false };
+  const options: string[] = [];
+  const choices: { value: string; label: string; prefix?: string }[] = [];
+  let hasDistinctLabel = false;
+  let numeric = false;
+
+  for (const item of raw) {
+    if (item && typeof item === 'object') {
+      const obj = item as Record<string, unknown>;
+      const rawVal = obj['value'] ?? obj['id'];
+      const rawLbl = obj['label'] ?? obj['name'] ?? obj['category'];
+      if (typeof rawVal === 'number' && Number.isFinite(rawVal)) numeric = true;
+      const value = rawVal !== null && rawVal !== undefined ? String(rawVal).trim() : '';
+      const text = rawLbl !== null && rawLbl !== undefined ? String(rawLbl).trim() : '';
+      if (!value && !text) continue;
+      const finalValue = value || text;
+      options.push(finalValue);
+      if (text && value && text !== value) {
+        hasDistinctLabel = true;
+        choices.push({ value: finalValue, label: text, prefix: value });
+      } else {
+        choices.push({ value: finalValue, label: text || value });
+      }
+    } else if (item !== null && item !== undefined) {
+      if (typeof item === 'number' && Number.isFinite(item)) numeric = true;
+      const s = String(item).trim();
+      if (!s) continue;
+      options.push(s);
+      choices.push({ value: s, label: s });
+    }
+  }
+
+  return {
+    options: options.length > 0 ? options : undefined,
+    choices: hasDistinctLabel && choices.length > 0 ? choices : undefined,
+    numeric
+  };
 }
 
 /**
@@ -66,6 +107,7 @@ export function toModuleFormSchema(res: unknown): ModuleFormSchema | null {
   );
   const fields: MasterFieldConfig[] = [];
   const defaults: Record<string, unknown> = {};
+  const numericKeys: string[] = [];
 
   for (const item of body['fields'] as unknown[]) {
     if (!item || typeof item !== 'object') continue;
@@ -78,6 +120,8 @@ export function toModuleFormSchema(res: unknown): ModuleFormSchema | null {
       ? (f['allowedExtensions'] as unknown[]).filter((e): e is string => typeof e === 'string' && e.trim() !== '')
           .map(e => (e.trim().startsWith('.') ? e.trim() : `.${e.trim()}`).toLowerCase())
       : undefined;
+    const parsedOptions = parseFieldOptions(f['options']);
+    if (parsedOptions.numeric) numericKeys.push(key);
 
     fields.push({
       key,
@@ -88,7 +132,8 @@ export function toModuleFormSchema(res: unknown): ModuleFormSchema | null {
       minLength: num(f['minLength']),
       maxLength: num(f['maxLength']),
       min: num(f['min']) ?? num(f['minValue']),
-      options: optionsOf(f['options']),
+      options: parsedOptions.options,
+      choices: parsedOptions.choices,
       allowedExtensions: extensions && extensions.length > 0 ? extensions : undefined,
       maxFileSizeMb: num(f['maxFileSizeMb']),
       rows: type === 'textarea' ? 4 : undefined,
@@ -107,7 +152,8 @@ export function toModuleFormSchema(res: unknown): ModuleFormSchema | null {
     fields,
     defaults,
     submitAction: parseApiAction(submit),
-    multipart: (contentType ?? '').toLowerCase().startsWith('multipart/') || fields.some(f => f.type === 'file')
+    multipart: (contentType ?? '').toLowerCase().startsWith('multipart/') || fields.some(f => f.type === 'file'),
+    ...(numericKeys.length > 0 ? { numericKeys } : {})
   };
 }
 
@@ -118,13 +164,22 @@ function cleaned(value: unknown): unknown {
   return value ?? undefined;
 }
 
+function toTypedValue(value: unknown, numeric: boolean): unknown {
+  if (!numeric) return value;
+  if (Array.isArray(value)) {
+    return value.map(item => (typeof item === 'string' && NUMERIC_RE.test(item.trim()) ? Number(item.trim()) : item));
+  }
+  return typeof value === 'string' && NUMERIC_RE.test(value.trim()) ? Number(value.trim()) : value;
+}
+
 /** The request body for the entered values: FormData (files as files, others as text) or a JSON object. */
 export function toModuleFormBody(schema: ModuleFormSchema, values: Record<string, unknown>): FormData | Record<string, unknown> {
   if (!schema.multipart) {
+    const numericSet = new Set(schema.numericKeys ?? []);
     const json: Record<string, unknown> = {};
     for (const f of schema.fields) {
       const v = cleaned(values[f.key]);
-      if (v !== undefined) json[f.key] = v;
+      if (v !== undefined) json[f.key] = toTypedValue(v, numericSet.has(f.key));
     }
     return json;
   }
@@ -137,51 +192,4 @@ export function toModuleFormBody(schema: ModuleFormSchema, values: Record<string
     else fd.append(f.key, String(v));
   }
   return fd;
-}
-
-function tableCategoryChoicesOf(raw: unknown): { value: string; label: string; prefix?: string }[] | undefined {
-  if (!Array.isArray(raw)) return undefined;
-  const list: { value: string; label: string; prefix?: string }[] = [];
-  for (const item of raw) {
-    if (item && typeof item === 'object') {
-      const obj = item as Record<string, unknown>;
-      const rawVal = obj['value'] ?? obj['id'];
-      const rawLbl = obj['label'] ?? obj['name'] ?? obj['category'];
-      const value = rawVal !== null && rawVal !== undefined ? String(rawVal).trim() : '';
-      const text = rawLbl !== null && rawLbl !== undefined ? String(rawLbl).trim() : '';
-      if (!value && !text) continue;
-      const finalValue = value || text;
-      list.push(
-        text && value && text !== value
-          ? { value: finalValue, label: text, prefix: value }
-          : { value: finalValue, label: text || value }
-      );
-    } else if (item !== null && item !== undefined) {
-      const s = String(item).trim();
-      if (s) list.push({ value: s, label: s });
-    }
-  }
-  return list.length > 0 ? list : undefined;
-}
-
-/**
- * Enables search and split `{prefix, label}` display on Table List's `tableCategoryId` select field
- * without affecting any other module or dropdown.
- */
-export function withTableListCategoryDropdown(schema: ModuleFormSchema, res: unknown): ModuleFormSchema {
-  if (!res || typeof res !== 'object') return schema;
-  const rawFields = (res as Record<string, unknown>)['fields'];
-  if (!Array.isArray(rawFields)) return schema;
-  const rawCat = rawFields.find(
-    f => f && typeof f === 'object' && String((f as Record<string, unknown>)['key'] ?? '').toLowerCase() === 'tablecategoryid'
-  ) as Record<string, unknown> | undefined;
-  const choices = rawCat ? tableCategoryChoicesOf(rawCat['options']) : undefined;
-  return {
-    ...schema,
-    fields: schema.fields.map(field =>
-      field.key.toLowerCase() === 'tablecategoryid'
-        ? { ...field, searchable: true, ...(choices ? { choices } : {}) }
-        : field
-    )
-  };
 }

@@ -5,9 +5,11 @@ import {
   ActionModalComponent,
   ButtonComponent,
   DropdownComponent,
+  FilterEngineService,
   IconComponent,
   InputDirective,
   ListPageComponent,
+  MasterFilterConfig,
   ModalComponent,
   TableColumn
 } from '../../shared';
@@ -39,7 +41,8 @@ const NO_ROLE = '__none__';
       title="User Roles"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'User Roles' }]"
       searchPlaceholder="Search user, SSO ID, email or role..."
-      [(searchQuery)]="searchQuery"
+      [filterState]="filterState"
+      [filters]="filterConfigs()"
       [columns]="columns"
       [data]="rows()"
       itemUnit="users"
@@ -47,20 +50,6 @@ const NO_ROLE = '__none__';
       [customTemplates]="{ user: userTpl, role: roleTpl, action: actionTpl }"
     >
       <ng-container headerActions>
-        <select
-          appInput
-          size="sm"
-          aria-label="Filter by role"
-          class="w-auto whitespace-nowrap shrink-0"
-          [ngModel]="roleFilter()"
-          (ngModelChange)="roleFilter.set($event)"
-        >
-          <option value="all">All roles</option>
-          @for (role of roles(); track role.id) {
-            <option [value]="role.roleTypeName">{{ roleLabel(role.roleTypeName) }}</option>
-          }
-          <option [value]="noRole">No role</option>
-        </select>
         @if (canAssign()) {
           <button appButton size="sm" type="button" class="shrink-0" (click)="openAssign()">
             <app-icon name="plus" size="sm" />
@@ -196,17 +185,25 @@ export class UserRolesPageComponent {
   private readonly dataEngine = inject(DataEngineService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
+  private readonly filterEngine = inject(FilterEngineService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly roleRepo = this.dataEngine.for<UserRoleMasterItem>('USER_ROLES', { normalizer: item => toUserRoleItem(item) });
 
-  protected readonly noRole = NO_ROLE;
+  readonly filterState = this.filterEngine.createState({ scopeKey: 'user-roles-page' });
   readonly users = signal<PortalUser[]>([]);
   readonly roles = signal<UserRoleMasterItem[]>([]);
   readonly loading = signal(true);
   readonly busy = signal(false);
-  readonly searchQuery = signal('');
-  readonly roleFilter = signal('all');
+
+  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
+    {
+      key: 'role',
+      label: 'Role',
+      placeholder: 'All roles',
+      choices: [...this.roles().map(r => ({ value: r.roleTypeName, label: this.roleLabel(r.roleTypeName) })), { value: NO_ROLE, label: 'No role' }]
+    }
+  ]);
 
   readonly assignOpen = signal(false);
   readonly assignSubmitted = signal(false);
@@ -218,10 +215,10 @@ export class UserRolesPageComponent {
   readonly canRevoke = computed(() => this.tableAccess.can('UserRoles', 'DELETE'));
 
   readonly rows = computed<UserRoleRow[]>(() => {
-    const filter = this.roleFilter();
-    const q = this.searchQuery();
+    const filter = this.filterState.filterValues()['role'] || '';
+    const q = this.filterState.searchQuery();
     return toUserRoleRows(this.users())
-      .filter(r => (filter === 'all' ? true : filter === NO_ROLE ? r.roles.length === 0 : r.roles.some(x => x.name === filter)))
+      .filter(r => (!filter ? true : filter === NO_ROLE ? r.roles.length === 0 : r.roles.some(x => x.name === filter)))
       .filter(r => userMatches(r.user, q))
       .map((r, i) => ({ ...r, sNo: i + 1 }));
   });

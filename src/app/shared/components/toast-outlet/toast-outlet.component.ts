@@ -33,7 +33,7 @@ const STYLES: Record<NotificationType, ToastStyle> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonComponent, IconComponent],
   template: `
-    <div class="fixed bottom-6 right-6 z-[9999] flex flex-col gap-2.5 w-[calc(100vw-3rem)] max-w-sm pointer-events-none font-sans">
+    <div class="fixed bottom-6 right-6 z-[1100] flex flex-col gap-2.5 w-[calc(100vw-3rem)] max-w-sm pointer-events-none font-sans">
       @for (n of notifications.notifications(); track n.id) {
         <div
           class="pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-lg border border-slate-200 bg-white py-3 pl-4 pr-2 shadow-lg animate-in slide-in-from-bottom-5 duration-200"

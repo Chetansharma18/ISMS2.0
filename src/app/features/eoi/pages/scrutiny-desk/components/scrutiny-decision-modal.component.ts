@@ -23,7 +23,7 @@ export interface DecisionSubmission {
 const OTHER = OTHER_OPTION;
 
 const REMARK_PRESETS = [
-  'All statutory documents validated with original OTR credentials.',
+  'All statutory documents validated with original One Time Registration credentials.',
   'Technical turnover criteria satisfied as per RFP Section 4.2.',
   'NSDC partner affiliation certificate is active and authenticated.',
   'Clarification requested regarding training centre practical lab infrastructure.',

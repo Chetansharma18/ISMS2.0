@@ -7,7 +7,7 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : va
 /**
  * One district/block row, whatever shape it arrives in:
  * - mock store: `{ districtName, districtCode, blockName, blockCode, status }`
- * - backend `/api/master/blocks`: `{ id, name, code, isActive, districtId, district: { name, code } }`
+ * - backend `/api/master/district-blocks`: `{ id, name, code, isActive, districtId, district: { name, code } }`
  * Missing fields become '' so screens can call string methods on them safely.
  */
 export function toDistrictBlockItem(item: unknown, index = 0): DistrictBlockMasterItem {

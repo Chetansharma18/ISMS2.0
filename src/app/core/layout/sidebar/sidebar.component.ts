@@ -70,7 +70,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
       <!-- Independently Scrollable Navigation Region -->
       <div class="sidebar-navigation flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
         <!-- Navigation Links -->
-        <nav class="flex flex-col gap-1 px-2.5 pt-3 pb-3" aria-label="Main Navigation">
+        <nav class="flex flex-col gap-1 px-2.5 pt-3 pb-10 md:pb-28" aria-label="Main Navigation">
           @if (activeContextItem(); as contextItem) {
             <!-- Help & Support / legal pages: the sidebar shows only that page's link -->
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: contextItem }" />
@@ -507,19 +507,14 @@ export class SidebarComponent {
       return 'tender-status';
     }
 
-    // IPA (department admin): EOIs, companies, the IPA editor and the IPA text
+    // IPA (department admin): list, approved TPs and the IPA editor
     if (url.startsWith('/admin/ipa')) {
       return 'dept-ipa';
     }
 
-    // MoU Management (department admin): EOIs, agencies and the MoU text
+    // MoU Management (department admin): list, upload and MoU draft
     if (url.startsWith('/admin/mou') || url.startsWith('/mou')) {
       return 'dept-mou';
-    }
-
-    // The agency's MoU
-    if (url.startsWith('/tp/mou')) {
-      return 'tp-mou';
     }
 
     // 4. Sanction Order

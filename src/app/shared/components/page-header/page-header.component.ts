@@ -31,7 +31,7 @@ export interface BreadcrumbItem {
   template: `
     <section class="page-title-banner page-title-banner--panorama">
       <!-- Left: Title & Subtitle -->
-      <div class="page-banner-content">
+      <div class="page-banner-content min-w-0 flex-1">
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <!-- Optional Back Button -->
           @if (backUrl || showBack) {
@@ -68,7 +68,11 @@ export interface BreadcrumbItem {
       </div>
 
       <!-- Right Action Slot -->
-      <div class="page-banner-actions w-full md:w-auto justify-end">
+      <div
+        class="page-banner-actions w-auto ml-auto justify-end empty:hidden"
+        [class.w-full]="searchable"
+        [class.md:w-auto]="searchable"
+      >
         @if (searchable) {
           <div class="relative w-full sm:w-80 md:w-96 lg:w-[420px] max-w-full">
             <app-icon name="search" size="sm" [stroke]="2" class="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />

@@ -51,12 +51,6 @@ import {
 const uniqueNames = (list: readonly { name: string }[]): string[] =>
   Array.from(new Set(list.map(x => x.name.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
 
-/** How long the processing-fee success screen stays up before the EMD step opens by itself. */
-const PROC_FEE_SUCCESS_REDIRECT_MS = 2500;
-
-/** How long the submission success screen stays up before the receipts page opens. */
-const SUBMISSION_SUCCESS_REDIRECT_MS = 3000;
-
 /** A payment RPP has not settled yet is checked again every 30 seconds, for up to 10 minutes. */
 const PENDING_RECHECK_MS = 30_000;
 const PENDING_RECHECKS = 20;
@@ -574,10 +568,6 @@ export class SchemeFormState {
           this.isProcPaying.set(false);
           this.applyServerApplication(saved);
           this.showProcFeeSuccessModal.set(true);
-          setTimeout(() => {
-            this.showProcFeeSuccessModal.set(false);
-            this.goToStep(this.stepIndexEmd());
-          }, PROC_FEE_SUCCESS_REDIRECT_MS);
         },
         error: (error: unknown) => {
           this.isProcPaying.set(false);
@@ -692,13 +682,17 @@ export class SchemeFormState {
           );
           this.portalNotifications?.refresh();
           this.showEmdSuccessModal.set(true);
-          setTimeout(() => this.closeSuccessModalAndGoToStep6(), SUBMISSION_SUCCESS_REDIRECT_MS);
         },
         error: (error: unknown) => {
           this.isPaymentProcessing.set(false);
           this.emdError.set(errorText(error, 'Your application could not be submitted. Please try again.'));
         }
       });
+  }
+
+  closeProcFeeSuccessModal(): void {
+    this.showProcFeeSuccessModal.set(false);
+    this.goToStep(this.stepIndexEmd());
   }
 
   closeSuccessModalAndGoToStep6(): void {

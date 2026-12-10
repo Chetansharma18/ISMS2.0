@@ -4,12 +4,13 @@ import { FileDoc } from '../../../../features/registration/models/otr-form.model
 import { DocumentViewerService } from '../../../../core/services/document-viewer.service';
 import { ButtonComponent } from '../../button/button.component';
 import { IconComponent } from '../../icon/icon.component';
+import { LoaderComponent } from '../../loader/loader.component';
 
 @Component({
   selector: 'app-form-file-upload',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ButtonComponent, IconComponent],
+  imports: [CommonModule, ButtonComponent, IconComponent, LoaderComponent],
   template: `
     <div class="w-full flex flex-col font-sans">
       <!-- Label -->
@@ -56,8 +57,8 @@ import { IconComponent } from '../../icon/icon.component';
               </span>
             </div>
           </div>
-          <div class="relative z-10 flex items-center gap-2 shrink-0">
-            <app-icon name="spinner" size="sm" class="animate-spin text-[#7C0E44]" />
+          <div class="relative z-10 flex items-center gap-2 shrink-0 w-24">
+            <app-loader activity="file-upload" scope="inline" />
           </div>
         </div>
       } @else if (!fileDoc || fileDoc.status !== 'uploaded') {

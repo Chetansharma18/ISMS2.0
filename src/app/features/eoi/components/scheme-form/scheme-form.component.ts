@@ -1,11 +1,13 @@
 // ui-guard-allow: page-frame - the Apply-for-EOI wizard has its own stepper layout
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Location } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
-import { DocumentViewerModalComponent } from '../../../../shared/components/document-viewer-modal/document-viewer-modal.component';
-import { ActionModalComponent } from '../../../../shared/components/action-modal/action-modal.component';
 import { StepperComponent } from '../../../../shared/components/stepper/stepper.component';
-import { ButtonComponent, IconComponent, PageHeaderComponent } from '../../../../shared';
+import {
+  ButtonComponent,
+  PageHeaderComponent,
+  PaymentSuccessModalComponent,
+  type PaymentReceiptRow
+} from '../../../../shared';
 import { SchemeFormState } from './scheme-form.state';
 import { SchemeHeaderCardComponent } from './steps/scheme-header-card.component';
 import { Step1ProcessingFeeComponent } from './steps/step1-processing-fee.component';
@@ -24,9 +26,8 @@ export type { EoiDocumentItem } from './scheme-form.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonComponent,
-    IconComponent,
     PageHeaderComponent,
-    ActionModalComponent,
+    PaymentSuccessModalComponent,
     StepperComponent,
     SchemeHeaderCardComponent,
     Step1ProcessingFeeComponent,
@@ -110,97 +111,36 @@ export type { EoiDocumentItem } from './scheme-form.model';
       <!-- ====================================================================
            PROCESSING FEE PAYMENT SUCCESS MODAL
            ==================================================================== -->
-      <app-action-modal
+      <app-payment-success-modal
         [isOpen]="state.showProcFeeSuccessModal()"
-        accentBarClass="bg-emerald-600"
-        [showCloseButton]="false"
-        [closeOnBackdrop]="false"
-        maxWidthClass="max-w-md"
-        primaryLabel=""
-        secondaryLabel=""
-        (close)="keepOpen()"
-      >
-        <div class="text-center space-y-5">
-          <!-- Success Icon -->
-          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-inner ring-4 ring-emerald-50">
-            <app-icon name="check" size="2xl" [stroke]="3" />
-          </div>
-
-          <!-- Title & Subtitle -->
-          <div class="space-y-1.5">
-            <h3 class="text-xl sm:text-2xl font-black text-slate-900 m-0">
-              Payment Successful
-            </h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
-              Processing fee of <strong class="text-slate-900">{{ state.formattedProcessFee() }}</strong> has been paid.
-            </p>
-          </div>
-
-          <!-- Payment summary -->
-          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs space-y-2.5">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-              <span class="text-slate-500 text-[11px] font-medium">Payment Reference No. (PRN)</span>
-              <span class="tabular-nums font-semibold text-slate-800 text-xs">{{ state.procPaymentRef() }}</span>
-            </div>
-            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-              <span class="text-slate-500 text-[11px] font-medium">Paid On</span>
-              <span class="font-semibold text-slate-800 text-xs">{{ state.procFeeDate() }}</span>
-            </div>
-            <div class="flex items-center justify-between pt-1">
-              <span class="font-bold text-slate-700 text-xs">Amount Paid</span>
-              <span class="font-black text-emerald-700 text-sm">{{ state.formattedProcessFee() }}</span>
-            </div>
-          </div>
-
-          <p class="flex items-center justify-center gap-2 text-xs text-slate-500 m-0" role="status">
-            <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-slate-300 border-t-navy animate-spin" aria-hidden="true"></span>
-            Taking you to EMD Payment...
-          </p>
-        </div>
-      </app-action-modal>
+        title="Payment Successful"
+        statusBadge="Payment Verified"
+        [amount]="state.formattedProcessFee()"
+        subtitle="Your EOI processing fee has been received and confirmed."
+        [rows]="procFeeReceiptRows()"
+        [showDownloadReceipt]="true"
+        primaryLabel="Continue to EMD Payment"
+        footerNote="Verified via Rajasthan Payment Platform (RPP) · Saved to Payment History"
+        (downloadReceipt)="state.downloadProcessingFeeReceipt()"
+        (closed)="state.closeProcFeeSuccessModal()"
+      />
 
       <!-- ====================================================================
            EOI APPLICATION SUCCESSFULLY SUBMITTED POPUP MODAL
            ==================================================================== -->
-      <app-action-modal
+      <app-payment-success-modal
         [isOpen]="state.showEmdSuccessModal()"
-        accentBarClass="bg-emerald-600"
-        [showCloseButton]="false"
-        [closeOnBackdrop]="false"
-        maxWidthClass="max-w-md"
-        primaryLabel=""
-        secondaryLabel=""
-        (close)="keepOpen()"
-      >
-        <div class="text-center space-y-5">
-          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-inner ring-4 ring-emerald-50">
-            <app-icon name="check" size="2xl" [stroke]="3" />
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="text-xl sm:text-2xl font-black text-slate-900 m-0">Application Submitted</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
-              Your EOI application has been submitted.
-            </p>
-          </div>
-
-          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs space-y-2.5">
-            <div class="flex items-center justify-between gap-3 pb-2 border-b border-slate-200">
-              <span class="text-slate-500 text-[11px] font-medium">EMD Payment Reference No.</span>
-              <span class="tabular-nums font-semibold text-slate-800 text-xs">{{ state.emdRequired() ? state.emdPaymentRef() : 'Not payable' }}</span>
-            </div>
-            <div class="flex items-center justify-between gap-3 pt-1">
-              <span class="text-slate-500 text-[11px] font-medium">EOI Submission Reference No.</span>
-              <span class="tabular-nums font-semibold text-navy text-xs select-all">{{ state.eoiApplicationId() }}</span>
-            </div>
-          </div>
-
-          <p class="flex items-center justify-center gap-2 text-xs text-slate-500 m-0" role="status">
-            <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-slate-300 border-t-navy animate-spin" aria-hidden="true"></span>
-            Taking you to your receipts...
-          </p>
-        </div>
-      </app-action-modal>
+        [title]="state.emdPaid() ? 'Payment Successful' : 'Application Submitted'"
+        [statusBadge]="state.emdPaid() ? 'EMD Paid · Application Submitted' : 'Application Submitted'"
+        [amount]="state.emdPaid() ? state.formattedEmdFee() : ''"
+        subtitle="Your Expression of Interest (EOI) application has been submitted successfully."
+        [rows]="emdReceiptRows()"
+        [showDownloadReceipt]="state.emdPaid() || state.emdExempted()"
+        primaryLabel="View Receipts"
+        footerNote="Verified via Rajasthan Payment Platform (RPP) · Saved to Payment History"
+        (downloadReceipt)="state.downloadEmdReceipt()"
+        (closed)="state.closeSuccessModalAndGoToStep6()"
+      />
 
     </div>
   `
@@ -239,10 +179,43 @@ export class SchemeFormComponent {
     return 'Download your receipts and acknowledgement for the submitted application.';
   }
 
-  /** The payment success screen cannot be dismissed (Escape included); it moves on to Step 5 by itself. */
-  protected keepOpen(): void {
-    // intentionally empty
-  }
+  protected readonly procFeeReceiptRows = computed<PaymentReceiptRow[]>(() => {
+    const rows: PaymentReceiptRow[] = [
+      { label: 'Payment Reference No. (PRN)', value: this.state.procPaymentRef() || '-', numeric: true }
+    ];
+    const txnId = this.state.processFee()?.rppTxnId;
+    if (txnId) {
+      rows.push({ label: 'RPP Transaction ID', value: txnId, numeric: true });
+    }
+    rows.push(
+      { label: 'Paid On', value: this.state.procFeeDate() || '-' },
+      { label: 'Paid To', value: 'RSLDC, Govt. of Rajasthan' },
+      { label: 'Amount Paid', value: this.state.formattedProcessFee(), numeric: true, highlight: 'emerald' }
+    );
+    return rows;
+  });
+
+  protected readonly emdReceiptRows = computed<PaymentReceiptRow[]>(() => {
+    const rows: PaymentReceiptRow[] = [
+      { label: 'EOI Submission Reference No.', value: this.state.eoiApplicationId() || '-', numeric: true, highlight: 'brand' },
+      {
+        label: 'EMD Payment Reference No.',
+        value: this.state.emdRequired() ? this.state.emdPaymentRef() || '-' : 'Not payable',
+        numeric: this.state.emdRequired()
+      }
+    ];
+    const txnId = this.state.emd()?.rppTxnId;
+    if (txnId) {
+      rows.push({ label: 'RPP Transaction ID', value: txnId, numeric: true });
+    }
+    if (this.state.emdPaid()) {
+      rows.push(
+        { label: 'Paid On', value: this.state.emdPaidDate() || '-' },
+        { label: 'Amount Paid', value: this.state.formattedEmdFee(), numeric: true, highlight: 'emerald' }
+      );
+    }
+    return rows;
+  });
 
   goBack(): void {
     if (this.state.currentStep() > 1) {

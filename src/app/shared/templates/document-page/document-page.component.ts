@@ -28,7 +28,7 @@ import { IconComponent } from '../../components/icon/icon.component';
     <div class="w-full min-h-screen bg-slate-50 text-[#1F2933] font-sans py-6 px-3 sm:px-6 lg:px-8 print:bg-white print:p-0">
 
       @if (toast()) {
-        <div class="fixed top-5 right-5 z-50 px-4 py-3 bg-navy text-white rounded-lg shadow-xl text-xs sm:text-sm font-semibold" role="status">
+        <div class="fixed top-5 right-5 z-[1100] px-4 py-3 bg-navy text-white rounded-lg shadow-xl text-xs sm:text-sm font-semibold" role="status">
           {{ toast() }}
         </div>
       }

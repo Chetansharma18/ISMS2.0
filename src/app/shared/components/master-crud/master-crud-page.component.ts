@@ -37,7 +37,7 @@ import { HttpService } from '../../../core/http/http.service';
 import { ApiActionName, actionEndpoint, actionOf, actionsOf, recordActionsOf } from '../../../core/http/api-actions';
 import { MasterAddForm, MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage } from './master-crud.types';
 import { masterFieldError } from './master-field-validation.util';
-import { fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
+import { detailBulletList, fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
 import { FormFileUploadComponent } from '../form-controls/form-file-upload/form-file-upload.component';
 import type { FileDoc } from '../../../features/registration/models/otr-form.model';
 import { LoaderComponent } from '../loader/loader.component';
@@ -121,6 +121,14 @@ const ADD_FORM = '\u0000add';
                         </span>
                       }
                     </div>
+                  </app-detail-field>
+                } @else if (bulletItems(col.key, viewItem); as bullets) {
+                  <app-detail-field [label]="col.label">
+                    <ul class="m-0 pl-4 list-disc space-y-1 text-sm font-normal text-slate-800 leading-relaxed">
+                      @for (entry of bullets; track $index) {
+                        <li>{{ entry }}</li>
+                      }
+                    </ul>
                   </app-detail-field>
                 } @else if (isUrlValue(col, viewItem)) {
                   <app-detail-field [label]="col.label">
@@ -295,7 +303,18 @@ const ADD_FORM = '\u0000add';
             } @else if (selectedViewItem(); as viewItem) {
               <div class="mt-2.5 font-sans text-xs divide-y divide-slate-100">
                 @for (col of viewableColumns(); track col.key) {
-                  @if (isLongText(col, viewItem)) {
+                  @if (!isTagArray(col.key, viewItem) && bulletItems(col.key, viewItem); as bullets) {
+                    <div class="py-1.5 flex flex-col gap-1 text-xs first:pt-0">
+                      <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                        {{ col.label }}
+                      </span>
+                      <ul class="m-0 pl-4 list-disc space-y-0.5 text-xs font-semibold text-slate-800 leading-relaxed">
+                        @for (entry of bullets; track $index) {
+                          <li>{{ entry }}</li>
+                        }
+                      </ul>
+                    </div>
+                  } @else if (isLongText(col, viewItem)) {
                     <div class="py-1.5 flex flex-col gap-0.5 text-xs first:pt-0">
                       <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         {{ col.label }}
@@ -1575,6 +1594,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   isTagArray(key: string, item: Record<string, unknown>): boolean {
     return this.isTagsColumn(key) && Array.isArray(item[key]);
+  }
+
+  bulletItems(key: string, item: Record<string, unknown>): string[] | null {
+    return detailBulletList(key, this.viewDetail()?.[key] ?? item[key]);
   }
 
   isUrlValue(col: TableColumn<T>, item: any): boolean {

@@ -140,3 +140,23 @@ export function isMasterFieldEdited(field: MasterFieldConfig, current: unknown, 
   const norm = (v: unknown) => (v === null || v === undefined ? '' : String(v));
   return norm(current) !== norm(initial);
 }
+
+const SCHEME_LIST_KEY = /^(schemes|applicableSchemes)$/i;
+
+/** Extracts bullet items for array fields or scheme-list strings in View Details; null when plain text applies. */
+export function detailBulletList(key: string, value: unknown): string[] | null {
+  if (!Array.isArray(value) && !SCHEME_LIST_KEY.test(key)) return null;
+  const rawItems = Array.isArray(value)
+    ? value.map(item => {
+        if (item && typeof item === 'object') {
+          const obj = item as Record<string, unknown>;
+          return String(obj['schemeName'] ?? obj['name'] ?? obj['title'] ?? obj['label'] ?? '').trim();
+        }
+        return item === null || item === undefined ? '' : String(item).trim();
+      })
+    : typeof value === 'string'
+      ? value.split(',').map(s => s.trim())
+      : [];
+  const items = rawItems.filter(Boolean);
+  return items.length > 0 ? items : null;
+}

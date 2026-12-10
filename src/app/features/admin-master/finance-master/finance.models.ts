@@ -89,6 +89,8 @@ export interface CourseFinance extends FinanceRecord {
 export interface FinanceFilterOption {
   value: string;
   label: string;
+  /** A course option's sector id (Course Master). */
+  parent?: string | null;
 }
 
 export interface FinanceFilter {

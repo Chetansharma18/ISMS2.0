@@ -164,14 +164,19 @@ type Row = SchemeFinance | CourseFinance;
         } @else {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             @if (!editRow()) {
-              <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('schemeId', 'Scheme') }} *</span>
+              <label class="md:col-span-2 space-y-1"><span class="font-medium text-slate-700">{{ label('schemeId', 'Scheme') }} *</span>
                 <app-dropdown searchable placeholder="Choose the scheme" ariaLabel="Scheme" [options]="formSchemes()"
                   [value]="courseForm.schemeId" (valueChange)="chooseCourseScheme($event)" />
                 @if (hint('schemeId'); as h) { <span class="block text-xs text-slate-500">{{ h }}</span> }
               </label>
+              <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('sectorId', 'Sector') }}</span>
+                <app-dropdown searchable clearable placeholder="All sectors" ariaLabel="Sector" [options]="formSectors()"
+                  [value]="sectorFilter()" (valueChange)="chooseSector($event)" />
+                @if (hint('sectorId'); as h) { <span class="block text-xs text-slate-500">{{ h }}</span> }
+              </label>
               <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('courseId', 'Course') }} *</span>
-                <app-dropdown searchable [placeholder]="courseForm.schemeId ? 'Choose the course' : 'Choose the scheme first'" ariaLabel="Course"
-                  [disabled]="!courseForm.schemeId" [options]="formCourses()" [value]="courseForm.courseId" (valueChange)="chooseCourse($event)" />
+                <app-dropdown searchable placeholder="Choose the course" ariaLabel="Course"
+                  [options]="sectorCourses()" [value]="courseForm.courseId" (valueChange)="chooseCourse($event)" />
                 @if (hint('courseId'); as h) { <span class="block text-xs text-slate-500">{{ h }}</span> }
               </label>
             }
@@ -233,7 +238,7 @@ type Row = SchemeFinance | CourseFinance;
                 } @empty { <span class="block text-slate-500">Enter trainees per batch and C (and H for each residential category).</span> }
               </div>
             } @else {
-              <p class="md:col-span-2 m-0 text-xs text-slate-500">Choose the scheme and the course: the fees are entered for that course.</p>
+              <p class="md:col-span-2 m-0 text-xs text-slate-500">Choose the course (narrow the list by its sector): its hours and days come from Course Master.</p>
             }
           </div>
         }
@@ -352,6 +357,13 @@ export class FinanceMasterComponent implements OnInit {
   readonly form = signal<FinanceForm | null>(null);
   readonly formSchemes = computed<FinanceFilterOption[]>(() => fieldOf(this.form(), 'schemeId')?.options ?? []);
   readonly formCourses = computed<FinanceFilterOption[]>(() => fieldOf(this.form(), 'courseId')?.options ?? []);
+  readonly formSectors = computed<FinanceFilterOption[]>(() => fieldOf(this.form(), 'sectorId')?.options ?? []);
+  /** The sector chosen to narrow the course list ('' = all). */
+  readonly sectorFilter = signal('');
+  readonly sectorCourses = computed<FinanceFilterOption[]>(() => {
+    const sector = this.sectorFilter();
+    return sector ? this.formCourses().filter(c => c.parent === sector) : this.formCourses();
+  });
   readonly facts = computed(() => courseFacts(this.form()));
   /** The course part of the form shows once a course is chosen (or when editing). */
   readonly courseReady = signal(false);
@@ -427,6 +439,7 @@ export class FinanceMasterComponent implements OnInit {
     this.schemeForm = newSchemeForm();
     this.courseForm = newCourseForm();
     this.courseReady.set(false);
+    this.sectorFilter.set('');
     this.openForm(null, null);
   }
 
@@ -454,17 +467,31 @@ export class FinanceMasterComponent implements OnInit {
     });
   }
 
-  /** The scheme of a new Course Finance: the course list becomes the courses not priced in it yet. */
+  /** The scheme of a new Course Finance: a course already priced in it drops out of the course list. */
   chooseCourseScheme(schemeId: string): void {
     this.courseForm.schemeId = schemeId;
-    this.courseForm.courseId = '';
-    this.courseReady.set(false);
     this.refreshCourseForm();
   }
 
-  /** The course of a new Course Finance: its Course Master facts decide which modes can be priced. */
+  /** Narrows the course list to one sector; a chosen course of another sector is cleared. */
+  chooseSector(sectorId: string): void {
+    this.sectorFilter.set(sectorId);
+    const course = this.formCourses().find(c => c.value === this.courseForm.courseId);
+    if (sectorId && course && course.parent !== sectorId) this.clearCourse();
+  }
+
+  /** The course of a new Course Finance: its sector is shown, its Course Master facts decide which modes can be priced. */
   chooseCourse(courseId: string): void {
     this.courseForm.courseId = courseId;
+    if (!courseId) return this.clearCourse();
+    const sector = this.formCourses().find(c => c.value === courseId)?.parent;
+    if (sector) this.sectorFilter.set(sector);
+    this.refreshCourseForm();
+  }
+
+  private clearCourse(): void {
+    this.courseForm.courseId = '';
+    this.courseReady.set(false);
     this.refreshCourseForm();
   }
 
@@ -474,6 +501,14 @@ export class FinanceMasterComponent implements OnInit {
     this.api.form('course', schemeId, courseId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: form => {
         this.form.set(form);
+        // The course is already priced in the chosen scheme: it is no longer offered.
+        if (courseId && !fieldOf(form, 'courseId')?.options?.some(o => o.value === String(courseId))) {
+          this.courseForm.courseId = '';
+          this.courseReady.set(false);
+          this.formError.set('That course already has fees in this scheme. Revise them from the list instead.');
+          return;
+        }
+        this.formError.set('');
         if (courseId) {
           fitModes(this.courseForm, courseFacts(form));
           this.courseReady.set(true);

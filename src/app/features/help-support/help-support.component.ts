@@ -140,7 +140,7 @@ export type FaqCategory =
                 type="text"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="onSearchInput($event)"
-                placeholder="Search FAQs by keywords (e.g. OTR, EOI, Biometric, PAN, Login)..."
+                placeholder="Search FAQs by keywords (e.g. One Time Registration, EOI, Biometric, PAN, Login)..."
                 class="w-full pl-10 pr-9 py-2.5 sm:py-3 text-xs sm:text-sm bg-white text-slate-800 rounded-lg shadow-md border-0 focus:ring-2 focus:ring-amber-400 placeholder:text-slate-400"
                 autocomplete="off"
               />
@@ -427,7 +427,7 @@ export class HelpSupportComponent implements OnInit {
     {
       id: 'faq-lr-3',
       category: 'Login & Registration',
-      question: 'Can I skip mandatory OTR sections and complete them later?',
+      question: 'Can I skip mandatory One Time Registration sections and complete them later?',
       answer: 'No. To ensure compliance with RSLDC guidelines, ISMS 2.0 enforces strict sequential progression across the 4 registration steps: Organization Details (Step 1), Authorized Signatory (Step 2), Bank Details (Step 3), and Mandatory Undertakings (Step 4). You cannot advance to subsequent steps without completing all mandatory fields.',
       isOpen: false
     },
@@ -503,7 +503,7 @@ export class HelpSupportComponent implements OnInit {
     {
       id: 'faq-dv-1',
       category: 'Documents & Verification',
-      question: 'What documents are required for OTR onboarding and EOI applications?',
+      question: 'What documents are required for One Time Registration onboarding and EOI applications?',
       answer: 'Key statutory documents include:\n• Organization PAN Card (self-attested copy)\n• GST Registration Certificate\n• Certificate of Incorporation, Society, or Trust Registration\n• Authorized Person Board Resolution / Authorization Letter\n• Bank Account Details with Cancelled Cheque (IFSC verified)\n• CA-certified Audited Financial Statements and Turnover Certificates for the last 3 financial years\n• Notarized Affidavit for not being blacklisted by any Govt. / PSU entity.',
       isOpen: false
     },

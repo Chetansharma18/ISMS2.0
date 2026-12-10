@@ -31,7 +31,7 @@ const YES_NO = ['Yes', 'No'];
     @let p = state.proposal();
     <div class="space-y-5">
       <!-- 1. Organisation Details (EOI specific) -->
-      <app-section-card title="1. Organisation Details (EOI Specific)" subtitle="Name, registration, PAN, address and contact come from your OTR.">
+      <app-section-card title="1. Organisation Details (EOI Specific)" subtitle="Name, registration, PAN, address and contact come from your One Time Registration.">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
           <app-form-field label="Type of Business / Activity" id="pd-org-activity" [required]="true" [error]="err('organisation.businessActivity')">
             <app-dropdown
@@ -80,11 +80,11 @@ const YES_NO = ['Yes', 'No'];
         <div class="flex items-center gap-3 mb-4">
           <app-switch
             color="navy"
-            label="Same as organisation-level authorized person (OTR)"
+            label="Same as organisation-level authorized person (One Time Registration)"
             [checked]="p.projectAuthorizedPerson.sameAsOrganisation !== false"
             (toggled)="person('sameAsOrganisation', $event)"
           />
-          <span class="text-xs font-medium text-slate-700">Same as organisation-level authorized person (OTR)</span>
+          <span class="text-xs font-medium text-slate-700">Same as organisation-level authorized person (One Time Registration)</span>
         </div>
         @if (p.projectAuthorizedPerson.sameAsOrganisation === false) {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
@@ -122,7 +122,7 @@ const YES_NO = ['Yes', 'No'];
             </div>
           </div>
         } @else {
-          <p class="m-0 text-xs text-slate-500">The authorized person from your OTR (Registration Profile) is used for this project.</p>
+          <p class="m-0 text-xs text-slate-500">The authorized person from your One Time Registration (Registration Profile) is used for this project.</p>
         }
       </app-section-card>
 

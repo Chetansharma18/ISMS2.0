@@ -395,7 +395,7 @@ export class OtrPdfService {
       <html lang="en">
         <head>
           <meta charset="utf-8">
-          <title>ISMS 2.0 - OTR Registration Details - ${regId}</title>
+          <title>ISMS 2.0 - One Time Registration Details - ${regId}</title>
           <style>
             @page { size: A4 portrait; margin: 10mm 12mm; }
             * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }

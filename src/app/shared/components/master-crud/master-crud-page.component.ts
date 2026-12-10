@@ -2,7 +2,9 @@ import { PopupService } from '../../ui/popup/services/popup.service';
 import {
   Component,
   Input,
+  OnChanges,
   OnInit,
+  SimpleChanges,
   AfterViewInit,
   ViewChild,
   TemplateRef,
@@ -16,7 +18,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Observable, debounceTime, distinctUntilChanged, finalize, map, of, skip, switchMap } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
@@ -658,7 +660,7 @@ const ADD_FORM = '\u0000add';
     </app-page-shell>
   `
 })
-export class MasterCrudPageComponent<T extends { id: string; status?: string } = any> implements OnInit, AfterViewInit {
+export class MasterCrudPageComponent<T extends { id: string; status?: string } = any> implements OnInit, OnChanges, AfterViewInit {
   @Input({ required: true }) config!: MasterCrudConfig<T>;
 
   // Table permissions from GET /auth/permissions (always true with mock sign-in).
@@ -772,6 +774,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   private initialUsed = false;
+  private loadSeq = 0;
 
   private showServerPage(result: ServerListPage<T>): void {
     if (result.filters && this.serverFilterDefs() === null) this.serverFilterDefs.set(result.filters);
@@ -784,6 +787,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private fetchServerPage(page: number): void {
     const list = this.config.serverList;
     if (!list) return;
+    const seq = ++this.loadSeq;
     // The first page the screen already loaded (with the filters) is shown as it is.
     const initial = this.config.serverInitial;
     if (initial && !this.initialUsed) {
@@ -802,10 +806,13 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: result => {
+          if (seq !== this.loadSeq) return;
           this.showServerPage(result);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false)
+        error: () => {
+          if (seq === this.loadSeq) this.loading.set(false);
+        }
       });
   }
 
@@ -897,6 +904,34 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   customTemplates = signal<Record<string, TemplateRef<unknown>>>({});
 
   ngOnInit(): void {
+    this.initFromConfig();
+    // A changed filter value asks the backend for page 1 (with the filter definitions it already has).
+    this.filterChanges$
+      .pipe(
+        skip(1),
+        debounceTime(400),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        filter(() => this.isServer()),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.fetchServerPage(1));
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['config'] && !changes['config'].firstChange) {
+      this.loadSeq++;
+      this.initialUsed = false;
+      this.serverFilterDefs.set(null);
+      this.serverPage.set(1);
+      this.serverTotal.set(0);
+      this.filterValues.set({});
+      this.searchQuery.set('');
+      this.statusFilter.set('ALL');
+      this.initFromConfig();
+    }
+  }
+
+  private initFromConfig(): void {
     const normalize = this.config.normalizer;
     let index = 0;
     this.repo = this.config.repository ?? this.dataEngine.for<T>(this.config.dataKey, {
@@ -905,12 +940,6 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     });
     this.buildColumns();
     this.rebuildTemplates();
-    if (this.isServer()) {
-      // A changed filter value asks the backend for page 1 (with the filter definitions it already has).
-      this.filterChanges$
-        .pipe(skip(1), debounceTime(400), distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)), takeUntilDestroyed(this.destroyRef))
-        .subscribe(() => this.fetchServerPage(1));
-    }
     this.load();
   }
 
@@ -973,16 +1002,20 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     if (q) params['search'] = q;
     if (this.statusFilter() !== 'ALL') params['status'] = this.statusFilter();
 
+    const seq = ++this.loadSeq;
     this.repo.getAll(params).pipe(
       switchMap((list: T[]) => (afterLoad ? afterLoad(list) : of(list))),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: (list: T[]) => {
+        if (seq !== this.loadSeq) return;
         // Row numbers follow the list order, whatever the normalizer counted before.
         this.items.set(this.config.normalizer ? list.map((it: any, i) => ({ ...it, sNo: i + 1 })) : list);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false)
+      error: () => {
+        if (seq === this.loadSeq) this.loading.set(false);
+      }
     });
   }
 

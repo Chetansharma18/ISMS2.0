@@ -145,8 +145,8 @@ interface FormStepSummary {
   ],
   template: `
     @if (crudConfig(); as config) {
-      <!-- One master table per module: recreated when the module changes -->
-      @for (c of [config]; track tableName()) {
+      <!-- One master table per module: recreated whenever config changes -->
+      @for (c of [config]; track c) {
         <app-master-crud-page [config]="c" />
       }
     } @else {
@@ -1170,7 +1170,7 @@ export class TableModulePageComponent {
   protected readonly reloadTrigger = signal<number>(0);
   protected readonly otrLookups = signal<OtrLookups>({ sectors: [], districts: [] });
 
-  protected readonly load = toSignal(
+  private readonly rawLoad = toSignal(
     toObservable(computed(() => ({ path: this.path(), reload: this.reloadTrigger() }))).pipe(
       distinctUntilChanged((a, b) => a.path === b.path && a.reload === b.reload),
       switchMap(({ path }) => {
@@ -1203,6 +1203,14 @@ export class TableModulePageComponent {
     ),
     { initialValue: { status: 'idle' } as LoadState }
   );
+
+  /** Prevents stale data from a previous module path from pairing with a newly selected module's header. */
+  protected readonly load = computed<LoadState>(() => {
+    const s = this.rawLoad();
+    const path = this.path();
+    if (!path) return { status: 'idle' };
+    return s.status === 'ready' && s.path !== path ? { status: 'loading' } : s;
+  });
 
   /** The masters' table for the module, when its records have an id to edit and delete by. */
   protected readonly crudConfig = computed<MasterCrudConfig<ModuleItem> | null>(() => {

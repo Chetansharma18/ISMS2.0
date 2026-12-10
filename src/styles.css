@@ -1994,7 +1994,8 @@ app-loader.loader-inverse {
 }
 
 .btn-primary .app-loader--inline .minimal-orbit,
-.btn-danger .app-loader--inline .minimal-orbit {
+.btn-danger .app-loader--inline .minimal-orbit,
+.loader-inverse .minimal-orbit {
   border-color: rgba(255, 255, 255, 0.3);
   border-top-color: #FFFFFF;
   border-right-color: rgba(255, 255, 255, 0.85);

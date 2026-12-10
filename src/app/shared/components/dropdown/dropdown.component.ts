@@ -126,13 +126,13 @@ let nextDropdownId = 0;
         (keydown)="onPanelKeydown($event)"
       >
         @if (isSearchable()) {
-          <div class="shrink-0 p-2 border-b border-theme bg-surface-muted">
+          <div class="shrink-0 p-2 border-b border-theme bg-surface-muted flex items-center gap-1.5">
             <input
               #search
               appInput
               size="sm"
               type="text"
-              class="w-full h-[32px] px-2.5 text-[13px] rounded-[4px] border border-theme focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white text-primary"
+              class="flex-1 min-w-0 h-[32px] px-2.5 text-[13px] rounded-[4px] border border-theme focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white text-primary"
               autocomplete="off"
               [value]="query()"
               [placeholder]="searchPlaceholder()"
@@ -141,6 +141,20 @@ let nextDropdownId = 0;
               [attr.aria-activedescendant]="activeIndex() >= 0 ? rowId(activeIndex()) : null"
               (input)="onQuery($event)"
             />
+            <button
+              appButton
+              [variant]="sortOrder() ? 'secondary' : 'outline'"
+              size="sm"
+              type="button"
+              class="shrink-0 tabular-nums"
+              [attr.aria-label]="sortAriaLabel()"
+              [title]="sortAriaLabel()"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleSort()"
+            >
+              <app-icon [name]="sortOrder() === 'desc' ? 'chevron-down' : sortOrder() === 'asc' ? 'chevron-up' : 'filter'" size="xs" />
+              <span>{{ sortOrder() === 'desc' ? 'Z-A' : 'A-Z' }}</span>
+            </button>
           </div>
         }
 
@@ -178,11 +192,9 @@ let nextDropdownId = 0;
               [class.border-slate-100]="row.kind === 'other'"
             >
               <div
-                class="flex min-w-0 flex-1"
+                class="flex min-w-0 flex-1 gap-2"
                 [class.items-center]="!rowPrefix(row)"
                 [class.items-stretch]="!!rowPrefix(row)"
-                [class.gap-2]="!rowPrefix(row)"
-                [class.gap-2.5]="!!rowPrefix(row)"
               >
                 @if (multiple()) {
                   <input
@@ -301,6 +313,7 @@ export class DropdownComponent implements OnDestroy {
 
   protected readonly isOpen = signal(false);
   protected readonly query = signal('');
+  protected readonly sortOrder = signal<'' | 'asc' | 'desc'>('');
   protected readonly activeIndex = signal(-1);
   protected readonly listId = `app-dropdown-${nextDropdownId++}`;
 
@@ -317,11 +330,23 @@ export class DropdownComponent implements OnDestroy {
   protected readonly hasPrefixes = computed(() => this.visibleItems().some(item => !!item.prefix));
   protected readonly visibleItems = computed(() => {
     const q = this.isSearchable() ? this.query().trim().toLowerCase() : '';
-    return q
+    const filtered = q
       ? this.items().filter(
           item => item.label.toLowerCase().includes(q) || (item.prefix?.toLowerCase().includes(q) ?? false)
         )
       : this.items();
+    const order = this.isSearchable() ? this.sortOrder() : '';
+    if (!order) return filtered;
+    const dir = order === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) =>
+      dir * a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true })
+    );
+  });
+
+  protected readonly sortAriaLabel = computed(() => {
+    if (this.sortOrder() === 'asc') return 'Sorted A to Z; click for Z to A';
+    if (this.sortOrder() === 'desc') return 'Sorted Z to A; click to reset order';
+    return 'Sort options alphabetically (A to Z)';
   });
 
   private readonly selectedSet = computed(() => new Set(this.values()));
@@ -415,6 +440,7 @@ export class DropdownComponent implements OnDestroy {
   private openPanel(): void {
     if (this.disabled()) return;
     this.query.set('');
+    this.sortOrder.set('');
     this.isOpen.set(true);
     const selected = this.rows().findIndex(row => row.kind === 'option' && !row.disabled && this.isRowSelected(row));
     this.activeIndex.set(selected);
@@ -437,6 +463,11 @@ export class DropdownComponent implements OnDestroy {
 
   protected onQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
+    this.activeIndex.set(-1);
+  }
+
+  protected toggleSort(): void {
+    this.sortOrder.update(order => (order === '' ? 'asc' : order === 'asc' ? 'desc' : ''));
     this.activeIndex.set(-1);
   }
 

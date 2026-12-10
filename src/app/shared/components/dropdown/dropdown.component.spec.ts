@@ -306,4 +306,27 @@ describe('DropdownComponent', () => {
     fixture.detectChanges();
     expect(portalRoot().querySelector('input[type="text"]')).not.toBeNull();
   });
+
+  it('sorts options alphabetically ascending and descending when clicking the sort button', () => {
+    const fixture = render(host => {
+      host.searchable = true;
+      host.options = ['Charlie', 'Alpha', 'Beta'];
+    });
+    open(fixture);
+    const labels = () => optionEls(fixture).map(el => el.textContent?.trim());
+    expect(labels()).toEqual(['Charlie', 'Alpha', 'Beta']);
+
+    const sortBtn = portalRoot().querySelector('button[aria-label*="Sort"]') as HTMLButtonElement;
+    sortBtn.click();
+    fixture.detectChanges();
+    expect(labels()).toEqual(['Alpha', 'Beta', 'Charlie']);
+
+    sortBtn.click();
+    fixture.detectChanges();
+    expect(labels()).toEqual(['Charlie', 'Beta', 'Alpha']);
+
+    sortBtn.click();
+    fixture.detectChanges();
+    expect(labels()).toEqual(['Charlie', 'Alpha', 'Beta']);
+  });
 });

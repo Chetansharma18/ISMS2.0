@@ -122,8 +122,8 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                       [class.sm:min-w-[130px]]="!cancelLabel"
                     >
                       @if (primaryLoading) {
-                        <span class="app-loader app-loader--inline" aria-hidden="true">
-                          <span class="signature-wave signature-wave--light"><span></span><span></span><span></span></span>
+                        <span class="app-loader app-loader--inline loader-inverse" aria-hidden="true">
+                          <span class="minimal-orbit"></span>
                         </span>
                       }
                       {{ primaryLabel }}

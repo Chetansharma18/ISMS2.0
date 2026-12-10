@@ -561,7 +561,7 @@ const ADD_FORM = '\u0000add';
                   <app-dropdown
                     [overlay]="true"
                     [options]="resolveSelectOptions(field)"
-                    [searchable]="!!field.searchable"
+                    [searchable]="true"
                     [(value)]="formData[field.key]"
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [invalid]="fieldInvalid(field)"
@@ -572,7 +572,8 @@ const ADD_FORM = '\u0000add';
                   <app-dropdown
                     multiple
                     [overlay]="true"
-                    [options]="resolveOptions(field)"
+                    [options]="resolveSelectOptions(field)"
+                    [searchable]="true"
                     [values]="valuesOf(field)"
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [summary]="getMultiselectLabel(field)"
@@ -599,6 +600,7 @@ const ADD_FORM = '\u0000add';
                   <div class="flex items-center gap-2">
                     <app-dropdown
                       class="flex-1"
+                      [searchable]="true"
                       [options]="unselectedPermissions(field)"
                       [(value)]="pendingPermission"
                       placeholder="Select permission to add..."

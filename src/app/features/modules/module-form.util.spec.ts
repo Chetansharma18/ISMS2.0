@@ -1,4 +1,4 @@
-import { toModuleFormBody, toModuleFormSchema, withTableListCategoryDropdown } from './module-form.util';
+import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
 
 const newsForm = {
   title: 'Add News',
@@ -53,30 +53,42 @@ describe('toModuleFormBody', () => {
   });
 });
 
-describe('withTableListCategoryDropdown', () => {
-  it('enables search and shows both value and label for tableCategoryId only', () => {
+describe('toModuleFormSchema backend dropdown choices', () => {
+  it('preserves both value and label for any /form dropdown options and keeps numeric values on submit', () => {
     const raw = {
       fields: [
         { key: 'tableName', label: 'Table Name', type: 'text' },
         {
-          key: 'tableCategoryId',
-          label: 'Table Category',
+          key: 'categoryId',
+          label: 'Category',
           type: 'select',
           options: [
-            { label: 'Own', value: 1 },
+            { label: 'Own1', value: 1 },
             { label: 'User Management', value: 2 }
           ]
+        },
+        {
+          key: 'flag',
+          label: 'Flag',
+          type: 'select',
+          options: ['Yes', 'No']
         }
       ]
     };
-    const schema = withTableListCategoryDropdown(toModuleFormSchema(raw)!, raw);
-    const nameField = schema.fields.find(f => f.key === 'tableName')!;
-    const categoryField = schema.fields.find(f => f.key === 'tableCategoryId')!;
-    expect(nameField.searchable).toBeUndefined();
-    expect(categoryField.searchable).toBe(true);
+    const schema = toModuleFormSchema(raw)!;
+    const categoryField = schema.fields.find(f => f.key === 'categoryId')!;
+    const flagField = schema.fields.find(f => f.key === 'flag')!;
+
     expect(categoryField.choices).toEqual([
-      { value: '1', label: 'Own', prefix: '1' },
+      { value: '1', label: 'Own1', prefix: '1' },
       { value: '2', label: 'User Management', prefix: '2' }
     ]);
+    expect(flagField.choices).toBeUndefined();
+    expect(flagField.options).toEqual(['Yes', 'No']);
+    expect(toModuleFormBody(schema, { tableName: 'Users', categoryId: '2', flag: 'Yes' })).toEqual({
+      tableName: 'Users',
+      categoryId: 2,
+      flag: 'Yes'
+    });
   });
 });

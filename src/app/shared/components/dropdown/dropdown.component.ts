@@ -125,7 +125,7 @@ let nextDropdownId = 0;
         [class.shadow-[0_12px_32px_rgba(31,41,51,0.16)]]="overlay()"
         (keydown)="onPanelKeydown($event)"
       >
-        @if (searchable()) {
+        @if (isSearchable()) {
           <div class="shrink-0 p-2 border-b border-theme bg-surface-muted">
             <input
               #search
@@ -310,9 +310,13 @@ export class DropdownComponent implements OnDestroy {
     this.options().map(option => (typeof option === 'string' ? { value: option, label: option } : option))
   );
   protected readonly enabledItems = computed(() => this.items().filter(item => !item.disabled));
+  protected readonly isSearchable = computed(() => {
+    this.isOpen();
+    return this.searchable() || (typeof Element !== 'undefined' && !!this.host.nativeElement.closest('[role="dialog"]'));
+  });
   protected readonly hasPrefixes = computed(() => this.visibleItems().some(item => !!item.prefix));
   protected readonly visibleItems = computed(() => {
-    const q = this.searchable() ? this.query().trim().toLowerCase() : '';
+    const q = this.isSearchable() ? this.query().trim().toLowerCase() : '';
     return q
       ? this.items().filter(
           item => item.label.toLowerCase().includes(q) || (item.prefix?.toLowerCase().includes(q) ?? false)

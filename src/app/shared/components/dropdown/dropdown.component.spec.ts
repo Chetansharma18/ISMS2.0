@@ -290,4 +290,20 @@ describe('DropdownComponent', () => {
     expect(optionEls(fixture).length).toBe(1);
     expect(optionEls(fixture)[0].textContent).toContain('Own');
   });
+
+  it('automatically shows search when rendered inside a dialog modal', () => {
+    @Component({
+      standalone: true,
+      imports: [DropdownComponent],
+      template: `<div role="dialog"><app-dropdown [options]="['One', 'Two']" /></div>`
+    })
+    class DialogHost {}
+
+    const fixture = TestBed.createComponent(DialogHost);
+    fixture.detectChanges();
+    const btn = fixture.nativeElement.querySelector('[role="combobox"]') as HTMLButtonElement;
+    btn.click();
+    fixture.detectChanges();
+    expect(portalRoot().querySelector('input[type="text"]')).not.toBeNull();
+  });
 });

@@ -37,7 +37,7 @@ export interface PaymentReceiptRow {
         style="background: rgba(10, 20, 40, 0.52); backdrop-filter: blur(4px);"
       >
         <div
-          class="w-full max-w-[460px] bg-white rounded-2xl border border-[#EADCE2] overflow-hidden relative my-auto shadow-2xl"
+          class="w-full max-w-[460px] bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden relative my-auto shadow-2xl"
           role="dialog"
           aria-modal="true"
           [attr.aria-labelledby]="titleId"
@@ -110,7 +110,7 @@ export interface PaymentReceiptRow {
                     [class.text-emerald-700]="row.highlight === 'emerald'"
                     [class.text-[13px]]="row.highlight === 'emerald'"
                     [class.font-bold]="row.highlight === 'brand'"
-                    [class.text-[#7C0E44]]="row.highlight === 'brand'"
+                    [class.text-[#0B3D91]]="row.highlight === 'brand'"
                   >
                     {{ row.value }}
                   </span>

@@ -139,7 +139,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
           <div class="flex items-center gap-2.5 flex-wrap">
             @if (app.status !== 'Draft' && !app.decision) {
               @if (canEditSubmitted(app)) {
-                <span class="text-xs font-medium text-slate-600 bg-white px-2.5 py-1 rounded-md border border-[#EADCE2]">
+                <span class="text-xs font-medium text-slate-600 bg-white px-2.5 py-1 rounded-md border border-[#E2E8F0]">
                   {{ remainingEdits(app) }} of {{ maxEoiEdits }} edits left (till {{ day(app.notice.closingDate) }})
                 </span>
                 <button appButton variant="primary" size="sm" type="button" (click)="editSubmittedApplication(app)">
@@ -180,7 +180,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <!-- Progress (Sticky on desktop while right side scrolls) -->
-          <section class="lg:col-span-4 lg:sticky lg:top-4 bg-white rounded-xl border border-[#EADCE2] shadow-2xs p-5" aria-labelledby="progress-heading">
+          <section class="lg:col-span-4 lg:sticky lg:top-4 bg-white rounded-xl border border-[#E2E8F0] shadow-2xs p-5" aria-labelledby="progress-heading">
             <h2 id="progress-heading" class="m-0 mb-4 text-xs font-bold uppercase tracking-wider text-slate-500">Application Progress</h2>
             <ol class="m-0 p-0 list-none">
               @for (step of timeline(); track step.key; let last = $last) {

@@ -349,15 +349,15 @@ export class PaymentHistoryService {
   <style>
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 24px; color: #1e293b; background: #fff; font-size: 12px; }
     @media print { body { padding: 0; } .no-print { display: none !important; } }
-    .header { border-bottom: 2px solid #7C0E44; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+    .header { border-bottom: 2px solid #0B3D91; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
     .gov { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
-    .title { font-size: 18px; font-weight: 800; color: #7C0E44; margin: 4px 0 0; }
-    .badge { padding: 4px 10px; border-radius: 4px; font-weight: 700; background: #F8EDF1; color: #7C0E44; border: 1px solid #EADCE2; }
+    .title { font-size: 18px; font-weight: 800; color: #0B3D91; margin: 4px 0 0; }
+    .badge { padding: 4px 10px; border-radius: 4px; font-weight: 700; background: #EEF4FF; color: #0B3D91; border: 1px solid #E2E8F0; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
     th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
     th, .label { background: #f8fafc; font-weight: 700; width: 22%; color: #334155; }
     .btn-bar { margin-bottom: 14px; display: flex; justify-content: flex-end; }
-    .btn { padding: 8px 14px; background: #7C0E44; color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    .btn { padding: 8px 14px; background: #0B3D91; color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>

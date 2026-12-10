@@ -137,7 +137,7 @@ import {
             <div class="pt-2 pb-1.5 border-b border-slate-200/80 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="w-1.5 h-3.5 bg-navy rounded-xs inline-block"></span>
-                <h4 class="font-bold m-0" style="font-size: 13.5px !important; color: #7C0E44 !important;">Communication Address</h4>
+                <h4 class="font-bold m-0" style="font-size: 13.5px !important; color: #0B3D91 !important;">Communication Address</h4>
               </div>
               <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
                 <input

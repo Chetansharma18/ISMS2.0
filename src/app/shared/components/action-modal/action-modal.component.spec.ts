@@ -22,7 +22,7 @@ describe('ActionModalComponent', () => {
     component.showFooterDivider = true;
     fixture.detectChanges();
 
-    const divider = fixture.nativeElement.querySelector('.border-t.border-\\[\\#EADCE2\\]');
+    const divider = fixture.nativeElement.querySelector('.border-t.border-\\[\\#E2E8F0\\]');
     expect(divider).not.toBeNull();
   });
 
@@ -33,7 +33,7 @@ describe('ActionModalComponent', () => {
     component.showFooterDivider = false;
     fixture.detectChanges();
 
-    const divider = fixture.nativeElement.querySelector('.border-t.border-\\[\\#EADCE2\\]');
+    const divider = fixture.nativeElement.querySelector('.border-t.border-\\[\\#E2E8F0\\]');
     expect(divider).toBeNull();
   });
 

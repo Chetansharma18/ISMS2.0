@@ -161,6 +161,9 @@ const ADD_FORM = '\u0000add';
         >
           <ng-container *ngTemplateOutlet="formFieldsTemplate" />
 
+          @if (isUpdateDisabled()) {
+            <span pageFooter class="mr-auto text-xs text-slate-400">No changes made yet. Modify a field to enable Update.</span>
+          }
           <button
             pageFooter
             appButton
@@ -176,6 +179,7 @@ const ADD_FORM = '\u0000add';
             appButton
             size="md"
             type="button"
+            [disabled]="isUpdateDisabled()"
             [loading]="saving()"
             (click)="submit()"
           >
@@ -256,6 +260,7 @@ const ADD_FORM = '\u0000add';
             [primaryLabel]="modalPrimaryLabel()"
             [secondaryLabel]="modalSecondaryLabel()"
             [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
+            [disablePrimary]="isUpdateDisabled()"
             [primaryLoading]="saving()"
             (primaryAction)="submit()"
             (secondaryAction)="closeModal()"
@@ -267,6 +272,9 @@ const ADD_FORM = '\u0000add';
 
             <div class="mt-4 font-sans text-[13px] space-y-4">
               <ng-container *ngTemplateOutlet="formFieldsTemplate" />
+              @if (isUpdateDisabled()) {
+                <p class="m-0 text-xs text-slate-400">No changes made yet. Modify a field to enable Update.</p>
+              }
             </div>
           </app-action-modal>
         }
@@ -388,11 +396,14 @@ const ADD_FORM = '\u0000add';
               size="sm"
               iconOnly
               type="button"
+              [loading]="isViewLoading(item.id)"
               (click)="$event.stopPropagation(); openViewModal(item)"
               title="View Details"
               aria-label="View Details"
             >
-              <app-icon name="eye" size="sm" />
+              @if (!isViewLoading(item.id)) {
+                <app-icon name="eye" size="sm" />
+              }
             </button>
 
             @if (canEditItem(item) || canToggleStatusItem(item) || canDeleteItem(item)) {
@@ -1087,12 +1098,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** Open View as a full page whenever the detail view has more than 6 fields (or screen mode is configured). */
   protected readonly useScreenForView = computed(() => {
     const detailCount = this.viewableColumns().length + (this.config?.hasStatus ? 1 : 0);
-    const formCount = (this.backendForm()?.fields ?? this.config?.fields ?? []).length;
-    return (
-      this.config?.displayMode === 'screen' ||
-      shouldOpenAsPage(detailCount) ||
-      (this.viewLoading() && shouldOpenAsPage(formCount))
-    );
+    return this.config?.displayMode === 'screen' || shouldOpenAsPage(detailCount);
   });
 
   formTitle(): string {
@@ -1113,6 +1119,17 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   protected isFieldEdited(field: MasterFieldConfig): boolean {
     if (!this.editingId()) return false;
     return isMasterFieldEdited(field, this.formData[field.key], this.initialEditValues[field.key]);
+  }
+
+  /** True when editing an existing record and at least one field differs from its initial value. */
+  protected hasEditChanges(): boolean {
+    if (!this.editingId()) return true;
+    return this.formFields().some(f => this.isFieldEdited(f));
+  }
+
+  /** True when editing with no modifications yet (disables Update and shows a grey hint). */
+  protected isUpdateDisabled(): boolean {
+    return !!this.editingId() && !this.hasEditChanges();
   }
 
   booleanLabel(field: MasterFieldConfig): string {
@@ -1408,7 +1425,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   readonly saving = signal(false);
 
   submit(): void {
-    if (this.saving()) return;
+    if (this.saving() || this.isUpdateDisabled()) return;
     this.serverErrors.set({});
     this.submitted.set(true);
     const fields = this.formFields();
@@ -1606,19 +1623,21 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   openViewModal(item: T): void {
-    this.selectedViewItem.set(item);
-    this.viewDetail.set(null);
-    this.showViewModal.set(true);
-
     // The record's own "view" action loads the full record (fields the list leaves out) and the buttons View offers.
+    // Wait for the full record before opening View so we know the exact field count and open directly as either
+    // a modal (<= 6 fields) or a full page (> 6 fields) without flashing a modal first.
     const viewAction = actionOf(item, 'view');
     if (!viewAction || !this.http) {
+      this.selectedViewItem.set(item);
+      this.viewDetail.set(null);
       this.viewLoading.set(false);
+      this.viewLoadingFor.set(null);
+      this.showViewModal.set(true);
       return;
     }
 
-    // View shows a loader instead of the list's partial record until the full one arrives.
     this.viewLoading.set(true);
+    this.viewLoadingFor.set(item.id);
     const request = ++this.viewRequest;
     this.http
       .call<unknown>(actionEndpoint(viewAction), { flags: { skipErrorToast: true } })
@@ -1626,13 +1645,22 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         takeUntilDestroyed(this.destroyRef),
         // Only the latest View's request ends the loader (an older one may answer after another row was opened).
         finalize(() => {
-          if (request === this.viewRequest) this.viewLoading.set(false);
+          if (request === this.viewRequest) {
+            this.viewLoading.set(false);
+            this.viewLoadingFor.set(null);
+          }
         })
       )
       .subscribe({
         next: res => {
+          if (request !== this.viewRequest) return;
           const body = res && typeof res === 'object' && 'data' in (res as object) ? (res as Record<string, unknown>)['data'] : res;
-          if (!body || typeof body !== 'object' || Array.isArray(body) || this.selectedViewItem() !== item) return;
+          if (!body || typeof body !== 'object' || Array.isArray(body)) {
+            this.viewDetail.set(null);
+            this.selectedViewItem.set(item);
+            this.showViewModal.set(true);
+            return;
+          }
           const detail = body as Record<string, unknown>;
           // The response's actions replace the row's: Edit in View follows them (templates filled in for the record).
           const row = this.config.normalizer
@@ -1640,19 +1668,33 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
             : ({ ...item, ...detail, actions: recordActionsOf(detail, null) ?? undefined } as T);
           this.viewDetail.set(detail);
           this.selectedViewItem.set({ ...item, ...row, sNo: (item as any).sNo } as T);
+          this.showViewModal.set(true);
+        },
+        error: () => {
+          if (request !== this.viewRequest) return;
+          this.viewDetail.set(null);
+          this.selectedViewItem.set(item);
+          this.showViewModal.set(true);
         }
       });
   }
 
   /** The "view" response is being read. */
   readonly viewLoading = signal(false);
+  /** Id of the row whose View button is currently loading the full record. */
+  readonly viewLoadingFor = signal<string | null>(null);
   private viewRequest = 0;
+
+  isViewLoading(id: string): boolean {
+    return this.viewLoadingFor() === id;
+  }
 
   closeViewModal(): void {
     this.showViewModal.set(false);
     this.selectedViewItem.set(null);
     this.viewDetail.set(null);
     this.viewLoading.set(false);
+    this.viewLoadingFor.set(null);
     this.viewRequest++;
   }
 

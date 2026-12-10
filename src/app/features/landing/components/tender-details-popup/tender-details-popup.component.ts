@@ -33,9 +33,9 @@ import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.s
         <div class="space-y-6">
           <!-- Status Banner for Upcoming / Closed / Cancelled -->
           @if (item.status !== 'Open') {
-            <div class="flex items-center justify-between gap-3 p-3.5 rounded-lg bg-[#FCF8FA] border border-[#EADCE2]">
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
               <div class="flex items-center gap-2.5 min-w-0">
-                <app-icon name="info" size="sm" class="text-[#7C0E44] shrink-0" />
+                <app-icon name="info" size="sm" class="text-[#0B3D91] shrink-0" />
                 <span class="text-[13px] font-medium text-[#1F2937]">
                   @if (item.status === 'Upcoming') {
                     Application Not Yet Open @if (item.startDate) { (Opens on {{ item.startDate }}) }
@@ -58,7 +58,7 @@ import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.s
           <!-- Section D: Eligibility & Requirements (only when available) -->
           @if (hasEligibility(item)) {
             <section class="space-y-3">
-              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
+              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#0B3D91]">
                 Eligibility &amp; Requirements
               </h3>
               <div class="space-y-3 text-[14px] text-[#1F2937]">
@@ -103,7 +103,7 @@ import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.s
           <!-- Section E: Description & Instructions (only when available) -->
           @if (item.description || item.scopeOfWork || item.applicationInstructions) {
             <section class="space-y-3">
-              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
+              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#0B3D91]">
                 Description &amp; Instructions
               </h3>
               <div class="space-y-3 text-[14px] text-[#1F2937]">
@@ -129,7 +129,7 @@ import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.s
           <!-- Section F: Public Tender Documents (only when available) -->
           @if (item.documents?.length) {
             <section class="space-y-3">
-              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
+              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#0B3D91]">
                 Tender Documents
               </h3>
               <div class="divide-y divide-slate-100 border border-[#E5E7EB] rounded-lg">

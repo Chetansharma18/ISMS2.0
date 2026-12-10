@@ -16,7 +16,7 @@ import { ButtonComponent, IconComponent, TableColumn, TableComponent } from '../
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-4 font-sans">
       <div class="flex flex-wrap items-center justify-between gap-3 pb-1.5 border-b border-slate-200/80">
         <div>
-          <h2 class="font-bold m-0 flex items-center gap-2" style="font-size: 13.5px !important; color: #7C0E44 !important;">
+          <h2 class="font-bold m-0 flex items-center gap-2" style="font-size: 13.5px !important; color: #0B3D91 !important;">
             <span class="w-1.5 h-3.5 bg-navy rounded-xs inline-block"></span>
             <span>Attached Documents ({{ cand.documents ? cand.documents.length : 0 }})</span>
           </h2>

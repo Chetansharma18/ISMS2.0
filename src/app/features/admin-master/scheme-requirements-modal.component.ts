@@ -73,12 +73,12 @@ import { NotificationService } from '../../core/services/notification.service';
         <!-- Header -->
         <div class="border-b border-slate-200 pb-4">
           <div>
-            <h1 class="m-0 text-xl sm:text-2xl font-bold text-[#7C0E44] tracking-tight leading-tight">
+            <h1 class="m-0 text-xl sm:text-2xl font-bold text-[#0B3D91] tracking-tight leading-tight">
               Scheme Documents, Annexures &amp; Field Configuration
             </h1>
             <div class="flex items-center gap-2.5 mt-2 flex-wrap">
               <span class="text-xs text-slate-500 font-medium">Scheme:</span>
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-[#EEF4FF] text-[#0B3D91] border border-[#E2E8F0]">
                 {{ scheme()?.schemeName }}
               </span>
               @if (scheme()?.schemeCategory) {
@@ -141,11 +141,11 @@ import { NotificationService } from '../../core/services/notification.service';
           <!-- Selected Documents (Top) -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-[#7C0E44] uppercase tracking-wider">
+              <span class="text-xs font-bold text-[#0B3D91] uppercase tracking-wider">
                 Selected Documents ({{ documents().length }})
               </span>
             </div>
-            <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#EADCE2] rounded-lg shadow-2xs bg-white">
+            <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#E2E8F0] rounded-lg shadow-2xs bg-white">
               @if (isLoading()) {
                 <div class="p-5 text-center text-xs text-slate-500">
                   Loading documents...
@@ -158,7 +158,7 @@ import { NotificationService } from '../../core/services/notification.service';
                 @for (doc of documents(); track doc.id; let idx = $index) {
                   <div class="p-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
                     <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="w-5 h-5 rounded-full bg-[#F8EDF1] text-[#7C0E44] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                      <span class="w-5 h-5 rounded-full bg-[#EEF4FF] text-[#0B3D91] text-[11px] font-semibold flex items-center justify-center shrink-0">
                         {{ idx + 1 }}
                       </span>
                       <div class="min-w-0">
@@ -232,7 +232,7 @@ import { NotificationService } from '../../core/services/notification.service';
                   <input
                     type="checkbox"
                     [(ngModel)]="newDocMandatory"
-                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44]"
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B3D91] focus:ring-[#0B3D91]"
                   />
                   <span>Mandatory</span>
                 </label>
@@ -252,12 +252,12 @@ import { NotificationService } from '../../core/services/notification.service';
 
             <div class="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-md bg-white">
               @for (d of filteredUnselectedDocs(); track d.id) {
-                <label class="px-3 py-2 flex items-center gap-2.5 text-xs text-slate-700 hover:bg-[#FCF8FA] cursor-pointer select-none transition-colors">
+                <label class="px-3 py-2 flex items-center gap-2.5 text-xs text-slate-700 hover:bg-[#F8FAFC] cursor-pointer select-none transition-colors">
                   <input
                     type="checkbox"
                     [checked]="isDocChecked(d.docName)"
                     (change)="toggleDocCheckbox(d.docName)"
-                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44] shrink-0"
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B3D91] focus:ring-[#0B3D91] shrink-0"
                   />
                   <span class="font-medium text-slate-800 truncate">{{ d.docName }}</span>
                 </label>
@@ -276,10 +276,10 @@ import { NotificationService } from '../../core/services/notification.service';
         <div class="space-y-4 pt-3">
           <!-- Selected Annexures (Top) -->
           <div class="space-y-2">
-            <span class="text-xs font-bold text-[#7C0E44] uppercase tracking-wider block">
+            <span class="text-xs font-bold text-[#0B3D91] uppercase tracking-wider block">
               Selected Annexures ({{ annexures().length }})
             </span>
-            <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#EADCE2] rounded-lg shadow-2xs bg-white">
+            <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#E2E8F0] rounded-lg shadow-2xs bg-white">
               @if (isLoading()) {
                 <div class="p-5 text-center text-xs text-slate-500">
                   Loading annexures...
@@ -292,7 +292,7 @@ import { NotificationService } from '../../core/services/notification.service';
                 @for (annex of annexures(); track annex.id; let idx = $index) {
                   <div class="p-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
                     <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="w-5 h-5 rounded-full bg-[#F8EDF1] text-[#7C0E44] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                      <span class="w-5 h-5 rounded-full bg-[#EEF4FF] text-[#0B3D91] text-[11px] font-semibold flex items-center justify-center shrink-0">
                         {{ idx + 1 }}
                       </span>
                       <div class="min-w-0">
@@ -366,7 +366,7 @@ import { NotificationService } from '../../core/services/notification.service';
                   <input
                     type="checkbox"
                     [(ngModel)]="newAnnexMandatory"
-                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44]"
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B3D91] focus:ring-[#0B3D91]"
                   />
                   <span>Mandatory</span>
                 </label>
@@ -386,12 +386,12 @@ import { NotificationService } from '../../core/services/notification.service';
 
             <div class="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-md bg-white">
               @for (a of filteredUnselectedAnnexures(); track a.id) {
-                <label class="px-3 py-2 flex items-center gap-2.5 text-xs text-slate-700 hover:bg-[#FCF8FA] cursor-pointer select-none transition-colors">
+                <label class="px-3 py-2 flex items-center gap-2.5 text-xs text-slate-700 hover:bg-[#F8FAFC] cursor-pointer select-none transition-colors">
                   <input
                     type="checkbox"
                     [checked]="isAnnexChecked(a.annexureName)"
                     (change)="toggleAnnexCheckbox(a.annexureName)"
-                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44] shrink-0"
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B3D91] focus:ring-[#0B3D91] shrink-0"
                   />
                   <span class="font-medium text-slate-800 truncate">{{ a.annexureName }}</span>
                 </label>
@@ -410,10 +410,10 @@ import { NotificationService } from '../../core/services/notification.service';
         <div class="space-y-4 pt-3">
           <!-- Selected Proposal Fields (Top) -->
           <div class="space-y-2">
-            <span class="text-xs font-bold text-[#7C0E44] uppercase tracking-wider block">
+            <span class="text-xs font-bold text-[#0B3D91] uppercase tracking-wider block">
               Selected Proposal Fields ({{ customFields().length }})
             </span>
-            <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#EADCE2] rounded-lg shadow-2xs bg-white">
+            <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#E2E8F0] rounded-lg shadow-2xs bg-white">
               @if (customFields().length === 0) {
                 <div class="p-5 text-center text-xs text-slate-500">
                   No proposal fields selected yet. Add fields below to display Step 2 "Scheme Proposal Details" in the EOI form.
@@ -422,7 +422,7 @@ import { NotificationService } from '../../core/services/notification.service';
                 @for (field of customFields(); track field.id; let idx = $index) {
                   <div class="p-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
                     <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="w-5 h-5 rounded-full bg-[#F8EDF1] text-[#7C0E44] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                      <span class="w-5 h-5 rounded-full bg-[#EEF4FF] text-[#0B3D91] text-[11px] font-semibold flex items-center justify-center shrink-0">
                         {{ idx + 1 }}
                       </span>
                       <div class="min-w-0">
@@ -531,7 +531,7 @@ import { NotificationService } from '../../core/services/notification.service';
                   <input
                     type="checkbox"
                     [(ngModel)]="newFieldMandatory"
-                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44]"
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B3D91] focus:ring-[#0B3D91]"
                   />
                   <span class="font-medium text-slate-700">Mandatory (Applicant must complete)</span>
                 </label>

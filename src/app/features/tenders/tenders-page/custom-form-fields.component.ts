@@ -16,7 +16,7 @@ import { publishValueError } from './publish-fields.util';
       <div class="flex items-center justify-between pb-2 border-b border-slate-200">
         <div class="flex items-center gap-2">
           <h3 class="font-bold text-slate-800 text-sm m-0">{{ title() }}</h3>
-          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#F8EDF1] text-[#7C0E44]">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#EEF4FF] text-[#0B3D91]">
             {{ fields().length }} {{ fields().length === 1 ? 'field' : 'fields' }}
           </span>
         </div>
@@ -35,7 +35,7 @@ import { publishValueError } from './publish-fields.util';
       @if (fields().length === 0) {
         <div class="p-6 border-2 border-dashed border-slate-200 rounded-lg text-center bg-slate-50/50 space-y-1">
           <div class="text-xs text-slate-500">
-            No custom fields added yet. Click <span class="font-semibold text-[#7C0E44]">"+ {{ addLabel() }}"</span> above to add custom form fields.
+            No custom fields added yet. Click <span class="font-semibold text-[#0B3D91]">"+ {{ addLabel() }}"</span> above to add custom form fields.
           </div>
         </div>
       } @else {
@@ -174,7 +174,7 @@ import { publishValueError } from './publish-fields.util';
 
               <!-- Publish Details: the value applicants are shown -->
               @if (isInfo()) {
-                <div class="p-2.5 rounded-md bg-[#F8EDF1]/50 border border-[#EADCE2] space-y-1">
+                <div class="p-2.5 rounded-md bg-[#EEF4FF]/50 border border-[#E2E8F0] space-y-1">
                   <label class="block text-xs font-semibold text-slate-700">
                     Value shown to applicants{{ field.mandatory ? '*' : '' }}
                   </label>

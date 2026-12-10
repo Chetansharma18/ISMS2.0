@@ -74,7 +74,7 @@ interface ReviewStep {
                                     </span>
                                   }
                                   @default {
-                                    <span class="w-8 h-8 rounded-md bg-[#FCF0F2] text-[#7C0E44] flex items-center justify-center shrink-0" title="Document">
+                                    <span class="w-8 h-8 rounded-md bg-[#FDF2F8] text-[#0B3D91] flex items-center justify-center shrink-0" title="Document">
                                       <app-icon name="document" size="sm" />
                                     </span>
                                   }

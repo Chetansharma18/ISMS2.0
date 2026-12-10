@@ -5,7 +5,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { PermissionService } from '../../core/permissions/permission.service';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { NgTemplateOutlet } from '@angular/common';
-import { IconComponent, LoaderComponent, ProgressRingComponent } from '../../shared';
+import { IconComponent, LoaderComponent, PageHeaderComponent, ProgressRingComponent } from '../../shared';
 import { AspirantProfileFormComponent } from '../aspirant/components/aspirant-profile-form.component';
 import { AspirantPortalService } from '../aspirant/services/aspirant-portal.service';
 import { OtrFormDef, OtrRecords, OtrRegistrationStatusDto } from '../registration/models/otr-api.model';
@@ -36,6 +36,7 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
   imports: [
     NgTemplateOutlet,
     IconComponent,
+    PageHeaderComponent,
     AspirantProfileFormComponent,
     LoaderComponent,
     ProgressRingComponent,
@@ -60,29 +61,14 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
 
       @if (isAspirant()) {
         <!-- ASPIRANT PROFILE VIEW -->
-        <div class="relative w-full rounded-[10px] overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FCF0F2]">
-          <div
-            class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
-            style="background-image: url('/raj.png'); background-position: right 20%; opacity: 0.95;"
-          ></div>
-          <div
-            class="absolute inset-0 pointer-events-none"
-            style="background: linear-gradient(90deg, #FCF0F2 0%, #FCF0F2 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
-          ></div>
-          <div class="relative z-10 flex items-center gap-3">
-            <div>
-              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44] m-0">
-                Aspirant Profile Summary
-              </h1>
-              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 m-0 font-normal">
-                Complete your candidate registration steps to become eligible to express interest in training programs under RSLDC.
-              </p>
-            </div>
-          </div>
+        <app-page-header
+          title="Aspirant Profile Summary"
+          subtitle="Complete your candidate registration steps to become eligible to express interest in training programs under RSLDC."
+        >
           <ng-container *ngTemplateOutlet="kycBadge" />
-        </div>
+        </app-page-header>
 
-        <div class="w-full bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
+        <div class="w-full bg-white border border-[#E2E8F0] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
           <div class="flex flex-col sm:flex-row items-center sm:items-start md:items-center text-center sm:text-left gap-4 sm:gap-6 flex-1 min-w-0">
             <app-progress-ring
               [value]="aspirantCompletionPercentage()"
@@ -101,29 +87,12 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
         <app-aspirant-profile-form (profileSaved)="onAspirantProfileSaved()"></app-aspirant-profile-form>
       } @else {
         <!-- HERO BANNER -->
-        <div class="relative w-full rounded-[10px] overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FCF0F2]">
-          <div
-            class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
-            style="background-image: url('/raj.png'); background-position: right 20%; opacity: 0.95;"
-          ></div>
-          <div
-            class="absolute inset-0 pointer-events-none"
-            style="background: linear-gradient(90deg, #FCF0F2 0%, #FCF0F2 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
-          ></div>
-          <div class="relative z-10 flex items-center gap-3">
-            <div>
-              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44] m-0">Profile Summary</h1>
-              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 m-0 font-normal">
-                @if (mode() === 'account') {
-                  Your account details as registered with the portal.
-                } @else {
-                  Complete your registration steps to become eligible for scheme proposals under RSLDC.
-                }
-              </p>
-            </div>
-          </div>
+        <app-page-header
+          title="Profile Summary"
+          [subtitle]="mode() === 'account' ? 'Your account details as registered with the portal.' : 'Complete your registration steps to become eligible for scheme proposals under RSLDC.'"
+        >
           <ng-container *ngTemplateOutlet="kycBadge" />
-        </div>
+        </app-page-header>
 
         @if (otrLoading()) {
           <app-loader activity="detail-page" text="Loading your profile..." />

@@ -8,7 +8,7 @@ import { ButtonComponent, IconComponent, InputDirective } from '../../../shared'
   imports: [FormsModule, ButtonComponent, IconComponent, InputDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="w-full bg-white border border-[#EADCE2] p-4 sm:p-5 rounded-[10px] shadow-2xs mt-1 mb-4 font-sans">
+    <div class="w-full bg-white border border-[#E2E8F0] p-4 sm:p-5 rounded-[10px] shadow-2xs mt-1 mb-4 font-sans">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <!-- Info & Instructions -->
         <div class="min-w-0 flex-1">

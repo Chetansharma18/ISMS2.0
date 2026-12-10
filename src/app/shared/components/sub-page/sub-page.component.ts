@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ButtonComponent } from '../button/button.component';
-import { IconComponent } from '../icon/icon.component';
+import { PageHeaderComponent } from '../page-header/page-header.component';
 import { PageShellComponent } from '../../templates/page-shell/page-shell.component';
 
 /**
@@ -28,7 +27,7 @@ export function shouldOpenAsPage(fieldCount: number): boolean {
   selector: 'app-sub-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, ButtonComponent, IconComponent, PageShellComponent],
+  imports: [NgTemplateOutlet, PageHeaderComponent, PageShellComponent],
   styles: [
     `
       .sub-page-footer:empty {
@@ -47,33 +46,15 @@ export function shouldOpenAsPage(fieldCount: number): boolean {
 
     <ng-template #content>
       <div class="space-y-5 animate-in fade-in duration-150 font-sans">
-        <div class="flex items-center justify-between gap-3 flex-wrap">
-          <button
-            appButton
-            variant="outline"
-            size="sm"
-            type="button"
-            [disabled]="backDisabled()"
-            (click)="back.emit()"
-            class="inline-flex items-center gap-2"
-          >
-            <app-icon name="back" size="sm" />
-            <span>{{ backLabel() }}</span>
-          </button>
-
-          <div class="flex items-center gap-2 flex-wrap">
-            <ng-content select="[headerActions]" />
-          </div>
-        </div>
-
-        <div>
-          <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0" [class.tabular-nums]="tabularTitle()">
-            {{ title() }}
-          </h1>
-          @if (subtitle()) {
-            <p class="mt-1 mb-0 text-sm text-slate-500" [class.tabular-nums]="tabularSubtitle()">{{ subtitle() }}</p>
-          }
-        </div>
+        <app-page-header
+          [title]="title()"
+          [subtitle]="subtitle()"
+          [showBack]="true"
+          [backTitle]="backLabel()"
+          (back)="!backDisabled() && back.emit()"
+        >
+          <ng-content select="[headerActions]" />
+        </app-page-header>
 
         <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-6 text-[13px]">
           <ng-content />

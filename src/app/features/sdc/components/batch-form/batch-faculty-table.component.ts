@@ -23,9 +23,9 @@ type LookupState = 'loading' | 'notFound';
   template: `
     <div class="space-y-2.5">
       <div class="flex items-center justify-between pb-1.5 border-b border-slate-200/80">
-        <div class="flex items-center gap-2" style="font-size: 13.5px !important; color: #7C0E44 !important;">
+        <div class="flex items-center gap-2" style="font-size: 13.5px !important; color: #0B3D91 !important;">
           <span class="w-1.5 h-3.5 bg-navy rounded-xs inline-block"></span>
-          <h3 class="font-bold m-0" style="font-size: 13.5px !important; color: #7C0E44 !important;">Faculty Details</h3>
+          <h3 class="font-bold m-0" style="font-size: 13.5px !important; color: #0B3D91 !important;">Faculty Details</h3>
           <span class="text-[11px] font-normal text-slate-500">({{ facultyList().length }} trainer{{ facultyList().length > 1 ? 's' : '' }} added)</span>
         </div>
 

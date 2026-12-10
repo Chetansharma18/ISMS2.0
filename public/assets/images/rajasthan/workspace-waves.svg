@@ -6,57 +6,57 @@
 
   <defs>
 
-    <linearGradient id="workspaceRose"
+    <linearGradient id="workspacePink"
                     x1="0%"
                     y1="0%"
                     x2="100%"
                     y2="100%">
 
-      <stop offset="0%" stop-color="#FCF8FA"/>
-      <stop offset="50%" stop-color="#F6E7EA"/>
-      <stop offset="100%" stop-color="#D49A9A"/>
+      <stop offset="0%" stop-color="#FCE7F3"/>
+      <stop offset="50%" stop-color="#F9A8D4"/>
+      <stop offset="100%" stop-color="#EC4899"/>
 
     </linearGradient>
 
-    <linearGradient id="workspacePeach"
+    <linearGradient id="workspaceBlue"
                     x1="0%"
                     y1="0%"
                     x2="100%"
                     y2="0%">
 
-      <stop offset="0%" stop-color="#F8EDF1"/>
-      <stop offset="55%" stop-color="#F2DACE"/>
-      <stop offset="100%" stop-color="#F6E7EA"/>
+      <stop offset="0%" stop-color="#FCE7F3"/>
+      <stop offset="55%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#0B3D91"/>
 
     </linearGradient>
 
   </defs>
 
   <path
-    d="M0 140
-       C220 85 370 220 620 175
-       C900 125 1160 0 1600 65
+    d="M0 155
+       C220 95 390 225 650 180
+       C920 130 1180 25 1600 85
        L1600 260
        L0 260 Z"
-    fill="url(#workspaceRose)"
-    opacity="0.38"/>
+    fill="url(#workspacePink)"
+    opacity="0.35"/>
 
   <path
-    d="M0 190
-       C280 240 440 110 700 145
-       C1030 180 1290 230 1600 120
+    d="M0 200
+       C290 245 460 120 740 160
+       C1060 205 1300 215 1600 105
        L1600 260
        L0 260 Z"
-    fill="url(#workspacePeach)"
-    opacity="0.75"/>
+    fill="url(#workspaceBlue)"
+    opacity="0.55"/>
 
   <path
-    d="M0 225
-       C320 185 470 250 790 210
-       C1080 170 1330 175 1600 215
+    d="M0 232
+       C320 198 510 252 830 218
+       C1120 186 1360 150 1600 175
        L1600 260
        L0 260 Z"
-    fill="#F8EDF1"
-    opacity="0.65"/>
+    fill="#0B3D91"
+    opacity="0.22"/>
 
 </svg>

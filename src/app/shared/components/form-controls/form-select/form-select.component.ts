@@ -54,7 +54,7 @@ export interface SelectItem {
                 (click)="$event.stopPropagation(); $event.preventDefault()"
               >
                 <span
-                  class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#7C0E44] hover:border-[#7C0E44] hover:bg-[#7C0E44]/5 transition-colors"
+                  class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#0B3D91] hover:border-[#0B3D91] hover:bg-[#0B3D91]/5 transition-colors"
                 >
                   i
                 </span>

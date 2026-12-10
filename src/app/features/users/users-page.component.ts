@@ -46,7 +46,7 @@ const NO_ROLE = '__none__';
       >
         <div class="flex flex-wrap gap-1.5">
           @for (role of user.roles; track role.name) {
-            <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-[#FCF0F2] px-2.5 py-0.5 text-xs font-semibold text-[#7C0E44]">
+            <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FDF2F8] px-2.5 py-0.5 text-xs font-semibold text-[#0B3D91]">
               {{ roleLabel(role.name) }}
             </span>
           } @empty {
@@ -90,7 +90,7 @@ const NO_ROLE = '__none__';
     <ng-template #rolesTpl let-row>
       <div class="flex flex-wrap gap-1">
         @for (role of row.roles; track role.name) {
-          <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-[#FCF0F2] px-2 py-0.5 text-[11px] font-semibold text-[#7C0E44]">
+          <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FDF2F8] px-2 py-0.5 text-[11px] font-semibold text-[#0B3D91]">
             {{ roleLabel(role.name) }}
           </span>
         } @empty {

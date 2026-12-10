@@ -309,7 +309,7 @@ const SSO_CHECK_DELAY_MS = 400;
     </ng-template>
 
     <ng-template #roleTpl let-row>
-      <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-[#FCF0F2] px-2 py-0.5 text-[11px] font-semibold text-[#7C0E44]">
+      <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FDF2F8] px-2 py-0.5 text-[11px] font-semibold text-[#0B3D91]">
         {{ roleLabel(roleNameOf(row)) }}
       </span>
     </ng-template>

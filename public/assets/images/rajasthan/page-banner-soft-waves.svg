@@ -7,16 +7,16 @@
        C250 65 370 110 620 75
        S1100 110 1600 50
        L1600 120 H0 Z"
-    fill="#D49A9A"
-    opacity="0.25"/>
+    fill="#F472B6"
+    opacity="0.20"/>
 
   <path
     d="M0 108
        C230 65 440 115 710 90
        S1200 45 1600 85
        L1600 120 H0 Z"
-    fill="#F2DACE"
-    opacity="0.65"/>
+    fill="#93C5FD"
+    opacity="0.28"/>
 
   <path
     d="M0 100

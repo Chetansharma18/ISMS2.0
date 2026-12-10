@@ -73,7 +73,7 @@ export interface StepperStep {
       </nav>
     } @else if (variant === 'wizard') {
       <nav
-        class="@container bg-white rounded-xl border border-[#EADCE2] shadow-2xs"
+        class="@container bg-white rounded-xl border border-[#E2E8F0] shadow-2xs"
         [ngClass]="steps.length >= 5 ? 'px-3 @2xl:px-5 py-2.5 @2xl:py-3' : 'px-3.5 @xl:px-6 @5xl:px-8 py-3 @2xl:py-3.5'"
         [attr.aria-label]="ariaLabel"
       >

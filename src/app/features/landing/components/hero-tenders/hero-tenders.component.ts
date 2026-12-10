@@ -18,13 +18,13 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   imports: [TendersModalComponent, TenderDetailsPopupComponent, ButtonComponent, IconComponent],
   template: `
     <div class="w-full max-w-135 lg:max-w-145 xl:max-w-150 mx-auto lg:ml-auto">
-      <div class="w-full h-102.5 sm:h-106.25 lg:h-107.5 bg-white rounded-xl shadow-[0_10px_25px_rgba(124,14,68,0.08)] border border-[#EADCE2] flex flex-col overflow-hidden relative">
+      <div class="w-full h-102.5 sm:h-106.25 lg:h-107.5 bg-white rounded-xl shadow-[0_10px_25px_rgba(11, 61, 145,0.08)] border border-[#E2E8F0] flex flex-col overflow-hidden relative">
 
         <!-- PANEL HEADER -->
-        <div class="h-15 px-5 sm:px-6 bg-white border-b border-[#EADCE2] flex items-center justify-between shrink-0 z-10">
+        <div class="h-15 px-5 sm:px-6 bg-white border-b border-[#E2E8F0] flex items-center justify-between shrink-0 z-10">
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-1 h-4.5 bg-[#EA580C] rounded-full inline-block shrink-0" aria-hidden="true"></span>
-            <h2 class="text-[16px] sm:text-[17px] font-bold text-[#7C0E44] tracking-tight m-0 truncate">
+            <span class="w-1 h-4.5 bg-[#E11D74] rounded-full inline-block shrink-0" aria-hidden="true"></span>
+            <h2 class="text-[16px] sm:text-[17px] font-bold text-[#0B3D91] tracking-tight m-0 truncate">
               Latest Tenders / EOI
             </h2>
           </div>
@@ -45,7 +45,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
         </div>
 
         <!-- TENDER LIST (Controlled internal vertical scrolling, no auto-scroll) -->
-        <div class="flex-1 overflow-y-auto divide-y divide-[#EADCE2] bg-white tender-custom-scroll overscroll-contain">
+        <div class="flex-1 overflow-y-auto divide-y divide-[#E2E8F0] bg-white tender-custom-scroll overscroll-contain">
           @if (tenderService.loading() || tenderService.error()) {
             <div class="p-4 space-y-3" aria-busy="true" aria-label="Loading published tenders">
               @for (s of [1, 2, 3]; track s) {
@@ -61,7 +61,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
               <!-- ui-guard-allow: clickable tender list card with keyboard accessibility -->
               <div
                 (click)="openTenderDetails(item)"
-                class="relative p-3.5 sm:p-4 hover:bg-[#FAF2F5] transition-colors duration-150 cursor-pointer group flex flex-col gap-1.5 text-left focus:outline-none focus-visible:bg-[#FAF2F5] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7C0E44]"
+                class="relative p-3.5 sm:p-4 hover:bg-[#F8FAFC] transition-colors duration-150 cursor-pointer group flex flex-col gap-1.5 text-left focus:outline-none focus-visible:bg-[#F8FAFC] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0B3D91]"
                 tabindex="0"
                 (keydown.enter)="openTenderDetails(item)"
                 (keydown.space)="$event.preventDefault(); openTenderDetails(item)"
@@ -82,7 +82,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
                   </div>
                 </div>
 
-                <h4 class="text-[13.5px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors line-clamp-2 m-0">
+                <h4 class="text-[13.5px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#0B3D91] transition-colors line-clamp-2 m-0">
                   {{ item.title }}
                 </h4>
 
@@ -90,7 +90,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
                   <p class="m-0 text-[12px] tabular-nums text-[#64748B] truncate max-w-[65%]" [title]="item.refNo || item.id">
                     {{ item.refNo || item.id }}
                   </p>
-                  <span class="inline-flex items-center gap-1 text-[12px] font-semibold text-[#7C0E44] group-hover:translate-x-0.5 transition-transform shrink-0">
+                  <span class="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0B3D91] group-hover:translate-x-0.5 transition-transform shrink-0">
                     <span>View Details</span>
                     <app-icon name="chevron-right" size="xs" />
                   </span>

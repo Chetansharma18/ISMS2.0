@@ -3,8 +3,8 @@
    ========================================================================== */
 
 :root {
-  --popup-primary: var(--color-primary, #7C0E44);
-  --popup-primary-hover: var(--color-primary-dark, #5E0832);
+  --popup-primary: var(--color-primary, #0B3D91);
+  --popup-primary-hover: var(--color-primary-dark, #072B73);
   --popup-background: #FFFFFF;
   --popup-text: #1F2937;
   --popup-label: #374151;
@@ -12,7 +12,7 @@
   --popup-placeholder: #6B7280;
   --popup-border: #D1D5DB;
   --popup-divider: #E5E7EB;
-  --popup-focus: var(--color-primary, #7C0E44);
+  --popup-focus: var(--color-primary, #0B3D91);
   --popup-danger: #B42318;
   --popup-danger-hover: #912018;
   --popup-success: #067647;
@@ -153,7 +153,7 @@
 }
 
 .app-popup__close:hover {
-  background: #F8EDF1;
+  background: #EEF4FF;
   color: var(--popup-primary);
 }
 

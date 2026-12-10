@@ -71,7 +71,7 @@ const NO_ROLE = '__none__';
       <div class="flex min-w-[200px] flex-wrap items-center gap-1.5 py-0.5">
         @for (role of row.roles; track role.name) {
           <span
-            class="inline-flex items-center gap-0.5 rounded-full border border-[#EADCE2] bg-[#FCF0F2] py-0.5 pl-2.5 text-[11px] font-semibold text-[#7C0E44]"
+            class="inline-flex items-center gap-0.5 rounded-full border border-[#E2E8F0] bg-[#FDF2F8] py-0.5 pl-2.5 text-[11px] font-semibold text-[#0B3D91]"
             [class.pr-2.5]="!canRevoke()"
             [class.pr-0.5]="canRevoke()"
           >

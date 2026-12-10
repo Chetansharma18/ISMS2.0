@@ -293,7 +293,7 @@ export class LoaderComponent {
   readonly subtext = input<string>('');
   readonly url = input<string>('');
   readonly size = input<'sm' | 'md' | 'lg' | 'xl'>('md');
-  readonly color = input<string>('#7C0E44');
+  readonly color = input<string>('#0B3D91');
   readonly centered = input<boolean>(true);
 
   protected readonly nineItems = [0, 1, 2, 3, 4, 5, 6, 7, 8];

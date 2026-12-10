@@ -40,12 +40,12 @@ export type { EoiDocumentItem } from './scheme-form.model';
   ],
   providers: [SchemeFormState],
   template: `
-    <div class="min-h-screen bg-white flex flex-col selection:bg-[#7C0E44] selection:text-white font-sans text-slate-800" >
+    <div class="min-h-screen bg-white flex flex-col selection:bg-[#0B3D91] selection:text-white font-sans text-slate-800" >
 
       <main class="flex-1 w-full px-4 sm:px-5 lg:px-6 pb-6">
 
         <!-- Sticky Top Bar: Page Header + Scheme Info Strip + Stepper -->
-        <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs -mx-4 sm:-mx-5 lg:-mx-6 px-4 sm:px-5 lg:px-6 pt-3 pb-3 mb-5 border-b border-[#EADCE2] space-y-2.5">
+        <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs -mx-4 sm:-mx-5 lg:-mx-6 px-4 sm:px-5 lg:px-6 pt-3 pb-3 mb-5 border-b border-[#E2E8F0] space-y-2.5">
           <app-page-header
             title="Apply for EOI"
             [showBack]="true"
@@ -68,7 +68,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
         </div>
 
         @if (state.loading()) {
-          <div class="p-6 rounded-xl border border-[#EADCE2] bg-white text-sm text-slate-500 flex items-center gap-2" role="status">
+          <div class="p-6 rounded-xl border border-[#E2E8F0] bg-white text-sm text-slate-500 flex items-center gap-2" role="status">
             <span class="inline-block w-4 h-4 rounded-full border-2 border-slate-300 border-t-navy animate-spin" aria-hidden="true"></span>
             Opening your application...
           </div>
@@ -79,14 +79,14 @@ export type { EoiDocumentItem } from './scheme-form.model';
           </div>
         } @else {
         <!-- 3. Main form card: numbered step title + the active step -->
-        <div class="bg-white rounded-xl border border-[#EADCE2] shadow-xs p-5 sm:p-7 space-y-6">
+        <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs p-5 sm:p-7 space-y-6">
 
-          <div class="pb-3.5 border-b border-[#EADCE2] space-y-1">
+          <div class="pb-3.5 border-b border-[#E2E8F0] space-y-1">
             <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-[#7C0E44] text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
+              <span class="w-7 h-7 rounded-full bg-[#0B3D91] text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
                 {{ state.currentStep() }}
               </span>
-              <h2 class="text-base sm:text-[18px] font-bold text-[#7C0E44] m-0">
+              <h2 class="text-base sm:text-[18px] font-bold text-[#0B3D91] m-0">
                 {{ stepTitle() }}
               </h2>
             </div>

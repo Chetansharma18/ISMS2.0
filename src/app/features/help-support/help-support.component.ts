@@ -30,7 +30,7 @@ export type FaqCategory =
     class: 'block w-full min-h-screen bg-slate-50 font-sans text-slate-800'
   },
   template: `
-    <div class="min-h-screen flex flex-col bg-slate-50 selection:bg-[#7C0E44] selection:text-white">
+    <div class="min-h-screen flex flex-col bg-slate-50 selection:bg-[#0B3D91] selection:text-white">
       
       <!-- ====================================================================
            1. TOP STANDALONE BRANDED HEADER BAR WITH HOME/BACK NAVIGATION
@@ -59,8 +59,8 @@ export type FaqCategory =
 
             <div class="flex flex-col min-w-0">
               <div class="flex items-center gap-2">
-                <span class="text-sm sm:text-base font-extrabold text-[#7C0E44] tracking-tight">ISMS 2.0</span>
-                <span class="text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full text-[#7C0E44] border border-[#7C0E44]/30 shrink-0">
+                <span class="text-sm sm:text-base font-extrabold text-[#0B3D91] tracking-tight">ISMS 2.0</span>
+                <span class="text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full text-[#0B3D91] border border-[#0B3D91]/30 shrink-0">
                   Help Center
                 </span>
               </div>
@@ -104,7 +104,7 @@ export type FaqCategory =
            ==================================================================== -->
       <section
         class="relative text-white py-10 sm:py-14 px-4 sm:px-6 lg:px-8 overflow-hidden select-none"
-        style="background: linear-gradient(135deg, #4A0626 0%, #7C0E44 55%, #5E0832 100%);"
+        style="background: linear-gradient(135deg, #051E54 0%, #0B3D91 55%, #072B73 100%);"
       >
         <!-- Subtle Rajasthan Fort Outline Silhouette in background -->
         <div
@@ -241,7 +241,7 @@ export type FaqCategory =
         <!-- Empty Results Message -->
         @if (filteredFaqs().length === 0) {
           <div class="text-center py-12 px-4 bg-white rounded-xl border border-slate-200 space-y-3">
-            <div class="w-12 h-12 rounded-full bg-rose-50 text-[#7C0E44] flex items-center justify-center mx-auto">
+            <div class="w-12 h-12 rounded-full bg-rose-50 text-[#0B3D91] flex items-center justify-center mx-auto">
               <app-icon name="search" size="md" />
             </div>
             <h3 class="text-base font-bold text-slate-800 m-0">No matching questions found</h3>
@@ -265,7 +265,7 @@ export type FaqCategory =
           @for (faq of filteredFaqs(); track faq.id) {
             <div
               class="border rounded-xl overflow-hidden bg-white shadow-2xs transition-all duration-200"
-              [ngClass]="faq.isOpen ? 'border-[#7C0E44]/40 ring-1 ring-[#7C0E44]/15' : 'border-slate-200 hover:border-slate-300'"
+              [ngClass]="faq.isOpen ? 'border-[#0B3D91]/40 ring-1 ring-[#0B3D91]/15' : 'border-slate-200 hover:border-slate-300'"
             >
               <!-- Accordion Header Button -->
               <button
@@ -286,7 +286,7 @@ export type FaqCategory =
                   </span>
                   <span
                     class="text-xs sm:text-[14.5px] font-bold leading-snug tracking-tight text-slate-800 break-words"
-                    [class.text-[#7C0E44]]="faq.isOpen"
+                    [class.text-[#0B3D91]]="faq.isOpen"
                   >
                     {{ faq.question }}
                   </span>
@@ -297,7 +297,7 @@ export type FaqCategory =
                   size="sm"
                   [stroke]="2"
                   class="shrink-0 transition-transform duration-200 ml-2"
-                  [class.text-[#7C0E44]]="faq.isOpen"
+                  [class.text-[#0B3D91]]="faq.isOpen"
                   [class.text-slate-400]="!faq.isOpen"
                 />
               </button>
@@ -322,8 +322,8 @@ export type FaqCategory =
               
               <div class="space-y-1.5 max-w-xl">
                 <div class="flex items-center gap-2">
-                  <app-icon name="phone" size="sm" class="text-[#7C0E44]" />
-                  <span class="text-xs font-bold text-[#7C0E44] uppercase tracking-wider">Still have questions?</span>
+                  <app-icon name="phone" size="sm" class="text-[#0B3D91]" />
+                  <span class="text-xs font-bold text-[#0B3D91] uppercase tracking-wider">Still have questions?</span>
                 </div>
                 <h3 class="text-base sm:text-lg font-bold text-slate-900 m-0">
                   RSLDC Nodal Support &amp; Technical Helpdesk

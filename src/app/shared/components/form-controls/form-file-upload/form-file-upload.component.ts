@@ -39,17 +39,17 @@ import { LoaderComponent } from '../../loader/loader.component';
       <!-- 0. UPLOADING / IDENTIFYING ANIMATION STATE -->
       @if (uploading) {
         <div
-          class="relative overflow-hidden w-full flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-lg border border-[#7C0E44]/35 bg-[#FCF8FA] shadow-2xs"
+          class="relative overflow-hidden w-full flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-lg border border-[#0B3D91]/35 bg-[#F8FAFC] shadow-2xs"
           role="status"
           aria-live="polite"
         >
           <div class="doc-scan-beam pointer-events-none absolute inset-y-0 w-1/3" aria-hidden="true"></div>
           <div class="relative z-10 flex items-center gap-3 min-w-0">
-            <div class="w-8.5 h-8.5 rounded-md bg-[#FCF0F2] text-[#7C0E44] flex items-center justify-center shrink-0">
+            <div class="w-8.5 h-8.5 rounded-md bg-[#FDF2F8] text-[#0B3D91] flex items-center justify-center shrink-0">
               <app-icon [name]="identifying ? 'identification' : 'document'" size="sm" [stroke]="2" class="animate-pulse" />
             </div>
             <div class="min-w-0">
-              <span class="block text-xs sm:text-[13px] font-semibold text-[#7C0E44] truncate">
+              <span class="block text-xs sm:text-[13px] font-semibold text-[#0B3D91] truncate">
                 {{ uploadPrompt || (identifying ? 'Identifying document...' : 'Uploading & validating document...') }}
               </span>
               <span class="block text-[11px] text-[#625663] font-normal mt-0.5 truncate">
@@ -68,14 +68,14 @@ import { LoaderComponent } from '../../loader/loader.component';
             (click)="triggerFileSelect(fileInput)"
             [class.opacity-50]="disabled"
             [class.cursor-not-allowed]="disabled"
-            class="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-lg border border-[#EADCE2] bg-white hover:bg-[#FCF8FA] transition-colors cursor-pointer shadow-2xs group"
+            class="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] transition-colors cursor-pointer shadow-2xs group"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8.5 h-8.5 rounded-md bg-[#FCF8FA] flex items-center justify-center text-[#625663] group-hover:text-[#7C0E44] group-hover:bg-[#F8EDF1] transition-colors shrink-0">
+              <div class="w-8.5 h-8.5 rounded-md bg-[#F8FAFC] flex items-center justify-center text-[#625663] group-hover:text-[#0B3D91] group-hover:bg-[#EEF4FF] transition-colors shrink-0">
                 <app-icon name="document" size="sm" [stroke]="2" />
               </div>
               <div class="min-w-0 text-left">
-                <span class="block text-xs sm:text-[13px] font-semibold text-[#25212A] group-hover:text-[#7C0E44] truncate">
+                <span class="block text-xs sm:text-[13px] font-semibold text-[#25212A] group-hover:text-[#0B3D91] truncate">
                   {{ uploadPrompt || ('Upload ' + (label || 'document')) }}
                 </span>
                 <span class="block text-[11px] text-[#625663] font-normal mt-0.5">
@@ -83,7 +83,7 @@ import { LoaderComponent } from '../../loader/loader.component';
                 </span>
               </div>
             </div>
-            <app-icon name="upload" size="sm" [stroke]="2" class="text-slate-400 group-hover:text-[#7C0E44] shrink-0" />
+            <app-icon name="upload" size="sm" [stroke]="2" class="text-slate-400 group-hover:text-[#0B3D91] shrink-0" />
           </div>
         } @else {
           <div class="flex items-center gap-2.5 flex-wrap">
@@ -91,7 +91,7 @@ import { LoaderComponent } from '../../loader/loader.component';
               type="button"
               (click)="triggerFileSelect(fileInput)"
               [disabled]="disabled"
-              class="px-3 py-1.5 rounded border border-[#EADCE2] bg-white hover:bg-[#FCF8FA] text-xs font-semibold text-[#25212A] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs shrink-0 flex items-center gap-1.5"
+              class="px-3 py-1.5 rounded border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#25212A] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs shrink-0 flex items-center gap-1.5"
             >
               <app-icon name="upload" size="sm" [stroke]="2" class="text-slate-600" />
               <span>Upload Document</span>
@@ -103,7 +103,7 @@ import { LoaderComponent } from '../../loader/loader.component';
         }
       } @else {
         <!-- 2. UPLOADED STATE: Document Name, Size, View & Change Actions -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3 py-2 bg-[#FCF8FA] border border-[#EADCE2] rounded-md text-xs shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs shadow-2xs">
           <!-- File info: Extension Icon, Name and Size Badge -->
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
             @switch (fileKind(fileDoc.fileName)) {
@@ -114,7 +114,7 @@ import { LoaderComponent } from '../../loader/loader.component';
                 <app-icon name="camera" size="sm" class="text-sky-700 select-none shrink-0" />
               }
               @default {
-                <app-icon name="document" size="sm" class="text-[#7C0E44] select-none shrink-0" />
+                <app-icon name="document" size="sm" class="text-[#0B3D91] select-none shrink-0" />
               }
             }
 
@@ -123,7 +123,7 @@ import { LoaderComponent } from '../../loader/loader.component';
                 {{ fileDoc.fileName }}
               </span>
               <!-- Prominent Size Badge -->
-              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-white border border-[#EADCE2] text-[#25212A] shadow-2xs shrink-0">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-white border border-[#E2E8F0] text-[#25212A] shadow-2xs shrink-0">
                 {{ fileDoc.fileSize }}
               </span>
             </div>
@@ -193,7 +193,7 @@ import { LoaderComponent } from '../../loader/loader.component';
       line-height: 14px !important;
     }
     .doc-scan-beam {
-      background: linear-gradient(90deg, transparent 0%, rgba(124, 14, 68, 0.14) 50%, transparent 100%);
+      background: linear-gradient(90deg, transparent 0%, rgba(11, 61, 145, 0.14) 50%, transparent 100%);
       animation: docScanBeam 1.25s ease-in-out infinite;
     }
     @keyframes docScanBeam {

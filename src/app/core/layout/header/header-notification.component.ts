@@ -69,16 +69,16 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
         >
           <!-- Connector Arrow pointing to the bell button -->
           <div
-            class="absolute -top-1.5 right-[16px] w-3 h-3 rotate-45 bg-[#FCF8FA] border-l border-t border-[#EADCE2] z-10"
+            class="absolute -top-1.5 right-[16px] w-3 h-3 rotate-45 bg-[#F8FAFC] border-l border-t border-[#E2E8F0] z-10"
             aria-hidden="true"
           ></div>
 
-          <div class="relative bg-white border border-[#EADCE2] rounded-xl shadow-2xl overflow-hidden flex flex-col font-sans">
+          <div class="relative bg-white border border-[#E2E8F0] rounded-xl shadow-2xl overflow-hidden flex flex-col font-sans">
             <!-- Header: Title, Mark all read, and Close -->
-            <div class="px-4 py-3 bg-[#FCF8FA] border-b border-[#EADCE2] flex items-center justify-between gap-2">
+            <div class="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <app-icon name="bell" size="sm" [stroke]="2" class="text-[#7C0E44]" />
-                <span class="text-xs sm:text-sm font-bold text-[#7C0E44]">Notifications</span>
+                <app-icon name="bell" size="sm" [stroke]="2" class="text-[#0B3D91]" />
+                <span class="text-xs sm:text-sm font-bold text-[#0B3D91]">Notifications</span>
                 @if (unreadCount() > 0) {
                   <span class="text-[10px] font-bold px-1.5 py-0.5 bg-[#EA580C]/15 text-[#C2410C] rounded-full">
                     {{ unreadCount() }} New
@@ -114,13 +114,13 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
             </div>
 
             <!-- Notification Items List -->
-            <div class="max-h-[380px] overflow-y-auto divide-y divide-[#EADCE2] overscroll-contain">
+            <div class="max-h-[380px] overflow-y-auto divide-y divide-[#E2E8F0] overscroll-contain">
               @for (item of notifications(); track item.id) {
                 <div
                   (click)="onItemClick(item)"
                   class="p-3.5 transition-colors cursor-pointer flex items-start gap-3 border-l-[3px]"
                   [ngClass]="!item.isRead 
-                    ? 'bg-[#FAF2F5] hover:bg-[#F8EDF1] border-l-[#7C0E44]' 
+                    ? 'bg-[#F8FAFC] hover:bg-[#EEF4FF] border-l-[#0B3D91]' 
                     : 'bg-white hover:bg-slate-50 border-l-transparent'"
                 >
                   <!-- Unread status dot -->
@@ -137,7 +137,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                     <div class="flex items-baseline justify-between gap-2">
                       <h4
                         class="text-xs leading-snug m-0 truncate"
-                        [ngClass]="!item.isRead ? 'font-bold text-[#7C0E44]' : 'font-medium text-[#25212A]'"
+                        [ngClass]="!item.isRead ? 'font-bold text-[#0B3D91]' : 'font-medium text-[#25212A]'"
                       >
                         {{ item.title }}
                       </h4>
@@ -153,7 +153,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                 </div>
               } @empty {
                 <div class="py-10 px-4 text-center">
-                  <div class="mx-auto mb-2.5 w-10 h-10 rounded-full bg-[#FCF8FA] border border-[#EADCE2] text-[#7C0E44]/60 flex items-center justify-center">
+                  <div class="mx-auto mb-2.5 w-10 h-10 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#0B3D91]/60 flex items-center justify-center">
                     <app-icon name="bell" size="sm" [stroke]="1.75" />
                   </div>
                   <p class="text-xs text-slate-500 m-0">No notifications at the moment.</p>

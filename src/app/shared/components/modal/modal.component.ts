@@ -57,7 +57,7 @@ let nextId = 0;
       (click)="onBackdrop($event)"
     >
       <div
-        class="w-full bg-white rounded-xl border border-[#EADCE2] relative font-sans my-auto flex flex-col"
+        class="w-full bg-white rounded-xl border border-[#E2E8F0] relative font-sans my-auto flex flex-col"
         [class.overflow-visible]="!scrollBody()"
         [class.overflow-hidden]="scrollBody()"
         [class.max-h-[82vh]]="scrollBody()"
@@ -70,8 +70,8 @@ let nextId = 0;
       >
         <!-- Header -->
         @if (title()) {
-          <div class="px-4 sm:px-7 py-4 bg-[#F8EDF1] border-b border-[#EADCE2] shrink-0 rounded-t-[11px]">
-            <h2 [id]="titleId" class="m-0 text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+          <div class="px-4 sm:px-7 py-4 bg-[#EEF4FF] border-b border-[#E2E8F0] shrink-0 rounded-t-[11px]">
+            <h2 [id]="titleId" class="m-0 text-[#0B3D91]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
               {{ title() }}
             </h2>
             @if (subtitle()) {
@@ -88,7 +88,7 @@ let nextId = 0;
         </div>
 
         <!-- Footer -->
-        <div class="px-4 sm:px-7 py-4 border-t border-[#EADCE2] bg-[#FCF8FA] flex items-center justify-end gap-2.5 shrink-0 whitespace-nowrap empty:hidden print:hidden rounded-b-[11px]">
+        <div class="px-4 sm:px-7 py-4 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-end gap-2.5 shrink-0 whitespace-nowrap empty:hidden print:hidden rounded-b-[11px]">
           <!-- No top-right ✕: the footer's Cancel closes the dialog (turn off with [showClose]="false" when the
                dialog has its own Cancel / Close button) -->
           @if (showClose()) {

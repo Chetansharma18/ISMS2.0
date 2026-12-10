@@ -8,10 +8,10 @@ import { SchemeFormState } from '../scheme-form.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="bg-white border border-[#EADCE2] rounded-xl shadow-2xs overflow-hidden">
+    <section class="bg-white border border-[#E2E8F0] rounded-xl shadow-2xs overflow-hidden">
       <div class="px-4 py-3 space-y-2.5">
         <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
-          <h2 class="text-[14px] sm:text-[15px] font-bold text-[#7C0E44] m-0 leading-snug">
+          <h2 class="text-[14px] sm:text-[15px] font-bold text-[#0B3D91] m-0 leading-snug">
             {{ state.schemeTitle() }}
           </h2>
           @if (state.schemeDescription()) {
@@ -22,7 +22,7 @@ import { SchemeFormState } from '../scheme-form.state';
         </div>
 
         <!-- Parameters Strip (no duplicate Scheme Name; clean single-line values) -->
-        <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2.5 pt-2.5 border-t border-[#EADCE2]/70 text-xs">
+        <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2.5 pt-2.5 border-t border-[#E2E8F0]/70 text-xs">
           <div>
             <span class="text-slate-400 block text-[10.5px] font-semibold uppercase tracking-wider leading-tight">EOI Reference No.</span>
             <span class="font-semibold text-slate-900 text-xs block mt-0.5 whitespace-nowrap tabular-nums">{{ state.schemeRefNo() }}</span>

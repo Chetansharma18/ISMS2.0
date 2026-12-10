@@ -4,9 +4,9 @@ import { ButtonComponent, IconComponent, ListPageComponent, TableColumn } from '
 import { errorText } from '../eoi/components/scheme-form/eoi-apply.util';
 import type { MySanctionOrder } from './sanction-orders.models';
 import { SanctionOrdersService } from './sanction-orders.service';
-import { formatAmount, formatCount, formatDateTime } from './sanction-orders.util';
+import { formatCount, formatDateTime } from './sanction-orders.util';
 
-/** One of my sanctioned targets, with its order (one row per district and sector). */
+/** One of my sanctioned targets, with its order (one row per agency row). */
 interface MyTargetRow {
   orderId: number;
   orderNo: string;
@@ -18,10 +18,9 @@ interface MyTargetRow {
   publishedAt: string | null;
   applicationNo: string;
   district: string;
-  sector: string;
-  category: string;
+  sectors: string;
+  grade: string;
   target: number | null;
-  amount: number | null;
 }
 
 /** The released sanction orders that give the signed-in agency targets (its own lines only), with the signed order. */
@@ -68,10 +67,9 @@ export class MySanctionOrdersComponent implements OnInit {
     { key: 'orderNo', label: 'Sanction Order', type: 'custom', cellClass: 'min-w-[220px]' },
     { key: 'applicationNo', label: 'Application ID', cellClass: 'tabular-nums' },
     { key: 'district', label: 'District' },
-    { key: 'sector', label: 'Sector' },
-    { key: 'category', label: 'Category' },
+    { key: 'sectors', label: 'Sector (s)' },
+    { key: 'grade', label: 'Grade', align: 'center' },
     { key: 'target', label: 'Target', align: 'right', format: v => formatCount(v) },
-    { key: 'amount', label: 'Amount (Rs.)', align: 'right', format: v => formatAmount(v) || '-' },
     { key: 'download', label: 'Order', align: 'center', type: 'custom', width: 'w-16' }
   ];
 
@@ -84,13 +82,13 @@ export class MySanctionOrdersComponent implements OnInit {
   readonly rows = computed<MyTargetRow[]>(() =>
     this.orders().flatMap(o => o.lines.map(l => ({
       orderId: o.id, orderNo: o.orderNo, revisionNo: o.revisionNo, supersedesOrderNo: o.supersedesOrderNo, eoiRefNo: o.eoiRefNo, schemeName: o.schemeName, financialYear: o.financialYear,
-      publishedAt: o.publishedAt, applicationNo: l.applicationNo, district: l.districtName ?? '', sector: l.sectorName ?? '',
-      category: l.category ?? '', target: l.target, amount: l.amount
+      publishedAt: o.publishedAt, applicationNo: l.applicationNo, district: l.districtName ?? '', sectors: (l.sectors ?? []).join(', '),
+      grade: l.grade ?? '-', target: l.target
     }))));
   readonly total = computed(() => formatCount(this.orders().reduce((sum, o) => sum + o.totalTarget, 0)));
   readonly filtered = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
-    return q ? this.rows().filter(r => [r.orderNo, r.eoiRefNo, r.district, r.sector, r.schemeName].some(v => v.toLowerCase().includes(q))) : this.rows();
+    return q ? this.rows().filter(r => [r.orderNo, r.eoiRefNo, r.district, r.sectors, r.schemeName].some(v => v.toLowerCase().includes(q))) : this.rows();
   });
 
   ngOnInit(): void {

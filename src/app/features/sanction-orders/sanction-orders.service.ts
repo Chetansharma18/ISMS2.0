@@ -12,7 +12,9 @@ import type {
   SanctionEffectiveTemplate,
   SanctionTemplate,
   SanctionTemplateScheme,
+  SanctionCandidate,
   SanctionEligibility,
+  SanctionFormSchema,
   SanctionLineRequest,
   SanctionListItem,
   SanctionOptions,
@@ -63,6 +65,14 @@ export class SanctionOrdersService {
     return this.http.call(E.SIGNERS, { id });
   }
 
+  /** An empanelled agency of the order's EOI by Application No. (or SSO ID); 404 when the empanelment order has none. */
+  lookup(orderId: number, key: string): Observable<SanctionCandidate> {
+    return this.http.call(E.LOOKUP, { id: orderId, params: { key }, flags: { skipErrorToast: true } });
+  }
+  /** The agency's row as the backend fills it from the empanelment order: district, sectors and target with their limits. */
+  lineForm(orderId: number, applicationId: number): Observable<SanctionFormSchema> {
+    return this.http.call(E.LINE_FORM, { id: orderId, params: { applicationId }, flags: { skipErrorToast: true } });
+  }
   addLine(order: SanctionOrderDetail, body: SanctionLineRequest): Observable<SanctionOrderDetail> {
     return this.edit(E.ADD_LINE, order, `${order.id}`, body);
   }

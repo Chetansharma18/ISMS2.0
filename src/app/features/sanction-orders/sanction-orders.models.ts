@@ -35,6 +35,39 @@ export interface SanctionEligibility {
   appealDeadline: string | null;
   existingOrderId: number | null;
   existingStatus: SanctionStatus | null;
+  blockingAppeals?: { appealId: number; applicationNo: string; agencyName: string; status: string; waitingOn: string; waitingDays: number; overdue: boolean }[];
+  warnings?: string[];
+}
+
+/**
+ * An action the backend offers on a record (only what the caller's role may do now). `ifMatch`: send it as the
+ * If-Match header; `fields`: the body it takes.
+ */
+export interface SanctionLink {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  url: string;
+  ifMatch?: string | null;
+  fields?: SanctionFormField[] | null;
+}
+
+/** One field of a backend form (GET .../lines/form). `placeholder` holds the current value of an existing row. */
+export interface SanctionFormField {
+  key: string;
+  label: string;
+  type: 'text' | 'textarea' | 'number' | 'select' | 'multiselect' | string;
+  required?: boolean;
+  min?: number | null;
+  max?: number | null;
+  maxItems?: number | null;
+  placeholder?: string | null;
+  hint?: string | null;
+  options?: { value: string; label: string }[] | null;
+}
+
+export interface SanctionFormSchema {
+  title: string;
+  submitAction: SanctionLink | null;
+  fields: SanctionFormField[];
 }
 
 export interface SanctionListItem {
@@ -48,7 +81,6 @@ export interface SanctionListItem {
   financialYear: string;
   companies: number;
   totalTarget: number;
-  totalAmount: number;
   preparedBy: string;
   preparedAt: string;
   signedByName: string | null;
@@ -63,6 +95,13 @@ export interface PagedResult<T> {
   pageSize: number;
 }
 
+/** Where a row's district / sectors came from: the agency's EOI form, its OTR, or an officer's edit. */
+export type SanctionSource = 'EoiForm' | 'Otr' | 'Edited';
+
+/**
+ * One agency's row, as printed: Application ID, agency, Sanction District, Sanction Sector (s), Grade, Sanction Target.
+ * The target must lie in the grade's range (`gradeMinTarget` - `gradeMaxTarget`); by default it is the Max Range.
+ */
 export interface SanctionLine {
   id: number;
   applicationId: number;
@@ -71,12 +110,17 @@ export interface SanctionLine {
   grade: string | null;
   districtId: number | null;
   districtName: string | null;
-  sectorId: number | null;
-  sectorName: string | null;
+  sectors: { id: number; name: string }[];
   target: number | null;
-  amount: number | null;
-  category: string | null;
+  gradeMinTarget: number | null;
+  gradeMaxTarget: number | null;
+  /** "120 - 100" (Max - Min). */
+  gradeRange: string | null;
+  districtSource: SanctionSource | null;
+  sectorSource: SanctionSource | null;
   sortOrder: number;
+  /** form (GET the row's fields), save (PUT), delete (DELETE). */
+  actions: Partial<Record<'form' | 'save' | 'delete', SanctionLink>>;
 }
 
 export interface SanctionMasterName {
@@ -85,15 +129,37 @@ export interface SanctionMasterName {
   name: string;
 }
 
+/** What the agency's EOI form and OTR name, matched to the active masters (the row's defaults, EOI form first). */
+export interface SanctionPlaces {
+  eoiFormDistricts: SanctionMasterName[];
+  eoiFormSectors: SanctionMasterName[];
+  otrDistricts: SanctionMasterName[];
+  otrSectors: SanctionMasterName[];
+  unmatched: string[];
+}
+
+/** An agency of the empanelment order (the EOI's final approved list). */
 export interface SanctionCompany {
   applicationId: number;
   applicationNo: string;
   agencyName: string;
   grade: string | null;
   state: SanctionCompanyState;
-  lineCount: number;
+  lineId: number | null;
   target: number;
-  suggestions: { districts: SanctionMasterName[]; sectors: SanctionMasterName[]; unmatched: string[] };
+  places: SanctionPlaces;
+  /** form, add (POST, state Missing), exclude (PUT with a reason), include (DELETE, state Excluded). */
+  actions: Partial<Record<'form' | 'add' | 'exclude' | 'include', SanctionLink>>;
+}
+
+/** An agency found by Application No. or SSO ID among the EOI's empanelled agencies. */
+export interface SanctionCandidate {
+  applicationId: number;
+  applicationNo: string;
+  agencyName: string;
+  grade: string | null;
+  state: SanctionCompanyState;
+  lineCount: number;
 }
 
 export interface SanctionExclusion {
@@ -130,29 +196,26 @@ export interface SanctionTimelineEntry {
   at: string;
 }
 
-/** One printed target line, as frozen in a signed order's record. */
+/** One printed target row, as frozen in a signed order's record. */
 export interface SanctionRecordLine {
   applicationNo: string;
   agencyName: string;
   district: string;
-  sector: string;
-  category: string | null;
+  /** The sectors as printed, joined ("Apparel, Retail"). */
+  sectors: string | null;
   grade: string | null;
   target: number | null;
-  amount: number | null;
 }
 
 export interface SanctionLineChange {
   applicationNo: string;
   agencyName: string;
-  district: string;
-  sector: string;
+  districtBefore: string | null;
+  districtAfter: string | null;
+  sectorsBefore: string | null;
+  sectorsAfter: string | null;
   targetBefore: number | null;
   targetAfter: number | null;
-  amountBefore: number | null;
-  amountAfter: number | null;
-  categoryBefore: string | null;
-  categoryAfter: string | null;
 }
 
 /** What changed from the previous signed order of the same EOI (stored at e-sign). */
@@ -161,8 +224,6 @@ export interface SanctionOrderChanges {
   previousRevision: number | null;
   totalTargetBefore: number;
   totalTargetAfter: number;
-  totalAmountBefore: number;
-  totalAmountAfter: number;
   linesAdded: SanctionRecordLine[];
   linesRemoved: SanctionRecordLine[];
   linesChanged: SanctionLineChange[];
@@ -222,9 +283,7 @@ export interface SanctionOrderDetail {
   content: SanctionContent;
   printedContent: SanctionContent;
   signer: { ssoId: string; name: string } | null;
-  budgetOverrunReason: string | null;
   totalTarget: number;
-  budget: { schemeBudget: number; totalAmount: number; isOverBudget: boolean };
   lines: SanctionLine[];
   exclusions: SanctionExclusion[];
   companies: SanctionCompany[];
@@ -251,10 +310,20 @@ export interface SanctionOrderDetail {
   placeholders: string[];
 }
 
+/** A grade of the scheme with its target range; `range`: "120 - 100" (Max - Min). */
+export interface SanctionGrade {
+  grade: string;
+  minTarget: number | null;
+  maxTarget: number | null;
+  range: string | null;
+}
+
 export interface SanctionOptions {
   districts: SanctionMasterName[];
   sectors: SanctionMasterName[];
-  grades: string[];
+  grades: SanctionGrade[];
+  /** The financial years the order may carry (the EOI's financial period). */
+  financialYears: string[];
 }
 
 export interface SanctionSigner {
@@ -266,20 +335,21 @@ export interface SanctionSigner {
   roles: string[];
 }
 
+/** Add (POST): the row is filled from the agency's EOI form / OTR and grade, then with these. Change (PUT): null keeps a value. */
 export interface SanctionLineRequest {
   applicationId: number;
   districtId: number | null;
-  sectorId: number | null;
+  /** One or more, in print order. */
+  sectorIds: number[] | null;
   target: number | null;
-  amount: number | null;
-  category: string | null;
 }
 
 export interface SanctionContentRequest {
   content?: SanctionContent | null;
   /** Null keeps the choice, '' clears it. */
   signerSsoId?: string | null;
-  budgetOverrunReason?: string | null;
+  /** "2026-27"; null keeps it. */
+  financialYear?: string | null;
 }
 
 export type SanctionTemplateSource = 'Scheme' | 'Default' | 'BuiltIn';
@@ -323,7 +393,6 @@ export interface PublishedSanctionOrder {
   financialYear: string;
   agencies: number;
   totalTarget: number;
-  totalAmount: number;
   signedByName: string | null;
   signedAt: string | null;
   publishedBy: string | null;
@@ -371,10 +440,8 @@ export interface SanctionEoiHistory {
 export interface MySanctionLine {
   applicationNo: string;
   districtName: string | null;
-  sectorName: string | null;
+  sectors: string[];
   target: number | null;
-  amount: number | null;
-  category: string | null;
   grade: string | null;
 }
 

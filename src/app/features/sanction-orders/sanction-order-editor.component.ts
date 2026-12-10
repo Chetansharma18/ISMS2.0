@@ -44,7 +44,7 @@ type ReasonDialog = { kind: 'exclude'; company: SanctionCompany } | { kind: 'can
 
         <div class="mt-3">
           <app-sanction-targets [order]="order()!" [options]="options()" [editable]="canEdit()" [busy]="busy()"
-            (save)="saveLine($event)" (remove)="deleteLine($event)" (add)="addLine($event)" />
+            (save)="saveLine($event)" (remove)="deleteLine($event)" (add)="addLine($event)" (include)="includeById($event)" />
         </div>
 
         <app-sanction-letter-tail [form]="form" [editable]="canEdit()" />
@@ -98,9 +98,9 @@ type ReasonDialog = { kind: 'exclude'; company: SanctionCompany } | { kind: 'can
       </ng-container>
 
       @if (order(); as o) {
-        <app-sanction-panel afterSheet [order]="o" [signers]="signers()" [editable]="canEdit()" [busy]="busy()"
+        <app-sanction-panel afterSheet [order]="o" [signers]="signers()" [financialYears]="options()?.financialYears ?? []" [editable]="canEdit()" [busy]="busy()"
           (exclude)="dialog.set({ kind: 'exclude', company: $event })" (include)="include($event)"
-          (signer)="chooseSigner($event)" (budget)="saveBudgetReason($event)" (viewDraft)="viewDraft($event)" (openOrder)="openOther($event)" />
+          (signer)="chooseSigner($event)" (financialYear)="chooseYear($event)" (viewDraft)="viewDraft($event)" (openOrder)="openOther($event)" />
       }
 
       @if (otpMode() && order(); as o) {
@@ -215,17 +215,25 @@ export class SanctionOrderEditorComponent implements OnInit {
     if (!o || row.id === null) return;
     const result = toLineRequest(row);
     if ('error' in result) return this.showToast(result.error);
-    this.withText(o, order => this.api.updateLine(order, row.id!, result.request), 'Line saved.');
+    this.withText(o, order => this.api.updateLine(order, row.id!, result.request), `${row.applicationNo}: row saved.`);
   }
 
   deleteLine(lineId: number): void {
     const o = this.order();
-    if (o) this.withText(o, order => this.api.deleteLine(order, lineId), 'Line deleted.');
+    if (o) this.withText(o, order => this.api.deleteLine(order, lineId), 'Row deleted. Add the agency again by its Application No., or leave it out with a reason.');
   }
 
-  addLine(applicationId: number): void {
+  /** The row fetched by Application No. from the empanelment order, as checked in the entry row. */
+  addLine(row: LineForm): void {
     const o = this.order();
-    if (o) this.withText(o, order => this.api.addLine(order, { applicationId, districtId: null, sectorId: null, target: null, amount: null, category: null }), 'Line added. Choose its district, sector and target.');
+    if (!o) return;
+    const result = toLineRequest(row);
+    if ('error' in result) return this.showToast(result.error);
+    this.withText(o, order => this.api.addLine(order, result.request), `${row.applicationNo} added to the order.`);
+  }
+  includeById(applicationId: number): void {
+    const company = this.order()?.companies.find(c => c.applicationId === applicationId);
+    if (company) this.include(company);
   }
 
   include(company: SanctionCompany): void {
@@ -238,9 +246,11 @@ export class SanctionOrderEditorComponent implements OnInit {
     if (o && ssoId !== (o.signer?.ssoId ?? '')) this.withText(o, order => this.api.saveContent(order, { signerSsoId: ssoId }), 'Signing authority saved.');
   }
 
-  saveBudgetReason(reason: string): void {
+  chooseYear(financialYear: string): void {
     const o = this.order();
-    if (o) this.withText(o, order => this.api.saveContent(order, { budgetOverrunReason: reason }), 'Budget reason saved.');
+    if (o && financialYear && financialYear !== o.financialYear) {
+      this.withText(o, order => this.api.saveContent(order, { financialYear }), `Financial year ${financialYear} saved.`);
+    }
   }
 
   /** The draft's text is replaced by the scheme's current template from the backend (lines are not touched). */

@@ -1,5 +1,7 @@
 import type { BadgeVariant } from '../../shared';
-import type { SanctionContent, SanctionLine, SanctionLineRequest, SanctionOrderChanges, SanctionStatus } from './sanction-orders.models';
+import type {
+  SanctionCandidate, SanctionContent, SanctionFormField, SanctionFormSchema, SanctionLine, SanctionLineRequest, SanctionOrderChanges, SanctionStatus
+} from './sanction-orders.models';
 
 export const SANCTION_STATUS_VARIANT: Record<SanctionStatus, BadgeVariant> = {
   Draft: 'warning',
@@ -19,7 +21,7 @@ const TIMELINE_LABELS: Record<string, string> = {
   'line-delete': 'Target line deleted',
   exclude: 'Agency left out',
   include: 'Agency brought back',
-  content: 'Text, signer or budget reason saved',
+  content: 'Text, signer or financial year saved',
   generate: 'Draft PDF generated',
   discard: 'Discarded',
   esign: 'E-signed',
@@ -58,19 +60,26 @@ export function secondsUntil(iso: string | null | undefined, now: number): numbe
 
 // ------------------------------------------------------------------ target lines
 
-/** One target line as edited in the table: dropdowns hold ids as strings, numbers are typed as text. */
+/**
+ * One agency's row as edited in the targets table: dropdowns hold ids as strings, the target is typed as text.
+ * `id` is null for a row fetched by Application No. that is not on the order yet.
+ */
 export interface LineForm {
   id: number | null;
   applicationId: number;
   applicationNo: string;
   agencyName: string;
   grade: string | null;
+  /** "120 - 100" (Max - Min) of the grade, when the scheme sets one. */
+  gradeRange: string | null;
+  minTarget: number | null;
+  maxTarget: number | null;
   districtId: string;
-  sectorId: string;
+  sectorIds: string[];
   target: string;
-  amount: string;
-  category: string;
 }
+
+const idText = (id: number | null | undefined): string => (id === null || id === undefined ? '' : String(id));
 
 export function toLineForm(line: SanctionLine): LineForm {
   return {
@@ -79,48 +88,79 @@ export function toLineForm(line: SanctionLine): LineForm {
     applicationNo: line.applicationNo,
     agencyName: line.agencyName,
     grade: line.grade,
-    districtId: line.districtId === null ? '' : String(line.districtId),
-    sectorId: line.sectorId === null ? '' : String(line.sectorId),
-    target: line.target === null ? '' : String(line.target),
-    amount: line.amount === null ? '' : String(line.amount),
-    category: line.category ?? ''
+    gradeRange: line.gradeRange,
+    minTarget: line.gradeMinTarget,
+    maxTarget: line.gradeMaxTarget,
+    districtId: idText(line.districtId),
+    sectorIds: (line.sectors ?? []).map(s => String(s.id)),
+    target: line.target === null ? '' : String(line.target)
   };
 }
 
-/** True when the form differs from the saved line. */
+const numberOrNull = (value: number | null | undefined): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+
+/**
+ * A new row for an agency fetched by Application No.: the backend's row form (GET .../lines/form) already holds the
+ * values the empanelment order gives it (district and sectors from its EOI form, else its OTR; target = its grade's Max
+ * Range) as each field's `placeholder`, and the target's limits as `min` / `max`.
+ */
+export function lineFormFromSchema(candidate: SanctionCandidate, schema: SanctionFormSchema): LineForm {
+  const field = (key: string): SanctionFormField | undefined => schema.fields.find(f => f.key === key);
+  const target = field('target');
+  const hint = target?.hint ?? '';
+  return {
+    id: null,
+    applicationId: candidate.applicationId,
+    applicationNo: candidate.applicationNo,
+    agencyName: candidate.agencyName,
+    grade: candidate.grade,
+    // The hint reads "Grade A (120 - 100): by default the Max Range."
+    gradeRange: /\(([^)]+)\)/.exec(hint)?.[1] ?? null,
+    minTarget: numberOrNull(target?.min),
+    maxTarget: numberOrNull(target?.max),
+    districtId: (field('districtId')?.placeholder ?? '').trim(),
+    sectorIds: (field('sectorIds')?.placeholder ?? '').split(',').map(s => s.trim()).filter(Boolean),
+    target: (target?.placeholder ?? '').trim()
+  };
+}
+
+/** True when the form differs from the saved row. */
 export function lineChanged(form: LineForm, saved: SanctionLine | undefined): boolean {
   if (!saved) return true;
   const original = toLineForm(saved);
-  return (['districtId', 'sectorId', 'target', 'amount', 'category'] as const).some(k => form[k].trim() !== original[k].trim());
+  return form.districtId !== original.districtId || form.target.trim() !== original.target || form.sectorIds.join(',') !== original.sectorIds.join(',');
 }
 
-/** The request for a line, or the reason it cannot be sent. Empty district / sector / target are allowed on a draft. */
+/**
+ * The request for a row, or the reason it cannot be sent. The district, at least one sector and a whole-number target
+ * within the grade's range are needed (the backend checks the same and refuses the e-sign without them).
+ */
 export function toLineRequest(form: LineForm): { request: SanctionLineRequest } | { error: string } {
-  const target = form.target.trim();
-  const amount = form.amount.replace(/,/g, '').trim();
-  let targetValue: number | null = null;
-  if (target) {
-    if (!/^\d+$/.test(target) || Number(target) < 1) return { error: `${form.applicationNo}: the target must be a whole number of 1 or more.` };
-    targetValue = Number(target);
+  const who = form.applicationNo || 'This row';
+  if (!form.districtId) return { error: `${who}: choose the sanction district.` };
+  if (form.sectorIds.length === 0) return { error: `${who}: choose at least one sanction sector.` };
+  const target = form.target.replace(/,/g, '').trim();
+  if (!/^\d+$/.test(target) || Number(target) < 1) return { error: `${who}: the sanction target must be a whole number of 1 or more.` };
+  const value = Number(target);
+  const min = form.minTarget ?? 1;
+  const max = form.maxTarget;
+  if (value < min || (max !== null && value > max)) {
+    const range = max !== null ? `${formatCount(min)} to ${formatCount(max)}` : `at least ${formatCount(min)}`;
+    return { error: `${who}: the target of grade ${form.grade ?? '-'} must be ${range}.` };
   }
-  let amountValue: number | null = null;
-  if (amount) {
-    const n = Number(amount);
-    if (!Number.isFinite(n) || n < 0) return { error: `${form.applicationNo}: the amount must be zero or more.` };
-    amountValue = Math.round(n * 100) / 100;
-  }
-  const category = form.category.trim();
-  if (category.length > 100) return { error: `${form.applicationNo}: the category can be at most 100 characters.` };
   return {
     request: {
       applicationId: form.applicationId,
-      districtId: form.districtId ? Number(form.districtId) : null,
-      sectorId: form.sectorId ? Number(form.sectorId) : null,
-      target: targetValue,
-      amount: amountValue,
-      category: category || null
+      districtId: Number(form.districtId),
+      sectorIds: form.sectorIds.map(Number),
+      target: value
     }
   };
+}
+
+/** "Application No. APP-1 ..." -> "APP-1": the key typed in the entry row, trimmed (the backend matches it case-insensitively). */
+export function cleanApplicationKey(text: string): string {
+  return text.trim().replace(/\s+/g, '');
 }
 
 // ------------------------------------------------------------------ text
@@ -181,17 +221,16 @@ export function isSubClause(clause: string): boolean {
 export function changeSummary(c: SanctionOrderChanges): string[] {
   const out: string[] = [];
   if (c.totalTargetBefore !== c.totalTargetAfter) out.push(`Total target ${formatCount(c.totalTargetBefore)} → ${formatCount(c.totalTargetAfter)}.`);
-  if (c.totalAmountBefore !== c.totalAmountAfter) out.push(`Total amount Rs. ${formatAmount(c.totalAmountBefore)} → Rs. ${formatAmount(c.totalAmountAfter)}.`);
   if (c.agenciesAdded.length) out.push(`Agencies added: ${c.agenciesAdded.join(', ')}.`);
   if (c.agenciesRemoved.length) out.push(`Agencies removed: ${c.agenciesRemoved.join(', ')}.`);
-  for (const l of c.linesAdded) out.push(`Line added: ${l.applicationNo}, ${l.district} / ${l.sector}, target ${formatCount(l.target)}.`);
-  for (const l of c.linesRemoved) out.push(`Line removed: ${l.applicationNo}, ${l.district} / ${l.sector} (was ${formatCount(l.target)}).`);
+  for (const l of c.linesAdded) out.push(`Row added: ${l.applicationNo}, ${l.district} / ${l.sectors || '-'}, target ${formatCount(l.target)}.`);
+  for (const l of c.linesRemoved) out.push(`Row removed: ${l.applicationNo}, ${l.district} / ${l.sectors || '-'} (was ${formatCount(l.target)}).`);
   for (const l of c.linesChanged) {
     const parts: string[] = [];
+    if (l.districtBefore !== l.districtAfter) parts.push(`district ${l.districtBefore || '-'} → ${l.districtAfter || '-'}`);
+    if (l.sectorsBefore !== l.sectorsAfter) parts.push(`sectors ${l.sectorsBefore || '-'} → ${l.sectorsAfter || '-'}`);
     if (l.targetBefore !== l.targetAfter) parts.push(`target ${formatCount(l.targetBefore)} → ${formatCount(l.targetAfter)}`);
-    if (l.amountBefore !== l.amountAfter) parts.push(`amount ${formatAmount(l.amountBefore) || '-'} → ${formatAmount(l.amountAfter) || '-'}`);
-    if (l.categoryBefore !== l.categoryAfter) parts.push(`category ${l.categoryBefore || '-'} → ${l.categoryAfter || '-'}`);
-    out.push(`Line changed: ${l.applicationNo}, ${l.district} / ${l.sector}: ${parts.join(', ')}.`);
+    out.push(`Row changed: ${l.applicationNo}: ${parts.join(', ')}.`);
   }
   if (c.textChanged.length) out.push(`Text changed: ${c.textChanged.join(', ')}.`);
   return out;

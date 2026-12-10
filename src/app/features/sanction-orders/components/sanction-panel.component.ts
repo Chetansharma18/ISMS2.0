@@ -1,23 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ButtonComponent, DropdownComponent, DropdownItem, IconComponent, InputDirective, SectionCardComponent, StatusBadgeComponent } from '../../../shared';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ButtonComponent, DropdownComponent, DropdownItem, IconComponent, SectionCardComponent, StatusBadgeComponent } from '../../../shared';
 import type { BadgeVariant } from '../../../shared';
 import type { SanctionCompany, SanctionOrderDetail, SanctionSigner } from '../sanction-orders.models';
-import { formatAmount, formatCount, formatDateTime, timelineLabel } from '../sanction-orders.util';
+import { formatCount, formatDateTime, timelineLabel } from '../sanction-orders.util';
 import { SanctionEoiHistoryComponent } from './sanction-eoi-history.component';
 
 const STATE_VARIANT: Record<SanctionCompany['state'], BadgeVariant> = { OnOrder: 'success', Excluded: 'neutral', Missing: 'warning' };
-const STATE_LABEL: Record<SanctionCompany['state'], string> = { OnOrder: 'On order', Excluded: 'Left out', Missing: 'No line' };
+const STATE_LABEL: Record<SanctionCompany['state'], string> = { OnOrder: 'On order', Excluded: 'Left out', Missing: 'No row' };
 
 /**
  * Everything around the letter: what still blocks the e-sign, the empanelled agencies (leave out / bring back), the
- * signing authority and budget reason, the generated drafts and the history. Emits; the editor calls the API.
+ * signing authority and financial year, the generated drafts and the history. Emits; the editor calls the API.
  */
 @Component({
   selector: 'app-sanction-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, SectionCardComponent, StatusBadgeComponent, ButtonComponent, IconComponent, DropdownComponent, InputDirective, SanctionEoiHistoryComponent],
+  imports: [SectionCardComponent, StatusBadgeComponent, ButtonComponent, IconComponent, DropdownComponent, SanctionEoiHistoryComponent],
   template: `
     <div class="font-sans text-xs grid grid-cols-1 lg:grid-cols-2 gap-4 items-start print:hidden">
       @if (order().status === 'Draft') {
@@ -45,8 +44,8 @@ const STATE_LABEL: Record<SanctionCompany['state'], string> = { OnOrder: 'On ord
               <div class="min-w-0">
                 <span class="block font-semibold text-slate-900">{{ c.agencyName }}</span>
                 <span class="block text-[11px] text-slate-500 tabular-nums">{{ c.applicationNo }} · Grade {{ c.grade || '-' }} · Target {{ count(c.target) }}</span>
-                @if (c.suggestions.unmatched.length) {
-                  <span class="block text-[11px] text-slate-500">Proposal also names: {{ c.suggestions.unmatched.join(', ') }}</span>
+                @if (c.places.unmatched.length) {
+                  <span class="block text-[11px] text-slate-500">EOI form also names: {{ c.places.unmatched.join(', ') }}</span>
                 }
                 @if (reasonOf(c.applicationId); as r) { <span class="block text-[11px] text-slate-600">Reason: {{ r }}</span> }
               </div>
@@ -76,19 +75,14 @@ const STATE_LABEL: Record<SanctionCompany['state'], string> = { OnOrder: 'On ord
           <span class="block mt-1 text-slate-600">E-signed {{ dateTime(order().signedAt) }}</span>
         }
         <div class="mt-3 pt-3 border-t border-slate-100 space-y-1">
-          <span class="block font-semibold text-slate-800">Budget</span>
-          <span class="block text-slate-600 tabular-nums">
-            Scheme budget Rs. {{ money(order().budget.schemeBudget) || '0.00' }} · On this order Rs. {{ money(order().budget.totalAmount) || '0.00' }}
-          </span>
-          @if (order().budget.isOverBudget || order().budgetOverrunReason) {
-            @if (editable()) {
-              <label class="block font-semibold text-slate-800 mt-2" for="budget-reason">Reason for the overrun</label>
-              <textarea appInput id="budget-reason" rows="2" maxlength="1000" [ngModel]="budgetReason()" (ngModelChange)="budgetReason.set($event)"></textarea>
-              <button appButton variant="outline" size="sm" [disabled]="busy() || budgetReason().trim() === (order().budgetOverrunReason ?? '')" (click)="budget.emit(budgetReason().trim())">Save reason</button>
-            } @else {
-              <span class="block text-slate-700">Overrun reason: {{ order().budgetOverrunReason || '-' }}</span>
-            }
+          <span class="block font-semibold text-slate-800">Financial year</span>
+          @if (editable() && yearItems().length > 1) {
+            <app-dropdown size="sm" ariaLabel="Financial year" [options]="yearItems()" [value]="order().financialYear" (valueChange)="financialYear.emit($event)" />
+          } @else {
+            <span class="block text-slate-700 tabular-nums">{{ order().financialYear }}</span>
+            <span class="block text-[11px] text-slate-500">12 months from the EOI's closing date.</span>
           }
+          <span class="block text-slate-600 tabular-nums">Total target on this order: {{ count(order().totalTarget) }}</span>
         </div>
       </app-section-card>
 
@@ -128,15 +122,17 @@ export class SanctionPanelComponent {
   readonly busy = input(false);
   readonly exclude = output<SanctionCompany>();
   readonly include = output<SanctionCompany>();
+  /** The financial years the order may carry (from the options); one means it is fixed by the EOI's closing date. */
+  readonly financialYears = input<string[]>([]);
   readonly signer = output<string>();
-  readonly budget = output<string>();
+  readonly financialYear = output<string>();
   readonly viewDraft = output<number>();
   /** Another sanction order of the same EOI. */
   readonly openOrder = output<number>();
 
   protected readonly stateVariant = STATE_VARIANT;
   protected readonly stateLabel = STATE_LABEL;
-  protected readonly budgetReason = signal('');
+  protected readonly yearItems = computed<DropdownItem[]>(() => this.financialYears().map(y => ({ value: y, label: `FY ${y}` })));
 
   protected readonly signerItems = computed<DropdownItem[]>(() =>
     this.signers().map(s => ({
@@ -144,10 +140,6 @@ export class SanctionPanelComponent {
       label: `${s.name}${s.designation ? ` (${s.designation})` : ''}${s.canReceiveOtp ? '' : ' - no mobile number'}`,
       disabled: !s.canReceiveOtp
     })));
-
-  constructor() {
-    effect(() => this.budgetReason.set(this.order().budgetOverrunReason ?? ''));
-  }
 
   protected reasonOf(applicationId: number): string | null {
     return this.order().exclusions.find(e => e.applicationId === applicationId)?.reason ?? null;
@@ -163,9 +155,5 @@ export class SanctionPanelComponent {
 
   protected count(v: number): string {
     return formatCount(v);
-  }
-
-  protected money(v: number | null): string {
-    return formatAmount(v);
   }
 }

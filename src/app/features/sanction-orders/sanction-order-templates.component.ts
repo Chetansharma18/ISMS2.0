@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TableAccessService } from '../../core/permissions/table-access.service';
-import { ButtonComponent, DocumentPageComponent, DropdownComponent, DropdownItem, SectionCardComponent } from '../../shared';
+import { ButtonComponent, DocTableDirective, DocumentPageComponent, DropdownComponent, DropdownItem, InputDirective, SectionCardComponent } from '../../shared';
 import { errorText } from '../eoi/components/scheme-form/eoi-apply.util';
 import { SanctionLetterHeadComponent } from './components/sanction-letter-head.component';
 import { SanctionLetterTailComponent } from './components/sanction-letter-tail.component';
@@ -25,7 +25,7 @@ const SOURCE_TEXT: Record<SanctionEffectiveTemplate['source'], string> = {
   selector: 'app-sanction-order-templates',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DocumentPageComponent, ButtonComponent, DropdownComponent, SectionCardComponent, SanctionLetterHeadComponent, SanctionLetterTailComponent],
+  imports: [DocumentPageComponent, ButtonComponent, DropdownComponent, SectionCardComponent, DocTableDirective, InputDirective, SanctionLetterHeadComponent, SanctionLetterTailComponent],
   template: `
     <app-document-page title="Sanction Order Template" [badge]="badge()" [subtitle]="subtitle()" backLabel="Back to Sanction Orders" [toast]="toast()" (back)="goBack()">
       @if (loadError()) {
@@ -34,9 +34,33 @@ const SOURCE_TEXT: Record<SanctionEffectiveTemplate['source'], string> = {
         <p class="m-0 font-sans text-xs text-slate-500">Loading the template...</p>
       } @else {
         <app-sanction-letter-head [form]="form" [editable]="canSave()" [placeholders]="placeholders()" />
-        <p class="my-4 p-3 rounded-lg border border-dashed border-slate-300 font-sans text-xs text-slate-500 text-center">
-          The targets table (agency, district, sector, category, grade, target, amount) is filled in from each sanction order.
-        </p>
+        <!-- The targets table as every sanction order prints it. Its rows belong to each order, not to the template:
+             in the order they are filled in from the EOI's empanelment order by Application No. -->
+        <div class="my-4 overflow-x-auto">
+          <table appDocTable class="w-full border-collapse border border-slate-900 text-left text-[12px]">
+            <thead>
+              <tr class="font-bold align-top">
+                @for (h of targetHeaders; track h) { <th class="border border-slate-900 p-1.5">{{ h }}</th> }
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="align-top text-slate-500">
+                <td class="border border-slate-900 p-1.5">1</td>
+                <td class="border border-slate-900 p-0.5">
+                  <input appInput variant="plain" type="text" class="w-full" placeholder="Application No." aria-label="Application No. (entered in each sanction order)" disabled />
+                </td>
+                <td class="border border-slate-900 p-1.5 text-[11px]" colspan="5">
+                  Filled in from the empanelment order when the Application No. is entered in a sanction order: agency, district and
+                  sectors (EOI form, else OTR), grade and the grade's Max Range as target.
+                </td>
+              </tr>
+              <tr class="font-bold">
+                <td class="border border-slate-900 p-1.5 text-right" colspan="6">Total</td>
+                <td class="border border-slate-900 p-1.5 text-right">{{ '{totalTarget}' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <app-sanction-letter-tail [form]="form" [editable]="canSave()" />
       }
 
@@ -76,6 +100,8 @@ export class SanctionOrderTemplatesComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** The printed columns of the targets table (as on the PDF). */
+  protected readonly targetHeaders = ['Sr. No', 'Application ID', 'Name Of the Agency/PIA', 'Sanction District', 'Sanction Sector (s)', 'Grade', 'Sanction Target'];
   readonly schemes = signal<SanctionTemplateScheme[]>([]);
   /** '' = all schemes (default), else the scheme id as text. */
   readonly schemeKey = signal('');

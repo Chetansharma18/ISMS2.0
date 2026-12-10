@@ -6,7 +6,7 @@ import { ButtonComponent, IconComponent, InputDirective, ListPageComponent, Moda
 import { errorText } from '../eoi/components/scheme-form/eoi-apply.util';
 import type { PublishedSanctionOrder, SanctionEoiHistory } from './sanction-orders.models';
 import { SanctionOrdersService } from './sanction-orders.service';
-import { SANCTION_STATUS_VARIANT, changeSummary, formatAmount, formatCount, formatDateTime, sanctionFileName } from './sanction-orders.util';
+import { SANCTION_STATUS_VARIANT, changeSummary, formatCount, formatDateTime, sanctionFileName } from './sanction-orders.util';
 
 /**
  * Every sanction order published so far (the backend register, GET /api/sanction-orders/published), newest first.
@@ -148,7 +148,6 @@ export class PublishedSanctionOrdersComponent implements OnInit {
     { key: 'orderNo', label: 'Sanction Order', type: 'custom', cellClass: 'min-w-[200px]' },
     { key: 'agencies', label: 'Agencies', align: 'center', width: 'w-20' },
     { key: 'totalTarget', label: 'Target', align: 'right', width: 'w-24', format: v => formatCount(v) },
-    { key: 'totalAmount', label: 'Amount (Rs.)', align: 'right', width: 'w-28', format: v => formatAmount(v) || '-' },
     { key: 'publishedAt', label: 'Released', type: 'custom', cellClass: 'min-w-[150px]' },
     { key: 'actions', label: 'Order', align: 'center', type: 'custom', width: 'w-28' }
   ];

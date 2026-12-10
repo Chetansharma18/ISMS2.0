@@ -89,9 +89,9 @@ export interface HostelForm {
   hostelFeeH: string;
 }
 
-/** A Course Finance draft as edited on screen. The course's days, code and hours are in Course Master. */
+/** A Course Finance draft as edited on screen: the fees of a course for a published EOI. Days, code and hours are in Course Master. */
 export interface CourseFinanceForm {
-  schemeId: string;
+  eoiId: string;
   courseId: string;
   batchSize: string;
   allowNonResidential: boolean;
@@ -110,14 +110,14 @@ const hostelsOf = (categories: readonly string[], saved: { residentialCategory: 
 
 export function newCourseForm(categories: readonly string[] = RESIDENTIAL_CATEGORIES): CourseFinanceForm {
   return {
-    schemeId: '', courseId: '', batchSize: '30', allowNonResidential: true, allowResidential: false, classFeeC: '',
+    eoiId: '', courseId: '', batchSize: '30', allowNonResidential: true, allowResidential: false, classFeeC: '',
     hostels: hostelsOf(categories), remark: ''
   };
 }
 
 export function toCourseForm(r: CourseFinance, categories: readonly string[] = RESIDENTIAL_CATEGORIES): CourseFinanceForm {
   return {
-    schemeId: String(r.schemeId), courseId: String(r.courseId), batchSize: String(r.batchSize), allowNonResidential: r.allowNonResidential,
+    eoiId: String(r.eoiId), courseId: String(r.courseId), batchSize: String(r.batchSize), allowNonResidential: r.allowNonResidential,
     allowResidential: r.allowResidential, classFeeC: String(r.classFeeC), hostels: hostelsOf(categories, r.hostels), remark: r.remark ?? ''
   };
 }
@@ -156,7 +156,7 @@ export function fitModes(f: CourseFinanceForm, facts: { nrOpen: boolean; rOpen: 
 
 export function courseFormErrors(f: CourseFinanceForm, creating: boolean): string[] {
   const errors: string[] = [];
-  if (creating && !f.schemeId) errors.push('Choose the scheme.');
+  if (creating && !f.eoiId) errors.push('Choose the published EOI.');
   if (creating && !f.courseId) errors.push('Choose the course.');
   const size = num(f.batchSize);
   if (size === null || !Number.isInteger(size) || size < 1 || size > 100) errors.push('Trainees per batch must be a whole number from 1 to 100.');
@@ -174,7 +174,7 @@ export function courseFormErrors(f: CourseFinanceForm, creating: boolean): strin
 
 export function toCourseRequest(f: CourseFinanceForm, creating: boolean): CourseFinanceRequest {
   return {
-    ...(creating ? { schemeId: num(f.schemeId), courseId: num(f.courseId) } : {}),
+    ...(creating ? { eoiId: num(f.eoiId), courseId: num(f.courseId) } : {}),
     batchSize: num(f.batchSize),
     allowNonResidential: f.allowNonResidential,
     allowResidential: f.allowResidential,

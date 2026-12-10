@@ -64,7 +64,9 @@ export interface HostelFee {
   costPerBatch: number;
 }
 
+/** The fees of one course for one published EOI (eoiId / eoiRefNo); schemeId / schemeName are the EOI's scheme. */
 export interface CourseFinance extends FinanceRecord {
+  eoiId: number;
   courseId: number;
   courseCode: string;
   courseName: string;
@@ -158,9 +160,12 @@ export interface SchemeFinanceRequest {
   remark: string | null;
 }
 
-/** Trainees per batch, the modes priced, C and H per residential category. The days of each mode are in Course Master. */
+/**
+ * The fees of a course for a published EOI: trainees per batch, the modes priced, C and H per residential category. The
+ * days of each mode are in Course Master.
+ */
 export interface CourseFinanceRequest {
-  schemeId?: number | null;
+  eoiId?: number | null;
   courseId?: number | null;
   batchSize: number | null;
   allowNonResidential: boolean;

@@ -161,6 +161,7 @@ let nextDropdownId = 0;
         <ul
           [id]="listId"
           role="listbox"
+          (scroll)="onListScroll($event)"
           class="m-0 list-none flex-1 min-h-0 max-h-56 overflow-y-auto divide-y divide-border/40 text-[13px]"
           [class.py-1]="!hasPrefixes()"
           [attr.aria-multiselectable]="multiple() ? 'true' : null"
@@ -222,6 +223,9 @@ let nextDropdownId = 0;
           }
           @if (visibleItems().length === 0) {
             <li role="presentation" class="px-3 py-3 text-center text-slate-400">{{ emptyText() }}</li>
+          }
+          @if (loading()) {
+            <li class="px-3 py-2 text-center text-xs text-muted select-none">Loading...</li>
           }
         </ul>
 
@@ -310,6 +314,19 @@ export class DropdownComponent implements OnDestroy {
   readonly optionToggled = output<string>();
   /** Multi mode: the "Select all" row was clicked. */
   readonly selectAllToggled = output<void>();
+  /** Whether more options are currently loading. */
+  readonly loading = input<boolean>(false);
+  /** Emitted when the user scrolls near the bottom of the list. */
+  readonly loadMore = output<void>();
+
+  protected onListScroll(event: Event): void {
+    if (this.loading()) return;
+    const el = event.target as HTMLElement | null;
+    if (!el) return;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) {
+      this.loadMore.emit();
+    }
+  }
 
   protected readonly isOpen = signal(false);
   protected readonly query = signal('');

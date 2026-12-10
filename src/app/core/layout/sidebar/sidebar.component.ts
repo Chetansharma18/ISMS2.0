@@ -70,7 +70,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
       <!-- Independently Scrollable Navigation Region -->
       <div class="sidebar-navigation flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
         <!-- Navigation Links -->
-        <nav class="flex flex-col gap-1 px-2.5 pt-3 pb-3" aria-label="Main Navigation">
+        <nav class="flex flex-col gap-1 px-2.5 pt-3 pb-10 md:pb-28" aria-label="Main Navigation">
           @if (activeContextItem(); as contextItem) {
             <!-- Help & Support / legal pages: the sidebar shows only that page's link -->
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: contextItem }" />

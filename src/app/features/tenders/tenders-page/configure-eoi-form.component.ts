@@ -281,7 +281,7 @@ import {
                     @if (isPdfFile(att.fileName || att.title)) {
                       <app-icon name="pdf-badge" solid size="auto" class="w-5 h-5 text-[#E5252A] select-none shrink-0" />
                     } @else {
-                      <app-icon name="document" size="xs" class="text-[#0B3D91] shrink-0" />
+                      <app-icon name="document" size="xs" class="text-[#7C0E44] shrink-0" />
                     }
                     <div class="min-w-0">
                       <div class="font-medium text-slate-800 text-xs truncate max-w-[130px] sm:max-w-[160px]" [title]="att.title || att.fileName">
@@ -303,7 +303,7 @@ import {
                       title="View Document"
                       aria-label="View Document"
                     >
-                      <app-icon name="eye" size="sm" class="text-[#0B3D91]" />
+                      <app-icon name="eye" size="sm" class="text-[#7C0E44]" />
                     </button>
                     <button
                       appButton
@@ -412,8 +412,8 @@ import {
             <div class="flex items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
-                  <h3 class="text-[#0B3D91] font-bold text-sm tracking-wide m-0">Supporting Documents</h3>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEF4FF] text-[#0B3D91] border border-[#E2E8F0]">
+                  <h3 class="text-[#7C0E44] font-bold text-sm tracking-wide m-0">Supporting Documents</h3>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
                     {{ data().documents.length }}
                   </span>
                 </div>
@@ -439,7 +439,7 @@ import {
                         <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0">
                           {{ idx + 1 }}
                         </span>
-                        <app-icon name="document" size="sm" class="text-[#0B3D91] shrink-0" />
+                        <app-icon name="document" size="sm" class="text-[#7C0E44] shrink-0" />
                         <span class="text-[13px] font-medium text-slate-800 truncate" [title]="doc">
                           {{ doc || 'Unnamed Document' }}
                         </span>
@@ -484,8 +484,8 @@ import {
             <div class="flex items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
-                  <h3 class="text-[#0B3D91] font-bold text-sm tracking-wide m-0">Annexures</h3>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEF4FF] text-[#0B3D91] border border-[#E2E8F0]">
+                  <h3 class="text-[#7C0E44] font-bold text-sm tracking-wide m-0">Annexures</h3>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
                     {{ data().annexures.length || 0 }}
                   </span>
                 </div>

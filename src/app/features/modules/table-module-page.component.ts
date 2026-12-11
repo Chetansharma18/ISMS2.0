@@ -219,7 +219,7 @@ interface FormStepSummary {
                 </div>
                 <div class="sm:col-span-2 sm:pt-6">
                   <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-700">
-                    <input type="checkbox" class="w-4 h-4 accent-[#0B3D91] cursor-pointer" [(ngModel)]="newFieldRequired" />
+                    <input type="checkbox" class="w-4 h-4 accent-[#7C0E44] cursor-pointer" [(ngModel)]="newFieldRequired" />
                     <span>Required</span>
                   </label>
                 </div>
@@ -403,7 +403,7 @@ interface FormStepSummary {
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                     <div>
                       <div class="flex items-center gap-2 flex-wrap">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#0B3D91]/10 text-[#0B3D91]">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#7C0E44]/10 text-[#7C0E44]">
                           API Specification & Form Catalog
                         </span>
                         @if (formVersion()) {
@@ -427,7 +427,7 @@ interface FormStepSummary {
                           type="button"
                           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-all cursor-pointer"
                           [class.bg-white]="activeViewMode() === 'form'"
-                          [class.text-[#0B3D91]]="activeViewMode() === 'form'"
+                          [class.text-[#7C0E44]]="activeViewMode() === 'form'"
                           [class.shadow-xs]="activeViewMode() === 'form'"
                           [class.text-slate-600]="activeViewMode() !== 'form'"
                           (click)="activeViewMode.set('form')"
@@ -439,7 +439,7 @@ interface FormStepSummary {
                           type="button"
                           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-all cursor-pointer"
                           [class.bg-white]="activeViewMode() === 'spec'"
-                          [class.text-[#0B3D91]]="activeViewMode() === 'spec'"
+                          [class.text-[#7C0E44]]="activeViewMode() === 'spec'"
                           [class.shadow-xs]="activeViewMode() === 'spec'"
                           [class.text-slate-600]="activeViewMode() !== 'spec'"
                           (click)="activeViewMode.set('spec')"
@@ -512,10 +512,10 @@ interface FormStepSummary {
                       <div class="pb-3.5 border-b border-[#E8EEF5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="min-w-0">
                           <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#0B3D91] text-white text-xs font-bold">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#7C0E44] text-white text-xs font-bold">
                               {{ currentFillingStepIndex() + 1 }}
                             </span>
-                            <h2 class="text-lg sm:text-[19px] font-bold text-[#0B3D91] m-0 leading-tight">
+                            <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] m-0 leading-tight">
                               {{ currentStep.stepTitle }}
                             </h2>
                             @if (currentStep.hasDynamicForm) {
@@ -636,7 +636,7 @@ interface FormStepSummary {
                                         </label>
                                         @if (field.tooltip) {
                                           <span class="relative group/tip inline-flex items-center justify-center cursor-help ml-0.5">
-                                            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#0B3D91] hover:border-[#0B3D91] hover:bg-[#0B3D91]/5 transition-colors">
+                                            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#7C0E44] hover:border-[#7C0E44] hover:bg-[#7C0E44]/5 transition-colors">
                                               i
                                             </span>
                                             <div role="tooltip" class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:flex flex-col items-center z-50 pointer-events-none">
@@ -657,7 +657,7 @@ interface FormStepSummary {
                                               [value]="opt.value"
                                               [checked]="getFieldValue(field.key) === opt.value"
                                               (change)="updateFieldValue(field.key, opt.value)"
-                                              class="w-4 h-4 accent-[#0B3D91] cursor-pointer"
+                                              class="w-4 h-4 accent-[#7C0E44] cursor-pointer"
                                             />
                                             <span>{{ opt.label }}</span>
                                           </label>
@@ -672,13 +672,13 @@ interface FormStepSummary {
                                           type="checkbox"
                                           [checked]="getFieldValue(field.key) === true"
                                           (change)="updateFieldValue(field.key, $any($event.target).checked)"
-                                          class="w-4 h-4 accent-[#0B3D91] cursor-pointer"
+                                          class="w-4 h-4 accent-[#7C0E44] cursor-pointer"
                                         />
                                         <span>{{ field.label }}</span>
                                       </label>
                                       @if (field.tooltip) {
                                         <span class="relative group/tip inline-flex items-center justify-center cursor-help ml-1.5">
-                                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#0B3D91] hover:border-[#0B3D91] hover:bg-[#0B3D91]/5 transition-colors">
+                                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#7C0E44] hover:border-[#7C0E44] hover:bg-[#7C0E44]/5 transition-colors">
                                             i
                                           </span>
                                           <div role="tooltip" class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:flex flex-col items-center z-50 pointer-events-none">
@@ -748,7 +748,7 @@ interface FormStepSummary {
                               size="lg"
                               variant="outline"
                               type="button"
-                              class="border-[#0B3D91] text-[#0B3D91] hover:bg-[#0B3D91]/5 font-semibold"
+                              class="border-[#7C0E44] text-[#7C0E44] hover:bg-[#7C0E44]/5 font-semibold"
                               (click)="openAddFieldModal(currentStep)"
                             >
                               <app-icon name="plus" size="xs" />
@@ -763,7 +763,7 @@ interface FormStepSummary {
                               appButton
                               size="lg"
                               type="button"
-                              class="bg-[#0B3D91] text-white hover:bg-[#072B73]"
+                              class="bg-[#7C0E44] text-white hover:bg-[#680b39]"
                               (click)="nextFillingStep()"
                             >
                               <span>Next Step</span>
@@ -774,7 +774,7 @@ interface FormStepSummary {
                               appButton
                               size="lg"
                               type="button"
-                              class="bg-[#0B3D91] text-white hover:bg-[#072B73]"
+                              class="bg-[#7C0E44] text-white hover:bg-[#680b39]"
                               (click)="goToFillingStep(1)"
                             >
                               <app-icon name="check" />
@@ -856,7 +856,7 @@ interface FormStepSummary {
                         <!-- Step Header Bar -->
                         <div class="bg-gradient-to-r from-slate-50 to-white px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div class="flex items-start gap-3">
-                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#0B3D91] text-white text-xs font-bold shrink-0 mt-0.5 shadow-xs">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#7C0E44] text-white text-xs font-bold shrink-0 mt-0.5 shadow-xs">
                               {{ sIdx + 1 }}
                             </span>
                             <div>
@@ -896,7 +896,7 @@ interface FormStepSummary {
                                 size="sm"
                                 variant="outline"
                                 type="button"
-                                class="border-[#0B3D91] text-[#0B3D91] hover:bg-[#0B3D91]/5 font-semibold"
+                                class="border-[#7C0E44] text-[#7C0E44] hover:bg-[#7C0E44]/5 font-semibold"
                                 (click)="openAddFieldModal(step)"
                               >
                                 <app-icon name="plus" size="xs" />
@@ -939,7 +939,7 @@ interface FormStepSummary {
                                       <span>{{ field.label }}</span>
                                       @if (field.tooltip) {
                                         <span class="relative group/tip inline-flex items-center justify-center cursor-help ml-0.5">
-                                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-300 text-slate-500 text-[10px] font-bold hover:text-[#0B3D91] hover:border-[#0B3D91] hover:bg-[#0B3D91]/5 transition-colors">
+                                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-300 text-slate-500 text-[10px] font-bold hover:text-[#7C0E44] hover:border-[#7C0E44] hover:bg-[#7C0E44]/5 transition-colors">
                                             i
                                           </span>
                                           <div role="tooltip" class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:flex flex-col items-center z-50 pointer-events-none">

@@ -18,7 +18,7 @@ import { SchemeFormState } from '../scheme-form.state';
       <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
         <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
-            <span class="w-5 h-5 rounded-full bg-[#0B3D91] text-white flex items-center justify-center text-xs font-bold shrink-0">1</span>
+            <span class="w-5 h-5 rounded-full bg-[#7C0E44] text-white flex items-center justify-center text-xs font-bold shrink-0">1</span>
             <h2 class="text-sm sm:text-base font-bold text-slate-900 m-0">EMD Details</h2>
           </div>
           @if (state.emdPaid()) {
@@ -71,7 +71,7 @@ import { SchemeFormState } from '../scheme-form.state';
               <span class="text-slate-500 block text-[11.5px] leading-tight">Refundability</span>
               <span class="font-semibold text-slate-900 text-[12.5px] block mt-1">Refundable</span>
             </div>
-            <div class="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <div class="p-4 rounded-xl bg-[#FCF8FA] border border-[#EADCE2]">
               <span class="text-slate-500 block text-[11.5px] leading-tight">Amount Payable</span>
               @if (claimExemption()) {
                 <span class="text-xl font-extrabold text-navy block mt-1">&#8377;0</span>

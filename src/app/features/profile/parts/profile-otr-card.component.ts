@@ -32,7 +32,7 @@ import {
     @let status = regStatus();
 
     <!-- Single OTR Profile Completion Card -->
-    <div class="w-full bg-white border border-[#E2E8F0] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
+    <div class="w-full bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
       <div class="flex flex-col sm:flex-row items-center sm:items-start md:items-center text-center sm:text-left gap-4 sm:gap-6 flex-1 min-w-0">
         <app-progress-ring [value]="completion()" [complete]="submitted()" class="w-20 h-20 sm:w-24 sm:h-24" />
         <div class="flex-1 min-w-0 space-y-1.5">
@@ -105,8 +105,8 @@ import {
 
     <!-- Full Details View opened directly inside the /profile page -->
     @if (detailsOpen()) {
-      <div class="bg-white border border-[#E2E8F0] rounded-[10px] p-4 sm:p-6 shadow-2xs space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
+      <div class="bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EADCE2]">
           <div>
             <h3 class="text-base sm:text-lg font-bold text-[#25212A] m-0">One Time Registration Full Details</h3>
             <p class="text-xs text-[#625663] m-0 mt-0.5">

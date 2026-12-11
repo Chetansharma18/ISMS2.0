@@ -15,16 +15,16 @@
     .app-loader{display:grid;place-items:center;min-width:0;box-sizing:border-box}
     .app-loader--fullscreen{position:fixed;inset:0;background:#fff;z-index:10000}
     .signature-wave{display:flex;align-items:center;justify-content:center;gap:5px;height:65px;flex-shrink:0}
-    .signature-wave span{display:block;width:5px;height:34px;border-radius:10px;background:#0B3D91;transform-origin:center;animation:signatureFlow 1.6s cubic-bezier(.45,0,.55,1) infinite}
-    .signature-wave span:nth-child(1){background:#F472B6;animation-delay:-1.12s}
-    .signature-wave span:nth-child(2){background:#E11D74;animation-delay:-.98s}
+    .signature-wave span{display:block;width:5px;height:34px;border-radius:10px;background:#7C0E44;transform-origin:center;animation:signatureFlow 1.6s cubic-bezier(.45,0,.55,1) infinite}
+    .signature-wave span:nth-child(1){background:#D49A9A;animation-delay:-1.12s}
+    .signature-wave span:nth-child(2){background:#AA5E7A;animation-delay:-.98s}
     .signature-wave span:nth-child(3){animation-delay:-.84s}
     .signature-wave span:nth-child(4){animation-delay:-.70s}
     .signature-wave span:nth-child(5){animation-delay:-.56s}
     .signature-wave span:nth-child(6){animation-delay:-.42s}
-    .signature-wave span:nth-child(7){background:#E11D74;animation-delay:-.28s}
-    .signature-wave span:nth-child(8){background:#F472B6;animation-delay:-.14s}
-    .signature-wave span:nth-child(9){background:#FCE7F3;animation-delay:0s}
+    .signature-wave span:nth-child(7){background:#AA5E7A;animation-delay:-.28s}
+    .signature-wave span:nth-child(8){background:#D49A9A;animation-delay:-.14s}
+    .signature-wave span:nth-child(9){background:#F2DACE;animation-delay:0s}
     @keyframes signatureFlow{0%,100%{transform:scaleY(.28)}45%{transform:scaleY(1.55)}}
     @media (max-width:480px){.app-loader--fullscreen .signature-wave{gap:4px;height:55px}.app-loader--fullscreen .signature-wave span{width:4px;height:28px}}
     @media (prefers-reduced-motion:reduce){.signature-wave span{animation:none;transform:scaleY(.7)}}

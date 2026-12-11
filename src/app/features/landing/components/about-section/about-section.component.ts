@@ -47,9 +47,9 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
         <!-- Official Section Heading -->
         <div class="mb-5 sm:mb-6">
           <h2 id="about-isms-heading" class="about-isms__heading m-0 font-sans">
-            About ISMS <span class="text-[#E11D74]">2.0</span>
+            About ISMS <span class="text-[#D66B20]">2.0</span>
           </h2>
-          <div class="w-10 h-[3px] bg-[#E11D74] rounded-xs mt-2" aria-hidden="true"></div>
+          <div class="w-10 h-[3px] bg-[#D66B20] rounded-xs mt-2" aria-hidden="true"></div>
         </div>
 
         <!-- Balanced Two-Column Layout (Desktop) / Logical Reading Order (Mobile) -->
@@ -103,7 +103,7 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
                     [name]="stakeholder.icon"
                     size="sm"
                     [stroke]="1.8"
-                    class="text-[#0B3D91] shrink-0 mt-0.5"
+                    class="text-[#7C0E44] shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <span class="font-sans text-[13.5px] sm:text-[14px] font-medium leading-snug text-[#1F2937]">
@@ -132,7 +132,7 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
                     [name]="stage.icon"
                     size="md"
                     [stroke]="1.8"
-                    class="text-[#0B3D91]"
+                    class="text-[#7C0E44]"
                   />
                 </div>
                 <span class="font-sans text-[13px] sm:text-[14px] font-medium leading-snug text-[#1F2937]">
@@ -156,7 +156,7 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
       font-weight: 700;
       line-height: 1.25;
       letter-spacing: -0.015em;
-      color: #0B3D91;
+      color: #7C0E44;
     }
 
     .about-isms__layout {
@@ -255,8 +255,8 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
       width: 44px;
       height: 44px;
       border-radius: 9999px;
-      background: #EEF4FF;
-      border: 1px solid #D6E4FF;
+      background: #F6EBF0;
+      border: 1px solid #EBD6DF;
       flex-shrink: 0;
     }
 

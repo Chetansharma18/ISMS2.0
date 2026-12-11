@@ -86,19 +86,19 @@ export { PUBLIC_TENDERS, type PublicTenderItem };
                 tabindex="0"
                 role="button"
                 [attr.aria-label]="'View details for ' + item.title"
-                class="group bg-white border border-[#E5E7EB] rounded-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#0B3D91]/50 hover:bg-[#F8FAFC] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91]"
+                class="group bg-white border border-[#E5E7EB] rounded-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#7C0E44]/50 hover:bg-[#FAF2F5] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C0E44]"
               >
                 <div class="flex-1 min-w-0 space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs text-[#64748B] font-medium tabular-nums">{{ item.date }}</span>
                     <span class="text-slate-300">&bull;</span>
                     <span class="text-xs text-[#64748B] tabular-nums break-all">{{ item.refNo || item.id }}</span>
-                    <span class="text-[11px] font-semibold text-[#0B3D91] bg-[#EEF4FF] px-2 py-0.5 rounded border border-[#E2E8F0]">
+                    <span class="text-[11px] font-semibold text-[#7C0E44] bg-[#F8EDF1] px-2 py-0.5 rounded border border-[#EADCE2]">
                       {{ item.category }}
                     </span>
                   </div>
 
-                  <h4 class="text-[14px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#0B3D91] transition-colors m-0 break-words">
+                  <h4 class="text-[14px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors m-0 break-words">
                     {{ item.title }}
                   </h4>
                 </div>

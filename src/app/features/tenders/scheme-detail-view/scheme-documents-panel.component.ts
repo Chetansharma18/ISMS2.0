@@ -10,11 +10,11 @@ import { ButtonComponent, IconComponent } from '../../../shared';
   imports: [ButtonComponent, IconComponent],
   host: { class: 'block' },
   template: `
-    <section class="bg-white rounded-xl border border-[#E2E8F0] shadow-2xs p-5 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-[#E2E8F0]">
+    <section class="bg-white rounded-xl border border-[#EADCE2] shadow-2xs p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-[#EADCE2]">
         <div class="flex items-center gap-2">
-          <h2 class="text-sm sm:text-base font-bold text-[#0B3D91] m-0">Scheme Documents</h2>
-          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEF4FF] text-[#0B3D91] border border-[#E2E8F0]">
+          <h2 class="text-sm sm:text-base font-bold text-[#7C0E44] m-0">Scheme Documents</h2>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
             {{ docs().length }}
           </span>
         </div>

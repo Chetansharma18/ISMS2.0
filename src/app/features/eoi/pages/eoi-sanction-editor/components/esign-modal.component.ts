@@ -22,7 +22,7 @@ const OTP_LENGTH = 6;
       <div class="text-xs space-y-4">
         @if (step() === 'choose') {
           <label class="flex items-start gap-3 p-3.5 border-2 border-navy rounded-lg bg-slate-50 cursor-pointer">
-            <input type="radio" name="esign-method" checked class="mt-0.5 w-4 h-4 accent-[#0B3D91]" />
+            <input type="radio" name="esign-method" checked class="mt-0.5 w-4 h-4 accent-[#7C0E44]" />
             <span>
               <span class="block text-[13px] font-semibold text-slate-900">Sign with Aadhaar OTP</span>
               <span class="block text-slate-600 mt-0.5 leading-relaxed">

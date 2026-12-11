@@ -74,7 +74,7 @@ function mapActionVariant(variant?: PopupActionVariant): ButtonVariant {
             <header class="app-popup__header print:hidden">
               <div class="app-popup__title-group">
                 @if (badge()) {
-                  <span class="inline-flex items-center px-2.5 py-0.5 mb-2 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-[#FDF2F8] text-[#0B3D91] border border-[#E2E8F0]">
+                  <span class="inline-flex items-center px-2.5 py-0.5 mb-2 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-[#FCF0F2] text-[#7C0E44] border border-[#EADCE2]">
                     {{ badge() }}
                   </span>
                 }

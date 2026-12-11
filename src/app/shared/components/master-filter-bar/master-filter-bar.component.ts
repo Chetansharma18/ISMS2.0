@@ -29,7 +29,7 @@ export interface StatusFilterOption {
   imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, DropdownComponent, FilterTabsComponent],
   template: `
     <div
-      class="mb-4 bg-white px-4 py-3.5 rounded-[10px] border border-[#E2E8F0] shadow-2xs text-xs font-sans relative z-20 space-y-3"
+      class="mb-4 bg-white px-4 py-3.5 rounded-[10px] border border-[#EADCE2] shadow-2xs text-xs font-sans relative z-20 space-y-3"
     >
       @if (tabs().length > 0) {
         <app-filter-tabs

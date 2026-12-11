@@ -72,8 +72,8 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
             </div>
 
             @if (doc.comment) {
-              <div class="px-2.5 py-1.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[11.5px] text-[#25212A] leading-snug">
-                <span class="font-semibold text-[#0B3D91]">Comment:</span>
+              <div class="px-2.5 py-1.5 rounded bg-[#FCF8FA] border border-[#EADCE2] text-[11.5px] text-[#25212A] leading-snug">
+                <span class="font-semibold text-[#7C0E44]">Comment:</span>
                 <span class="ml-1 break-words">{{ doc.comment }}</span>
               </div>
             }

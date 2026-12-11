@@ -151,6 +151,7 @@ export function buildNavGroups(
       label: menuLabel(table),
       title: table.description || menuLabel(table),
       route: screen.route,
+      commands: screenOf(table.tableName) ? [screen.route] : moduleCommands(table.tableName),
       icon: screen.icon ?? 'list',
       query: screen.query,
       tableNames: [table.tableName]
@@ -162,6 +163,7 @@ export function buildNavGroups(
         label: extra.label,
         title: extra.label,
         route: extra.route,
+        commands: [extra.route],
         icon: extra.icon ?? screen.icon ?? 'list',
         tableNames: [table.tableName]
       });
@@ -173,8 +175,14 @@ export function buildNavGroups(
 /** Base path of the generic page for a permitted table that has no dedicated screen. */
 export const MODULE_ROUTE_PREFIX = '/module';
 
+/** The generic page's URL, encoded: `Master Document` -> `/module/Master%20Document` (for navigateByUrl / parseUrl). */
 export function moduleRoute(tableName: string): string {
   return `${MODULE_ROUTE_PREFIX}/${encodeURIComponent(tableName)}`;
+}
+
+/** The generic page as router commands (`['/module', 'Master Document']`); the router encodes the name itself. */
+export function moduleCommands(tableName: string): string[] {
+  return [MODULE_ROUTE_PREFIX, tableName];
 }
 
 /**

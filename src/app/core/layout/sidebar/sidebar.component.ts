@@ -81,7 +81,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
                 <!-- "Own" category: top-level links, no parent group -->
                 @for (item of group.items; track item.key) {
                   <a
-                    [routerLink]="item.route"
+                    [routerLink]="item.commands"
                     [queryParams]="item.query"
                     [title]="item.title"
                     routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
@@ -123,7 +123,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
                   <div class="flex flex-col gap-0.5 pl-6 pr-1 pt-1 pb-1">
                     @for (item of group.items; track item.key) {
                       <a
-                        [routerLink]="item.route"
+                        [routerLink]="item.commands"
                         [queryParams]="item.query"
                         [title]="item.title"
                         routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"

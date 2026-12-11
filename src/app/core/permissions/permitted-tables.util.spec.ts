@@ -6,12 +6,32 @@ import {
   tableNameFromModuleUrl,
   governingRoute,
   humanizeTableName,
+  moduleCommands,
+  moduleRoute,
   tableAllows,
   tableApiPath,
   tablesByRoute,
   toPermittedTablesState
 } from './permitted-tables.util';
 import type { TableScreen } from './permitted-tables.model';
+
+describe('module links of renamed tables', () => {
+  it('opens the table the link was built for, also when its name has a space', () => {
+    // The sidebar link is router commands: the router encodes the name once ("Master%20Document").
+    expect(moduleCommands('Master Document')).toEqual(['/module', 'Master Document']);
+    // The URL form (navigateByUrl) is encoded once and reads back to the same table.
+    expect(moduleRoute('Master Document')).toBe('/module/Master%20Document');
+    expect(tableNameFromModuleUrl(moduleRoute('Master Document'))).toBe('Master Document');
+
+    const state = toPermittedTablesState({
+      categories: [{ id: 3, category: 'Master' }],
+      tables: [{ tableName: 'Master Document', tableCategoryId: 3, allowedMethods: ['GET'], enableInMenu: true, apiEndpoint: '/api/master/doc-masters' }]
+    });
+    const item = buildNavGroups(state, {})[0].items[0];
+    expect(item.commands).toEqual(['/module', 'Master Document']);
+    expect(item.route).toBe('/module/Master%20Document');
+  });
+});
 
 /** Shape of GET /api/auth/permissions. */
 const RESPONSE = {

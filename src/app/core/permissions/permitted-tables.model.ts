@@ -59,7 +59,13 @@ export interface PermittedNavItem {
   key: string;
   label: string;
   title: string;
+  /** The link's URL, already encoded (`/module/Master%20Document`): for `navigateByUrl` / `parseUrl` and comparisons. */
   route: string;
+  /**
+   * The same link as router commands (`['/module', 'Master Document']`), for `[routerLink]`. A string routerLink is
+   * split on "/" but not decoded, so an encoded table name ("%20") would be encoded again ("%2520") and open no table.
+   */
+  commands: string[];
   icon: IconName;
   query?: Record<string, string>;
   tableNames: string[];

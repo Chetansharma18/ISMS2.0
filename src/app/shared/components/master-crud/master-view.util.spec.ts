@@ -1,4 +1,4 @@
-import { detailBulletList, fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
+import { detailBulletList, fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, objectDisplayName, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
 import type { MasterFieldConfig } from './master-crud.types';
 
 describe('recordFormValues', () => {
@@ -80,5 +80,15 @@ describe('master-view.util', () => {
     expect(detailBulletList('schemes', [{ schemeName: 'Scheme 1' }, { name: 'Scheme 2' }])).toEqual(['Scheme 1', 'Scheme 2']);
     expect(detailBulletList('schemes', [])).toBeNull();
     expect(detailBulletList('description', 'One, two')).toBeNull();
+  });
+
+  it('shows objects in a list by their name, never as [object Object]', () => {
+    const tables = [{ id: 2, tableName: 'Roles', sortOrder: 0 }, { id: 93, tableName: 'RolePermissions', sortOrder: 1 }];
+    expect(detailBulletList('tables', tables)).toEqual(['Roles', 'RolePermissions']);
+    expect(formatDetailValue(tables)).toBe('Roles, RolePermissions');
+    expect(formatDetailValue([{ code: 'PRC-1' }, { id: 7 }])).toBe('PRC-1, 7');
+    expect(formatDetailValue({ processName: 'Apply for EOI' })).toBe('Apply for EOI');
+    expect(objectDisplayName({ schemeName: 'Scheme 1', name: 'other' })).toBe('Scheme 1');
+    expect(formatDetailValue([{}])).toBe('-');
   });
 });

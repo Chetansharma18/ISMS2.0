@@ -1,81 +1,142 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { EMPTY, Subject, debounceTime, distinctUntilChanged, expand, map, reduce } from 'rxjs';
 import {
   ActionModalComponent,
   ButtonComponent,
   DropdownComponent,
-  FilterEngineService,
+  EmptyStateComponent,
   IconComponent,
-  InputDirective,
-  ListPageComponent,
-  MasterFilterConfig,
+  MasterFilterBarComponent,
   ModalComponent,
-  TableColumn
+  PageHeaderComponent,
+  PageShellComponent,
+  TableColumn,
+  TableComponent
 } from '../../shared';
+import type { MasterFilterConfig } from '../../shared/components/master-crud/master-crud.types';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
+import { API_ENDPOINTS } from '../../core/config/api.config';
+import { HttpService } from '../../core/http/http.service';
 import { humanizeRoleName } from '../../core/auth/sso-session.util';
-import type { UserRoleMasterItem } from '../../core/models/admin-masters.model';
-import { PortalUser, UserRoleRow, toUserRoleRows, userMatches } from '../../core/models/portal-user.normalizer';
-import { toUserRoleItem } from '../../core/models/role.normalizer';
 import { TableAccessService } from '../../core/permissions/table-access.service';
-import { DataEngineService } from '../../core/services/data-engine.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { UsersApiService } from './users-api.service';
+import { toModuleFilters } from '../modules/table-module.util';
+import { FilterChoice, filterChoices, pageInfo, pagedItems } from '../admin-master/role-permissions.util';
+import {
+  AssignedRole,
+  UserRoleListRow,
+  isInactiveRoleLabel,
+  replaceUserRow,
+  rolesWithout,
+  toUserRoleListRow,
+  toUserRoleListRows
+} from './user-roles.util';
 
-const NO_ROLE = '__none__';
+/** Rows per page of the list. */
+const LIST_PAGE_SIZE = 10;
+/** Users read per page for the Assign dialog's user list (the backend allows at most 100). */
+const LOOKUP_PAGE_SIZE = 100;
+/** Safety stop for the Assign dialog's user list: at most this many pages. */
+const MAX_LOOKUP_PAGES = 50;
 
 /**
- * User Roles (backend UserRoles): which user holds which role.
- * - rows: every user × role, from GET /api/users (each user lists their roles); users without a role show once;
- * - assign: POST /api/roles/{roleId}/users `{ email }`; revoke: DELETE /api/roles/{roleId}/users/{email}.
- * The backend refuses inactive roles and taking a system role from its last user, and says why.
+ * User Roles (backend UserRoles, `/api/roles/users`): which user holds which role, one row per user.
+ * - the filter bar is the list's `availableFilters` (GET ?filter=true): search, role, has roles; values go back as
+ *   query parameters; rows are one server page at a time, most recent assignment first;
+ * - assign: POST `{ userId, roleId }`; revoke: PUT `{userId}/roles` with the roles the user keeps (no DELETE);
+ *   each answer is the user's saved row, put in the table without a new fetch.
+ * The backend refuses inactive roles and says why (the HTTP layer shows the message).
  */
 @Component({
   selector: 'app-user-roles-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionModalComponent, FormsModule, ButtonComponent, DropdownComponent, IconComponent, InputDirective, ListPageComponent, ModalComponent],
+  imports: [
+    ActionModalComponent,
+    ButtonComponent,
+    DropdownComponent,
+    EmptyStateComponent,
+    IconComponent,
+    MasterFilterBarComponent,
+    ModalComponent,
+    PageHeaderComponent,
+    PageShellComponent,
+    TableComponent
+  ],
   template: `
-    <app-list-page
-      title="User Roles"
-      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'User Roles' }]"
-      searchPlaceholder="Search user, SSO ID, email or role..."
-      [filterState]="filterState"
-      [filters]="filterConfigs()"
-      [columns]="columns"
-      [data]="rows()"
-      itemUnit="users"
-      [emptyMessage]="loading() ? 'Loading...' : 'No users found.'"
-      [customTemplates]="{ user: userTpl, role: roleTpl, action: actionTpl }"
-    >
-      <ng-container headerActions>
+    <app-page-shell>
+      <app-page-header title="User Roles" [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'User Roles' }]">
         @if (canAssign()) {
           <button appButton size="sm" type="button" class="shrink-0" (click)="openAssign()">
             <app-icon name="plus" size="sm" />
             <span>Assign Role</span>
           </button>
         }
-      </ng-container>
-    </app-list-page>
+      </app-page-header>
+
+      <!-- Filter bar: exactly the filters the backend returned in availableFilters -->
+      @if (serverFilters().length > 0) {
+        <app-master-filter-bar
+          [showSearch]="false"
+          [showStatusFilter]="false"
+          [filters]="serverFilters()"
+          [filterValues]="filterValues()"
+          (filterValuesChange)="setFilters($event)"
+          [totalCount]="totalCount()"
+          [filteredCount]="totalCount()"
+          itemUnit="users"
+          (resetFilters)="setFilters({})"
+        />
+      }
+
+      @if (!loading() && totalCount() === 0 && rows().length === 0) {
+        <app-empty-state
+          icon="users"
+          title="No users found"
+          [description]="hasActiveFilter() ? 'No user matches these filters. Change or reset them.' : 'No user has signed in yet.'"
+        />
+      } @else {
+        <app-table
+          [columns]="columns()"
+          [data]="rows()"
+          [loading]="loading()"
+          [pagination]="true"
+          [pageSize]="pageSize"
+          [totalItems]="totalCount()"
+          [page]="page()"
+          (pageChange)="loadPage($event)"
+          itemUnit="users"
+          emptyMessage="No users found."
+          [customTemplates]="{ user: userTpl, role: roleTpl, action: actionTpl }"
+        />
+      }
+    </app-page-shell>
 
     <ng-template #userTpl let-row>
       <div class="min-w-[180px]">
-        <p class="m-0 font-semibold text-slate-800">{{ row.user.name || '-' }}</p>
-        <p class="m-0 text-xs text-slate-500 tabular-nums">{{ row.user.ssoId }}</p>
+        <p class="m-0 font-semibold text-slate-800">{{ row.name || '-' }}</p>
+        <p class="m-0 text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
       </div>
     </ng-template>
 
     <!-- All roles of the user in one cell; each chip has its own revoke (x) -->
     <ng-template #roleTpl let-row>
       <div class="flex min-w-[200px] flex-wrap items-center gap-1.5 py-0.5">
-        @for (role of row.roles; track role.name) {
+        @for (role of row.roles; track role.id) {
           <span
-            class="inline-flex items-center gap-0.5 rounded-full border border-[#EADCE2] bg-[#FCF0F2] py-0.5 pl-2.5 text-[11px] font-semibold text-[#7C0E44]"
+            class="inline-flex items-center gap-0.5 rounded-full border py-0.5 pl-2.5 text-[11px] font-semibold"
+            [class.border-[#EADCE2]]="role.isActive"
+            [class.bg-[#FCF0F2]]="role.isActive"
+            [class.text-[#7C0E44]]="role.isActive"
+            [class.border-slate-200]="!role.isActive"
+            [class.bg-slate-100]="!role.isActive"
+            [class.text-slate-500]="!role.isActive"
             [class.pr-2.5]="!canRevoke()"
             [class.pr-0.5]="canRevoke()"
+            [title]="role.isActive ? roleLabel(role.name) : roleLabel(role.name) + ' (role is inactive)'"
           >
-            {{ roleLabel(role.name) }}
+            {{ roleLabel(role.name) }}{{ role.isActive ? '' : ' (inactive)' }}
             @if (canRevoke()) {
               <button
                 appButton
@@ -84,9 +145,9 @@ const NO_ROLE = '__none__';
                 iconOnly
                 type="button"
                 [disabled]="busy()"
-                [attr.aria-label]="'Revoke ' + roleLabel(role.name) + ' from ' + (row.user.name || row.user.ssoId)"
+                [attr.aria-label]="'Revoke ' + roleLabel(role.name) + ' from ' + (row.name || row.ssoId)"
                 [title]="'Revoke ' + roleLabel(role.name)"
-                (click)="$event.stopPropagation(); revoke(row.user, role)"
+                (click)="$event.stopPropagation(); revoke(row, role)"
               >
                 <app-icon name="close" size="xs" />
               </button>
@@ -101,7 +162,7 @@ const NO_ROLE = '__none__';
     <ng-template #actionTpl let-row>
       <div class="flex items-center justify-center whitespace-nowrap">
         @if (canAssign()) {
-          <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); openAssign(row.user)">
+          <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); openAssign(row)">
             <app-icon name="plus" size="sm" />
             <span>Add role</span>
           </button>
@@ -133,17 +194,20 @@ const NO_ROLE = '__none__';
       <app-modal title="Assign Role" subtitle="Give a user one more role. Their current roles are kept." size="md" [showClose]="false" (close)="closeAssign()">
         <div class="space-y-4 text-[13px]">
           <div>
-            <label class="block mb-1 font-medium text-slate-700">User*</label>
+            <label class="block mb-1 font-medium text-slate-700" for="assign-user">User*</label>
             <app-dropdown
+              inputId="assign-user"
               [searchable]="true"
               searchPlaceholder="Search name, SSO ID or email..."
               emptyText="No user matches"
-              placeholder="Select user"
+              [placeholder]="lookupLoading() ? 'Loading users...' : 'Select user'"
               [options]="userOptions()"
-              [(value)]="assignUserId"
-              [invalid]="assignSubmitted() && !assignUserId"
+              [disabled]="!!assignFixedUser()"
+              [value]="assignUserId()"
+              (valueChange)="pickAssignUser($event)"
+              [invalid]="assignSubmitted() && !assignUserId()"
             />
-            @if (assignSubmitted() && !assignUserId) {
+            @if (assignSubmitted() && !assignUserId()) {
               <p class="m-0 mt-1 text-xs font-medium text-rose-700">Select a user.</p>
             } @else if (assignUser(); as user) {
               <p class="m-0 mt-1 text-xs text-slate-500">
@@ -153,19 +217,18 @@ const NO_ROLE = '__none__';
           </div>
           <div>
             <label class="block mb-1 font-medium text-slate-700" for="assign-role">Role*</label>
-            <select
-              appInput
-              id="assign-role"
-              class="w-full"
-              [invalid]="assignSubmitted() && !assignRoleId"
-              [(ngModel)]="assignRoleId"
-            >
-              <option value="" disabled>Select role</option>
-              @for (role of assignableRoles(); track role.id) {
-                <option [value]="role.id">{{ roleLabel(role.roleTypeName) }}</option>
-              }
-            </select>
-            @if (assignSubmitted() && !assignRoleId) {
+            <app-dropdown
+              inputId="assign-role"
+              [searchable]="true"
+              searchPlaceholder="Search roles..."
+              emptyText="No role matches"
+              placeholder="Select role"
+              [options]="assignableRoles()"
+              [value]="assignRoleId()"
+              (valueChange)="assignRoleId.set($event)"
+              [invalid]="assignSubmitted() && !assignRoleId()"
+            />
+            @if (assignSubmitted() && !assignRoleId()) {
               <p class="m-0 mt-1 text-xs font-medium text-rose-700">Select a role.</p>
             } @else if (assignUser() && assignableRoles().length === 0) {
               <p class="m-0 mt-1 text-xs text-slate-500">This user already has every active role.</p>
@@ -181,93 +244,174 @@ const NO_ROLE = '__none__';
   `
 })
 export class UserRolesPageComponent {
-  private readonly api = inject(UsersApiService);
-  private readonly dataEngine = inject(DataEngineService);
+  private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
-  private readonly filterEngine = inject(FilterEngineService);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly roleRepo = this.dataEngine.for<UserRoleMasterItem>('USER_ROLES', { normalizer: item => toUserRoleItem(item) });
+  // ---- list ----
 
-  readonly filterState = this.filterEngine.createState({ scopeKey: 'user-roles-page' });
-  readonly users = signal<PortalUser[]>([]);
-  readonly roles = signal<UserRoleMasterItem[]>([]);
+  /** The filter bar: the backend's `availableFilters`, read once with the first page. */
+  readonly serverFilters = signal<MasterFilterConfig[]>([]);
+  /** Selected filter values by the backend's filter key; sent back as query parameters. */
+  readonly filterValues = signal<Record<string, string>>({});
+  /** Roles from the `roleId` filter options (inactive ones marked "(inactive)"). */
+  readonly roleChoices = signal<FilterChoice[]>([]);
+  readonly rows = signal<UserRoleListRow[]>([]);
+  readonly page = signal(1);
+  readonly totalCount = signal(0);
+  protected readonly pageSize = LIST_PAGE_SIZE;
   readonly loading = signal(true);
   readonly busy = signal(false);
+  private loadSeq = 0;
+  private readonly filterChanges$ = new Subject<Record<string, string>>();
 
-  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
-    {
-      key: 'role',
-      label: 'Role',
-      placeholder: 'All roles',
-      choices: [...this.roles().map(r => ({ value: r.roleTypeName, label: this.roleLabel(r.roleTypeName) })), { value: NO_ROLE, label: 'No role' }]
-    }
-  ]);
+  readonly hasActiveFilter = computed(() => Object.keys(this.queryFilters(this.filterValues())).length > 0);
 
-  readonly assignOpen = signal(false);
-  readonly assignSubmitted = signal(false);
-  assignUserId = '';
-  assignRoleId = '';
-
-  // Buttons follow the signed-in user's rights on the UserRoles table.
+  // Buttons follow the signed-in user's rights on the UserRoles table: Add = POST, revoke (set roles) = PUT.
   readonly canAssign = computed(() => this.tableAccess.can('UserRoles', 'POST'));
-  readonly canRevoke = computed(() => this.tableAccess.can('UserRoles', 'DELETE'));
+  readonly canRevoke = computed(() => this.tableAccess.can('UserRoles', 'PUT'));
 
-  readonly rows = computed<UserRoleRow[]>(() => {
-    const filter = this.filterState.filterValues()['role'] || '';
-    const q = this.filterState.searchQuery();
-    return toUserRoleRows(this.users())
-      .filter(r => (!filter ? true : filter === NO_ROLE ? r.roles.length === 0 : r.roles.some(x => x.name === filter)))
-      .filter(r => userMatches(r.user, q))
-      .map((r, i) => ({ ...r, sNo: i + 1 }));
-  });
-
-  readonly userOptions = computed<DropdownItem[]>(() =>
-    [...this.users()]
-      .sort((a, b) => (a.name || a.ssoId).localeCompare(b.name || b.ssoId))
-      .map(u => ({ value: String(u.id), label: `${u.name || u.ssoId} (${u.ssoId}${u.email ? ', ' + u.email : ''})`, disabled: !u.email }))
-  );
-
-  readonly columns: TableColumn<UserRoleRow>[] = [
+  readonly columns = computed<TableColumn<UserRoleListRow>[]>(() => [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
     { key: 'user', label: 'User / SSO ID', type: 'custom' },
-    { key: 'email', label: 'Email', cellClass: 'whitespace-nowrap text-slate-700', format: (_v, row) => row.user.email || '-' },
+    { key: 'email', label: 'Email', cellClass: 'whitespace-nowrap text-slate-700', format: (_v, row) => row.email || '-' },
     { key: 'role', label: 'Roles', type: 'custom' },
-    { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[120px]' }
-  ];
+    ...(this.canAssign() ? [{ key: 'action', label: 'Action', type: 'custom' as const, align: 'center' as const, width: 'min-w-[120px]' }] : [])
+  ]);
 
   constructor() {
-    this.loadUsers();
-    this.roleRepo
-      .getAll()
+    this.loadPage(1);
+    // A changed filter value reads page 1 again once the user pauses typing.
+    this.filterChanges$
+      .pipe(
+        debounceTime(400),
+        map(values => JSON.stringify(this.queryFilters(values))),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.loadPage(1));
+  }
+
+  /** The filter bar changed (a value picked, typed or reset). */
+  setFilters(values: Record<string, string>): void {
+    this.filterValues.set(values);
+    this.filterChanges$.next(values);
+  }
+
+  /**
+   * GET /api/roles/users?page&pageSize&<filters>. The first request also asks for the filter definitions
+   * (`filter=true`); they build the filter bar and the role choices.
+   */
+  loadPage(page: number): void {
+    const seq = ++this.loadSeq;
+    const askFilters = this.serverFilters().length === 0;
+    this.loading.set(true);
+    this.http
+      .call<unknown>(API_ENDPOINTS.USER_ROLE_ASSIGNMENTS.LIST, {
+        params: { page, pageSize: LIST_PAGE_SIZE, ...this.queryFilters(this.filterValues()), ...(askFilters ? { filter: true } : {}) },
+        flags: { skipCache: true }
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: roles => this.roles.set(roles), error: () => {} });
+      .subscribe({
+        next: res => {
+          if (seq !== this.loadSeq) return;
+          if (askFilters) {
+            // Every dropdown the backend sends is searchable (the role list is long).
+            this.serverFilters.set(
+              (toModuleFilters(res) ?? []).map(f =>
+                f.key === 'search'
+                  ? { ...f, placeholder: 'Search user, SSO ID, email or role...' }
+                  : f.type === 'select' ? { ...f, searchable: true } : f
+              )
+            );
+            this.roleChoices.set(filterChoices(res, 'roleId'));
+          }
+          const info = pageInfo(res, page, LIST_PAGE_SIZE);
+          this.rows.set(toUserRoleListRows(pagedItems(res).items, (info.page - 1) * info.pageSize));
+          this.page.set(info.page);
+          this.totalCount.set(info.totalCount);
+          this.loading.set(false);
+        },
+        error: () => {
+          if (seq === this.loadSeq) this.loading.set(false);
+        }
+      });
+  }
+
+  /** The filter values to send: the non-empty ones of the filters the backend offers. */
+  private queryFilters(values: Record<string, string>): Record<string, string> {
+    const known = new Set(this.serverFilters().map(f => f.key));
+    return Object.fromEntries(Object.entries(values).filter(([k, v]) => known.has(k) && v !== '' && v != null));
   }
 
   protected roleLabel(name: string): string {
     return humanizeRoleName(name);
   }
 
-  protected roleList(user: PortalUser): string {
+  protected roleList(user: UserRoleListRow): string {
     return user.roles.map(r => humanizeRoleName(r.name)).join(', ');
   }
 
-  protected assignUser(): PortalUser | null {
-    return this.users().find(u => String(u.id) === this.assignUserId) ?? null;
+  /** A saved user row (the POST / PUT answer) shown at once, without a new fetch. */
+  private applySaved(response: unknown): UserRoleListRow | null {
+    const saved = toUserRoleListRow(response);
+    if (!saved.userId) return null;
+    this.rows.update(list => replaceUserRow(list, saved));
+    this.lookupUsers.update(list => replaceUserRow(list, saved));
+    return saved;
+  }
+
+  // ---- assign ----
+
+  readonly assignOpen = signal(false);
+  readonly assignSubmitted = signal(false);
+  readonly assignUserId = signal('');
+  readonly assignRoleId = signal('');
+  /** The user the dialog was opened for from a row ("Add role"); the user dropdown is then fixed. */
+  readonly assignFixedUser = signal<UserRoleListRow | null>(null);
+  /** Users for the dialog's dropdown (with their roles): every page of GET /api/roles/users, read on first open. */
+  readonly lookupUsers = signal<UserRoleListRow[]>([]);
+  readonly lookupLoading = signal(false);
+  private lookupLoaded = false;
+
+  readonly userOptions = computed<DropdownItem[]>(() => {
+    const fixed = this.assignFixedUser();
+    const users = fixed ? [fixed] : this.lookupUsers();
+    return [...users]
+      .sort((a, b) => (a.name || a.ssoId).localeCompare(b.name || b.ssoId))
+      .map(u => ({ value: String(u.userId), label: `${u.name || u.ssoId} (${u.ssoId}${u.email ? ', ' + u.email : ''})` }));
+  });
+
+  protected assignUser(): UserRoleListRow | null {
+    const id = Number(this.assignUserId());
+    if (!id) return null;
+    return this.assignFixedUser()?.userId === id
+      ? this.assignFixedUser()
+      : this.lookupUsers().find(u => u.userId === id) ?? this.rows().find(u => u.userId === id) ?? null;
   }
 
   /** Active roles the chosen user does not have yet. */
-  protected assignableRoles(): UserRoleMasterItem[] {
-    const held = new Set((this.assignUser()?.roles ?? []).map(r => r.id));
-    return this.roles().filter(r => r.status !== 'Inactive' && !held.has(Number(r.id)));
-  }
+  readonly assignableRoles = computed<DropdownItem[]>(() => {
+    this.assignUserId();
+    const held = new Set((this.assignUser()?.roles ?? []).map(r => String(r.id)));
+    return this.roleChoices()
+      .filter(r => !isInactiveRoleLabel(r.label) && !held.has(r.value))
+      .map(r => ({ value: r.value, label: humanizeRoleName(r.label) }));
+  });
 
-  openAssign(user?: PortalUser): void {
-    this.assignUserId = user ? String(user.id) : '';
-    this.assignRoleId = '';
+  openAssign(row?: UserRoleListRow): void {
+    this.assignFixedUser.set(row ?? null);
+    this.assignUserId.set(row ? String(row.userId) : '');
+    this.assignRoleId.set('');
     this.assignSubmitted.set(false);
     this.assignOpen.set(true);
+    if (!row) this.loadLookupUsers();
+  }
+
+  pickAssignUser(userId: string): void {
+    this.assignUserId.set(userId);
+    this.assignRoleId.set('');
   }
 
   closeAssign(): void {
@@ -275,92 +419,96 @@ export class UserRolesPageComponent {
     this.assignOpen.set(false);
   }
 
+  /** POST /api/roles/users `{ userId, roleId }`; the answer is the user's saved row. */
   submitAssign(): void {
     this.assignSubmitted.set(true);
     const user = this.assignUser();
-    const roleId = Number(this.assignRoleId);
+    const roleId = Number(this.assignRoleId());
     if (!user || !roleId) return;
-    if (!user.email) {
-      this.notifications.error('This user has no email address, so a role cannot be assigned.');
-      return;
-    }
-    const role = this.roles().find(r => Number(r.id) === roleId);
+    const roleName = this.roleChoices().find(r => r.value === String(roleId))?.label ?? 'Role';
     this.busy.set(true);
-    this.api.assignRole(roleId, user.email).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.assignOpen.set(false);
-        this.setUserRoles(user.id, [...user.roles, { id: roleId, name: role?.roleTypeName ?? '' }]);
-        this.notifications.success(`${humanizeRoleName(role?.roleTypeName ?? 'Role')} assigned to ${user.name || user.ssoId}.`);
-      },
-      error: () => this.busy.set(false)
-    });
+    this.http
+      .call<unknown>(API_ENDPOINTS.USER_ROLE_ASSIGNMENTS.ASSIGN, { body: { userId: user.userId, roleId } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.busy.set(false);
+          this.assignOpen.set(false);
+          const saved = this.applySaved(res);
+          // A user not on this page (assigned from the dialog's own list) shows on page 1, newest first.
+          if (saved && !this.rows().some(r => r.userId === saved.userId)) this.loadPage(1);
+          this.tableAccess.refresh();
+          this.notifications.success(`${humanizeRoleName(roleName)} assigned to ${user.name || user.ssoId}.`);
+        },
+        error: () => this.busy.set(false)
+      });
   }
 
-  /** The role waiting for the user to confirm its revoke (the confirmation dialog is open while set). */
-  readonly pendingRevoke = signal<{ user: PortalUser; role: PortalUser['roles'][number] } | null>(null);
+  /** Every user with their roles for the Assign dialog: GET /api/roles/users page after page (once per visit). */
+  private loadLookupUsers(): void {
+    if (this.lookupLoaded || this.lookupLoading()) return;
+    this.lookupLoading.set(true);
+    const read = (n: number) =>
+      this.http
+        .call<unknown>(API_ENDPOINTS.USER_ROLE_ASSIGNMENTS.LIST, { params: { page: n, pageSize: LOOKUP_PAGE_SIZE }, flags: { skipLoading: true } })
+        .pipe(map(res => ({ n, ...pagedItems(res) })));
+    read(1)
+      .pipe(
+        expand(p => (p.n < p.totalPages && p.n < MAX_LOOKUP_PAGES ? read(p.n + 1) : EMPTY)),
+        reduce((all, p) => [...all, ...p.items], [] as unknown[]),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: items => {
+          this.lookupUsers.set(toUserRoleListRows(items));
+          this.lookupLoaded = true;
+          this.lookupLoading.set(false);
+        },
+        error: () => this.lookupLoading.set(false)
+      });
+  }
 
-  /** Asks for confirmation in a dialog before revoking. */
-  revoke(user: PortalUser, role: PortalUser['roles'][number]): void {
-    if (!user.email) {
-      this.notifications.error('This user has no email address, so the role cannot be revoked here.');
-      return;
-    }
-    this.pendingRevoke.set({ user, role });
+  // ---- revoke ----
+
+  /** The role waiting for the user to confirm its revoke (the confirmation dialog is open while set). */
+  readonly pendingRevoke = signal<{ row: UserRoleListRow; role: AssignedRole } | null>(null);
+
+  revoke(row: UserRoleListRow, role: AssignedRole): void {
+    this.pendingRevoke.set({ row, role });
   }
 
   cancelRevoke(): void {
     if (!this.busy()) this.pendingRevoke.set(null);
   }
 
+  /** PUT /api/roles/users/{userId}/roles with the roles the user keeps; the answer is the user's saved row. */
   confirmRevoke(): void {
     const pending = this.pendingRevoke();
     if (!pending || this.busy()) return;
-    const { user, role } = pending;
-    const name = humanizeRoleName(role.name);
-    const who = user.name || user.ssoId;
-    const roleId = role.id || Number(this.roles().find(r => r.roleTypeName === role.name)?.id);
-    if (!roleId) {
-      this.pendingRevoke.set(null);
-      return;
-    }
+    const { row, role } = pending;
     this.busy.set(true);
-    this.api.revokeRole(roleId, user.email).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.pendingRevoke.set(null);
-        this.setUserRoles(user.id, user.roles.filter(r => r.name !== role.name));
-        this.notifications.success(`${name} revoked from ${who}.`);
-      },
-      // The HTTP layer shows the reason (e.g. the last superAdmin); the dialog stays open to retry or cancel.
-      error: () => this.busy.set(false)
-    });
+    this.http
+      .call<unknown>(API_ENDPOINTS.USER_ROLE_ASSIGNMENTS.SET_ROLES, { id: row.userId, body: { roleIds: rolesWithout(row, role.id) } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.busy.set(false);
+          this.pendingRevoke.set(null);
+          this.applySaved(res);
+          this.tableAccess.refresh();
+          this.notifications.success(`${humanizeRoleName(role.name)} revoked from ${row.name || row.ssoId}.`);
+        },
+        // The HTTP layer shows the reason; the dialog stays open to retry or cancel.
+        error: () => this.busy.set(false)
+      });
   }
 
   protected revokeDescription(): string {
     const pending = this.pendingRevoke();
     if (!pending) return '';
-    const who = pending.user.name || pending.user.ssoId;
-    const others = pending.user.roles.filter(r => r.name !== pending.role.name).map(r => humanizeRoleName(r.name));
+    const who = pending.row.name || pending.row.ssoId;
+    const others = pending.row.roles.filter(r => r.id !== pending.role.id).map(r => humanizeRoleName(r.name));
     const remaining = others.length ? `They will keep: ${others.join(', ')}.` : 'They will have no role left.';
-    return `${who} (${pending.user.ssoId}) will lose access given by the ${humanizeRoleName(pending.role.name)} role. ${remaining}`;
-  }
-
-  private loadUsers(): void {
-    this.loading.set(true);
-    this.api
-      .loadAll()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: users => {
-          this.users.set(users);
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false)
-      });
-  }
-
-  private setUserRoles(userId: number, roles: PortalUser['roles']): void {
-    this.users.update(list => list.map(u => (u.id === userId ? { ...u, roles } : u)));
+    return `${who} (${pending.row.ssoId}) will lose access given by the ${humanizeRoleName(pending.role.name)} role. ${remaining}`;
   }
 }

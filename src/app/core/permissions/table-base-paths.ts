@@ -8,6 +8,9 @@ export const TABLE_BASE_PATHS: Readonly<Record<string, string>> = {
   Users: '/users',
   Roles: '/roles',
   RolePermissions: '/roles/permissions',
+  // A role's users (`/roles/{id}/users`, see NESTED_TABLE_PATHS); listed so a renamed UserRoles table
+  // ("User Assigned Roles") is still matched to its own screen by apiEndpoint `/api/roles/users`.
+  UserRoles: '/roles/users',
   departmentUserManagement: '/department-users',
   FormManager: '/form-manager',
   dynamicForms: '/dynamic-forms',

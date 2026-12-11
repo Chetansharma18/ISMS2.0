@@ -400,6 +400,19 @@ export const API_ENDPOINTS = {
     STATUS: endpoint('PATCH', (id: string | number) => `${byId('/roles/permissions')(id)}/status`)
   },
   /** Users holding a role (backend UserRoles, managed through the role; users are identified by email). */
+  /**
+   * User Roles (backend UserRoleAssignmentsController, `/api/roles/users`): one row per user with all their roles.
+   * No delete: a role is taken away by setting the user's roles without it (SET_ROLES).
+   */
+  USER_ROLE_ASSIGNMENTS: {
+    /** GET `?page&pageSize(<=100)&search&roleId&hasRoles`; `filter=true` adds `availableFilters`. */
+    LIST: endpoint('GET', '/roles/users'),
+    GET: endpoint('GET', byId('/roles/users')),
+    /** POST `{ userId | ssoId | email, roleId }`: one more role; answers the user's row. */
+    ASSIGN: endpoint('POST', '/roles/users'),
+    /** PUT `{ roleIds }` on `/roles/users/{userId}/roles`: the user's full set of roles; answers the user's row. */
+    SET_ROLES: endpoint('PUT', (userId: string | number) => `${byId('/roles/users')(userId)}/roles`)
+  },
   ROLE_USERS: {
     /** GET /roles/{roleId}/users */
     LIST: endpoint('GET', (roleId: string | number) => `/roles/${encodeURIComponent(String(roleId))}/users`),

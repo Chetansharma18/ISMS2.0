@@ -268,6 +268,27 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     expect(comp.columns().map(c => c.key)).toContain('roleName');
   });
 
+  it('add dialog: a role marks its granted tables, a process fills in the missing ones, presets set the ticks', () => {
+    const comp = createFiltered();
+    comp.openAdd();
+    comp.pickDialogRole('1'); // superAdmin has Users
+    expect(comp.tableOptions().find(o => o.value === 'Users')?.label).toContain('(already granted)');
+
+    comp.pickDialogProcess('5'); // Users + News
+    expect(comp.form.tables).toEqual(['News']);
+    expect(comp.dialogProcess()?.description).toContain('News');
+
+    comp.form.tables = ['News', 'Users'];
+    expect((comp as any).alreadyGranted()).toEqual(['Users']);
+
+    (comp as any).applyPreset({ label: 'Full access', get: true, post: true, put: true });
+    expect([comp.form.get, comp.form.post, comp.form.put]).toEqual([true, true, true]);
+
+    comp.pickDialogProcess('');
+    expect(comp.dialogProcess()).toBeNull();
+    expect(comp.form.tables).toEqual(['News', 'Users']); // clearing the process keeps the picked tables
+  });
+
   it('validates the add dialog', () => {
     const comp = create();
     comp.openAdd();

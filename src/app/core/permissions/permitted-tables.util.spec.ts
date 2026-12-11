@@ -14,6 +14,7 @@ import {
   toPermittedTablesState
 } from './permitted-tables.util';
 import type { TableScreen } from './permitted-tables.model';
+import { TABLE_SCREENS } from './table-screens';
 
 describe('module links of renamed tables', () => {
   it('opens the table the link was built for, also when its name has a space', () => {
@@ -30,6 +31,21 @@ describe('module links of renamed tables', () => {
     const item = buildNavGroups(state, {})[0].items[0];
     expect(item.commands).toEqual(['/module', 'Master Document']);
     expect(item.route).toBe('/module/Master%20Document');
+  });
+
+  it('opens the dedicated screen of a renamed table matched by its apiEndpoint (UserRoles, RolePermissions)', () => {
+    const state = toPermittedTablesState({
+      categories: [{ id: 7, category: 'Role & Permission' }],
+      tables: [
+        { tableName: 'User Assigned Roles', tableCategoryId: 7, allowedMethods: ['GET', 'POST'], enableInMenu: true, apiEndpoint: '/api/roles/users' },
+        { tableName: 'Role and Table Permissions', tableCategoryId: 7, allowedMethods: ['GET'], enableInMenu: true, apiEndpoint: '/api/roles/permissions' }
+      ]
+    });
+    const items = buildNavGroups(state, TABLE_SCREENS)[0].items;
+    expect(items.map(i => i.route)).toEqual(['/admin/user-roles', '/admin/master/permission']);
+    expect(items.map(i => i.commands)).toEqual([['/admin/user-roles'], ['/admin/master/permission']]);
+    // Rights follow the renamed row too.
+    expect(tableAllows(state, 'UserRoles', 'POST')).toBe(true);
   });
 });
 

@@ -50,6 +50,19 @@ const ACCESS_OPTIONS: { key: AccessKey; label: string }[] = [
   { key: 'put', label: 'Edit' }
 ];
 
+/** One-click access presets of the Add / Edit dialog. */
+interface AccessPreset {
+  label: string;
+  get: boolean;
+  post: boolean;
+  put: boolean;
+}
+const ACCESS_PRESETS: AccessPreset[] = [
+  { label: 'View only', get: true, post: false, put: false },
+  { label: 'View + Add', get: true, post: true, put: false },
+  { label: 'Full access', get: true, post: true, put: true }
+];
+
 interface PermissionForm extends Access {
   roleId: string;
   tables: string[];
@@ -305,15 +318,43 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               inputId="perm-role"
               class="w-full"
               placeholder="Select role"
+              [searchable]="true"
+              searchPlaceholder="Search roles..."
+              emptyText="No role matches"
               [options]="roleOptions()"
               [disabled]="!!editing()"
               [invalid]="submitted() && !form.roleId"
-              [(value)]="form.roleId"
+              [value]="form.roleId"
+              (valueChange)="pickDialogRole($event)"
             />
             @if (submitted() && !form.roleId) {
               <p class="m-0 mt-1 text-xs font-medium text-rose-700">Select a role.</p>
             }
           </div>
+
+          <!-- Optional: a process fills in its tables and shows what it needs -->
+          @if (!editing() && processOptions().length > 0) {
+            <div>
+              <label class="block mb-1 font-medium text-slate-700" for="perm-process">Process <span class="font-normal text-slate-500">(optional)</span></label>
+              <app-dropdown
+                inputId="perm-process"
+                class="w-full"
+                placeholder="Pick a process to fill in its tables"
+                [searchable]="true"
+                searchPlaceholder="Search processes..."
+                emptyText="No process matches"
+                [clearable]="true"
+                [options]="processOptions()"
+                [value]="dialogProcessId()"
+                (valueChange)="pickDialogProcess($event)"
+              />
+              @if (dialogProcess(); as help) {
+                @if (help.description) {
+                  <p class="m-0 mt-1.5 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">{{ help.description }}</p>
+                }
+              }
+            </div>
+          }
 
           <div>
             <div class="mb-1 flex items-center justify-between">
@@ -340,6 +381,10 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               />
               @if (submitted() && form.tables.length === 0) {
                 <p class="m-0 mt-1 text-xs font-medium text-rose-700">Select at least one table.</p>
+              } @else if (alreadyGranted().length > 0) {
+                <p class="m-0 mt-1 text-xs text-amber-700">
+                  Already granted to this role, will be updated: {{ alreadyGranted().join(', ') }}
+                </p>
               } @else if (form.tables.length > 0) {
                 <p class="m-0 mt-1 text-xs text-slate-500">A table the role already has is updated, not added twice.</p>
               }
@@ -347,7 +392,23 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           </div>
 
           <div>
-            <label class="block mb-1.5 font-medium text-slate-700">Access*</label>
+            <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label class="font-medium text-slate-700">Access*</label>
+              <!-- One-click presets -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                @for (preset of accessPresets; track preset.label) {
+                  <button
+                    appButton
+                    [variant]="isPreset(preset) ? 'primary' : 'outline'"
+                    size="xs"
+                    type="button"
+                    (click)="applyPreset(preset)"
+                  >
+                    {{ preset.label }}
+                  </button>
+                }
+              </div>
+            </div>
             <div
               class="flex flex-wrap items-center gap-6 rounded-lg border bg-slate-50/70 p-3"
               [class.border-rose-500]="submitted() && !hasAccess()"
@@ -458,19 +519,94 @@ export class PermissionMasterComponent {
   /** "Add missing": the Add dialog for the chosen role with the process's tables it does not have yet. */
   openAddForProcess(help: ProcessHelp): void {
     this.openAdd();
-    const known = new Set(this.tableChoices().map(t => t.value.toLowerCase()));
-    this.form.tables = help.missingTables.filter(t => known.has(t.toLowerCase()));
+    // The help on the page is current: use it instead of the read openAdd started.
+    this.dialogProcessId.set(String(help.id));
+    this.dialogProcess.set(help);
+    this.form.tables = this.knownTables(help.missingTables);
+  }
+
+  // ---- Add / Edit dialog helpers ----
+
+  protected readonly accessPresets = ACCESS_PRESETS;
+  /** Processes to pick from in the dialog: the list's `processId` filter options. */
+  readonly processChoices = signal<FilterChoice[]>([]);
+  readonly processOptions = computed<DropdownItem[]>(() => this.processChoices().map(p => ({ value: p.value, label: p.label })));
+  /** The process picked in the dialog ('' when none) and its help (description, tables, what the role lacks). */
+  readonly dialogProcessId = signal('');
+  readonly dialogProcess = signal<ProcessHelp | null>(null);
+  /** The rows the role picked in the dialog already has (lower-case table name -> row), read when the role is picked. */
+  private readonly dialogGranted = signal<Map<string, PermissionRow>>(new Map());
+
+  /** Tables picked in the dialog that the role already has: they are updated, not added twice. */
+  protected alreadyGranted(): string[] {
+    const granted = this.dialogGranted();
+    return this.form.tables.filter(t => granted.has(t.toLowerCase())).map(humanizeTableName);
+  }
+
+  /** The dialog's role: remembers it and reads what the role already has (and the process help for it). */
+  pickDialogRole(roleId: string): void {
+    this.form.roleId = roleId;
+    this.dialogGranted.set(new Map());
+    if (!roleId) return;
+    this.readRoleRows(roleId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(rows => {
+        if (this.form.roleId !== roleId) return;
+        this.dialogGranted.set(new Map(rows.map(r => [r.tableName.toLowerCase(), r])));
+      });
+    if (this.dialogProcessId()) this.pickDialogProcess(this.dialogProcessId());
+  }
+
+  /**
+   * The dialog's process: reads its help (GET ?processId=&roleId=&pageSize=1) and fills in its tables, only the ones
+   * the role lacks when a role is picked. Clearing it leaves the picked tables as they are.
+   */
+  pickDialogProcess(processId: string): void {
+    this.dialogProcessId.set(processId);
+    if (!processId) {
+      this.dialogProcess.set(null);
+      return;
+    }
+    const roleId = this.form.roleId;
+    this.http
+      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.LIST, {
+        params: { processId, ...(roleId ? { roleId } : {}), page: 1, pageSize: 1 },
+        flags: { skipCache: true }
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(res => {
+        if (this.dialogProcessId() !== processId) return;
+        const help = processHelpOf(res);
+        if (help) this.form.tables = this.knownTables(roleId ? help.missingTables : help.tables.map(t => t.tableName));
+        this.dialogProcess.set(help);
+      });
+  }
+
+  protected isPreset(p: AccessPreset): boolean {
+    return this.form.get === p.get && this.form.post === p.post && this.form.put === p.put;
+  }
+
+  protected applyPreset(p: AccessPreset): void {
+    this.form = { ...this.form, get: p.get, post: p.post, put: p.put };
+  }
+
+  /** The names among `names` that are grantable tables, in the spelling of the table options. */
+  private knownTables(names: readonly string[]): string[] {
+    const byLower = new Map(this.tableChoices().map(t => [t.value.toLowerCase(), t.value]));
+    return names.map(n => byLower.get(n.toLowerCase())).filter((n): n is string => !!n);
   }
 
   /** Roles for the dialog's role dropdown (value: role id). */
   readonly roleOptions = computed<DropdownItem[]>(() => this.roleChoices().map(r => ({ value: r.value, label: r.label })));
 
-  /** Tables to choose from (the backend's table options). */
-  readonly tableOptions = computed<DropdownItem[]>(() =>
-    this.tableChoices()
+  /** Tables to choose from (the backend's table options), marking the ones the dialog's role already has. */
+  readonly tableOptions = computed<DropdownItem[]>(() => {
+    const granted = this.dialogGranted();
+    return this.tableChoices()
       .map(t => ({ value: t.value, label: humanizeTableName(t.label) }))
       .sort((a, b) => a.label.localeCompare(b.label))
-  );
+      .map(t => (granted.has(t.value.toLowerCase()) ? { ...t, label: `${t.label} (already granted)` } : t));
+  });
 
   // Buttons follow the signed-in user's own rights on the RolePermissions table. There is no delete on
   // /api/roles/permissions: a permission is switched off with its Active switch.
@@ -527,7 +663,14 @@ export class PermissionMasterComponent {
   }
 
   openAdd(): void {
-    this.form = emptyForm(this.roleFilter());
+    this.form = emptyForm();
+    this.dialogProcessId.set('');
+    this.dialogProcess.set(null);
+    this.dialogGranted.set(new Map());
+    // Start with the role (and process) picked in the filter bar.
+    if (this.roleFilter()) this.pickDialogRole(this.roleFilter());
+    const process = this.filterValues()['processId'];
+    if (process) this.pickDialogProcess(process);
     this.editing.set(null);
     this.submitted.set(false);
     this.modalOpen.set(true);
@@ -768,6 +911,7 @@ export class PermissionMasterComponent {
             this.serverFilters.set(filters);
             this.roleChoices.set(filterChoices(res, 'roleId'));
             this.tableChoices.set(filterChoices(res, 'tableName'));
+            this.processChoices.set(filterChoices(res, 'processId'));
           }
           this.processHelp.set(processHelpOf(res));
           const info = pageInfo(res, page, LIST_PAGE_SIZE);

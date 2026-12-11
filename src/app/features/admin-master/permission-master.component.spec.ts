@@ -3,22 +3,21 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { PermissionMasterComponent } from './permission-master.component';
-import { DataEngineService } from '../../core/services/data-engine.service';
 import { HttpService } from '../../core/http/http.service';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { toUserRoleItem } from '../../core/models/role.normalizer';
 import type { EndpointDef } from '../../core/config/api.config';
 
-const perm = (id: number, roleId: number, tableName: string, extra: Record<string, unknown> = {}) => ({
+/** One RolePermissionDetailDto row of /api/roles/permissions. */
+const row = (id: number, roleId: number, roleName: string, tableName: string, extra: Record<string, unknown> = {}) => ({
   id,
   roleId,
+  roleName,
   tableName,
   status: true,
   methodAllowGet: true,
   methodAllowPost: false,
   methodAllowPut: false,
-  methodAllowDelete: false,
   enableInMenu: false,
   menuCallingName: null,
   ...extra
@@ -28,168 +27,139 @@ interface Call {
   url: string;
   method: string;
   id?: string | number;
+  params?: Record<string, unknown>;
   body?: any;
 }
 
-describe('PermissionMasterComponent (backend roles API)', () => {
-  let backendRoles: any[];
+describe('PermissionMasterComponent (/api/roles/permissions)', () => {
+  let rows: any[];
   let calls: Call[];
-  let refreshes = 0;
+  let refreshes: number;
 
   beforeEach(() => {
     calls = [];
-    backendRoles = [
-      { id: 1, name: 'superAdmin', isActive: true, permissions: [perm(10, 1, 'Users', { methodAllowPut: true })] },
-      { id: 2, name: 'admin', isActive: true, permissions: [perm(20, 2, 'SectorMasters', { enableInMenu: true, menuCallingName: 'Sectors' })] }
+    refreshes = 0;
+    rows = [
+      row(10, 1, 'superAdmin', 'Users', { methodAllowPut: true }),
+      row(20, 2, 'admin', 'MasterSectors', { enableInMenu: true, menuCallingName: 'Sectors' })
     ];
   });
 
   function create(): PermissionMasterComponent {
     const http = {
-      call: (endpoint: EndpointDef, opts: { id?: string | number; body?: any } = {}) => {
+      call: (endpoint: EndpointDef, opts: { id?: string | number; params?: Record<string, unknown>; body?: any } = {}) => {
         const url = typeof endpoint.url === 'function' ? endpoint.url(opts.id ?? '') : endpoint.url;
-        calls.push({ url, method: endpoint.method, id: opts.id, body: opts.body });
-        if (url === '/tablelist') return of([{ tableName: 'Users' }, { tableName: 'News' }, { tableName: 'SectorMasters' }]);
-        if (endpoint.method === 'POST') {
-          const roleId = Number(opts.id);
-          const role = backendRoles.find(r => r.id === roleId);
-          for (const p of opts.body.permissions) {
-            const existing = role.permissions.find((x: any) => x.tableName === p.tableName);
-            if (existing) Object.assign(existing, p);
-            else role.permissions.push({ id: 100 + role.permissions.length, roleId, ...p });
+        calls.push({ url, method: endpoint.method, id: opts.id, params: opts.params, body: opts.body });
+        if (endpoint.method === 'GET' && url === '/roles/permissions') {
+          if (opts.params?.['filter']) {
+            return of({
+              items: [],
+              totalPages: 1,
+              availableFilters: [
+                { key: 'roleId', options: [{ label: 'superAdmin', value: 1 }, { label: 'admin', value: 2 }] },
+                { key: 'tableName', options: ['MasterSectors', 'News', 'Users'] }
+              ]
+            });
           }
-          return of(role);
+          const roleId = Number(opts.params?.['roleId']);
+          return of({ items: rows.filter(r => r.roleId === roleId), totalPages: 1 });
         }
-        if (endpoint.method === 'DELETE') {
-          const [roleId, permId] = String(opts.id).split('/').map(Number);
-          const role = backendRoles.find(r => r.id === roleId);
-          role.permissions = role.permissions.filter((x: any) => x.id !== permId);
-          return of(role);
+        if (endpoint.method === 'POST' && url === '/roles/permissions') {
+          const created = { id: 100 + rows.length, roleName: '', ...opts.body };
+          rows.push(created);
+          return of(created);
         }
-        return throwError(() => new Error('unexpected call ' + url));
+        if (endpoint.method === 'PUT') {
+          const target = rows.find(r => r.id === Number(opts.id));
+          Object.assign(target, opts.body);
+          return of(target);
+        }
+        if (endpoint.method === 'PATCH') {
+          const target = rows.find(r => r.id === Number(opts.id));
+          target.status = opts.body.status;
+          return of(target);
+        }
+        return throwError(() => new Error('unexpected call ' + endpoint.method + ' ' + url));
       }
     };
-    const dataEngine = {
-      for: () => ({ getAll: () => of(backendRoles.map((r, i) => toUserRoleItem(r, i))) })
-    };
-    refreshes = 0;
     const access = { can: () => true, tables: () => [], refresh: () => refreshes++ };
     const injector = createEnvironmentInjector(
-      [
-        { provide: HttpService, useValue: http },
-        { provide: DataEngineService, useValue: dataEngine },
-        { provide: TableAccessService, useValue: access },
-        NotificationService
-      ],
+      [{ provide: HttpService, useValue: http }, { provide: TableAccessService, useValue: access }, NotificationService],
       null as any
     );
     return runInInjectionContext(injector, () => new PermissionMasterComponent());
   }
 
-  it('shows one row per role and table, and offers the backend table list', () => {
+  it('takes the roles and tables from availableFilters and shows no rows until a role is chosen', () => {
     const comp = create();
-    expect(comp.rows().map(r => [r.roleName, r.tableName])).toEqual([
-      ['superAdmin', 'Users'],
-      ['admin', 'SectorMasters']
-    ]);
-    expect(comp.tableOptions().map(o => o.value)).toEqual(['News', 'SectorMasters', 'Users']);
-    comp.filterValues.set({ role: 'admin' });
-    expect(comp.roleFilter()).toBe('2');
-    expect(comp.visibleRows().map(r => r.tableName)).toEqual(['SectorMasters']);
+    expect(calls[0]).toMatchObject({ method: 'GET', url: '/roles/permissions', params: expect.objectContaining({ filter: true }) });
+    expect(comp.roleOptions().map(o => [o.value, o.label])).toEqual([['1', 'superAdmin'], ['2', 'admin']]);
+    expect(comp.tableOptions().map(o => o.value)).toEqual(['MasterSectors', 'News', 'Users']);
+    expect(comp.visibleRows()).toEqual([]);
   });
 
-  it('grants several tables to a role in one call', () => {
+  it('reads the chosen role\'s rows with ?roleId=', () => {
     const comp = create();
+    comp.setFilterValues({ role: 'admin' });
+    expect(comp.roleFilter()).toBe('2');
+    expect(calls.at(-1)).toMatchObject({ method: 'GET', params: expect.objectContaining({ roleId: '2' }) });
+    expect(comp.visibleRows().map(r => [r.tableName, r.sNo, r.menuCallingName])).toEqual([['MasterSectors', 1, 'Sectors']]);
+    comp.setFilterValues({});
+    expect(comp.visibleRows()).toEqual([]);
+  });
+
+  it('adds new tables with POST and updates a table the role already has with PUT', () => {
+    const comp = create();
+    comp.setFilterValues({ role: 'admin' });
     comp.openAdd();
-    comp.form.roleId = '2';
-    comp.form.tables = ['News', 'Users'];
+    comp.form.tables = ['News', 'MasterSectors'];
     comp.form.post = true;
-    comp.form.enableInMenu = true;
-    comp.form.menuCallingName = 'ignored for several tables';
     comp.submit();
 
     const post = calls.find(c => c.method === 'POST');
-    expect(post?.url).toBe('/roles/2/permissions');
-    expect(post?.body.permissions).toEqual([
-      expect.objectContaining({ tableName: 'News', methodAllowGet: true, methodAllowPost: true, enableInMenu: true, menuCallingName: null, status: true }),
-      expect.objectContaining({ tableName: 'Users', methodAllowGet: true, methodAllowPost: true })
-    ]);
+    expect(post?.body).toEqual(
+      expect.objectContaining({ roleId: 2, tableName: 'News', methodAllowGet: true, methodAllowPost: true, status: true })
+    );
+    const put = calls.find(c => c.method === 'PUT');
+    expect(put?.url).toBe('/roles/permissions/20');
+    expect(put?.body).toEqual(expect.objectContaining({ methodAllowPost: true }));
     expect(comp.modalOpen()).toBe(false);
-    expect(comp.rows().filter(r => r.roleId === 2).map(r => r.tableName)).toEqual(['News', 'SectorMasters', 'Users']);
-  });
-
-  it('edits the menu name of one grant', () => {
-    const comp = create();
-    const row = comp.rows().find(r => r.tableName === 'SectorMasters')!;
-    comp.openEdit(row);
-    comp.form.menuCallingName = 'Sector List';
-    comp.submit();
-    expect(calls.find(c => c.method === 'POST')?.body.permissions).toEqual([
-      expect.objectContaining({ tableName: 'SectorMasters', enableInMenu: true, menuCallingName: 'Sector List' })
-    ]);
-    expect(comp.rows().find(r => r.tableName === 'SectorMasters')?.menuCallingName).toBe('Sector List');
-    // The signed-in user's own permissions (sidebar) reload after the change.
+    expect(comp.visibleRows().map(r => r.tableName)).toEqual(['MasterSectors', 'News']);
     expect(refreshes).toBe(1);
   });
 
-  it('saves an access tick and the Active switch at once', () => {
+  it('saves an access tick and the menu fields with PUT {id}', () => {
     const comp = create();
-    const row = comp.rows()[0];
-    comp.toggleAccess(row, 'delete', { target: { checked: true } } as any);
-    expect(comp.rows()[0].delete).toBe(true);
+    comp.setFilterValues({ role: 'superAdmin' });
+    comp.toggleAccess(comp.visibleRows()[0], 'post', { target: { checked: true } } as any);
+    expect(calls.at(-2)).toMatchObject({ method: 'PUT', url: '/roles/permissions/10' });
+    expect(comp.visibleRows()[0].post).toBe(true);
 
-    comp.toggleStatus(comp.rows()[0]);
-    expect(comp.rows()[0].status).toBe(false);
-    expect(calls.filter(c => c.method === 'POST')).toHaveLength(2);
+    comp.toggleMenu(comp.visibleRows()[0], true);
+    comp.saveMenuName(comp.visibleRows()[0], '  Portal Users ');
+    const puts = calls.filter(c => c.method === 'PUT');
+    expect(puts.at(-1)?.body).toEqual(expect.objectContaining({ enableInMenu: true, menuCallingName: 'Portal Users' }));
+
+    comp.saveMenuName(comp.visibleRows()[0], 'Portal Users');
+    expect(calls.filter(c => c.method === 'PUT')).toHaveLength(puts.length); // unchanged: not saved again
   });
 
-  it('refuses to leave a grant without any access right', () => {
+  it('switches a permission off with PATCH {id}/status (there is no delete)', () => {
     const comp = create();
-    const row = comp.rows().find(r => r.tableName === 'SectorMasters')!; // only View
+    comp.setFilterValues({ role: 'superAdmin' });
+    comp.toggleStatus(comp.visibleRows()[0]);
+    expect(calls.find(c => c.method === 'PATCH')).toMatchObject({ url: '/roles/permissions/10/status', body: { status: false } });
+    expect(comp.visibleRows()[0].status).toBe(false);
+    expect(calls.some(c => c.method === 'DELETE')).toBe(false);
+  });
+
+  it('refuses to leave a permission without any access right', () => {
+    const comp = create();
+    comp.setFilterValues({ role: 'admin' });
     const target = { checked: false };
-    comp.toggleAccess(row, 'get', { target } as any);
-    expect(calls.some(c => c.method === 'POST')).toBe(false);
+    comp.toggleAccess(comp.visibleRows()[0], 'get', { target } as any); // only View
+    expect(calls.some(c => c.method === 'PUT')).toBe(false);
     expect(target.checked).toBe(true);
-  });
-
-  it('removes a grant by its id', () => {
-    const comp = create();
-    const original = window.confirm;
-    window.confirm = () => true;
-    comp.remove(comp.rows()[0]);
-    window.confirm = original;
-    expect(calls.find(c => c.method === 'DELETE')?.url).toBe('/roles/1/permissions/10');
-    expect(comp.rows().map(r => r.tableName)).toEqual(['SectorMasters']);
-  });
-
-  it('shows no rows until a role is chosen, then only that role, numbered from 1', () => {
-    const comp = create();
-    expect(comp.visibleRows()).toEqual([]);
-    comp.filterValues.set({ role: 'admin' });
-    expect(comp.visibleRows().map(r => [r.tableName, r.sNo])).toEqual([['SectorMasters', 1]]);
-  });
-
-  it('saves the menu switch and the menu name from the row', () => {
-    const comp = create();
-    const row = comp.rows().find(r => r.tableName === 'Users')!;
-    comp.toggleMenu(row, true);
-    expect(calls.at(-1)?.body.permissions).toEqual([expect.objectContaining({ tableName: 'Users', enableInMenu: true })]);
-
-    const shown = comp.rows().find(r => r.tableName === 'Users')!;
-    comp.saveMenuName(shown, '  Portal Users ');
-    expect(calls.at(-1)?.body.permissions).toEqual([expect.objectContaining({ tableName: 'Users', menuCallingName: 'Portal Users' })]);
-
-    const posts = calls.filter(c => c.method === 'POST').length;
-    comp.saveMenuName(comp.rows().find(r => r.tableName === 'Users')!, 'Portal Users');
-    expect(calls.filter(c => c.method === 'POST').length).toBe(posts); // unchanged: not saved again
-  });
-
-  it('opens and closes the description of a table', () => {
-    const comp = create();
-    comp.toggleInfo('1/Users');
-    expect(comp.infoOpen()).toBe('1/Users');
-    comp.toggleInfo('1/Users');
-    expect(comp.infoOpen()).toBeNull();
   });
 
   it('validates the add dialog', () => {

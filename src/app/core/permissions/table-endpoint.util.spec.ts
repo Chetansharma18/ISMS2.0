@@ -25,6 +25,21 @@ describe('rebaseOnPermittedEndpoint', () => {
     expect(rebaseOnPermittedEndpoint('/master/sectors', [table('MasterSectors', 'https://evil.test/api/x')])).toBe('/master/sectors');
   });
 
+  it('sends RolePermissions calls to its own endpoint, not the Roles one', () => {
+    const tables = [table('Roles', '/api/v2/roles'), table('RolePermissions', '/api/access/role-grants')];
+    expect(rebaseOnPermittedEndpoint('/roles/permissions?roleId=5', tables)).toBe('/access/role-grants?roleId=5');
+    expect(rebaseOnPermittedEndpoint('/roles/permissions/9/status', tables)).toBe('/access/role-grants/9/status');
+    // The role itself still follows the Roles table.
+    expect(rebaseOnPermittedEndpoint('/roles/5', tables)).toBe('/v2/roles/5');
+  });
+
+  it('builds a role\'s users on the UserRoles endpoint (/roles/{id}/users)', () => {
+    const tables = [table('Roles', '/api/roles'), table('UserRoles', '/api/access/members')];
+    expect(rebaseOnPermittedEndpoint('/roles/5/users', tables)).toBe('/access/5/members');
+    expect(rebaseOnPermittedEndpoint('/roles/5/users/a%40b.in', tables)).toBe('/access/5/members/a%40b.in');
+    expect(rebaseOnPermittedEndpoint('/roles/5/users', [table('UserRoles', '/api/roles/users')])).toBe('/roles/5/users');
+  });
+
   it('only matches whole path segments and never touches sign-in calls', () => {
     const tables = [table('News', '/api/bulletins'), table('Users', '/api/people')];
     expect(rebaseOnPermittedEndpoint('/newsletter', tables)).toBe('/newsletter');

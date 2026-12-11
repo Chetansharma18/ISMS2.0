@@ -17,22 +17,22 @@ import {
 } from '../../shared';
 import type { MasterFilterConfig } from '../../shared/components/master-crud/master-crud.types';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
+import { EMPTY, Observable, expand, forkJoin, map, of, reduce, switchMap } from 'rxjs';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
-import type { RoleTablePermission, UserRoleMasterItem } from '../../core/models/admin-masters.model';
-import { toTablePermissionRequest, toUserRoleItem } from '../../core/models/role.normalizer';
+import type { RoleTablePermission } from '../../core/models/admin-masters.model';
+import { toRoleTablePermission } from '../../core/models/role.normalizer';
 import { TableAccessService } from '../../core/permissions/table-access.service';
-import { TABLE_SCREENS } from '../../core/permissions/table-screens';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
-import { DataEngineService } from '../../core/services/data-engine.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import {
-  GrantableTable,
+  FilterChoice,
   PermissionRow,
+  filterChoices,
   filterPermissionRows,
-  toGrantableTables,
-  toPermissionRows
+  pagedItems,
+  toGrantRows,
+  toRolePermissionBody
 } from './role-permissions.util';
 
 type Access = Pick<RoleTablePermission, 'get' | 'post' | 'put' | 'delete'>;
@@ -65,13 +65,14 @@ const emptyForm = (roleId = ''): PermissionForm => ({
 });
 
 /**
- * Role Permissions (backend RolePermissions, managed through `/api/roles`):
- * - rows: every role's table grants, from GET /api/roles (each role lists its permissions);
- * - add / edit: POST /api/roles/{roleId}/permissions (adds or updates by table, other tables are kept);
- * - the access ticks, the menu fields and the Active switch save at once with the same call;
- * - remove: DELETE /api/roles/{roleId}/permissions/{permissionId}.
- * The tables to grant come from GET /api/tablelist. A change to the signed-in user's own role shows in their sidebar
- * after the permissions reload (next sign-in, role switch, or when the cache expires).
+ * Role Permissions, on the backend's RolePermissions endpoint (`/api/roles/permissions`, or the table's `apiEndpoint`
+ * from GET /auth/permissions):
+ * - roles and tables to choose: the list's `availableFilters` (GET ?filter=true);
+ * - rows: GET ?roleId= for the role chosen in the filter bar (all pages);
+ * - add: POST per table (a table the role already has is updated with PUT {id} instead);
+ * - edit, the access ticks and the menu fields: PUT {id}; the Active switch: PATCH {id}/status;
+ * - there is no delete: a permission is switched off with its Active switch.
+ * A change to the signed-in user's own role shows in their sidebar after the permissions reload.
  */
 @Component({
   selector: 'app-permission-master',
@@ -111,7 +112,8 @@ const emptyForm = (roleId = ''): PermissionForm => ({
         searchPlaceholder="Search by table or menu name..."
         [(status)]="statusFilter"
         [filters]="filterConfigs()"
-        [(filterValues)]="filterValues"
+        [filterValues]="filterValues()"
+        (filterValuesChange)="setFilterValues($event)"
         [totalCount]="roleRows().length"
         [filteredCount]="visibleRows().length"
         itemUnit="permissions"
@@ -128,7 +130,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
         <app-table
           [columns]="columns"
           [data]="visibleRows()"
-          [loading]="loading()"
+          [loading]="loading() || permissionsLoading()"
           [pagination]="true"
           [pageSize]="10"
           itemUnit="permissions"
@@ -215,24 +217,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
 
       <ng-template #actionTpl let-row>
         <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
-          @if (canRemove()) {
-            <button
-              appButton
-              variant="ghost"
-              size="sm"
-              iconOnly
-              type="button"
-              title="Remove"
-              aria-label="Remove"
-              (click)="$event.stopPropagation(); remove(row)"
-            >
-              <app-icon name="trash" size="sm" />
-            </button>
-          }
           @if (canEdit()) {
-            @if (canRemove()) {
-              <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
-            }
             <div
               class="inline-flex items-center"
               [title]="row.status ? 'Status: Active (Click to deactivate)' : 'Status: Inactive (Click to activate)'"
@@ -378,19 +363,21 @@ const emptyForm = (roleId = ''): PermissionForm => ({
 })
 export class PermissionMasterComponent {
   private readonly http = inject(HttpService);
-  private readonly dataEngine = inject(DataEngineService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
-  private readonly popup = inject(PopupService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
-
-  private readonly roleRepo = this.dataEngine.for<UserRoleMasterItem>('USER_ROLES', { normalizer: item => toUserRoleItem(item) });
 
   protected readonly accessOptions = ACCESS_OPTIONS;
 
-  readonly roles = signal<UserRoleMasterItem[]>([]);
-  readonly tables = signal<GrantableTable[]>([]);
+  /** Roles a permission can be given to: the list's `roleId` filter options (GET /api/roles/permissions?filter=true). */
+  readonly roleChoices = signal<FilterChoice[]>([]);
+  /** Tables a permission can be given on: the list's `tableName` filter options. */
+  readonly tableChoices = signal<FilterChoice[]>([]);
+  /** The chosen role's rows, from GET /api/roles/permissions?roleId=. */
+  readonly roleRows = signal<PermissionRow[]>([]);
   readonly loading = signal(true);
+  /** True while the chosen role's permissions are read. */
+  readonly permissionsLoading = signal(false);
   readonly saving = signal(false);
   readonly searchQuery = signal('');
   /** Filter bar: 'ALL', 'Active' or 'Inactive' (the grant's Active switch). */
@@ -398,12 +385,12 @@ export class PermissionMasterComponent {
   /** Filter bar dropdowns; `role` holds a role name. */
   readonly filterValues = signal<Record<string, string>>({});
   readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
-    { key: 'role', label: 'Role', placeholder: 'Select role', options: this.roles().map(r => r.roleTypeName) }
+    { key: 'role', label: 'Role', placeholder: 'Select role', options: this.roleChoices().map(r => r.label) }
   ]);
   /** The role chosen in the filter bar, as a role id ('all' when none). */
   readonly roleFilter = computed(() => {
     const name = this.filterValues()['role'];
-    return (name && this.roles().find(r => r.roleTypeName === name)?.id) || 'all';
+    return (name && this.roleChoices().find(r => r.label === name)?.value) || 'all';
   });
 
   readonly modalOpen = signal(false);
@@ -411,12 +398,6 @@ export class PermissionMasterComponent {
   readonly submitted = signal(false);
   form: PermissionForm = emptyForm();
 
-  readonly rows = computed(() => toPermissionRows(this.roles()));
-  /** The chosen role's grants; none until a role is chosen in the filter bar. */
-  readonly roleRows = computed(() => {
-    const role = this.roleFilter();
-    return role === 'all' ? [] : filterPermissionRows(this.rows(), role, '');
-  });
   readonly visibleRows = computed(() => {
     const status = this.statusFilter();
     return filterPermissionRows(this.roleRows(), 'all', this.searchQuery())
@@ -426,54 +407,51 @@ export class PermissionMasterComponent {
 
   /** Row whose table description is open ("i" button). */
   readonly infoOpen = signal<string | null>(null);
-  /** Table descriptions: GET /api/tablelist, else the signed-in user's GET /auth/permissions. */
+  /** Table descriptions from the signed-in user's GET /auth/permissions. */
   private readonly descriptions = computed(() => {
     const map = new Map<string, string>();
     for (const t of this.tableAccess.tables()) if (t.description) map.set(t.tableName.toLowerCase(), t.description);
-    for (const t of this.tables()) if (t.description) map.set(t.tableName.toLowerCase(), t.description);
     return map;
   });
 
   resetFilters(): void {
     this.searchQuery.set('');
     this.statusFilter.set('ALL');
-    this.filterValues.set({});
+    this.setFilterValues({});
+  }
+
+  /** The filter bar's dropdowns; choosing a role reads its rows (GET /api/roles/permissions?roleId=). */
+  setFilterValues(values: Record<string, string>): void {
+    const before = this.roleFilter();
+    this.filterValues.set(values);
+    const roleId = this.roleFilter();
+    if (roleId === before) return;
+    if (roleId === 'all') this.roleRows.set([]);
+    else this.loadRoleRows(String(roleId));
   }
 
   /** Roles for the dialog's role dropdown (value: role id). */
-  readonly roleOptions = computed<DropdownItem[]>(() =>
-    this.roles().map(role => ({
-      value: String(role.id),
-      label: `${role.roleTypeName}${role.status === 'Inactive' ? ' (inactive)' : ''}`
-    }))
-  );
+  readonly roleOptions = computed<DropdownItem[]>(() => this.roleChoices().map(r => ({ value: r.value, label: r.label })));
 
-  /** Tables to choose from: the table list, plus any table a role already has a grant on, marking already-permitted ones for the selected role. */
+  /** Tables to choose from (the backend's table options), marking the ones the chosen role already has. */
   readonly tableOptions = computed<DropdownItem[]>(() => {
-    const selectedRole = this.roles().find(r => r.id === this.form.roleId);
-    const granted = new Set((selectedRole?.tablePermissions ?? []).map(p => p.tableName.toLowerCase()));
-    const byName = new Map(this.tables().map(t => [t.tableName.toLowerCase(), t]));
-    for (const row of this.rows()) {
-      if (!byName.has(row.tableName.toLowerCase())) {
-        byName.set(row.tableName.toLowerCase(), { tableName: row.tableName, label: row.tableLabel, description: '' });
-      }
-    }
-    return [...byName.values()]
+    const granted = this.form.roleId === this.roleFilter()
+      ? new Set(this.roleRows().map(r => r.tableName.toLowerCase()))
+      : new Set<string>();
+    return this.tableChoices()
+      .map(t => ({ value: t.value, label: humanizeTableName(t.label) }))
       .sort((a, b) => a.label.localeCompare(b.label))
-      .map(t => ({
-        value: t.tableName,
-        label: granted.has(t.tableName.toLowerCase()) ? `${t.label} (Already permitted)` : t.label
-      }));
+      .map(t => ({ value: t.value, label: granted.has(t.value.toLowerCase()) ? `${t.label} (Already permitted)` : t.label }));
   });
 
-  // Buttons follow the signed-in user's own rights on the RolePermissions table.
+  // Buttons follow the signed-in user's own rights on the RolePermissions table. There is no delete on
+  // /api/roles/permissions: a permission is switched off with its Active switch.
   readonly canAdd = computed(() => this.tableAccess.can('RolePermissions', 'POST'));
 
   isReadOnlyTable(tableName: string): boolean {
     return tableName.trim().toLowerCase() === 'auditlogs';
   }
-  readonly canEdit = computed(() => this.tableAccess.can('RolePermissions', 'PUT') || this.tableAccess.can('RolePermissions', 'POST'));
-  readonly canRemove = computed(() => this.tableAccess.can('RolePermissions', 'DELETE'));
+  readonly canEdit = computed(() => this.tableAccess.can('RolePermissions', 'PUT'));
 
   readonly columns: TableColumn<PermissionRow>[] = [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
@@ -486,18 +464,17 @@ export class PermissionMasterComponent {
   protected readonly rowClass = (row: PermissionRow): string => (row.status ? 'bg-white' : 'opacity-60 !bg-slate-100/70');
 
   constructor() {
-    this.loadRoles();
-    this.loadTables();
+    this.loadChoices();
   }
 
   protected hasAccess(): boolean {
-    return this.form.get || this.form.post || this.form.put || this.form.delete;
+    return this.form.get || this.form.post || this.form.put;
   }
 
   /** Tables picked in the add dialog that the chosen role already has (they are updated, not duplicated). */
   protected alreadyGranted(): string[] {
-    const role = this.roles().find(r => r.id === this.form.roleId);
-    const granted = new Set((role?.tablePermissions ?? []).map(p => p.tableName.toLowerCase()));
+    if (this.form.roleId !== this.roleFilter()) return [];
+    const granted = new Set(this.roleRows().map(r => r.tableName.toLowerCase()));
     return this.form.tables.filter(t => granted.has(t.toLowerCase())).map(humanizeTableName);
   }
 
@@ -521,7 +498,7 @@ export class PermissionMasterComponent {
       get: row.get,
       post: row.post,
       put: row.put,
-      delete: row.delete,
+      delete: false,
       status: row.status,
       enableInMenu: row.enableInMenu,
       menuCallingName: row.menuCallingName ?? ''
@@ -537,40 +514,64 @@ export class PermissionMasterComponent {
     this.editing.set(null);
   }
 
+  /**
+   * Add: POST /api/roles/permissions per table; a table the role already has is updated with PUT {id} instead.
+   * Edit: PUT /api/roles/permissions/{id}.
+   */
   submit(): void {
     this.submitted.set(true);
     if (!this.form.roleId || this.form.tables.length === 0 || !this.hasAccess()) return;
 
+    const roleId = this.form.roleId;
     const single = this.form.tables.length === 1;
-    const permissions = this.form.tables.map(tableName =>
-      toTablePermissionRequest({
-        tableName,
-        status: this.editing() ? this.form.status : true,
-        get: this.form.get,
-        post: this.form.post,
-        put: this.form.put,
-        delete: this.form.delete,
-        enableInMenu: this.form.enableInMenu,
-        menuCallingName: this.form.enableInMenu && single ? this.form.menuCallingName : null
-      })
-    );
-    const message = permissions.length === 1 ? 'Permission saved.' : `${permissions.length} permissions saved.`;
-    this.save(this.form.roleId, permissions, () => {
-      this.modalOpen.set(false);
-      this.editing.set(null);
-      this.notifications.success(message);
+    const editing = this.editing();
+    const fields = toRolePermissionBody({
+      status: editing ? this.form.status : true,
+      get: this.form.get,
+      post: this.form.post,
+      put: this.form.put,
+      enableInMenu: this.form.enableInMenu,
+      menuCallingName: this.form.enableInMenu && single ? this.form.menuCallingName : null
     });
+
+    this.saving.set(true);
+    // Rows the role holds now (read fresh), so an existing table is updated, never duplicated.
+    const existing$: Observable<PermissionRow[]> = editing ? of([editing]) : this.readRoleRows(roleId);
+    existing$
+      .pipe(
+        switchMap(existing => {
+          const byTable = new Map(existing.map(r => [r.tableName.toLowerCase(), r]));
+          const calls = this.form.tables.map(tableName => {
+            const current = byTable.get(tableName.toLowerCase());
+            return current
+              ? this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, { id: current.id, body: fields })
+              : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.ADD, { body: { roleId: Number(roleId), tableName, ...fields } });
+          });
+          return forkJoin(calls);
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: done => {
+          this.afterChange(roleId);
+          this.modalOpen.set(false);
+          this.editing.set(null);
+          this.notifications.success(done.length === 1 ? 'Permission saved.' : `${done.length} permissions saved.`);
+        },
+        // The error toast is shown by the HTTP layer; reload so the rows show what is really stored.
+        error: () => this.afterChange(roleId, false)
+      });
   }
 
   toggleAccess(row: PermissionRow, key: AccessKey, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     const next = { ...row, [key]: checked };
-    if (!next.get && !next.post && !next.put && !next.delete) {
+    if (!next.get && !next.post && !next.put) {
       (event.target as HTMLInputElement).checked = true;
-      this.notifications.warning('A permission needs at least one access right. Use Remove to take the table away.');
+      this.notifications.warning('A permission needs at least one access right. Switch it off with Active instead.');
       return;
     }
-    this.save(String(row.roleId), [toTablePermissionRequest(next)]);
+    this.update(row, next);
   }
 
   protected descriptionOf(row: PermissionRow): string {
@@ -585,116 +586,104 @@ export class PermissionMasterComponent {
   toggleMenu(row: PermissionRow, enableInMenu: boolean): void {
     if (enableInMenu === row.enableInMenu) return;
     if (enableInMenu && !row.get) this.notifications.warning('A menu link needs View access to open the screen.');
-    this.save(String(row.roleId), [toTablePermissionRequest({ ...row, enableInMenu })]);
+    this.update(row, { ...row, enableInMenu });
   }
 
   /** The row's menu name, saved when the field is left; empty uses the table name. */
   saveMenuName(row: PermissionRow, value: string): void {
     const name = value.trim().slice(0, 150);
     if (name === (row.menuCallingName ?? '').trim()) return;
-    this.save(String(row.roleId), [toTablePermissionRequest({ ...row, menuCallingName: name || null })]);
+    this.update(row, { ...row, menuCallingName: name || null });
   }
 
+  /** PATCH /api/roles/permissions/{id}/status. */
   toggleStatus(row: PermissionRow): void {
-    this.save(String(row.roleId), [toTablePermissionRequest({ ...row, status: !row.status })]);
-  }
-
-  async remove(row: PermissionRow): Promise<void> {
-    const message = `Remove the ${row.tableLabel} permission from ${row.roleName}?`;
-    const confirmed = this.popup
-      ? await this.popup.confirm({
-          title: 'Remove Permission',
-          message,
-          confirmLabel: 'Remove',
-          variant: 'danger'
-        })
-      : confirm(message);
-    if (!confirmed) return;
     this.saving.set(true);
-    this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.REMOVE, { id: `${row.roleId}/${row.id}` }).subscribe({
-      next: res => {
-        this.saving.set(false);
-        this.applyRole(row.roleId, res);
-        this.syncOwnPermissions();
-        this.notifications.success('Permission removed.');
-      },
-      error: () => this.saving.set(false)
-    });
+    this.http
+      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, { id: row.id, body: { status: !row.status } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.afterChange(String(row.roleId)),
+        error: () => this.afterChange(String(row.roleId), false)
+      });
   }
 
   // ---- internals ----
 
-  private loadRoles(): void {
-    this.loading.set(true);
-    this.roleRepo
-      .getAll()
+  /** PUT /api/roles/permissions/{id} with the row's new values. */
+  private update(row: PermissionRow, next: PermissionRow): void {
+    this.saving.set(true);
+    this.http
+      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, { id: row.id, body: toRolePermissionBody(next) })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: roles => {
-          this.roles.set(roles);
+        next: () => this.afterChange(String(row.roleId)),
+        error: () => this.afterChange(String(row.roleId), false)
+      });
+  }
+
+  /** After a save: reload the role's rows and the signed-in user's own permissions. */
+  private afterChange(roleId: string, changed = true): void {
+    this.saving.set(false);
+    if (roleId === this.roleFilter()) this.loadRoleRows(roleId);
+    if (changed) this.syncOwnPermissions();
+  }
+
+  /** Roles and tables for the filter and the dialog: `availableFilters` of GET /api/roles/permissions?filter=true. */
+  private loadChoices(): void {
+    this.loading.set(true);
+    this.http
+      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.LIST, { params: { filter: true, page: 1, pageSize: 1 }, flags: { skipCache: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.roleChoices.set(filterChoices(res, 'roleId'));
+          this.tableChoices.set(filterChoices(res, 'tableName'));
           this.loading.set(false);
         },
         error: () => this.loading.set(false)
       });
   }
 
-  /** The grantable tables (GET /api/tablelist). Without access to it, the screens' tables and existing grants are offered. */
-  private loadTables(): void {
-    const fallback = (): GrantableTable[] =>
-      toGrantableTables([...Object.keys(TABLE_SCREENS), ...this.tableAccess.tables().map(t => t.tableName)].map(tableName => ({ tableName })));
-    this.http
-      .call<unknown>(API_ENDPOINTS.TABLE_LIST.LIST, { flags: { skipErrorToast: true } })
+  private loadRoleRows(roleId: string): void {
+    this.permissionsLoading.set(true);
+    this.readRoleRows(roleId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: res => {
-          const tables = toGrantableTables(res);
-          this.tables.set(tables.length > 0 ? tables : fallback());
+        next: rows => {
+          this.permissionsLoading.set(false);
+          if (roleId === this.roleFilter()) this.roleRows.set(rows);
         },
-        error: () => this.tables.set(fallback())
+        error: () => this.permissionsLoading.set(false)
       });
   }
 
-  /** POST /api/roles/{roleId}/permissions; the answer is the updated role, which replaces the one shown. */
-  private save(roleId: string, permissions: Record<string, unknown>[], done?: () => void): void {
-    if (!/^\d+$/.test(roleId)) {
-      this.notifications.error('This role is not stored on the server, so its permissions cannot be changed.');
-      return;
-    }
-    this.saving.set(true);
-    this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.ASSIGN, { id: roleId, body: { permissions } }).subscribe({
-      next: res => {
-        this.saving.set(false);
-        this.applyRole(Number(roleId), res);
-        this.syncOwnPermissions();
-        done?.();
-      },
-      // The error toast is shown by the HTTP layer; reload so the ticks show what is really stored.
-      error: () => {
-        this.saving.set(false);
-        this.loadRoles();
-      }
-    });
+  /** Every row of a role: GET /api/roles/permissions?roleId=&page=n&pageSize=100, page after page. */
+  private readRoleRows(roleId: string): Observable<PermissionRow[]> {
+    const page = (n: number) =>
+      this.http
+        .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.LIST, {
+          params: { roleId, page: n, pageSize: ROLE_ROWS_PAGE_SIZE },
+          flags: { skipCache: true }
+        })
+        .pipe(map(res => ({ n, ...pagedItems(res) })));
+    return page(1).pipe(
+      expand(p => (p.n < p.totalPages && p.n < MAX_ROLE_ROW_PAGES ? page(p.n + 1) : EMPTY)),
+      reduce((all, p) => [...all, ...p.items], [] as unknown[]),
+      map(items => toGrantRows(items, item => toRoleTablePermission(item, Number(roleId))))
+    );
   }
 
   /**
    * Reloads the signed-in user's own permissions (GET /auth/permissions) after a change, so the sidebar, menu names and
-   * buttons follow at once when the changed role is the one in use. The backend scopes the answer to the active role,
-   * so a change to another role leaves this user's menu as it is. Other signed-in users pick changes up on their next
-   * reload of the permissions (sign-in, role switch, or when their cache expires).
+   * buttons follow at once when the changed role is the one in use.
    */
   private syncOwnPermissions(): void {
     this.tableAccess.refresh();
   }
-
-  /** Puts the updated role from a permissions response in place (reloads everything when the answer is not a role). */
-  private applyRole(roleId: number, response: unknown): void {
-    const raw = response && typeof response === 'object' ? (response as Record<string, unknown>) : null;
-    const body = raw && raw['id'] === undefined && raw['data'] ? raw['data'] : raw;
-    const updated = body && (body as Record<string, unknown>)['id'] !== undefined ? toUserRoleItem(body) : null;
-    if (!updated || Number(updated.id) !== roleId) {
-      this.loadRoles();
-      return;
-    }
-    this.roles.update(list => list.map(r => (Number(r.id) === roleId ? { ...updated, sNo: r.sNo } : r)));
-  }
 }
+
+/** The backend allows at most 100 rows per page. */
+const ROLE_ROWS_PAGE_SIZE = 100;
+/** A role has one row per table; this bounds the paging loop. */
+const MAX_ROLE_ROW_PAGES = 20;

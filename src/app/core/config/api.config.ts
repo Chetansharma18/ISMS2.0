@@ -384,17 +384,20 @@ export const API_ENDPOINTS = {
   SCHEME_CATEGORIES: master('/master/scheme-categories'),
   /** Roles: `{ id, name, description, isActive, userCount, permissions[] }` (see core/models/role.normalizer). */
   USER_ROLES: crud('/roles'),
-  /** Table permissions of one role (backend RolePermissions, managed through the role). */
+  /**
+   * RolePermissions rows (backend RolePermissionsController, `/api/roles/permissions`; the table's `apiEndpoint` in
+   * GET /auth/permissions is used when it differs). No delete: a row is switched off with STATUS.
+   */
   ROLE_PERMISSIONS: {
-    /** GET /roles/{roleId}/permissions */
-    LIST: endpoint('GET', (roleId: string | number) => `/roles/${encodeURIComponent(String(roleId))}/permissions`),
-    /** POST /roles/{roleId}/permissions `{ permissions: [...] }`: adds or updates by table, keeps the others. */
-    ASSIGN: endpoint('POST', (roleId: string | number) => `/roles/${encodeURIComponent(String(roleId))}/permissions`),
-    /** DELETE /roles/{roleId}/permissions/{permissionId}; call with the id `${roleId}/${permissionId}`. */
-    REMOVE: endpoint('DELETE', (key: string | number) => {
-      const [roleId, permissionId] = String(key).split('/');
-      return `/roles/${encodeURIComponent(roleId)}/permissions/${encodeURIComponent(permissionId ?? '')}`;
-    })
+    /** GET `?page&pageSize(<=100)&roleId&tableName&status&search`; `filter=true` adds `availableFilters` (roles, tables). */
+    LIST: endpoint('GET', '/roles/permissions'),
+    GET: endpoint('GET', byId('/roles/permissions')),
+    /** POST `{ roleId, tableName, status, methodAllowGet/Post/Put, enableInMenu, menuCallingName }`; one row per role + table. */
+    ADD: endpoint('POST', '/roles/permissions'),
+    /** PUT `{ status, methodAllowGet/Post/Put, enableInMenu, menuCallingName }`; role and table cannot change. */
+    UPDATE: endpoint('PUT', byId('/roles/permissions')),
+    /** PATCH `{ status }` */
+    STATUS: endpoint('PATCH', (id: string | number) => `${byId('/roles/permissions')(id)}/status`)
   },
   /** Users holding a role (backend UserRoles, managed through the role; users are identified by email). */
   ROLE_USERS: {

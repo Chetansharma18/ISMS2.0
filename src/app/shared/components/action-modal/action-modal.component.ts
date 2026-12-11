@@ -110,24 +110,30 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                     </button>
                   }
                   @if (primaryLabel) {
-                    <button
-                      type="button"
-                      (click)="onPrimaryAction()"
-                      [disabled]="disablePrimary || primaryLoading"
-                      [attr.aria-busy]="primaryLoading ? 'true' : null"
-                      class="w-full py-2.5 px-5 rounded-lg text-white! text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
-                      [ngClass]="primaryVariantClass"
+                    <span
+                      class="inline-flex w-full"
                       [class.sm:flex-1]="cancelLabel"
                       [class.sm:w-auto]="!cancelLabel"
-                      [class.sm:min-w-[130px]]="!cancelLabel"
+                      [class.cursor-not-allowed]="disablePrimary || primaryLoading"
+                      [attr.title]="disablePrimary && !primaryLoading && primaryTitle ? primaryTitle : null"
                     >
-                      @if (primaryLoading) {
-                        <span class="app-loader app-loader--inline loader-inverse" aria-hidden="true">
-                          <span class="minimal-orbit"></span>
-                        </span>
-                      }
-                      {{ primaryLabel }}
-                    </button>
+                      <button
+                        type="button"
+                        (click)="onPrimaryAction()"
+                        [disabled]="disablePrimary || primaryLoading"
+                        [attr.aria-busy]="primaryLoading ? 'true' : null"
+                        class="w-full py-2.5 px-5 rounded-lg text-white! text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
+                        [ngClass]="primaryVariantClass"
+                        [class.sm:min-w-[130px]]="!cancelLabel"
+                      >
+                        @if (primaryLoading) {
+                          <span class="app-loader app-loader--inline loader-inverse" aria-hidden="true">
+                            <span class="minimal-orbit"></span>
+                          </span>
+                        }
+                        {{ primaryLabel }}
+                      </button>
+                    </span>
                   }
                 </div>
               </div>
@@ -165,6 +171,8 @@ export class ActionModalComponent implements OnChanges, OnDestroy {
   @Input() maxWidthClass = 'max-w-[490px]';
   @Input() closeOnBackdrop = true;
   @Input() disablePrimary = false;
+  /** Optional tooltip shown when hovering over a disabled primary button. */
+  @Input() primaryTitle = '';
   /** The primary action is running (e.g. saving): the button shows a loader and cannot be pressed again. */
   @Input() primaryLoading = false;
   @Input() reverseButtons = false;

@@ -603,11 +603,11 @@ export class PermissionMasterComponent {
     const message = `Remove the ${row.tableLabel} permission from ${row.roleName}?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-        title: 'Remove Permission',
-        message,
-        confirmLabel: 'Remove',
-        variant: 'danger'
-      })
+          title: 'Remove Permission',
+          message,
+          confirmLabel: 'Remove',
+          variant: 'danger'
+        })
       : confirm(message);
     if (!confirmed) return;
     this.saving.set(true);

@@ -51,20 +51,39 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
         const url = typeof endpoint.url === 'function' ? endpoint.url(opts.id ?? '') : endpoint.url;
         calls.push({ url, method: endpoint.method, id: opts.id, params: opts.params, body: opts.body });
         if (endpoint.method === 'GET' && url === '/roles/permissions') {
-          // Like the backend: no rows until a filter (search, roleId, tableName, status) is sent.
+          // Like the backend: no rows until a filter (search, processId, roleId, tableName, status) is sent.
           const p = opts.params ?? {};
-          const anyFilter = ['search', 'roleId', 'tableName', 'status'].some(k => p[k] !== undefined);
+          const anyFilter = ['search', 'processId', 'roleId', 'tableName', 'status'].some(k => p[k] !== undefined);
           const roleId = p['roleId'] !== undefined ? Number(p['roleId']) : null;
-          const items = anyFilter ? rows.filter(r => roleId === null || r.roleId === roleId) : [];
+          // processId 5 = "Register and fill OTR": tables Users and News.
+          const processTables = p['processId'] !== undefined ? ['users', 'news'] : null;
+          const items = anyFilter
+            ? rows.filter(r => (roleId === null || r.roleId === roleId) && (!processTables || processTables.includes(r.tableName.toLowerCase())))
+            : [];
+          const granted = (t: string) => roleId === null ? null : rows.some(r => r.roleId === roleId && r.tableName === t);
+          const process = p['processId'] !== undefined
+            ? {
+                process: {
+                  id: 5,
+                  processName: 'Register and fill OTR',
+                  description: 'Users: View. News: View + Add.',
+                  tables: ['Users', 'News'].map((t, i) => ({ tableId: i + 1, tableName: t, sortOrder: i, granted: granted(t) })),
+                  missingTables: roleId === null ? [] : ['Users', 'News'].filter(t => !granted(t)),
+                  nextStep: 'server text'
+                }
+              }
+            : {};
           return of({
             items,
             page: Number(opts.params?.['page'] ?? 1),
             pageSize: Number(opts.params?.['pageSize'] ?? 10),
             totalCount: items.length,
             totalPages: 1,
+            ...process,
             ...(opts.params?.['filter']
               ? {
                   availableFilters: [
+                    { key: 'processId', type: 'select', label: 'Process', options: [{ label: 'Register and fill OTR', value: 5 }] },
                     { key: 'search', type: 'text', label: 'Search' },
                     { key: 'roleId', type: 'select', label: 'Role', options: [{ label: 'superAdmin', value: 1 }, { label: 'admin', value: 2 }] },
                     { key: 'tableName', type: 'select', label: 'Table', options: ['MasterSectors', 'News', 'Users'] },
@@ -110,7 +129,8 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     expect(calls[0].params).toEqual({ page: 1, pageSize: 10, filter: true });
     expect(comp.hasActiveFilter()).toBe(false);
     expect(comp.rows()).toEqual([]);
-    expect(comp.serverFilters()).toHaveLength(4);
+    expect(comp.serverFilters()).toHaveLength(5);
+    expect(comp.processHelp()).toBeNull();
   });
 
   it('builds the filter bar from availableFilters and shows the filtered rows', () => {
@@ -119,6 +139,7 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     expect(calls.at(-1)?.params).toEqual({ page: 1, pageSize: 10, status: 'true' });
     expect(comp.hasActiveFilter()).toBe(true);
     expect(comp.serverFilters().map(f => [f.key, f.type, !!f.searchable])).toEqual([
+      ['processId', 'select', true],
       ['search', 'text', false],
       ['roleId', 'select', true],
       ['tableName', 'select', true],
@@ -216,6 +237,26 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     comp.toggleAccess(comp.rows().find(r => r.id === 20)!, 'get', { target } as any); // only View
     expect(calls.some(c => c.method === 'PUT')).toBe(false);
     expect(target.checked).toBe(true);
+  });
+
+  it('shows the process help, offers the missing tables and ticks them off after adding', () => {
+    const comp = create();
+    comp.setFilters({ processId: '5', roleId: '1' });
+    comp.loadPage(1);
+    expect(calls.at(-1)?.params).toEqual({ page: 1, pageSize: 10, processId: '5', roleId: '1' });
+    expect(comp.rows().map(r => r.tableName)).toEqual(['Users']);
+    const help = comp.processHelp()!;
+    expect(help.missingTables).toEqual(['News']);
+
+    comp.openAddForProcess(help);
+    expect(comp.form.roleId).toBe('1');
+    expect(comp.form.tables).toEqual(['News']);
+    comp.submit();
+    expect(calls.find(c => c.method === 'POST')?.body).toEqual(expect.objectContaining({ roleId: 1, tableName: 'News' }));
+    expect(comp.rows().map(r => r.tableName)).toEqual(['News', 'Users']);
+    expect(comp.processHelp()?.missingTables).toEqual([]);
+    expect(comp.processHelp()?.tables.map(t => t.granted)).toEqual([true, true]);
+    expect(comp.processHelp()?.nextStep).toContain('Every table of this process is granted');
   });
 
   it('validates the add dialog', () => {

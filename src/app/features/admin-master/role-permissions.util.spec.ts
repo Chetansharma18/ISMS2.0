@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { toUserRoleItem } from '../../core/models/role.normalizer';
 import { toRoleTablePermission } from '../../core/models/role.normalizer';
 import { toModuleFilters } from '../modules/table-module.util';
-import { filterPermissionRows, pageInfo, toGrantableTables, toPageRows, toPermissionRows } from './role-permissions.util';
+import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
+import { filterPermissionRows, pageInfo, processHelpOf, toGrantableTables, toPageRows, toPermissionRows } from './role-permissions.util';
 
 const perm = (id: number, roleId: number, tableName: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -82,6 +83,27 @@ describe('role permissions', () => {
     expect(rows[0]).toMatchObject({ roleId: 1008, post: true, key: '1008/Role and Table Permissions' });
     expect(pageInfo(PAGE)).toEqual({ page: 2, pageSize: 10, totalCount: 122 });
     expect(pageInfo({ data: { items: [1, 2] } })).toEqual({ page: 1, pageSize: 10, totalCount: 2 });
+  });
+
+  it('reads the process help of a ?processId= answer', () => {
+    const help = processHelpOf({
+      ...PAGE,
+      process: {
+        id: 3,
+        processName: 'Fill OTR form',
+        description: ' OtrForm: View + Add ',
+        tables: [
+          { tableId: 7, tableName: 'OtrForm', description: 'OTR form', sortOrder: 0, granted: true, permissionId: 12 },
+          { tableId: 9, tableName: 'OtrMeSubmit', description: null, sortOrder: 1, granted: false, permissionId: null }
+        ],
+        missingTables: ['OtrMeSubmit'],
+        nextStep: 'Add a permission for: OtrMeSubmit.'
+      }
+    });
+    expect(help).toMatchObject({ id: 3, processName: 'Fill OTR form', description: 'OtrForm: View + Add', missingTables: ['OtrMeSubmit'] });
+    expect(help?.tables.map(t => [t.tableName, t.granted])).toEqual([['OtrForm', true], ['OtrMeSubmit', false]]);
+    expect(help?.tables[0].label).toBe(humanizeTableName('OtrForm'));
+    expect(processHelpOf(PAGE)).toBeNull();
   });
 
   it('turns every backend filter into a filter-bar filter, whatever its type', () => {

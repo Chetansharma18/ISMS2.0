@@ -11,6 +11,8 @@ import {
   MasterFilterBarComponent,
   PageHeaderComponent,
   PageShellComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
   SwitchComponent,
   TableColumn,
   TableComponent
@@ -29,9 +31,11 @@ import { toModuleFilters } from '../modules/table-module.util';
 import {
   FilterChoice,
   PermissionRow,
+  ProcessHelp,
   filterChoices,
   pageInfo,
   pagedItems,
+  processHelpOf,
   toGrantRows,
   toPageRows,
   toRolePermissionBody
@@ -91,6 +95,8 @@ const emptyForm = (roleId = ''): PermissionForm => ({
     InputDirective,
     PageHeaderComponent,
     PageShellComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
     SwitchComponent,
     TableComponent,
     MasterFilterBarComponent
@@ -122,6 +128,39 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           itemUnit="permissions"
           (resetFilters)="setFilters({})"
         />
+      }
+
+      <!-- Process help (Process Description Master): what the process needs, its tables, and the next step -->
+      @if (processHelp(); as help) {
+        <app-section-card [title]="help.processName" subtitle="Process help: the rows below are this process's tables">
+          @if (canAdd() && roleFilter() && help.missingTables.length > 0) {
+            <button actions appButton size="sm" type="button" (click)="openAddForProcess(help)">
+              <app-icon name="plus" size="sm" />
+              <span>Add missing ({{ help.missingTables.length }})</span>
+            </button>
+          }
+          <div class="space-y-3 text-[13px]">
+            @if (help.description) {
+              <p class="m-0 whitespace-pre-line text-slate-700">{{ help.description }}</p>
+            }
+            <div class="flex flex-wrap items-center gap-2">
+              @for (table of help.tables; track table.tableId; let i = $index) {
+                <app-status-badge
+                  [variant]="table.granted === null ? 'neutral' : table.granted ? 'success' : 'warning'"
+                  [title]="table.description || table.tableName"
+                >
+                  {{ i + 1 }}. {{ table.label }}{{ table.granted === false ? ' (not granted)' : '' }}
+                </app-status-badge>
+              }
+            </div>
+            @if (help.nextStep) {
+              <p class="m-0 flex items-start gap-1.5 font-medium text-slate-800">
+                <app-icon name="info-circle" size="sm" />
+                <span>Next: {{ help.nextStep }}</span>
+              </p>
+            }
+          </div>
+        </app-section-card>
       }
 
       <!-- The backend sends rows only once a filter is chosen -->
@@ -407,11 +446,21 @@ export class PermissionMasterComponent {
     return map;
   });
 
+  /** Help of the process picked in the `processId` filter (from the list answer), or null. */
+  readonly processHelp = signal<ProcessHelp | null>(null);
+
   /** True once a filter value is chosen; before that the backend sends no rows, only the filter definitions. */
   readonly hasActiveFilter = computed(() => Object.keys(this.queryFilters(this.filterValues())).length > 0);
 
   /** The role picked in the backend's `roleId` filter, or '' when none. */
-  private readonly roleFilter = computed(() => this.filterValues()['roleId'] ?? '');
+  protected readonly roleFilter = computed(() => this.filterValues()['roleId'] ?? '');
+
+  /** "Add missing": the Add dialog for the chosen role with the process's tables it does not have yet. */
+  openAddForProcess(help: ProcessHelp): void {
+    this.openAdd();
+    const known = new Set(this.tableChoices().map(t => t.value.toLowerCase()));
+    this.form.tables = help.missingTables.filter(t => known.has(t.toLowerCase()));
+  }
 
   /** Roles for the dialog's role dropdown (value: role id). */
   readonly roleOptions = computed<DropdownItem[]>(() => this.roleChoices().map(r => ({ value: r.value, label: r.label })));
@@ -649,10 +698,30 @@ export class PermissionMasterComponent {
     }
     // Without a filter the screen shows no rows (the backend sends none), so a new row is not shown either.
     if (!this.hasActiveFilter()) return;
+    // A process is picked: the new row counts only if it is one of the process's tables (and its help is ticked off).
+    const help = this.processHelp();
+    if (help) {
+      const name = saved.tableName.toLowerCase();
+      if (!help.tables.some(t => t.tableName.toLowerCase() === name)) return;
+      if (String(saved.roleId) === this.roleFilter()) this.markGranted(help, name);
+    }
     this.totalCount.update(n => n + 1);
     if (this.page() !== 1) return;
     const roleName = saved.roleName || this.roleChoices().find(r => r.value === String(saved.roleId))?.label || '';
     this.rows.set([{ ...saved, roleName }, ...list].slice(0, LIST_PAGE_SIZE).map((r, i) => ({ ...r, sNo: i + 1 })));
+  }
+
+  /** A process table the chosen role now has: ticked in the help, and the next step updated (no new fetch). */
+  private markGranted(help: ProcessHelp, lowerTableName: string): void {
+    const missingTables = help.missingTables.filter(t => t.toLowerCase() !== lowerTableName);
+    this.processHelp.set({
+      ...help,
+      tables: help.tables.map(t => (t.tableName.toLowerCase() === lowerTableName ? { ...t, granted: true } : t)),
+      missingTables,
+      nextStep: missingTables.length > 0
+        ? `Add a permission for: ${missingTables.join(', ')}. Then tick the rights the description asks for.`
+        : 'Every table of this process is granted. Check the View / Add / Edit ticks against the description.'
+    });
   }
 
   /** The filter values to send: the non-empty ones of the filters the backend offers (`{}` before they are known). */
@@ -696,6 +765,7 @@ export class PermissionMasterComponent {
             this.roleChoices.set(filterChoices(res, 'roleId'));
             this.tableChoices.set(filterChoices(res, 'tableName'));
           }
+          this.processHelp.set(processHelpOf(res));
           const info = pageInfo(res, page, LIST_PAGE_SIZE);
           const start = (info.page - 1) * info.pageSize;
           this.rows.set(toPageRows(pagedItems(res).items, item => toRoleTablePermission(item), start));

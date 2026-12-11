@@ -128,6 +128,52 @@ export function toPageRows(items: readonly unknown[], toPermission: (item: unkno
     .map((row, i) => ({ ...row, sNo: start + i + 1 }));
 }
 
+/** One table of the chosen process; `granted` is null when no role is chosen. */
+export interface ProcessHelpTable {
+  tableId: number;
+  tableName: string;
+  label: string;
+  description: string;
+  granted: boolean | null;
+}
+
+/** The `process` block of GET /api/roles/permissions?processId= (a Process Description Master as help). */
+export interface ProcessHelp {
+  id: number;
+  processName: string;
+  description: string;
+  tables: ProcessHelpTable[];
+  /** Tables the chosen role still needs a permission on (table names, as the backend stores them). */
+  missingTables: string[];
+  nextStep: string;
+}
+
+/** The process help in a GET /api/roles/permissions answer, or null when there is none (no processId sent). */
+export function processHelpOf(response: unknown): ProcessHelp | null {
+  const root = asRecord(response);
+  const raw = asRecord(root['process'] ?? root['Process'] ?? asRecord(root['data'])['process']);
+  const id = Number(raw['id']);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  const tables = (Array.isArray(raw['tables']) ? raw['tables'] : []).map(asRecord).map(t => {
+    const tableName = String(t['tableName'] ?? '');
+    return {
+      tableId: Number(t['tableId'] ?? 0),
+      tableName,
+      label: humanizeTableName(tableName),
+      description: String(t['description'] ?? ''),
+      granted: typeof t['granted'] === 'boolean' ? t['granted'] : null
+    };
+  });
+  return {
+    id,
+    processName: String(raw['processName'] ?? ''),
+    description: String(raw['description'] ?? '').trim(),
+    tables,
+    missingTables: Array.isArray(raw['missingTables']) ? raw['missingTables'].map(String) : [],
+    nextStep: String(raw['nextStep'] ?? '')
+  };
+}
+
 /** The paging numbers of a GET /api/roles/permissions page (`page`, `pageSize`, `totalCount`). */
 export function pageInfo(response: unknown, fallbackPage = 1, fallbackSize = 10): { page: number; pageSize: number; totalCount: number } {
   const root = asRecord(response);

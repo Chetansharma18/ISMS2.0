@@ -342,7 +342,10 @@ export class DropdownComponent implements OnDestroy {
   protected readonly enabledItems = computed(() => this.items().filter(item => !item.disabled));
   protected readonly isSearchable = computed(() => {
     this.isOpen();
-    return this.searchable() || (typeof Element !== 'undefined' && !!this.host.nativeElement.closest('[role="dialog"]'));
+    return (
+      this.items().length > 5 &&
+      (this.searchable() || (typeof Element !== 'undefined' && !!this.host.nativeElement.closest('[role="dialog"]')))
+    );
   });
   protected readonly hasPrefixes = computed(() => this.visibleItems().some(item => !!item.prefix));
   protected readonly visibleItems = computed(() => {

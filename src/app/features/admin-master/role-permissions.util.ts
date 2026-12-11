@@ -187,6 +187,18 @@ export function pageInfo(response: unknown, fallbackPage = 1, fallbackSize = 10)
   };
 }
 
+/** Characters a menu name may use; the backend (PermissionMethodRules.NormalizeMenuName) applies the same rule. */
+const MENU_NAME_ALLOWED = /^[\p{L}\p{M}\p{N} &()\-/.,':’]+$/u;
+
+/** A menu name as typed: spaces tidied, null when blank, or `{ error }` when it has characters a name cannot have. */
+export function cleanMenuName(value: string, maxLength = 150): { name: string | null } | { error: string } {
+  const name = value.replace(/\s+/g, ' ').trim();
+  if (!name) return { name: null };
+  if (name.length > maxLength) return { error: `A menu name can be at most ${maxLength} characters.` };
+  if (!MENU_NAME_ALLOWED.test(name)) return { error: "A menu name can use only letters, digits, spaces and & ( ) - / . , ' :" };
+  return { name };
+}
+
 /** Body of POST / PUT /api/roles/permissions (POST also sends roleId and tableName). */
 export function toRolePermissionBody(p: Pick<RoleTablePermission, 'status' | 'get' | 'post' | 'put' | 'enableInMenu' | 'menuCallingName'>): Record<string, unknown> {
   const menuName = p.menuCallingName?.trim();

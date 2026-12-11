@@ -289,6 +289,21 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     expect(comp.form.tables).toEqual(['News', 'Users']); // clearing the process keeps the picked tables
   });
 
+  it('shows no checkbox for a method the backend returns as null', () => {
+    rows.push(row(30, 1, 'superAdmin', 'Renamed Audit Logs', { methodAllowPost: null, methodAllowPut: null }));
+    const comp = createFiltered();
+    const audit = comp.rows().find(r => r.id === 30)!;
+    expect([audit.get, audit.post, audit.put]).toEqual([true, null, null]);
+
+    comp.openEdit(audit);
+    expect(['get', 'post', 'put'].map(k => (comp as any).methodExists(k))).toEqual([true, false, false]);
+    expect((comp as any).presetsApply()).toBe(false);
+
+    comp.openAdd();
+    expect((comp as any).methodExists('post')).toBe(true);
+    expect((comp as any).presetsApply()).toBe(true);
+  });
+
   it('validates the add dialog', () => {
     const comp = create();
     comp.openAdd();

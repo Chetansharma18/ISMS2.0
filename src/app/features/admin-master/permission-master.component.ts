@@ -32,6 +32,7 @@ import {
   FilterChoice,
   PermissionRow,
   ProcessHelp,
+  cleanMenuName,
   filterChoices,
   pageInfo,
   pagedItems,
@@ -231,7 +232,8 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       <ng-template #accessTpl let-row>
         <div class="flex items-center gap-4 select-none py-1">
           @for (opt of accessOptions; track opt.key) {
-            @if (row[opt.key] !== null && (opt.key === 'get' || !isReadOnlyTable(row.tableName))) {
+            <!-- null from the backend = the method does not exist for this table (e.g. Add / Edit on Audit Logs) -->
+            @if (row[opt.key] !== null) {
               <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700" [class.cursor-pointer]="canEdit()">
                 <input
                   type="checkbox"
@@ -394,8 +396,8 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           <div>
             <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <label class="font-medium text-slate-700">Access*</label>
-              <!-- One-click presets -->
-              <div class="flex flex-wrap items-center gap-1.5">
+              <!-- One-click presets (not for a table that lacks a method, e.g. Audit Logs) -->
+              <div class="flex flex-wrap items-center gap-1.5" [class.hidden]="!presetsApply()">
                 @for (preset of accessPresets; track preset.label) {
                   <button
                     appButton
@@ -415,10 +417,13 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               [class.border-slate-200]="!(submitted() && !hasAccess())"
             >
               @for (opt of accessOptions; track opt.key) {
-                <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
-                  <input type="checkbox" class="h-4 w-4 cursor-pointer accent-primary" [(ngModel)]="form[opt.key]" />
-                  <span>{{ opt.label }}</span>
-                </label>
+                <!-- A method that does not exist for the edited table (null) has no checkbox -->
+                @if (methodExists(opt.key)) {
+                  <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+                    <input type="checkbox" class="h-4 w-4 cursor-pointer accent-primary" [(ngModel)]="form[opt.key]" />
+                    <span>{{ opt.label }}</span>
+                  </label>
+                }
               }
             </div>
             @if (submitted() && !hasAccess()) {
@@ -612,8 +617,18 @@ export class PermissionMasterComponent {
   // /api/roles/permissions: a permission is switched off with its Active switch.
   readonly canAdd = computed(() => this.tableAccess.can('RolePermissions', 'POST'));
 
-  isReadOnlyTable(tableName: string): boolean {
-    return tableName.trim().toLowerCase() === 'auditlogs';
+  /**
+   * True when the method exists for the dialog's row: an edited row's null flag (from the backend) has no checkbox.
+   * In Add every method is offered; the backend stores null itself for a table without it.
+   */
+  protected methodExists(key: AccessKey): boolean {
+    const row = this.editing();
+    return !row || row[key] !== null;
+  }
+
+  /** The presets only make sense when every method exists for the row. */
+  protected presetsApply(): boolean {
+    return this.accessOptions.every(o => this.methodExists(o.key));
   }
   readonly canEdit = computed(() => this.tableAccess.can('RolePermissions', 'PUT'));
 
@@ -706,6 +721,14 @@ export class PermissionMasterComponent {
   submit(): void {
     this.submitted.set(true);
     if (!this.form.roleId || this.form.tables.length === 0 || !this.hasAccess()) return;
+    if (this.form.enableInMenu && this.form.menuCallingName.trim()) {
+      const cleaned = cleanMenuName(this.form.menuCallingName);
+      if ('error' in cleaned) {
+        this.notifications.warning(cleaned.error);
+        return;
+      }
+      this.form.menuCallingName = cleaned.name ?? '';
+    }
 
     const roleId = this.form.roleId;
     const single = this.form.tables.length === 1;
@@ -779,9 +802,15 @@ export class PermissionMasterComponent {
 
   /** The row's menu name, saved when the field is left; empty uses the table name. */
   saveMenuName(row: PermissionRow, value: string): void {
-    const name = value.trim().slice(0, 150);
-    if (name === (row.menuCallingName ?? '').trim()) return;
-    this.update(row, { ...row, menuCallingName: name || null });
+    const cleaned = cleanMenuName(value);
+    if ('error' in cleaned) {
+      this.notifications.warning(cleaned.error);
+      // Redraw the row so the box shows the saved name again.
+      this.rows.update(list => list.map(r => (r.id === row.id ? { ...r } : r)));
+      return;
+    }
+    if ((cleaned.name ?? '') === (row.menuCallingName ?? '').trim()) return;
+    this.update(row, { ...row, menuCallingName: cleaned.name });
   }
 
   /** PATCH /api/roles/permissions/{id}/status. */

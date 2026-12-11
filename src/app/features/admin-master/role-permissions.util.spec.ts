@@ -3,7 +3,7 @@ import { toUserRoleItem } from '../../core/models/role.normalizer';
 import { toRoleTablePermission } from '../../core/models/role.normalizer';
 import { toModuleFilters } from '../modules/table-module.util';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
-import { filterPermissionRows, pageInfo, processHelpOf, toGrantableTables, toPageRows, toPermissionRows } from './role-permissions.util';
+import { cleanMenuName, filterPermissionRows, pageInfo, processHelpOf, toGrantableTables, toPageRows, toPermissionRows } from './role-permissions.util';
 
 const perm = (id: number, roleId: number, tableName: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -104,6 +104,15 @@ describe('role permissions', () => {
     expect(help?.tables.map(t => [t.tableName, t.granted])).toEqual([['OtrForm', true], ['OtrMeSubmit', false]]);
     expect(help?.tables[0].label).toBe(humanizeTableName('OtrForm'));
     expect(processHelpOf(PAGE)).toBeNull();
+  });
+
+  it('accepts real menu names and refuses pasted JSON', () => {
+    expect(cleanMenuName('  Configure   EOI ')).toEqual({ name: 'Configure EOI' });
+    expect(cleanMenuName("News & Updates (Officer's)")).toEqual({ name: "News & Updates (Officer's)" });
+    expect(cleanMenuName('योजना सूची')).toEqual({ name: 'योजना सूची' });
+    expect(cleanMenuName('   ')).toEqual({ name: null });
+    expect(cleanMenuName('{ "id": 467, "roleId": 1000 }')).toHaveProperty('error');
+    expect(cleanMenuName('a'.repeat(151))).toHaveProperty('error');
   });
 
   it('turns every backend filter into a filter-bar filter, whatever its type', () => {

@@ -172,7 +172,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
         />
       } @else {
         <app-table
-          [columns]="columns"
+          [columns]="columns()"
           [data]="rows()"
           [loading]="loading()"
           [pagination]="true"
@@ -481,14 +481,18 @@ export class PermissionMasterComponent {
   }
   readonly canEdit = computed(() => this.tableAccess.can('RolePermissions', 'PUT'));
 
-  readonly columns: TableColumn<PermissionRow>[] = [
+  private static readonly ROLE_COLUMN: TableColumn<PermissionRow> =
+    { key: 'roleName', label: 'Role', cellClass: 'min-w-[140px] font-medium text-slate-700' };
+
+  /** The table's columns. The Role column is left out while a role is picked in the filter: every row is that role. */
+  readonly columns = computed<TableColumn<PermissionRow>[]>(() => [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
-    { key: 'roleName', label: 'Role', cellClass: 'min-w-[140px] font-medium text-slate-700' },
+    ...(this.roleFilter() ? [] : [PermissionMasterComponent.ROLE_COLUMN]),
     { key: 'table', label: 'Table', type: 'custom' },
     { key: 'access', label: 'Access', type: 'custom', cellClass: 'min-w-[260px]' },
     { key: 'menu', label: 'Menu', type: 'custom', cellClass: 'min-w-[240px]' },
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[160px]' }
-  ];
+  ]);
 
   protected readonly rowClass = (row: PermissionRow): string => (row.status ? 'bg-white' : 'opacity-60 !bg-slate-100/70');
 

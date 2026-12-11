@@ -259,6 +259,15 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     expect(comp.processHelp()?.nextStep).toContain('Every table of this process is granted');
   });
 
+  it('hides the Role column while a role is picked in the filter', () => {
+    const comp = createFiltered();
+    expect(comp.columns().map(c => c.key)).toContain('roleName');
+    comp.setFilters({ status: 'true', roleId: '1' });
+    expect(comp.columns().map(c => c.key)).not.toContain('roleName');
+    comp.setFilters({ status: 'true' });
+    expect(comp.columns().map(c => c.key)).toContain('roleName');
+  });
+
   it('validates the add dialog', () => {
     const comp = create();
     comp.openAdd();

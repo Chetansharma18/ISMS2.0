@@ -4,6 +4,7 @@ import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
+import { environment } from '../../../../environments/environment';
 import { PermissionService } from '../../permissions/permission.service';
 import { AspirantPortalService } from '../../../features/aspirant/services/aspirant-portal.service';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
@@ -339,7 +340,30 @@ export class SidebarComponent {
   private readonly tableAccess = inject(TableAccessService);
   /** With real (RajSSO) sign-in the sidebar shows only what GET /auth/permissions allows. */
   readonly permissionDriven = computed(() => !this.authService.isMockAuth() && !!this.currentUser());
-  readonly navGroups = this.tableAccess.navGroups;
+  readonly navGroups = computed(() => {
+    const groups = this.tableAccess.navGroups();
+    if (environment.production) return groups;
+    const alreadyHas = groups.some(g => g.items.some(i => i.route === '/admin/master/payment-master'));
+    const canPreviewMaster =
+      this.tableAccess.can('SchemeMasters', 'GET') ||
+      this.tableAccess.can('Roles', 'GET') ||
+      this.tableAccess.can('Users', 'GET') ||
+      this.tableAccess.can('EoiNotices', 'GET');
+    if (alreadyHas || !canPreviewMaster) return groups;
+
+    const previewItem = {
+      key: 'PaymentPolicies',
+      label: 'Payment Master',
+      route: '/admin/master/payment-master',
+      query: undefined as Record<string, string> | undefined,
+      title: 'Payment Master (Preview)'
+    };
+    const masterIdx = groups.findIndex(g => /master/i.test(g.label));
+    if (masterIdx >= 0) {
+      return groups.map((g, idx) => (idx === masterIdx ? { ...g, items: [...g.items, previewItem] } : g));
+    }
+    return [...groups, { label: 'Master', standalone: false, items: [previewItem] }];
+  });
   readonly permissionsLoading = this.tableAccess.loading;
   readonly permissionsFailed = this.tableAccess.failed;
 

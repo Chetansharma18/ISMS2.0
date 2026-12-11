@@ -1,6 +1,8 @@
 import { BatchRecord } from '../../../features/sdc/models/batch.model';
 import { resolveMock } from '../mock.config';
 import { CameraBatchItem } from '../../models/camera.model';
+import { environment } from '../../../../environments/environment';
+import { SCHEME_PAYMENT_PREVIEW_SCENARIOS } from './scheme-payments.mock';
 export interface MockBatchItem {
   id: string;
   batchCode: string;
@@ -130,6 +132,39 @@ function daysFromToday(days: number): string {
 const OPEN_BATCH_START = daysFromToday(30);
 const OPEN_BATCH_FREEZE = daysFromToday(23);
 const OPEN_BATCH_END = daysFromToday(30 + 92);
+
+const paymentPreviewBatches: BatchRecord[] = environment.production ? [] :
+  SCHEME_PAYMENT_PREVIEW_SCENARIOS.flatMap(({ assignment, milestones }) => {
+    const first = milestones[0];
+    if (!assignment || !first) return [];
+    return [{
+      id: assignment.batchId,
+      batchCode: first.batchCode,
+      batchName: 'Payments development fixture',
+      scheme: first.schemeName,
+      sdcId: 'sdc-101',
+      sdcCode: 'SDC-0001',
+      sdcName: 'Jaipur Skill Center',
+      tpName: 'Company 1',
+      sector: 'IT-ITES',
+      courseName: 'Domestic Data Entry Operator',
+      qpCode: 'SSC/Q2212',
+      courseVersion: 'NSQF v1.2',
+      totalHours: 400,
+      maxStrength: 30,
+      startDate: '2026-03-20',
+      endDate: '2027-03-01',
+      startTime: '09:00',
+      endTime: '15:00',
+      faculty: [],
+      status: 'ONGOING',
+      approvalStatus: 'APPROVED',
+      mappedAspirantsCount: 0,
+      biometricAttendanceRate: 0,
+      trainees: [],
+      createdAt: '2026-03-15T00:00:00Z'
+    }];
+  });
 
 export const INITIAL_BATCH_RECORDS: BatchRecord[] = resolveMock([
   {
@@ -702,5 +737,6 @@ export const INITIAL_BATCH_RECORDS: BatchRecord[] = resolveMock([
     biometricAttendanceRate: 0,
     createdAt: '2026-09-26T11:00:00.000Z',
     trainees: []
-  }
+  },
+  ...paymentPreviewBatches
 ]);

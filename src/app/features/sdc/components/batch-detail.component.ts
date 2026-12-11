@@ -4,7 +4,8 @@ import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { BatchService } from '../services/batch.service';
 import { BatchRecord } from '../models/batch.model';
 import { PermissionService } from '../../../core/permissions/permission.service';
-import { ButtonComponent, IconComponent, PageShellComponent } from '../../../shared';
+import { ButtonComponent, FilterTabsComponent, IconComponent, PageShellComponent } from '../../../shared';
+import { BatchPaymentsComponent } from '../../scheme-payments/components/batch-payments.component';
 import { BatchReviewToolbarComponent } from './batch-detail/batch-review-toolbar.component';
 import { BatchDecisionRecordComponent } from './batch-detail/batch-decision-record.component';
 import { BatchDecisionModalComponent, BatchDecisionMode, BatchDecisionSubmission } from './batch-detail/batch-decision-modal.component';
@@ -33,13 +34,15 @@ const DEFAULT_CAPACITY = 30;
   imports: [
     RouterModule,
     ButtonComponent,
+    FilterTabsComponent,
     IconComponent,
     PageShellComponent,
     BatchReviewToolbarComponent,
     BatchDecisionRecordComponent,
     BatchDecisionModalComponent,
     BatchReviewSectionsComponent,
-    BatchViewComponent
+    BatchViewComponent,
+    BatchPaymentsComponent
   ],
   template: `
     <app-page-shell>
@@ -116,7 +119,12 @@ const DEFAULT_CAPACITY = 30;
           <app-batch-decision-record [batch]="b" />
           <app-batch-review-sections [batch]="b" />
         } @else {
-          <app-batch-view [batch]="b" />
+          <app-filter-tabs ariaLabel="Batch details sections" [options]="tabs" [(value)]="activeTab" />
+          @if (activeTab() === 'payments') {
+            <app-batch-payments [batch]="b" />
+          } @else {
+            <app-batch-view [batch]="b" />
+          }
         }
 
         @if (modal(); as mode) {
@@ -156,6 +164,11 @@ export class BatchDetailComponent implements OnInit {
   batchId = signal<string>('');
   successMessage = signal<string>('');
   errorMessage = signal<string>('');
+  protected readonly tabs = [
+    { id: 'details', label: 'Batch Details' },
+    { id: 'payments', label: 'Payments & Claims' }
+  ];
+  protected readonly activeTab = signal('details');
 
   /** The review action whose dialog is open, or null. */
   readonly modal = signal<BatchDecisionMode | null>(null);
@@ -178,6 +191,7 @@ export class BatchDetailComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const id = params.get('id') || params.get('batchId') || '';
+      if (id !== this.batchId()) this.activeTab.set('details');
       this.batchId.set(id);
     });
   }

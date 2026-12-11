@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   MasterCrudPageComponent,
   MasterCrudConfig,
@@ -75,7 +76,7 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
   columns: COLUMNS,
   hasStatus: true,
   hideViewAction: true,
-  actionColumnWidth: 'w-44 min-w-[175px]',
+  actionColumnWidth: 'w-52 min-w-[205px]',
   modalWidthClass: 'max-w-[840px]',
   filters: [
     {
@@ -221,6 +222,22 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
 
         <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
 
+        <!-- Payment Rules Button -->
+        <button
+          appButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          type="button"
+          (click)="$event.stopPropagation(); openPaymentRules(item)"
+          title="Payment Rules"
+          aria-label="Payment Rules"
+        >
+          <app-icon name="document" size="sm" class="text-[#7C0E44]" />
+        </button>
+
+        <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
+
         <!-- Edit Button -->
         <button
           appButton
@@ -262,6 +279,7 @@ export class SchemeMasterComponent {
   private permissionService = inject(PermissionService);
   private dataEngine = inject(DataEngineService);
   private notificationService = inject(NotificationService);
+  private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   private schemeRepo = this.dataEngine.for<SchemeMasterItem>('SCHEME_MASTERS', { idKey: 'id' });
@@ -369,5 +387,11 @@ export class SchemeMasterComponent {
     }
     this.editingItemId.set(null);
     this.cdr.markForCheck();
+  }
+
+  openPaymentRules(item: SchemeMasterItem): void {
+    void this.router.navigate(['/admin/master/payment-master'], {
+      queryParams: { schemeId: item.id }
+    });
   }
 }

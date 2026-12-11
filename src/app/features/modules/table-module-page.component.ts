@@ -35,6 +35,7 @@ import { FormSelectComponent } from '../../shared/components/form-controls/form-
 import { FormTextareaComponent } from '../../shared/components/form-controls/form-textarea/form-textarea.component';
 import { FormFileUploadComponent } from '../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
+import { TableSkeletonComponent } from '../../shared/components/table-skeleton/table-skeleton.component';
 import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
 import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
 import { TableMetadataService } from '../../core/permissions/table-metadata.service';
@@ -56,7 +57,6 @@ import {
   toModuleItem
 } from './table-module.util';
 
-const METHOD_LABELS: Record<string, string> = { GET: 'View', POST: 'Add', PUT: 'Edit', DELETE: 'Delete' };
 
 type LoadState =
   | { status: 'idle' }
@@ -141,7 +141,8 @@ interface FormStepSummary {
     FormSelectComponent,
     FormTextareaComponent,
     FormFileUploadComponent,
-    FormSectionComponent
+    FormSectionComponent,
+    TableSkeletonComponent
   ],
   template: `
     @if (crudConfig(); as config) {
@@ -379,9 +380,8 @@ interface FormStepSummary {
             <app-empty-state title="No data found" />
           }
           @case ('loading') {
-            <app-section-card title="Records">
-              <app-table [columns]="[]" [data]="[]" [loading]="true" />
-            </app-section-card>
+            <!-- Placeholder in the shape of the table screen (filters, header row, rows) until the data arrives -->
+            <app-table-skeleton [rows]="8" [columns]="5" [filters]="2" />
           }
           @case ('ready') {
             @if (s.data.rows) {
@@ -461,10 +461,7 @@ interface FormStepSummary {
                         <app-icon name="print" size="xs" />
                         <span>Print / PDF</span>
                       </button>
-                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700">
-                        <app-icon name="shield-check" size="xs" class="text-emerald-600" />
-                        <span>Access: {{ access() || 'View' }}</span>
-                      </span>
+
                     </div>
                   </div>
 
@@ -1093,8 +1090,6 @@ interface FormStepSummary {
             }
           }
         }
-
-        <p class="mt-6 text-xs text-slate-400">Your access: {{ access() || 'None' }}</p>
         }
       </app-page-shell>
     }
@@ -1116,7 +1111,6 @@ export class TableModulePageComponent {
     const table = this.table();
     return table ? menuLabel(table) : humanizeTableName(this.tableName());
   });
-  protected readonly access = computed(() => (this.table()?.methods ?? []).map(m => METHOD_LABELS[m] ?? m).join(', '));
 
   /** Returns true if the user has Add (POST) permission on this specific module / table */
   protected readonly canAdd = computed(() => {

@@ -162,7 +162,10 @@ const ADD_FORM = '\u0000add';
           <ng-container *ngTemplateOutlet="formFieldsTemplate" />
 
           @if (isUpdateDisabled()) {
-            <span pageFooter class="mr-auto text-xs text-slate-400">No changes made yet. Modify a field to enable Update.</span>
+            <span pageFooter class="mr-auto inline-flex items-center gap-1.5 text-xs text-slate-400">
+              <app-icon name="info-circle" size="sm" class="shrink-0" />
+              <span>No changes made yet. Modify a field to enable Update.</span>
+            </span>
           }
           <button
             pageFooter
@@ -273,7 +276,10 @@ const ADD_FORM = '\u0000add';
             <div class="mt-4 font-sans text-[13px] space-y-4">
               <ng-container *ngTemplateOutlet="formFieldsTemplate" />
               @if (isUpdateDisabled()) {
-                <p class="m-0 text-xs text-slate-400">No changes made yet. Modify a field to enable Update.</p>
+                <p class="m-0 flex items-center gap-1.5 text-xs text-slate-400">
+                  <app-icon name="info-circle" size="sm" class="shrink-0" />
+                  <span>No changes made yet. Modify a field to enable Update.</span>
+                </p>
               }
             </div>
           </app-action-modal>

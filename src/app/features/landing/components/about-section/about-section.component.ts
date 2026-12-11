@@ -85,8 +85,8 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
               onerror="this.src='/center-photos/center-building.jpg'"
               class="about-isms__image"
             />
-            <figcaption class="m-0 mt-2 font-sans text-[12px] font-normal leading-normal text-[#64748B]">
-              Skill development and training ecosystem
+            <figcaption class="m-0 mt-2 font-sans text-[12px] font-bold text-center leading-normal text-[#475569]">
+              Skill Development and Training Ecosystem
             </figcaption>
           </figure>
 

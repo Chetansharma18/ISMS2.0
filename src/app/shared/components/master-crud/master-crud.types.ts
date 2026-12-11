@@ -43,6 +43,8 @@ export interface MasterFilterConfig {
   /** Options whose sent value differs from the label (e.g. backend `{ label: 'Active', value: true }`). */
   choices?: { value: string; label: string }[];
   placeholder?: string;
+  /** 'select' only: a search box inside the dropdown to find an option by typing (long lists such as roles, tables). */
+  searchable?: boolean;
 }
 
 /** One page request of a server-paged list (backend filters, see `MasterCrudConfig.serverList`). */

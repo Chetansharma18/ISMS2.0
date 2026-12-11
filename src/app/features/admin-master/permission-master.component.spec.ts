@@ -51,33 +51,39 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
         const url = typeof endpoint.url === 'function' ? endpoint.url(opts.id ?? '') : endpoint.url;
         calls.push({ url, method: endpoint.method, id: opts.id, params: opts.params, body: opts.body });
         if (endpoint.method === 'GET' && url === '/roles/permissions') {
-          if (opts.params?.['filter']) {
-            return of({
-              items: [],
-              totalPages: 1,
-              availableFilters: [
-                { key: 'roleId', options: [{ label: 'superAdmin', value: 1 }, { label: 'admin', value: 2 }] },
-                { key: 'tableName', options: ['MasterSectors', 'News', 'Users'] }
-              ]
-            });
-          }
-          const roleId = Number(opts.params?.['roleId']);
-          return of({ items: rows.filter(r => r.roleId === roleId), totalPages: 1 });
+          // Like the backend: no rows until a filter (search, roleId, tableName, status) is sent.
+          const p = opts.params ?? {};
+          const anyFilter = ['search', 'roleId', 'tableName', 'status'].some(k => p[k] !== undefined);
+          const roleId = p['roleId'] !== undefined ? Number(p['roleId']) : null;
+          const items = anyFilter ? rows.filter(r => roleId === null || r.roleId === roleId) : [];
+          return of({
+            items,
+            page: Number(opts.params?.['page'] ?? 1),
+            pageSize: Number(opts.params?.['pageSize'] ?? 10),
+            totalCount: items.length,
+            totalPages: 1,
+            ...(opts.params?.['filter']
+              ? {
+                  availableFilters: [
+                    { key: 'search', type: 'text', label: 'Search' },
+                    { key: 'roleId', type: 'select', label: 'Role', options: [{ label: 'superAdmin', value: 1 }, { label: 'admin', value: 2 }] },
+                    { key: 'tableName', type: 'select', label: 'Table', options: ['MasterSectors', 'News', 'Users'] },
+                    { key: 'status', type: 'boolean', label: 'Status', options: [{ label: 'Active', value: true }, { label: 'Inactive', value: false }] }
+                  ]
+                }
+              : {})
+          });
         }
         if (endpoint.method === 'POST' && url === '/roles/permissions') {
-          const created = { id: 100 + rows.length, roleName: '', ...opts.body };
+          const created = { id: 100 + rows.length, roleName: opts.body.roleId === 2 ? 'admin' : '', ...opts.body };
           rows.push(created);
-          return of(created);
+          return of({ ...created });
         }
-        if (endpoint.method === 'PUT') {
+        if (endpoint.method === 'PUT' || endpoint.method === 'PATCH') {
           const target = rows.find(r => r.id === Number(opts.id));
-          Object.assign(target, opts.body);
-          return of(target);
-        }
-        if (endpoint.method === 'PATCH') {
-          const target = rows.find(r => r.id === Number(opts.id));
-          target.status = opts.body.status;
-          return of(target);
+          if (!target) return throwError(() => new Error('not found'));
+          Object.assign(target, endpoint.method === 'PATCH' ? { status: opts.body.status } : opts.body);
+          return of({ ...target });
         }
         return throwError(() => new Error('unexpected call ' + endpoint.method + ' ' + url));
       }
@@ -90,28 +96,53 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     return runInInjectionContext(injector, () => new PermissionMasterComponent());
   }
 
-  it('takes the roles and tables from availableFilters and shows no rows until a role is chosen', () => {
+  /** The screen with the Status filter set to Active, so the backend sends every role's rows. */
+  function createFiltered(): PermissionMasterComponent {
     const comp = create();
-    expect(calls[0]).toMatchObject({ method: 'GET', url: '/roles/permissions', params: expect.objectContaining({ filter: true }) });
-    expect(comp.roleOptions().map(o => [o.value, o.label])).toEqual([['1', 'superAdmin'], ['2', 'admin']]);
-    expect(comp.tableOptions().map(o => o.value)).toEqual(['MasterSectors', 'News', 'Users']);
-    expect(comp.visibleRows()).toEqual([]);
+    comp.setFilters({ status: 'true' });
+    comp.loadPage(1);
+    return comp;
+  }
+
+  it('first reads only the filters: no rows until a filter is chosen', () => {
+    const comp = create();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].params).toEqual({ page: 1, pageSize: 10, filter: true });
+    expect(comp.hasActiveFilter()).toBe(false);
+    expect(comp.rows()).toEqual([]);
+    expect(comp.serverFilters()).toHaveLength(4);
   });
 
-  it('reads the chosen role\'s rows with ?roleId=', () => {
+  it('builds the filter bar from availableFilters and shows the filtered rows', () => {
+    const comp = createFiltered();
+    expect(calls[0]).toMatchObject({ method: 'GET', url: '/roles/permissions', params: expect.objectContaining({ filter: true, page: 1 }) });
+    expect(calls.at(-1)?.params).toEqual({ page: 1, pageSize: 10, status: 'true' });
+    expect(comp.hasActiveFilter()).toBe(true);
+    expect(comp.serverFilters().map(f => [f.key, f.type, !!f.searchable])).toEqual([
+      ['search', 'text', false],
+      ['roleId', 'select', true],
+      ['tableName', 'select', true],
+      ['status', 'select', true]
+    ]);
+    expect(comp.roleOptions().map(o => [o.value, o.label])).toEqual([['1', 'superAdmin'], ['2', 'admin']]);
+    expect(comp.tableOptions().map(o => o.value)).toEqual(['MasterSectors', 'News', 'Users']);
+    expect(comp.rows().map(r => [r.sNo, r.roleName, r.tableName])).toEqual([[1, 'superAdmin', 'Users'], [2, 'admin', 'MasterSectors']]);
+    expect(comp.totalCount()).toBe(2);
+  });
+
+  it('sends the chosen filters back as query parameters and asks for the filters only once', async () => {
     const comp = create();
-    comp.setFilterValues({ role: 'admin' });
-    expect(comp.roleFilter()).toBe('2');
-    expect(calls.at(-1)).toMatchObject({ method: 'GET', params: expect.objectContaining({ roleId: '2' }) });
-    expect(comp.visibleRows().map(r => [r.tableName, r.sNo, r.menuCallingName])).toEqual([['MasterSectors', 1, 'Sectors']]);
-    comp.setFilterValues({});
-    expect(comp.visibleRows()).toEqual([]);
+    comp.setFilters({ roleId: '2', unknownKey: 'x', search: '' });
+    await new Promise(r => setTimeout(r, 450));
+    const last = calls.at(-1)!;
+    expect(last.params).toEqual({ page: 1, pageSize: 10, roleId: '2' });
+    expect(comp.rows().map(r => [r.tableName, r.menuCallingName])).toEqual([['MasterSectors', 'Sectors']]);
   });
 
   it('adds new tables with POST and updates a table the role already has with PUT', () => {
-    const comp = create();
-    comp.setFilterValues({ role: 'admin' });
+    const comp = createFiltered();
     comp.openAdd();
+    comp.form.roleId = '2';
     comp.form.tables = ['News', 'MasterSectors'];
     comp.form.post = true;
     comp.submit();
@@ -124,40 +155,65 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     expect(put?.url).toBe('/roles/permissions/20');
     expect(put?.body).toEqual(expect.objectContaining({ methodAllowPost: true }));
     expect(comp.modalOpen()).toBe(false);
-    expect(comp.visibleRows().map(r => r.tableName)).toEqual(['MasterSectors', 'News']);
+    // No new fetch: the created row goes on top, the updated one is replaced where it is.
+    const lists = calls.filter(c => c.method === 'GET' && c.params?.['page'] !== undefined && c.params?.['pageSize'] === 10);
+    expect(lists).toHaveLength(2); // the first load and the filtered one, none after the save
+    expect(comp.rows().map(r => [r.sNo, r.tableName, r.roleName, r.post])).toEqual([
+      [1, 'News', 'admin', true],
+      [2, 'Users', 'superAdmin', false],
+      [3, 'MasterSectors', 'admin', true]
+    ]);
+    expect(comp.totalCount()).toBe(3);
     expect(refreshes).toBe(1);
   });
 
-  it('saves an access tick and the menu fields with PUT {id}', () => {
-    const comp = create();
-    comp.setFilterValues({ role: 'superAdmin' });
-    comp.toggleAccess(comp.visibleRows()[0], 'post', { target: { checked: true } } as any);
-    expect(calls.at(-2)).toMatchObject({ method: 'PUT', url: '/roles/permissions/10' });
-    expect(comp.visibleRows()[0].post).toBe(true);
+  it('shows the saved row from the PUT answer without reading the list again', () => {
+    const comp = createFiltered();
+    const before = calls.length;
+    comp.toggleAccess(users(comp), 'post', { target: { checked: true } } as any);
+    expect(calls.slice(before).map(c => c.method)).toEqual(['PUT']);
+    expect(users(comp)).toMatchObject({ post: true, sNo: 1, roleName: 'superAdmin' });
+  });
 
-    comp.toggleMenu(comp.visibleRows()[0], true);
-    comp.saveMenuName(comp.visibleRows()[0], '  Portal Users ');
+  it('puts a row back to its saved values when the save fails', () => {
+    const comp = createFiltered();
+    rows[0].id = 999; // the backend no longer finds row 10: PUT fails
+    const shown = users(comp);
+    comp.toggleAccess(shown, 'post', { target: { checked: true } } as any);
+    expect(comp.saving()).toBe(false);
+    expect(users(comp)).toMatchObject({ post: false });
+    expect(users(comp)).not.toBe(shown); // redrawn, so the ticked checkbox is cleared
+  });
+
+  const users = (comp: PermissionMasterComponent) => comp.rows().find(r => r.id === 10)!;
+
+  it('saves an access tick and the menu fields with PUT {id}', () => {
+    const comp = createFiltered();
+    comp.toggleAccess(users(comp), 'post', { target: { checked: true } } as any);
+    expect(calls.at(-1)).toMatchObject({ method: 'PUT', url: '/roles/permissions/10' });
+    expect(users(comp).post).toBe(true);
+
+    comp.toggleMenu(users(comp), true);
+    comp.saveMenuName(users(comp), '  Portal Users ');
     const puts = calls.filter(c => c.method === 'PUT');
     expect(puts.at(-1)?.body).toEqual(expect.objectContaining({ enableInMenu: true, menuCallingName: 'Portal Users' }));
 
-    comp.saveMenuName(comp.visibleRows()[0], 'Portal Users');
+    comp.saveMenuName(users(comp), 'Portal Users');
     expect(calls.filter(c => c.method === 'PUT')).toHaveLength(puts.length); // unchanged: not saved again
   });
 
   it('switches a permission off with PATCH {id}/status (there is no delete)', () => {
-    const comp = create();
-    comp.setFilterValues({ role: 'superAdmin' });
-    comp.toggleStatus(comp.visibleRows()[0]);
+    const comp = createFiltered();
+    comp.toggleStatus(users(comp));
     expect(calls.find(c => c.method === 'PATCH')).toMatchObject({ url: '/roles/permissions/10/status', body: { status: false } });
-    expect(comp.visibleRows()[0].status).toBe(false);
+    expect(users(comp).status).toBe(false);
     expect(calls.some(c => c.method === 'DELETE')).toBe(false);
   });
 
   it('refuses to leave a permission without any access right', () => {
-    const comp = create();
-    comp.setFilterValues({ role: 'admin' });
+    const comp = createFiltered();
     const target = { checked: false };
-    comp.toggleAccess(comp.visibleRows()[0], 'get', { target } as any); // only View
+    comp.toggleAccess(comp.rows().find(r => r.id === 20)!, 'get', { target } as any); // only View
     expect(calls.some(c => c.method === 'PUT')).toBe(false);
     expect(target.checked).toBe(true);
   });

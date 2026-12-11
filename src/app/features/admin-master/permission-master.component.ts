@@ -17,7 +17,7 @@ import {
 } from '../../shared';
 import type { MasterFilterConfig } from '../../shared/components/master-crud/master-crud.types';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
-import { EMPTY, Observable, expand, forkJoin, map, of, reduce, switchMap } from 'rxjs';
+import { EMPTY, Observable, Subject, debounceTime, distinctUntilChanged, expand, forkJoin, map, of, reduce, switchMap } from 'rxjs';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
 import type { RoleTablePermission } from '../../core/models/admin-masters.model';
@@ -25,13 +25,15 @@ import { toRoleTablePermission } from '../../core/models/role.normalizer';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
 import { NotificationService } from '../../core/services/notification.service';
+import { toModuleFilters } from '../modules/table-module.util';
 import {
   FilterChoice,
   PermissionRow,
   filterChoices,
-  filterPermissionRows,
+  pageInfo,
   pagedItems,
   toGrantRows,
+  toPageRows,
   toRolePermissionBody
 } from './role-permissions.util';
 
@@ -65,10 +67,11 @@ const emptyForm = (roleId = ''): PermissionForm => ({
 });
 
 /**
- * Role Permissions, on the backend's RolePermissions endpoint (`/api/roles/permissions`, or the table's `apiEndpoint`
- * from GET /auth/permissions):
- * - roles and tables to choose: the list's `availableFilters` (GET ?filter=true);
- * - rows: GET ?roleId= for the role chosen in the filter bar (all pages);
+ * Role Permissions, on the backend's RolePermissions endpoint (`/api/roles/permissions`):
+ * - the filter bar is the list's `availableFilters` (GET ?filter=true), whatever filters the backend sends;
+ *   their values go back as query parameters, so a filter added on the backend shows up here by itself;
+ * - rows: one server page at a time (newest change first), re-read on every page or filter change;
+ * - roles and tables for the dialog: the `roleId` and `tableName` filter options;
  * - add: POST per table (a table the role already has is updated with PUT {id} instead);
  * - edit, the access ticks and the menu fields: PUT {id}; the Active switch: PATCH {id}/status;
  * - there is no delete: a permission is switched off with its Active switch.
@@ -106,36 +109,41 @@ const emptyForm = (roleId = ''): PermissionForm => ({
         }
       </app-page-header>
 
-      <!-- The masters' shared filter bar: search, grant status and role -->
-      <app-master-filter-bar
-        [(searchQuery)]="searchQuery"
-        searchPlaceholder="Search by table or menu name..."
-        [(status)]="statusFilter"
-        [filters]="filterConfigs()"
-        [filterValues]="filterValues()"
-        (filterValuesChange)="setFilterValues($event)"
-        [totalCount]="roleRows().length"
-        [filteredCount]="visibleRows().length"
-        itemUnit="permissions"
-        (resetFilters)="resetFilters()"
-      />
+      <!-- Filter bar: exactly the filters the backend returned in availableFilters (no search / status of its own) -->
+      @if (serverFilters().length > 0) {
+        <app-master-filter-bar
+          [showSearch]="false"
+          [showStatusFilter]="false"
+          [filters]="serverFilters()"
+          [filterValues]="filterValues()"
+          (filterValuesChange)="setFilters($event)"
+          [totalCount]="totalCount()"
+          [filteredCount]="totalCount()"
+          itemUnit="permissions"
+          (resetFilters)="setFilters({})"
+        />
+      }
 
-      @if (roleFilter() === 'all') {
+      <!-- The backend sends rows only once a filter is chosen -->
+      @if (!hasActiveFilter() && !loading()) {
         <app-empty-state
           icon="shield-check"
-          title="Select a role"
-          description="Choose a role in the filter above to see and change its table permissions."
+          title="Choose a filter"
+          description="Pick a role, a table or a status, or search, to see and change table permissions."
         />
       } @else {
         <app-table
           [columns]="columns"
-          [data]="visibleRows()"
-          [loading]="loading() || permissionsLoading()"
+          [data]="rows()"
+          [loading]="loading()"
           [pagination]="true"
-          [pageSize]="10"
+          [pageSize]="pageSize"
+          [totalItems]="totalCount()"
+          [page]="page()"
+          (pageChange)="loadPage($event)"
           itemUnit="permissions"
           [rowClass]="rowClass"
-          emptyMessage="No permissions found. Use Add Permission to grant this role access to a table."
+          emptyMessage="No permissions found. Change the filters or use Add Permission."
           [customTemplates]="{ table: tableTpl, access: accessTpl, menu: menuTpl, action: actionTpl }"
         />
       }
@@ -293,10 +301,8 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               />
               @if (submitted() && form.tables.length === 0) {
                 <p class="m-0 mt-1 text-xs font-medium text-rose-700">Select at least one table.</p>
-              } @else if (form.tables.length > 0 && alreadyGranted().length > 0) {
-                <p class="m-0 mt-1 text-xs text-slate-500">
-                  Already granted to this role, will be updated: {{ alreadyGranted().join(', ') }}
-                </p>
+              } @else if (form.tables.length > 0) {
+                <p class="m-0 mt-1 text-xs text-slate-500">A table the role already has is updated, not added twice.</p>
               }
             }
           </div>
@@ -373,37 +379,24 @@ export class PermissionMasterComponent {
   readonly roleChoices = signal<FilterChoice[]>([]);
   /** Tables a permission can be given on: the list's `tableName` filter options. */
   readonly tableChoices = signal<FilterChoice[]>([]);
-  /** The chosen role's rows, from GET /api/roles/permissions?roleId=. */
-  readonly roleRows = signal<PermissionRow[]>([]);
-  readonly loading = signal(true);
-  /** True while the chosen role's permissions are read. */
-  readonly permissionsLoading = signal(false);
-  readonly saving = signal(false);
-  readonly searchQuery = signal('');
-  /** Filter bar: 'ALL', 'Active' or 'Inactive' (the grant's Active switch). */
-  readonly statusFilter = signal('ALL');
-  /** Filter bar dropdowns; `role` holds a role name. */
+  /** The filter bar: the backend's `availableFilters`, read once with the first page. */
+  readonly serverFilters = signal<MasterFilterConfig[]>([]);
+  /** Selected filter values by the backend's filter key; sent back as query parameters. */
   readonly filterValues = signal<Record<string, string>>({});
-  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
-    { key: 'role', label: 'Role', placeholder: 'Select role', options: this.roleChoices().map(r => r.label) }
-  ]);
-  /** The role chosen in the filter bar, as a role id ('all' when none). */
-  readonly roleFilter = computed(() => {
-    const name = this.filterValues()['role'];
-    return (name && this.roleChoices().find(r => r.label === name)?.value) || 'all';
-  });
+  /** The rows of the page shown. */
+  readonly rows = signal<PermissionRow[]>([]);
+  readonly page = signal(1);
+  readonly totalCount = signal(0);
+  protected readonly pageSize = LIST_PAGE_SIZE;
+  readonly loading = signal(true);
+  readonly saving = signal(false);
+  /** Ignores answers to requests that a newer page or filter change replaced. */
+  private loadSeq = 0;
 
   readonly modalOpen = signal(false);
   readonly editing = signal<PermissionRow | null>(null);
   readonly submitted = signal(false);
   form: PermissionForm = emptyForm();
-
-  readonly visibleRows = computed(() => {
-    const status = this.statusFilter();
-    return filterPermissionRows(this.roleRows(), 'all', this.searchQuery())
-      .filter(row => status === 'ALL' || (status === 'Active' ? row.status : !row.status))
-      .map((row, i) => ({ ...row, sNo: i + 1 }));
-  });
 
   /** Row whose table description is open ("i" button). */
   readonly infoOpen = signal<string | null>(null);
@@ -414,35 +407,21 @@ export class PermissionMasterComponent {
     return map;
   });
 
-  resetFilters(): void {
-    this.searchQuery.set('');
-    this.statusFilter.set('ALL');
-    this.setFilterValues({});
-  }
+  /** True once a filter value is chosen; before that the backend sends no rows, only the filter definitions. */
+  readonly hasActiveFilter = computed(() => Object.keys(this.queryFilters(this.filterValues())).length > 0);
 
-  /** The filter bar's dropdowns; choosing a role reads its rows (GET /api/roles/permissions?roleId=). */
-  setFilterValues(values: Record<string, string>): void {
-    const before = this.roleFilter();
-    this.filterValues.set(values);
-    const roleId = this.roleFilter();
-    if (roleId === before) return;
-    if (roleId === 'all') this.roleRows.set([]);
-    else this.loadRoleRows(String(roleId));
-  }
+  /** The role picked in the backend's `roleId` filter, or '' when none. */
+  private readonly roleFilter = computed(() => this.filterValues()['roleId'] ?? '');
 
   /** Roles for the dialog's role dropdown (value: role id). */
   readonly roleOptions = computed<DropdownItem[]>(() => this.roleChoices().map(r => ({ value: r.value, label: r.label })));
 
-  /** Tables to choose from (the backend's table options), marking the ones the chosen role already has. */
-  readonly tableOptions = computed<DropdownItem[]>(() => {
-    const granted = this.form.roleId === this.roleFilter()
-      ? new Set(this.roleRows().map(r => r.tableName.toLowerCase()))
-      : new Set<string>();
-    return this.tableChoices()
+  /** Tables to choose from (the backend's table options). */
+  readonly tableOptions = computed<DropdownItem[]>(() =>
+    this.tableChoices()
       .map(t => ({ value: t.value, label: humanizeTableName(t.label) }))
       .sort((a, b) => a.label.localeCompare(b.label))
-      .map(t => ({ value: t.value, label: granted.has(t.value.toLowerCase()) ? `${t.label} (Already permitted)` : t.label }));
-  });
+  );
 
   // Buttons follow the signed-in user's own rights on the RolePermissions table. There is no delete on
   // /api/roles/permissions: a permission is switched off with its Active switch.
@@ -455,6 +434,7 @@ export class PermissionMasterComponent {
 
   readonly columns: TableColumn<PermissionRow>[] = [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
+    { key: 'roleName', label: 'Role', cellClass: 'min-w-[140px] font-medium text-slate-700' },
     { key: 'table', label: 'Table', type: 'custom' },
     { key: 'access', label: 'Access', type: 'custom', cellClass: 'min-w-[260px]' },
     { key: 'menu', label: 'Menu', type: 'custom', cellClass: 'min-w-[240px]' },
@@ -464,18 +444,28 @@ export class PermissionMasterComponent {
   protected readonly rowClass = (row: PermissionRow): string => (row.status ? 'bg-white' : 'opacity-60 !bg-slate-100/70');
 
   constructor() {
-    this.loadChoices();
+    this.loadPage(1);
+    // A changed filter value reads page 1 again once the user pauses typing.
+    this.filterChanges$
+      .pipe(
+        debounceTime(400),
+        map(values => JSON.stringify(this.queryFilters(values))),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.loadPage(1));
+  }
+
+  private readonly filterChanges$ = new Subject<Record<string, string>>();
+
+  /** The filter bar changed (a value picked, typed or reset). */
+  setFilters(values: Record<string, string>): void {
+    this.filterValues.set(values);
+    this.filterChanges$.next(values);
   }
 
   protected hasAccess(): boolean {
     return this.form.get || this.form.post || this.form.put;
-  }
-
-  /** Tables picked in the add dialog that the chosen role already has (they are updated, not duplicated). */
-  protected alreadyGranted(): string[] {
-    if (this.form.roleId !== this.roleFilter()) return [];
-    const granted = new Set(this.roleRows().map(r => r.tableName.toLowerCase()));
-    return this.form.tables.filter(t => granted.has(t.toLowerCase())).map(humanizeTableName);
   }
 
   protected menuNamePlaceholder(): string {
@@ -484,8 +474,7 @@ export class PermissionMasterComponent {
   }
 
   openAdd(): void {
-    const filtered = this.roleFilter() !== 'all' ? String(this.roleFilter()) : '';
-    this.form = emptyForm(filtered);
+    this.form = emptyForm(this.roleFilter());
     this.editing.set(null);
     this.submitted.set(false);
     this.modalOpen.set(true);
@@ -552,14 +541,17 @@ export class PermissionMasterComponent {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: done => {
-          this.afterChange(roleId);
+        next: saved => {
+          // Each answer is the saved row: put it in the table as it is (no new fetch).
+          for (const res of saved) this.applySaved(res);
+          this.saving.set(false);
+          this.syncOwnPermissions();
           this.modalOpen.set(false);
           this.editing.set(null);
-          this.notifications.success(done.length === 1 ? 'Permission saved.' : `${done.length} permissions saved.`);
+          this.notifications.success(saved.length === 1 ? 'Permission saved.' : `${saved.length} permissions saved.`);
         },
-        // The error toast is shown by the HTTP layer; reload so the rows show what is really stored.
-        error: () => this.afterChange(roleId, false)
+        // The error toast is shown by the HTTP layer; the rows were not changed.
+        error: () => this.saving.set(false)
       });
   }
 
@@ -603,8 +595,8 @@ export class PermissionMasterComponent {
       .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, { id: row.id, body: { status: !row.status } })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.afterChange(String(row.roleId)),
-        error: () => this.afterChange(String(row.roleId), false)
+        next: res => this.afterSave(res),
+        error: () => this.afterFailedSave(row)
       });
   }
 
@@ -617,44 +609,103 @@ export class PermissionMasterComponent {
       .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, { id: row.id, body: toRolePermissionBody(next) })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.afterChange(String(row.roleId)),
-        error: () => this.afterChange(String(row.roleId), false)
+        next: res => this.afterSave(res),
+        error: () => this.afterFailedSave(row)
       });
   }
 
-  /** After a save: reload the role's rows and the signed-in user's own permissions. */
-  private afterChange(roleId: string, changed = true): void {
+  /** A PUT / PATCH answered: show the saved row from the answer, and refresh the user's own menu and buttons. */
+  private afterSave(response: unknown): void {
     this.saving.set(false);
-    if (roleId === this.roleFilter()) this.loadRoleRows(roleId);
-    if (changed) this.syncOwnPermissions();
+    this.applySaved(response);
+    this.syncOwnPermissions();
   }
 
-  /** Roles and tables for the filter and the dialog: `availableFilters` of GET /api/roles/permissions?filter=true. */
-  private loadChoices(): void {
+  /**
+   * A save failed (the HTTP layer shows the error): redraw the row with its stored values, so a checkbox or switch
+   * the user flipped goes back to what is saved.
+   */
+  private afterFailedSave(row: PermissionRow): void {
+    this.saving.set(false);
+    this.rows.update(list => list.map(r => (r.id === row.id ? { ...row } : r)));
+  }
+
+  /**
+   * Puts one saved row (the PUT / PATCH / POST answer, a RolePermissionDetailDto) in the table without a new fetch:
+   * a row already shown is replaced in place (keeping its S. No.), a new one goes on top of page 1, the way the
+   * backend orders it (newest change first). An answer that is not a row changes nothing.
+   */
+  private applySaved(response: unknown): void {
+    const [saved] = toPageRows([response], item => toRoleTablePermission(item));
+    if (!saved || !saved.id) return;
+    const list = this.rows();
+    const at = list.findIndex(r => r.id === saved.id);
+    if (at >= 0) {
+      const current = list[at];
+      // The answer may leave out the role name; keep the one shown.
+      const merged = { ...saved, sNo: current.sNo, roleName: saved.roleName || current.roleName };
+      this.rows.set(list.map((r, i) => (i === at ? merged : r)));
+      return;
+    }
+    // Without a filter the screen shows no rows (the backend sends none), so a new row is not shown either.
+    if (!this.hasActiveFilter()) return;
+    this.totalCount.update(n => n + 1);
+    if (this.page() !== 1) return;
+    const roleName = saved.roleName || this.roleChoices().find(r => r.value === String(saved.roleId))?.label || '';
+    this.rows.set([{ ...saved, roleName }, ...list].slice(0, LIST_PAGE_SIZE).map((r, i) => ({ ...r, sNo: i + 1 })));
+  }
+
+  /** The filter values to send: the non-empty ones of the filters the backend offers (`{}` before they are known). */
+  private queryFilters(values: Record<string, string>): Record<string, string> {
+    const known = new Set(this.serverFilters().map(f => f.key));
+    return Object.fromEntries(
+      Object.entries(values).filter(([key, value]) => known.has(key) && value !== '' && value != null)
+    );
+  }
+
+  /**
+   * GET /api/roles/permissions?page&pageSize&<filters>. The first request also asks for the filter definitions
+   * (`filter=true`); they build the filter bar and the dialog's role and table choices.
+   */
+  loadPage(page: number): void {
+    const seq = ++this.loadSeq;
+    const askFilters = this.serverFilters().length === 0;
     this.loading.set(true);
     this.http
-      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.LIST, { params: { filter: true, page: 1, pageSize: 1 }, flags: { skipCache: true } })
+      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.LIST, {
+        params: {
+          page,
+          pageSize: LIST_PAGE_SIZE,
+          ...this.queryFilters(this.filterValues()),
+          ...(askFilters ? { filter: true } : {})
+        },
+        flags: { skipCache: true }
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: res => {
-          this.roleChoices.set(filterChoices(res, 'roleId'));
-          this.tableChoices.set(filterChoices(res, 'tableName'));
+          if (seq !== this.loadSeq) return;
+          if (askFilters) {
+            // Every dropdown the backend sends is searchable (role and table lists are long).
+            const filters = (toModuleFilters(res) ?? []).map(f =>
+              f.key === 'search'
+                ? { ...f, placeholder: 'Search by table, menu or role name...' }
+                : f.type === 'select' ? { ...f, searchable: true } : f
+            );
+            this.serverFilters.set(filters);
+            this.roleChoices.set(filterChoices(res, 'roleId'));
+            this.tableChoices.set(filterChoices(res, 'tableName'));
+          }
+          const info = pageInfo(res, page, LIST_PAGE_SIZE);
+          const start = (info.page - 1) * info.pageSize;
+          this.rows.set(toPageRows(pagedItems(res).items, item => toRoleTablePermission(item), start));
+          this.page.set(info.page);
+          this.totalCount.set(info.totalCount);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false)
-      });
-  }
-
-  private loadRoleRows(roleId: string): void {
-    this.permissionsLoading.set(true);
-    this.readRoleRows(roleId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: rows => {
-          this.permissionsLoading.set(false);
-          if (roleId === this.roleFilter()) this.roleRows.set(rows);
-        },
-        error: () => this.permissionsLoading.set(false)
+        error: () => {
+          if (seq === this.loadSeq) this.loading.set(false);
+        }
       });
   }
 
@@ -683,6 +734,8 @@ export class PermissionMasterComponent {
   }
 }
 
+/** Rows per page of the list. */
+const LIST_PAGE_SIZE = 10;
 /** The backend allows at most 100 rows per page. */
 const ROLE_ROWS_PAGE_SIZE = 100;
 /** A role has one row per table; this bounds the paging loop. */

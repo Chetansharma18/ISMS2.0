@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { toUserRoleItem } from '../../core/models/role.normalizer';
-import { filterPermissionRows, toGrantableTables, toPermissionRows } from './role-permissions.util';
+import { toRoleTablePermission } from '../../core/models/role.normalizer';
+import { toModuleFilters } from '../modules/table-module.util';
+import { filterPermissionRows, pageInfo, toGrantableTables, toPageRows, toPermissionRows } from './role-permissions.util';
 
 const perm = (id: number, roleId: number, tableName: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -52,5 +54,42 @@ describe('role permissions', () => {
     ]);
     expect(toGrantableTables({ data: [{ tableName: 'News' }] }).map(t => t.tableName)).toEqual(['News']);
     expect(toGrantableTables(null)).toEqual([]);
+  });
+
+  // A GET /api/roles/permissions?filter=true page as the backend sends it.
+  const PAGE = {
+    items: [
+      { ...perm(559, 1008, 'Role and Table Permissions', { methodAllowPost: true }), roleName: 'admin' },
+      { ...perm(12, 1000, 'News'), roleName: 'superAdmin' }
+    ],
+    page: 2,
+    pageSize: 10,
+    totalCount: 122,
+    availableFilters: [
+      { key: 'search', type: 'text', label: 'Search' },
+      { key: 'roleId', type: 'select', label: 'Role', options: [{ label: 'admin', value: 1008 }] },
+      { key: 'tableName', type: 'select', label: 'Table', options: ['News', 'Roles'] },
+      { key: 'status', type: 'boolean', label: 'Status', options: [{ label: 'Active', value: true }, { label: 'Inactive', value: false }] }
+    ]
+  };
+
+  it('keeps the backend order of a page and numbers it on from the earlier pages', () => {
+    const rows = toPageRows(PAGE.items, item => toRoleTablePermission(item), 10);
+    expect(rows.map(r => [r.sNo, r.id, r.roleName, r.tableName])).toEqual([
+      [11, 559, 'admin', 'Role and Table Permissions'],
+      [12, 12, 'superAdmin', 'News']
+    ]);
+    expect(rows[0]).toMatchObject({ roleId: 1008, post: true, key: '1008/Role and Table Permissions' });
+    expect(pageInfo(PAGE)).toEqual({ page: 2, pageSize: 10, totalCount: 122 });
+    expect(pageInfo({ data: { items: [1, 2] } })).toEqual({ page: 1, pageSize: 10, totalCount: 2 });
+  });
+
+  it('turns every backend filter into a filter-bar filter, whatever its type', () => {
+    expect(toModuleFilters(PAGE)).toEqual([
+      { key: 'search', label: 'Search', type: 'text', placeholder: 'Search search...' },
+      { key: 'roleId', label: 'Role', type: 'select', choices: [{ value: '1008', label: 'admin' }] },
+      { key: 'tableName', label: 'Table', type: 'select', choices: [{ value: 'News', label: 'News' }, { value: 'Roles', label: 'Roles' }] },
+      { key: 'status', label: 'Status', type: 'select', choices: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] }
+    ]);
   });
 });

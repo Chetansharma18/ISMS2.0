@@ -108,6 +108,39 @@ export function toGrantRows(items: readonly unknown[], toPermission: (item: unkn
     .map((row, i) => ({ ...row, sNo: i + 1 }));
 }
 
+/**
+ * One page of GET /api/roles/permissions as table rows, in the backend's order (newest change first),
+ * numbered on from the rows of the pages before it (`start`).
+ */
+export function toPageRows(items: readonly unknown[], toPermission: (item: unknown) => RoleTablePermission, start = 0): PermissionRow[] {
+  return items
+    .map(item => {
+      const perm = toPermission(item);
+      return {
+        ...perm,
+        key: `${perm.roleId}/${perm.tableName}`,
+        sNo: 0,
+        roleName: String(asRecord(item)['roleName'] ?? ''),
+        tableLabel: humanizeTableName(perm.tableName)
+      };
+    })
+    .filter(row => !!row.tableName)
+    .map((row, i) => ({ ...row, sNo: start + i + 1 }));
+}
+
+/** The paging numbers of a GET /api/roles/permissions page (`page`, `pageSize`, `totalCount`). */
+export function pageInfo(response: unknown, fallbackPage = 1, fallbackSize = 10): { page: number; pageSize: number; totalCount: number } {
+  const root = asRecord(response);
+  const body = root['items'] ?? root['Items'] ? root : asRecord(root['data']);
+  const n = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+  const items = (body['items'] ?? body['Items']) as unknown;
+  return {
+    page: n(body['page'] ?? body['Page'], fallbackPage),
+    pageSize: n(body['pageSize'] ?? body['PageSize'], fallbackSize),
+    totalCount: n(body['totalCount'] ?? body['TotalCount'], Array.isArray(items) ? items.length : 0)
+  };
+}
+
 /** Body of POST / PUT /api/roles/permissions (POST also sends roleId and tableName). */
 export function toRolePermissionBody(p: Pick<RoleTablePermission, 'status' | 'get' | 'post' | 'put' | 'enableInMenu' | 'menuCallingName'>): Record<string, unknown> {
   const menuName = p.menuCallingName?.trim();

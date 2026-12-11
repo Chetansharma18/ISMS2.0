@@ -1,9 +1,5 @@
-<<<<<<< Updated upstream
-import { Injectable, inject, signal, computed } from '@angular/core';
-import { environment } from '../../../../environments/environment';
-=======
 import { Injectable, Injector, inject, signal, computed, runInInjectionContext } from '@angular/core';
->>>>>>> Stashed changes
+import { environment } from '../../../../environments/environment';
 import { StorageService } from '../../../core/services/storage.service';
 import { PersistedStore, createPersistedStore } from '../../../core/services/persisted-store';
 import { UserPersona } from '../../../core/models/user.model';
@@ -124,16 +120,7 @@ export class AspirantPortalService {
   private readonly PROFILE_DATA_KEY = 'isms_aspirant_profile_data';
   private readonly EXPRESSED_INTERESTS_KEY = 'isms_aspirant_expressed_interests';
 
-<<<<<<< Updated upstream
-  /** Resource `TRAINING_CALENDAR` (read-only): the open batches an aspirant can express interest in. */
-  private readonly calendarStore = createPersistedStore<TrainingCalendarItem>({
-    dataKey: environment.aspirantPortal.enabled ? 'TRAINING_CALENDAR' : undefined,
-    seed: INITIAL_TRAINING_CALENDAR,
-    writable: false
-  });
-=======
   private readonly injector = inject(Injector);
->>>>>>> Stashed changes
 
   /**
    * Resource `TRAINING_CALENDAR` (read-only): the open batches an aspirant can express interest in.
@@ -187,7 +174,11 @@ export class AspirantPortalService {
     }
     this.calendarStore.set(
       runInInjectionContext(this.injector, () =>
-        createPersistedStore<TrainingCalendarItem>({ dataKey: 'TRAINING_CALENDAR', writable: false })
+        createPersistedStore<TrainingCalendarItem>({
+          dataKey: environment.aspirantPortal.enabled ? 'TRAINING_CALENDAR' : undefined,
+          seed: INITIAL_TRAINING_CALENDAR,
+          writable: false
+        })
       )
     );
   }

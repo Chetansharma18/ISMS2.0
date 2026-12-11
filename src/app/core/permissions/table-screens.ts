@@ -37,7 +37,6 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
    * Applicant Submissions and the Scrutiny Desk of one application.
    */
   EoiResponses: { route: '/admin/eoi-view', icon: 'clipboard', alsoGoverns: ['/admin/responses', '/admin/review', '/admin/result-orders'] },
-<<<<<<< Updated upstream
   /** Sanction orders: prepare (EoiSanctionOrders) and sign / publish (EoiSanctionApprove) share one screen and one link. */
   EoiSanctionOrders: { route: '/admin/sanction-orders', icon: 'document' },
   EoiSanctionApprove: { route: '/admin/sanction-orders', icon: 'document' },
@@ -53,12 +52,10 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   IpaSign: { route: '/admin/ipa', icon: 'shield-check' },
   IpaPublish: { route: '/admin/ipa', icon: 'shield-check' },
   IpaTemplates: { route: '/admin/ipa', icon: 'edit', alsoGoverns: ['/admin/ipa-template'] },
-=======
   /** Appeal Authority: applicants' appeals against published results; each one opens on /admin/eoi-appeals/:id. */
   EoiAppeals: { route: '/admin/eoi-appeals', icon: 'clipboard' },
   /** Results publisher: where each EOI's results stand; publishes the e-signed orders with an OTP. */
   EoiResultsPublish: { route: '/admin/eoi-results', icon: 'check-circle' },
->>>>>>> Stashed changes
   /** One Time Registration of the organisation. */
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },

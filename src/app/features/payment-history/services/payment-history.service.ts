@@ -1,4 +1,3 @@
-<<<<<<< Updated upstream
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
@@ -186,16 +185,6 @@ export function toPaymentTransaction(input: unknown): PaymentTransaction {
     refunds: toRefundList(raw)
   };
 }
-=======
-import { Injectable, inject, computed, signal } from '@angular/core';
-import { PaymentTransaction } from '../../../core/models/payment-transaction.model';
-import { DataEngineService } from '../../../core/services/data-engine.service';
-import { DocumentViewerService } from '../../../core/services/document-viewer.service';
-import { toPaymentTransaction } from './payment-transaction.util';
-
-/** Largest page the backend returns (PaymentsController.MaxTransactionPageSize). */
-const PAGE_SIZE = 100;
->>>>>>> Stashed changes
 
 @Injectable({
   providedIn: 'root'
@@ -204,23 +193,11 @@ export class PaymentHistoryService {
   private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
 
-<<<<<<< Updated upstream
   private readonly itemsSignal = signal<PaymentTransaction[]>(
     isMockEnabled('PAYMENTS') ? [...INITIAL_PAYMENT_TRANSACTIONS] : []
   );
   readonly transactions = this.itemsSignal.asReadonly();
   readonly loading = signal(false);
-=======
-  /** Resource `PAYMENTS` (GET /api/payments/transactions): read-only, payments are recorded by the gateway flow. */
-  private readonly repo = inject(DataEngineService).for<PaymentTransaction>('PAYMENTS', {
-    normalizer: item => toPaymentTransaction(item)
-  });
-
-  private readonly items = signal<PaymentTransaction[]>([]);
-  readonly transactions = this.items.asReadonly();
-  readonly loading = signal(false);
-  /** The last load failed: the screen says so instead of "no records". */
->>>>>>> Stashed changes
   readonly loadFailed = signal(false);
 
   readonly totalAmount = computed(() =>
@@ -230,7 +207,6 @@ export class PaymentHistoryService {
   readonly totalCount = computed(() => this.transactions().length);
 
   constructor() {
-<<<<<<< Updated upstream
     if (!isMockEnabled('PAYMENTS')) {
       this.reload();
     }
@@ -328,25 +304,6 @@ export class PaymentHistoryService {
       id: `pay-${Date.now()}`
     };
     this.itemsSignal.update(items => [newTx, ...items]);
-=======
-    this.reload();
-  }
-
-  /** Loads the newest transactions from the API. */
-  reload(): void {
-    this.loading.set(true);
-    this.repo.getAll({ page: 1, pageSize: PAGE_SIZE }).subscribe({
-      next: list => {
-        this.items.set(list);
-        this.loadFailed.set(false);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loadFailed.set(true);
-        this.loading.set(false);
-      }
-    });
->>>>>>> Stashed changes
   }
 
   /** Generates and downloads a printable HTML payment receipt. */

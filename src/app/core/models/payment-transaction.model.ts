@@ -58,13 +58,8 @@ export interface PaymentTransaction {
   amountFormatted: string;     // Formatted currency string e.g. "₹ 2,000.00"
   paymentMode: string;         // Mode of payment, e.g. "UPI", "Credit Card", "Debit Card", "Net Banking"
   date: string;                // Formatted timestamp e.g. "08-Sep-2026, 11:30 AM"
-<<<<<<< Updated upstream
   sortTimestamp?: number;      // Epoch ms for sorting
   status: PaymentTransactionStatus;
-=======
-  /** Backend `PaymentStatus` name (Initiated, Pending, Success, Failed, Cancelled, Refunded, PartiallyRefunded). */
-  status: 'Initiated' | 'Success' | 'Completed' | 'Pending' | 'Failed' | 'Cancelled' | 'Refunded' | 'PartiallyRefunded';
->>>>>>> Stashed changes
   receiptName: string;         // Receipt document name
   appRef?: string;             // Associated Application Ref (UDF1)
   referenceDetail?: string;    // Associated detail (UDF3)

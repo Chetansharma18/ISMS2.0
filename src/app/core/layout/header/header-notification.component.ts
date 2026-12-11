@@ -151,38 +151,26 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                     </p>
                   </div>
                 </div>
-<<<<<<< Updated upstream
               } @empty {
                 <div class="py-10 px-4 text-center">
                   <div class="mx-auto mb-2.5 w-10 h-10 rounded-full bg-[#FCF8FA] border border-[#EADCE2] text-[#7C0E44]/60 flex items-center justify-center">
                     <app-icon name="bell" size="sm" [stroke]="1.75" />
                   </div>
-                  <p class="text-xs text-slate-500 m-0">No notifications at the moment.</p>
+                  @switch (state()) {
+                    @case ('loading') {
+                      <p class="text-xs text-slate-500 m-0">Loading notifications...</p>
+                    }
+                    @case ('error') {
+                      <p class="text-xs text-slate-500 m-0">Notifications could not be loaded.</p>
+                      <button appButton variant="outline" size="sm" type="button" class="mt-3" (click)="reload()">Retry</button>
+                    }
+                    @default {
+                      <p class="text-xs text-slate-500 m-0">No notifications at the moment.</p>
+                    }
+                  }
                 </div>
               }
             </div>
-=======
-              </div>
-            } @empty {
-              <div class="py-8 px-4 text-center">
-                @switch (state()) {
-                  @case ('unavailable') {
-                    <p class="text-xs text-slate-500 m-0">Notifications are not available yet.</p>
-                  }
-                  @case ('loading') {
-                    <p class="text-xs text-slate-500 m-0">Loading notifications...</p>
-                  }
-                  @case ('error') {
-                    <p class="text-xs text-slate-500 m-0">Notifications could not be loaded.</p>
-                    <button appButton variant="outline" size="sm" type="button" class="mt-3" (click)="reload()">Retry</button>
-                  }
-                  @default {
-                    <p class="text-xs text-slate-500 m-0">No notifications at the moment.</p>
-                  }
-                }
-              </div>
-            }
->>>>>>> Stashed changes
           </div>
         </div>
       }

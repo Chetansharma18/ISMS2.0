@@ -202,11 +202,7 @@ export interface ModuleShape {
 }
 
 /** Fields the backend fills in itself, never typed in the form. */
-<<<<<<< Updated upstream
-const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
-=======
-const SYSTEM_FIELD = /^(id|createdAt|createdBy|createdOn|updatedAt|updatedBy|updatedOn|modifiedAt|modifiedBy|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp|attachmentType)$/i;
->>>>>>> Stashed changes
+const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp|updatedOn|attachmentType)$/i;
 const LONG_TEXT_KEY = /description|content|remarks?|body|message|details|address|notes?/i;
 const FLAG_OPTIONS = ['Yes', 'No'];
 
@@ -261,15 +257,11 @@ export function moduleShape(rows: readonly ModuleRow[], maxColumns = 6): ModuleS
     { key: 'sNo', label: 'S. No.', align: 'center', width: 'w-16 min-w-[65px]' },
     ...fields
       .slice(0, maxColumns)
-<<<<<<< Updated upstream
-      .map(f => ({ key: colKey(f.key), label: f.label, format: (v: unknown) => moduleCellText(v) || '-' })),
-=======
       .map(f =>
         isAttachmentKey(f.key)
           ? { key: f.key, label: 'Attachment', type: 'custom' as const, align: 'center' as const, width: 'w-32 min-w-[120px]' }
-          : { key: f.key, label: f.label, format: (v: unknown) => moduleCellText(v) || '-' }
+          : { key: colKey(f.key), label: f.label, format: (v: unknown) => moduleCellText(v) || '-' }
       ),
->>>>>>> Stashed changes
     ...(activeKey ? [{ key: 'status', label: 'Status', type: 'custom' as const, align: 'center' as const }] : [])
   ];
   if (columns.length === (activeKey ? 2 : 1) && fields[0]) {
@@ -329,9 +321,6 @@ export function entityName(label: string): string {
   return label.replace(/s$/i, '');
 }
 
-<<<<<<< Updated upstream
-/** The fields of a single record as label / value pairs. */
-=======
 // ---------------------------------------------------------------- attachments (News: a PDF or a link)
 
 /** Fields that hold an attachment address: `attachmentUrl`, `documentPath`, `fileUrl`, ... */
@@ -365,7 +354,6 @@ export function moduleAttachment(value: unknown, type?: unknown): ModuleAttachme
 }
 
 /** The fields of a single record as label / value pairs (plain values only). */
->>>>>>> Stashed changes
 export function moduleRecordFields(record: ModuleRow): { label: string; value: string }[] {
   return Object.entries(record)
     .filter(([key, value]) => !HIDDEN_FIELD.test(key) && !(isObject(value) && Object.keys(value).length === 0))

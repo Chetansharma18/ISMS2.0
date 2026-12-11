@@ -13,7 +13,6 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   Users: { route: '/admin/users', icon: 'users', dataKey: 'USERS' },
   UserRoles: { route: '/admin/user-roles', icon: 'users-group' },
   departmentUserManagement: { route: '/admin/department-users', icon: 'users' },
-  Roles: { route: '/admin/master/user-role', icon: 'shield-check', dataKey: 'USER_ROLES' },
   RolePermissions: { route: '/admin/master/permission', icon: 'shield-check', dataKey: 'PERMISSIONS' },
 
   // Category: own work (EOI and One Time Registration)

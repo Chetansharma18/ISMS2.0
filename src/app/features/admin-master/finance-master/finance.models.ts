@@ -26,16 +26,12 @@ export interface FinanceAccount {
 
 interface FinanceRecord {
   id: number;
-  schemeId: number;
-  schemeName: string;
   version: number;
   versionLabel: string;
   /** Set by the system: the approval day; effectiveTo once a revision supersedes it. */
   effectiveFrom: string;
   effectiveTo: string | null;
   status: FinanceStatus;
-  /** The Ref No. of the first EOI published while this version was in force (set at publish). */
-  eoiRefNo: string | null;
   remark: string | null;
   preparedBy: string;
   approvedBy: string | null;
@@ -53,6 +49,10 @@ interface FinanceRecord {
 
 /** The scheme's training budget (signed IPAs are deducted from it) and a remark. */
 export interface SchemeFinance extends FinanceRecord {
+  schemeId: number;
+  schemeName: string;
+  /** The Ref No. of the first EOI published while this version was in force (set at publish). */
+  eoiRefNo: string | null;
   budget: number;
   account: FinanceAccount | null;
 }
@@ -64,9 +64,12 @@ export interface HostelFee {
   costPerBatch: number;
 }
 
-/** The fees of one course for one published EOI (eoiId / eoiRefNo); schemeId / schemeName are the EOI's scheme. */
+/**
+ * The fee of one course, entered or revised at any time. An EOI takes the version in force when it is published (or, for
+ * a course priced later, when an IPA of the EOI first uses it) and keeps it: carriedTo lists those EOIs' Ref Nos.
+ */
 export interface CourseFinance extends FinanceRecord {
-  eoiId: number;
+  carriedTo: string[];
   courseId: number;
   courseCode: string;
   courseName: string;
@@ -161,11 +164,10 @@ export interface SchemeFinanceRequest {
 }
 
 /**
- * The fees of a course for a published EOI: trainees per batch, the modes priced, C and H per residential category. The
+ * The fee of a course: trainees per batch, the modes priced, C and H per residential category. The
  * days of each mode are in Course Master.
  */
 export interface CourseFinanceRequest {
-  eoiId?: number | null;
   courseId?: number | null;
   batchSize: number | null;
   allowNonResidential: boolean;

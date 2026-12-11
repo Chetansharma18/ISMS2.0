@@ -23,10 +23,9 @@ export class FinanceApiService {
     return this.http.call(ep(type).LIST, { params, flags: quiet });
   }
 
-  /** The draft form; for Course Finance, `eoiId` limits the courses to the ones not priced for that EOI and `courseId` adds its Course Master facts. */
-  form(type: FinanceTypeCode, eoiId?: number | null, courseId?: number | null): Observable<FinanceForm> {
+  /** The draft form; for Course Finance, `courseId` adds the chosen course's Course Master facts. */
+  form(type: FinanceTypeCode, courseId?: number | null): Observable<FinanceForm> {
     const params: Record<string, number> = {};
-    if (eoiId) params['eoiId'] = eoiId;
     if (courseId) params['courseId'] = courseId;
     return this.http.call(ep(type).FORM, { params, flags: quiet });
   }

@@ -5,7 +5,7 @@ import {
   toCourseRequest, toSchemeRequest, validity
 } from './finance.util';
 
-/** The Course Finance form as GET /finance/courses/form?eoiId=&courseId= sends it for a course without R days. */
+/** The Course Finance form as GET /finance/courses/form?courseId= sends it for a course without R days. */
 const form: FinanceForm = {
   title: 'Course Finance',
   fields: [
@@ -43,7 +43,7 @@ describe('finance.util', () => {
 
   it('works out T and the batch cost of the RAJKViK Bundi course with its own trainees per batch', () => {
     const f = newCourseForm();
-    Object.assign(f, { eoiId: '3', courseId: '4', classFeeC: '39856', allowResidential: true });
+    Object.assign(f, { courseId: '4', classFeeC: '39856', allowResidential: true });
     const z = f.hostels.find(h => h.residentialCategory === 'Z')!;
     z.priced = true;
     z.hostelFeeH = '26800';
@@ -53,14 +53,14 @@ describe('finance.util', () => {
       { mode: 'R - R.Cat Z', t: 66656, batch: 1999680 }
     ]);
     const req = toCourseRequest(f, true);
-    expect(req).toEqual(expect.objectContaining({ batchSize: 30, eoiId: 3, courseId: 4, hostels: [{ residentialCategory: 'Z', hostelFeeH: 26800 }] }));
+    expect(req).toEqual(expect.objectContaining({ batchSize: 30, courseId: 4, hostels: [{ residentialCategory: 'Z', hostelFeeH: 26800 }] }));
     f.batchSize = '25';
     expect(coursePreview(f)[0].batch).toBe(996400);
   });
 
   it('needs a priced residential category with its H, and a whole batch size', () => {
     const f = newCourseForm();
-    Object.assign(f, { eoiId: '3', courseId: '4', classFeeC: '100', allowResidential: true });
+    Object.assign(f, { courseId: '4', classFeeC: '100', allowResidential: true });
     expect(courseFormErrors(f, true)).toEqual(['Choose at least one residential category.']);
     f.hostels[0].priced = true;
     expect(courseFormErrors(f, true)).toEqual(['Enter the hostel fee H of R.Cat X.']);
@@ -87,7 +87,7 @@ describe('finance.util', () => {
 
   it('loads a saved course with its priced categories', () => {
     const saved = {
-      eoiId: 3, schemeId: 9, courseId: 4, batchSize: 25, allowNonResidential: true, allowResidential: true, classFeeC: 39856, remark: null,
+      courseId: 4, carriedTo: [], batchSize: 25, allowNonResidential: true, allowResidential: true, classFeeC: 39856, remark: null,
       hostels: [{ residentialCategory: 'Z', hostelFeeH: 26800, costPerTrainee: 66656, costPerBatch: 1666400 }]
     } as unknown as CourseFinance;
     const f = toCourseForm(saved);

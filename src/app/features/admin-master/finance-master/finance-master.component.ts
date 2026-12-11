@@ -34,11 +34,12 @@ type Row = SchemeFinance | CourseFinance;
 /**
  * Finance Master: every money figure of the system in one place, one tab per finance type.
  *   Scheme Finance: the scheme's budget (signed IPAs are deducted from it) and a remark.
- *   Course Finance: per course in a scheme, trainees per batch, the modes priced (NR / R), class fee C and the hostel fee H
- *   of each residential category. Code, hours and days are read from Course Master.
+ *   Course Finance: per course, entered and revised at any time: trainees per batch, the modes priced (NR / R), class
+ *   fee C and the hostel fee H of each residential category. Code, hours and days are read from Course Master. An EOI
+ *   takes the fees in force when it is published (a course priced later, when an IPA first uses it) and keeps them.
  * Each row is the version in force; older versions are in its History. An approved version is never edited: Revise makes
- * a new version, approved by someone other than its preparer, in force from its approval. The EOI a version was published
- * with is recorded by the system. The types, form fields, rows and buttons come from the backend.
+ * a new version, approved by someone other than its preparer, in force from its approval. The types, form fields, rows
+ * and buttons come from the backend.
  */
 @Component({
   selector: 'app-finance-master',
@@ -53,7 +54,7 @@ type Row = SchemeFinance | CourseFinance;
       title="Finance Master"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Master' }, { label: 'Finance Master' }]"
       [(searchQuery)]="search"
-      [searchPlaceholder]="type() === 'scheme' ? 'Search scheme or EOI Ref No...' : 'Search course, QP code, EOI or scheme...'"
+      [searchPlaceholder]="type() === 'scheme' ? 'Search scheme or EOI Ref No...' : 'Search course or QP code...'"
       [columns]="type() === 'scheme' ? schemeColumns : courseColumns"
       [data]="filtered()"
       [loading]="loading()"
@@ -72,12 +73,13 @@ type Row = SchemeFinance | CourseFinance;
           <app-filter-tabs ariaLabel="Finance type" [options]="tabs()" [value]="type()" (valueChange)="chooseType($any($event))" />
         }
         <div class="flex flex-wrap items-center gap-3">
-          @if (type() === 'course') {
-            <app-dropdown class="w-80" size="sm" searchable clearable placeholder="All EOIs" ariaLabel="EOI"
-              [options]="eoiOptions()" [value]="eoiFilter()" (valueChange)="eoiFilter.set($event); load()" />
+          @if (type() === 'scheme') {
+            <app-dropdown class="w-72" size="sm" searchable clearable placeholder="All schemes" ariaLabel="Scheme"
+              [options]="schemeOptions()" [value]="schemeFilter()" (valueChange)="schemeFilter.set($event); load()" />
+          } @else {
+            <app-dropdown class="w-72" size="sm" searchable clearable placeholder="All sectors" ariaLabel="Sector"
+              [options]="sectorOptions()" [value]="listSector()" (valueChange)="listSector.set($event); load()" />
           }
-          <app-dropdown class="w-72" size="sm" searchable clearable placeholder="All schemes" ariaLabel="Scheme"
-            [options]="schemeOptions()" [value]="schemeFilter()" (valueChange)="schemeFilter.set($event); load()" />
           <app-dropdown class="w-52" size="sm" clearable placeholder="All statuses" ariaLabel="Status"
             [options]="statusOptions" [value]="statusFilter()" (valueChange)="statusFilter.set($event); load()" />
           @if (typeDescription()) { <span class="text-xs text-slate-500">{{ typeDescription() }}</span> }
@@ -93,7 +95,9 @@ type Row = SchemeFinance | CourseFinance;
       } @else {
         <span class="block font-semibold text-slate-900">{{ row.courseName }}</span>
         <span class="block text-[11px] text-slate-500 tabular-nums">{{ row.courseCode }} · {{ row.sectorName }} · Cat. {{ row.courseCategory || '-' }} · {{ row.hoursLabel }}</span>
-        <span class="block text-[11px] text-slate-600 tabular-nums">EOI {{ row.eoiRefNo }} · {{ row.schemeName }}</span>
+        <span class="block text-[11px] tabular-nums" [class.text-slate-600]="row.carriedTo.length" [class.text-slate-500]="!row.carriedTo.length">
+          {{ row.carriedTo.length ? 'Carried to EOI ' + row.carriedTo.join(', ') : 'Not carried to an EOI yet: the next EOI published takes it' }}
+        </span>
       }
     </ng-template>
     <ng-template #moneyTemplate let-row>
@@ -168,11 +172,6 @@ type Row = SchemeFinance | CourseFinance;
         } @else {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             @if (!editRow()) {
-              <label class="md:col-span-2 space-y-1"><span class="font-medium text-slate-700">{{ label('eoiId', 'EOI (published)') }} *</span>
-                <app-dropdown searchable placeholder="Choose the published EOI" ariaLabel="EOI" [options]="formEois()"
-                  [value]="courseForm.eoiId" (valueChange)="chooseCourseEoi($event)" />
-                @if (hint('eoiId'); as h) { <span class="block text-xs text-slate-500">{{ h }}</span> }
-              </label>
               <label class="space-y-1"><span class="font-medium text-slate-700">{{ label('sectorId', 'Sector') }}</span>
                 <app-dropdown searchable clearable placeholder="All sectors" ariaLabel="Sector" [options]="formSectors()"
                   [value]="sectorFilter()" (valueChange)="chooseSector($event)" />
@@ -266,6 +265,7 @@ type Row = SchemeFinance | CourseFinance;
       <app-status-badge [variant]="badgeOf(row.status)">{{ row.versionLabel }} {{ row.status }}</app-status-badge>
       @if (row.status !== 'Draft') { <span class="block text-[11px] text-slate-500 tabular-nums">{{ validity(row.effectiveFrom, row.effectiveTo) }}</span> }
       @if (row.eoiRefNo) { <span class="block text-[11px] text-slate-500 tabular-nums">EOI {{ row.eoiRefNo }}</span> }
+      @if (row.carriedTo?.length) { <span class="block text-[11px] text-slate-500 tabular-nums">Carried to EOI {{ row.carriedTo.join(', ') }}</span> }
     </ng-template>
     <ng-template #hFiguresTemplate let-row>
       @if (type() === 'scheme') {
@@ -297,9 +297,9 @@ export class FinanceMasterComponent implements OnInit {
   readonly schemeOptions = signal<FinanceFilterOption[]>([]);
   readonly search = signal('');
   readonly schemeFilter = signal('');
-  /** Course Finance only: the published EOI whose course fees are listed ('' = every EOI). */
-  readonly eoiFilter = signal('');
-  readonly eoiOptions = signal<FinanceFilterOption[]>([]);
+  /** Course Finance only: the sector whose course fees are listed ('' = every sector). */
+  readonly listSector = signal('');
+  readonly sectorOptions = signal<FinanceFilterOption[]>([]);
   readonly statusFilter = signal('');
   readonly loading = signal(true);
   readonly busy = signal(false);
@@ -352,7 +352,7 @@ export class FinanceMasterComponent implements OnInit {
     const q = this.search().trim().toLowerCase();
     const list = this.rows();
     if (!q) return list;
-    return list.filter(r => [r.schemeName, r.eoiRefNo ?? '', r.remark ?? '', 'courseName' in r ? r.courseName : '', 'courseCode' in r ? r.courseCode : '']
+    return list.filter(r => ('courseName' in r ? [r.courseName, r.courseCode, ...r.carriedTo] : [r.schemeName, r.eoiRefNo ?? '']).concat(r.remark ?? '')
       .some(v => v.toLowerCase().includes(q)));
   });
 
@@ -363,8 +363,6 @@ export class FinanceMasterComponent implements OnInit {
   /** The backend's form of the open dialog: labels, hints, options and (Course Finance) the chosen course's facts. */
   readonly form = signal<FinanceForm | null>(null);
   readonly formSchemes = computed<FinanceFilterOption[]>(() => fieldOf(this.form(), 'schemeId')?.options ?? []);
-  /** Published EOIs whose courses can be priced ("RefNo · scheme"). */
-  readonly formEois = computed<FinanceFilterOption[]>(() => fieldOf(this.form(), 'eoiId')?.options ?? []);
   readonly formCourses = computed<FinanceFilterOption[]>(() => fieldOf(this.form(), 'courseId')?.options ?? []);
   readonly formSectors = computed<FinanceFilterOption[]>(() => fieldOf(this.form(), 'sectorId')?.options ?? []);
   /** The sector chosen to narrow the course list ('' = all). */
@@ -379,7 +377,7 @@ export class FinanceMasterComponent implements OnInit {
   readonly editSubtitle = computed(() => {
     const row = this.editRow();
     if (!row) return 'Saved as a draft. Someone other than you approves it; it is in force from the approval.';
-    return 'courseName' in row ? `${row.courseName} (${row.courseCode}) · EOI ${row.eoiRefNo}` : row.schemeName;
+    return 'courseName' in row ? `${row.courseName} (${row.courseCode})` : row.schemeName;
   });
   readonly history = signal<FinanceHistory<Row> | null>(null);
   readonly historyTitle = signal('');
@@ -425,14 +423,14 @@ export class FinanceMasterComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     const params: Record<string, string | number> = { pageSize: 100 };
-    if (this.schemeFilter()) params['schemeId'] = this.schemeFilter();
-    if (this.type() === 'course' && this.eoiFilter()) params['eoiId'] = this.eoiFilter();
+    if (this.type() === 'scheme' && this.schemeFilter()) params['schemeId'] = this.schemeFilter();
+    if (this.type() === 'course' && this.listSector()) params['sectorId'] = this.listSector();
     if (this.statusFilter()) params['status'] = this.statusFilter();
     this.api.list<Row>(this.type(), params).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => {
         this.rows.set(list.items);
         this.schemeOptions.set(list.availableFilters.find(f => f.key === 'schemeId')?.options ?? []);
-        this.eoiOptions.set(list.availableFilters.find(f => f.key === 'eoiId')?.options ?? []);
+        this.sectorOptions.set(list.availableFilters.find(f => f.key === 'sectorId')?.options ?? []);
         this.error.set('');
         this.loading.set(false);
       },
@@ -451,7 +449,7 @@ export class FinanceMasterComponent implements OnInit {
     this.courseForm = newCourseForm();
     this.courseReady.set(false);
     this.sectorFilter.set('');
-    this.openForm(null, null);
+    this.openForm(null);
   }
 
   openEdit(row: Row): void {
@@ -459,12 +457,12 @@ export class FinanceMasterComponent implements OnInit {
     if (this.type() === 'scheme') this.schemeForm = toSchemeForm(row as SchemeFinance);
     else this.courseForm = toCourseForm(row as CourseFinance);
     this.courseReady.set(this.type() === 'course');
-    this.openForm('eoiId' in row ? row.eoiId : null, 'courseId' in row ? row.courseId : null);
+    this.openForm('courseId' in row ? row.courseId : null);
   }
 
-  private openForm(eoiId: number | null, courseId: number | null): void {
+  private openForm(courseId: number | null): void {
     this.formError.set('');
-    this.api.form(this.type(), eoiId, courseId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.form(this.type(), courseId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: form => {
         this.form.set(form);
         const row = this.editRow();
@@ -476,12 +474,6 @@ export class FinanceMasterComponent implements OnInit {
       },
       error: (e: unknown) => this.notify.error(errorText(e, 'The form could not be loaded.'))
     });
-  }
-
-  /** The published EOI of a new Course Finance: a course already priced for it drops out of the course list. */
-  chooseCourseEoi(eoiId: string): void {
-    this.courseForm.eoiId = eoiId;
-    this.refreshCourseForm();
   }
 
   /** Narrows the course list to one sector; a chosen course of another sector is cleared. */
@@ -507,16 +499,15 @@ export class FinanceMasterComponent implements OnInit {
   }
 
   private refreshCourseForm(): void {
-    const eoiId = Number(this.courseForm.eoiId) || null;
     const courseId = Number(this.courseForm.courseId) || null;
-    this.api.form('course', eoiId, courseId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.form('course', courseId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: form => {
         this.form.set(form);
-        // The course is already priced in the chosen scheme: it is no longer offered.
+        // The course got a fee meanwhile: it is no longer offered.
         if (courseId && !fieldOf(form, 'courseId')?.options?.some(o => o.value === String(courseId))) {
           this.courseForm.courseId = '';
           this.courseReady.set(false);
-          this.formError.set('That course already has fees for this EOI. Revise them from the list instead.');
+          this.formError.set('That course already has a fee. Revise it from the list instead.');
           return;
         }
         this.formError.set('');
@@ -602,7 +593,7 @@ export class FinanceMasterComponent implements OnInit {
   openHistory(row: Row): void {
     this.api.history<Row>(this.type(), row.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: h => {
-        this.historyTitle.set('courseName' in row ? `${row.courseName} (${row.courseCode}) · EOI ${row.eoiRefNo}` : row.schemeName);
+        this.historyTitle.set('courseName' in row ? `${row.courseName} (${row.courseCode})` : row.schemeName);
         this.history.set(h);
       },
       error: (e: unknown) => this.notify.error(errorText(e, 'The history could not be loaded.'))

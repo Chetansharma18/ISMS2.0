@@ -1,7 +1,12 @@
+<<<<<<< Updated upstream
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+=======
+import { ChangeDetectionStrategy, Component, TemplateRef, computed, inject, viewChild } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+>>>>>>> Stashed changes
 import { ActivatedRoute } from '@angular/router';
 import { Observable, catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { ApiError } from '../../core/http/api-error';
@@ -16,11 +21,16 @@ import { TableAccessService } from '../../core/permissions/table-access.service'
 import { humanizeTableName, menuLabel, tableApiPath } from '../../core/permissions/permitted-tables.util';
 import { localTodayIso, validateFormFieldInput } from '../../shared/utils/field-validation.util';
 import type { ResourceRepository } from '../../core/services/data-engine.service';
+import { AttachmentOpenerService } from '../../core/services/attachment-opener.service';
+import { NotificationService } from '../../core/services/notification.service';
 import {
   ButtonComponent,
   EmptyStateComponent,
   IconComponent,
+<<<<<<< Updated upstream
   InputDirective,
+=======
+>>>>>>> Stashed changes
   MasterCrudPageComponent,
   PageHeaderComponent,
   PageShellComponent,
@@ -42,11 +52,14 @@ import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
 import { FIELD_TYPE_CHOICES } from '../dynamic-form-builder/form-manager.util';
 import {
+  ModuleAttachment,
   ModuleData,
   ModuleItem,
   ModuleRow,
   ModuleShape,
   entityName,
+  isAttachmentKey,
+  moduleAttachment,
   moduleColumns,
   moduleDefaults,
   moduleRecordFields,
@@ -124,16 +137,23 @@ interface FormStepSummary {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+<<<<<<< Updated upstream
     CommonModule,
     FormsModule,
     ButtonComponent,
     EmptyStateComponent,
     IconComponent,
     InputDirective,
+=======
+    ButtonComponent,
+    EmptyStateComponent,
+    IconComponent,
+>>>>>>> Stashed changes
     MasterCrudPageComponent,
     PageHeaderComponent,
     PageShellComponent,
     SectionCardComponent,
+<<<<<<< Updated upstream
     SubPageComponent,
     TableComponent,
     StepperComponent,
@@ -142,8 +162,31 @@ interface FormStepSummary {
     FormTextareaComponent,
     FormFileUploadComponent,
     FormSectionComponent
+=======
+    TableComponent
+>>>>>>> Stashed changes
   ],
   template: `
+    <!-- Attachment cell: a stored PDF opens through the API client, an external link in a new tab -->
+    <ng-template #attachmentCell let-item let-column="column">
+      @let a = attachmentOf(item, column.key);
+      @if (a) {
+        <button
+          appButton
+          variant="outline"
+          size="sm"
+          type="button"
+          [title]="a.kind === 'pdf' ? 'View PDF' : a.href"
+          (click)="openAttachment(a)"
+        >
+          <app-icon [name]="a.kind === 'pdf' ? 'document' : 'external-link'" size="sm" />
+          <span>{{ a.kind === 'pdf' ? 'View PDF' : 'Open Link' }}</span>
+        </button>
+      } @else {
+        <span class="text-slate-400">-</span>
+      }
+    </ng-template>
+
     @if (crudConfig(); as config) {
       <!-- One master table per module: recreated whenever config changes -->
       @for (c of [config]; track c) {
@@ -1105,10 +1148,16 @@ export class TableModulePageComponent {
   private readonly tableAccess = inject(TableAccessService);
   private readonly tableMetadata = inject(TableMetadataService);
   private readonly http = inject(HttpService);
+<<<<<<< Updated upstream
   private readonly formApi = inject(FormManagerApiService);
   private readonly notifications = inject(NotificationService);
   private readonly popup = inject(PopupService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
+=======
+  private readonly notifications = inject(NotificationService);
+  private readonly attachments = inject(AttachmentOpenerService);
+  private readonly attachmentCell = viewChild<TemplateRef<unknown>>('attachmentCell');
+>>>>>>> Stashed changes
 
   protected readonly tableName = toSignal(this.route.paramMap.pipe(map(p => p.get('tableName') ?? '')), { initialValue: '' });
   protected readonly table = computed(() => this.tableAccess.table(this.tableName()));
@@ -1294,6 +1343,7 @@ export class TableModulePageComponent {
     return s.status === 'ready' && s.data.record ? moduleRecordFields(s.data.record) : [];
   });
 
+<<<<<<< Updated upstream
   protected readonly formSteps = computed<FormStepSummary[]>(() => {
     const s = this.load();
     if (s.status !== 'ready' || !s.data.record) return [];
@@ -1995,6 +2045,26 @@ export class TableModulePageComponent {
     window.print();
   }
 
+=======
+  /** The attachment cell for every attachment column (ttachmentUrl of News: View PDF / Open Link). */
+  private attachmentTemplates(shape: ModuleShape): Record<string, TemplateRef<unknown>> {
+    const cell = this.attachmentCell();
+    return cell ? Object.fromEntries(shape.columns.filter(c => isAttachmentKey(c.key)).map(c => [c.key, cell])) : {};
+  }
+
+  protected attachmentOf(item: ModuleItem, key: string): ModuleAttachment | null {
+    return moduleAttachment(item._raw?.[key] ?? item[key], item._raw?.['attachmentType']);
+  }
+
+  /** A link opens in a new tab; a stored PDF is fetched through the API client (it adds the required headers). */
+  protected openAttachment(a: ModuleAttachment): void {
+    this.attachments.open(a).subscribe({
+      // The PDF link is valid for an hour: reload the page to get a fresh one.
+      error: () => this.notifications.error('The PDF could not be opened. Reload the page and try again.')
+    });
+  }
+
+>>>>>>> Stashed changes
   private get(path: string): Observable<unknown> {
     return this.http.call<unknown>({ method: 'GET', url: path }, { flags: { skipErrorToast: true } });
   }
@@ -2033,6 +2103,7 @@ export class TableModulePageComponent {
       searchFields: shape.columns.map(c => c.key).filter(k => k !== 'sNo' && k !== 'status'),
       itemUnit: 'records',
       columns: shape.columns,
+      customTemplates: this.attachmentTemplates(shape),
       viewColumns: shape.fields.map(f => ({ key: f.key, label: f.label })),
       hasStatus: !!shape.activeKey,
       hideStatusToggle: !shape.activeKey,

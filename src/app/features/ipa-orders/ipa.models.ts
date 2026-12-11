@@ -244,7 +244,6 @@ export interface IpaCourseOption extends IpaOption {
   /** Course Master delivery. */
   daysResidential?: number | null;
   daysNonResidential?: number | null;
-  minQualification?: string | null;
 }
 
 export interface IpaOptions {

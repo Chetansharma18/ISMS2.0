@@ -78,7 +78,8 @@ import { BatchSizeOf, IpaLineForm, clearFees, inr, lineBudget, lineCostPerBatch,
               <td class="p-0.5 border border-slate-900 tabular-nums">{{ row.courseCode || '-' }}</td>
               <td class="p-0.5 border border-slate-900 tabular-nums" title="From Course Master">{{ row.durationDays ?? courseDays(row) ?? '-' }}</td>
               <td class="p-0.5 border border-slate-900">{{ row.hoursLabel || '-' }}</td>
-              <td class="p-0.5 border border-slate-900"><textarea appInput variant="plain" rows="1" aria-label="Minimum qualification" placeholder="*As per MC" class="w-full text-center resize-none field-sizing-content" [(ngModel)]="row.minEducation"></textarea></td>
+              <!-- Always "*As per MC": the course's Min. MC (Course Master) is printed in the qualification box. -->
+              <td class="p-0.5 border border-slate-900" title="As per the Model Curriculum (Course Master: Min. MC)">*As per MC</td>
               <td class="p-0.5 border border-slate-900">{{ row.courseCategory || '-' }}</td>
               <td class="p-0.5 border border-slate-900">
                 <select appInput variant="plain" aria-label="Residential or non-residential" class="w-full text-center font-bold" [ngModel]="row.residential" (ngModelChange)="row.residential = $event; clearFees(row)">
@@ -168,7 +169,6 @@ export class IpaCourseLinesComponent {
     row.hoursLabel = course.hoursLabel ?? '';
     row.durationHours = course.durationHours;
     row.ojtHours = course.ojtHours ?? null;
-    if (!row.minEducation.trim()) row.minEducation = course.minQualification ?? '*As per MC';
     if (!row.sectorId && course.sectorId) row.sectorId = course.sectorId;
   }
 }

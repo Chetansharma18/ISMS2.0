@@ -202,12 +202,9 @@ export const COURSE_ADAPTER: ResourceAdapter<CourseMasterItem> = {
       practicalOjtDurationHours: firstText(raw, 'practicalOjtDurationHours', 'practicalOjtDuration'),
       itSoftSkillTrainingHours: num(raw['itSoftSkillTrainingHours'] ?? raw['itSoftSkillDurationHours']),
       totalQpHours: num(raw['totalQpHours'] ?? raw['durationHours']),
-      courseValidUpToDate:
-        raw['courseValidUpToDate'] !== undefined ? text(raw['courseValidUpToDate']) || '-' : formatShortDate(raw['validUpToDate']),
       remark: firstText(raw, 'remark'),
       daysResidential: raw['daysResidential'] == null ? null : num(raw['daysResidential']),
       daysNonResidential: raw['daysNonResidential'] == null ? null : num(raw['daysNonResidential']),
-      minQualification: firstText(raw, 'minQualification') || '*As per MC',
       qualificationDetails: firstText(raw, 'qualificationDetails'),
       status: statusOf(raw)
     };
@@ -217,7 +214,6 @@ export const COURSE_ADAPTER: ResourceAdapter<CourseMasterItem> = {
       // 0 clears a day count on the backend.
       daysResidential: v => ['daysResidential', numOrNull(v) ?? 0],
       daysNonResidential: v => ['daysNonResidential', numOrNull(v) ?? 0],
-      minQualification: v => ['minQualification', text(v)],
       qualificationDetails: v => ['qualificationDetails', text(v)],
       sector: v => ['sectorName', text(v)],
       jobRoleName: 'qpJobRoleName',
@@ -226,9 +222,7 @@ export const COURSE_ADAPTER: ResourceAdapter<CourseMasterItem> = {
       theoryDurationHours: v => ['theoryDurationHours', v === 'NA' ? null : numOrNull(v)],
       practicalOjtDurationHours: 'practicalOjtDuration',
       itSoftSkillTrainingHours: v => ['itSoftSkillDurationHours', numOrNull(v)],
-      totalQpHours: v => ['totalQpHours', numOrNull(v)],
-      // "-" / empty mean no date: leave the stored value alone.
-      courseValidUpToDate: v => (text(v) && text(v) !== '-' ? ['validUpToDateStr', text(v)] : undefined)
+      totalQpHours: v => ['totalQpHours', numOrNull(v)]
     })
 };
 

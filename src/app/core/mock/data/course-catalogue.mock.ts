@@ -689,7 +689,8 @@ export function buildCourseCatalogue(): CourseMasterItem[] {
   let lastName = '';
 
   for (const [sector, rows] of CATALOGUE) {
-    for (const [code, name, version, nsqf, norms, theory, practical, total, validUpTo, remark] of rows) {
+    // The catalogue's valid-up-to column is not used (Course Master no longer has the field).
+    for (const [code, name, version, nsqf, norms, theory, practical, total, , remark] of rows) {
       const jobRoleCode = code || lastCode;
       const jobRoleName = name || lastName;
       lastCode = jobRoleCode;
@@ -709,7 +710,6 @@ export function buildCourseCatalogue(): CourseMasterItem[] {
         practicalOjtDurationHours: practical,
         itSoftSkillTrainingHours: IT_SOFT_SKILL_HOURS,
         totalQpHours: total,
-        courseValidUpToDate: validUpTo || '-',
         remark: expandRemark(remark)
       });
     }

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   entityName,
   fieldLabel,
+  isAttachmentKey,
+  moduleAttachment,
   moduleCellText,
   moduleColumns,
   moduleDefaults,
@@ -165,5 +167,28 @@ describe('table-module.util (generic page of a permitted table)', () => {
     expect(moduleCellText('2026-01-02')).toBe('2026-01-02');
     expect(moduleCellText('2026-01-02T10:00:00Z')).toContain('2026');
     expect(fieldLabel('createdAt')).toBe('Created At');
+  });
+});
+
+describe('module attachments', () => {
+  it('recognises attachment fields', () => {
+    expect(isAttachmentKey('attachmentUrl')).toBe(true);
+    expect(isAttachmentKey('documentPath')).toBe(true);
+    expect(isAttachmentKey('apiEndpoint')).toBe(false);
+    expect(isAttachmentKey('title')).toBe(false);
+  });
+
+  it('reads a stored PDF as an API path and an external address as a link', () => {
+    expect(moduleAttachment('/api/media/news/12_2026/a.pdf?token=t', 'pdf')).toEqual({ kind: 'pdf', href: '/media/news/12_2026/a.pdf?token=t' });
+    expect(moduleAttachment('https://example.org/notice', 'url')).toEqual({ kind: 'url', href: 'https://example.org/notice' });
+    expect(moduleAttachment('https://example.org/notice')).toEqual({ kind: 'url', href: 'https://example.org/notice' });
+    expect(moduleAttachment('/api/media/news/a.pdf?token=t')).toEqual({ kind: 'pdf', href: '/media/news/a.pdf?token=t' });
+  });
+
+  it('never fetches a PDF from another host and ignores empty values', () => {
+    expect(moduleAttachment('https://evil.example/api/media/x.pdf', 'pdf')).toBeNull();
+    expect(moduleAttachment('/files/a.pdf', 'url')).toBeNull();
+    expect(moduleAttachment(null)).toBeNull();
+    expect(moduleAttachment('  ')).toBeNull();
   });
 });

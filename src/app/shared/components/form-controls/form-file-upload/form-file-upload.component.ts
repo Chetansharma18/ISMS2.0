@@ -78,8 +78,13 @@ import { LoaderComponent } from '../../loader/loader.component';
                 <span class="block text-xs sm:text-[13px] font-semibold text-[#25212A] group-hover:text-[#7C0E44] truncate">
                   {{ uploadPrompt || ('Upload ' + (label || 'document')) }}
                 </span>
+<<<<<<< Updated upstream
                 <span class="block text-[11px] text-[#625663] font-normal mt-0.5">
                   Allowed: {{ allowedTypesLabel }} &bull; Max {{ maxSizeMb }} MB
+=======
+                <span class="block text-[11px] text-[#525B76] font-normal mt-0.5">
+                  {{ formatsLabel }} &bull; Max {{ maxSizeMb }} MB
+>>>>>>> Stashed changes
                 </span>
               </div>
             </div>
@@ -96,8 +101,13 @@ import { LoaderComponent } from '../../loader/loader.component';
               <app-icon name="upload" size="sm" [stroke]="2" class="text-slate-600" />
               <span>Upload Document</span>
             </button>
+<<<<<<< Updated upstream
             <span class="text-[11px] text-[#625663] truncate">
               (Allowed: {{ allowedTypesLabel }} &bull; Max {{ maxSizeMb }} MB)
+=======
+            <span class="text-[11px] text-[#525B76] truncate">
+              ({{ formatsLabel }} &bull; Max {{ maxSizeMb }}MB)
+>>>>>>> Stashed changes
             </span>
           </div>
         }
@@ -214,6 +224,8 @@ export class FormFileUploadComponent implements OnChanges {
   @Input() label: string = '';
   @Input() fileDoc: FileDoc | null = null;
   @Input() accept: string = '.pdf,.png,.jpg,.jpeg';
+  /** The file types named under the upload prompt; keep it in line with `accept`. */
+  @Input() formatsLabel: string = 'PDF, JPG, PNG';
   @Input() maxSizeMb: number = 25;
   @Input() required: boolean = false;
   @Input() disabled: boolean = false;

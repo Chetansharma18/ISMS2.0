@@ -48,8 +48,22 @@ export function toPortalNotification(raw: unknown): PortalNotification {
 }
 
 /**
+<<<<<<< Updated upstream
  * Bell notifications of the signed-in user (resource `NOTIFICATIONS`). Mock mode shows the dummy list of the active
  * role; API mode loads the user's notifications and saves the read state to the server.
+=======
+ * Whether the backend serves `API_ENDPOINTS.NOTIFICATIONS`. It does not yet (GET /api/notifications is a 404), so the
+ * bell does not call it on every page and says notifications are not available. Set to true when the API ships.
+ */
+export const NOTIFICATIONS_API_AVAILABLE = false;
+
+/** What the bell panel shows besides the list. */
+export type NotificationsState = 'unavailable' | 'loading' | 'ready' | 'error';
+
+/**
+ * Bell notifications of the signed-in user (resource `NOTIFICATIONS`). Loads the user's notifications and saves the
+ * read state to the server.
+>>>>>>> Stashed changes
  */
 @Injectable({
   providedIn: 'root'
@@ -61,6 +75,9 @@ export class PortalNotificationService {
 
   readonly notifications = signal<PortalNotification[]>([]);
   readonly loading = signal(false);
+
+  /** 'error' when the last load failed, so the panel does not claim there are no notifications. */
+  readonly state = signal<NotificationsState>(NOTIFICATIONS_API_AVAILABLE ? 'loading' : 'unavailable');
 
   /** Total unread count */
   readonly unreadCount = computed(() => {
@@ -76,7 +93,12 @@ export class PortalNotificationService {
   });
 
   constructor() {
+<<<<<<< Updated upstream
     // Whenever the logged-in user or active role changes, load the notifications of that user / role.
+=======
+    if (!NOTIFICATIONS_API_AVAILABLE) return;
+    // Whenever the signed-in user changes, load that user's notifications.
+>>>>>>> Stashed changes
     effect(() => {
       const user = this.authService.currentUser();
       const role: UserRole = user?.role || 'existing_user';
@@ -84,6 +106,7 @@ export class PortalNotificationService {
     });
   }
 
+<<<<<<< Updated upstream
   /** Syncs notifications cleanly from the backend API (or mock store when mocked). */
   refresh(): void {
     const user = this.authService.currentUser();
@@ -124,6 +147,26 @@ export class PortalNotificationService {
         next: list => this.notifications.set(list),
         error: () => {
           if (clearOnError) this.notifications.set([]);
+=======
+  /** Loads the list again (the panel's Retry after a failed load). */
+  reload(): void {
+    if (NOTIFICATIONS_API_AVAILABLE && this.authService.currentUser()) this.loadFromApi();
+  }
+
+  private loadFromApi(): void {
+    this.state.set('loading');
+    this.http
+      .call<unknown>(API_ENDPOINTS.NOTIFICATIONS.LIST, { flags: { skipLoading: true, skipErrorToast: true } })
+      .pipe(map(res => toItems<PortalNotification>(res)))
+      .subscribe({
+        next: list => {
+          this.notifications.set(list);
+          this.state.set('ready');
+        },
+        error: () => {
+          this.notifications.set([]);
+          this.state.set('error');
+>>>>>>> Stashed changes
         }
       });
   }
@@ -132,17 +175,27 @@ export class PortalNotificationService {
     this.notifications.update(list =>
       list.map(n => (n.id === id ? { ...n, isRead: true, isNew: false } : n))
     );
+<<<<<<< Updated upstream
     if (!this.isMock()) {
       this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_READ, { id, body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
     }
+=======
+    if (!NOTIFICATIONS_API_AVAILABLE) return;
+    this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_READ, { id, body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
+>>>>>>> Stashed changes
   }
 
   markAllAsRead(): void {
     this.notifications.update(list =>
       list.map(n => ({ ...n, isRead: true, isNew: false }))
     );
+<<<<<<< Updated upstream
     if (!this.isMock()) {
       this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ, { body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
     }
+=======
+    if (!NOTIFICATIONS_API_AVAILABLE) return;
+    this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ, { body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
+>>>>>>> Stashed changes
   }
 }

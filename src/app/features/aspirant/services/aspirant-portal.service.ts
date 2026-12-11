@@ -1,7 +1,11 @@
+<<<<<<< Updated upstream
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { environment } from '../../../../environments/environment';
+=======
+import { Injectable, Injector, inject, signal, computed, runInInjectionContext } from '@angular/core';
+>>>>>>> Stashed changes
 import { StorageService } from '../../../core/services/storage.service';
-import { createPersistedStore } from '../../../core/services/persisted-store';
+import { PersistedStore, createPersistedStore } from '../../../core/services/persisted-store';
 import { UserPersona } from '../../../core/models/user.model';
 import { AspirantFormData } from '../../sdc/config/aspirant-form.config';
 import { createEmptyAspirantFormData } from '../../sdc/components/aspirant-mapping/aspirant-form-data.factory';
@@ -120,14 +124,28 @@ export class AspirantPortalService {
   private readonly PROFILE_DATA_KEY = 'isms_aspirant_profile_data';
   private readonly EXPRESSED_INTERESTS_KEY = 'isms_aspirant_expressed_interests';
 
+<<<<<<< Updated upstream
   /** Resource `TRAINING_CALENDAR` (read-only): the open batches an aspirant can express interest in. */
   private readonly calendarStore = createPersistedStore<TrainingCalendarItem>({
     dataKey: environment.aspirantPortal.enabled ? 'TRAINING_CALENDAR' : undefined,
     seed: INITIAL_TRAINING_CALENDAR,
     writable: false
   });
+=======
+  private readonly injector = inject(Injector);
+>>>>>>> Stashed changes
 
-  readonly calendarItems = this.calendarStore.items.asReadonly();
+  /**
+   * Resource `TRAINING_CALENDAR` (read-only): the open batches an aspirant can express interest in.
+   * Created by `loadCalendar()` on the Training Calendar page, not with this service: the sidebar injects the service
+   * on every page, and an eager store would request the calendar on every navigation.
+   */
+  private readonly calendarStore = signal<PersistedStore<TrainingCalendarItem> | null>(null);
+
+  readonly calendarItems = computed(() => this.calendarStore()?.items() ?? []);
+  readonly calendarLoading = computed(() => this.calendarStore()?.loading() ?? false);
+  /** The last calendar load failed (the screen says so instead of "no programs"). */
+  readonly calendarLoadFailed = computed(() => this.calendarStore()?.loadFailed() ?? false);
   readonly isProfileComplete = signal<boolean>(false);
   readonly profileData = signal<AspirantFormData>(createEmptyAspirantFormData());
   readonly expressedInterests = signal<TrainingCalendarItem[]>([]);
@@ -158,6 +176,20 @@ export class AspirantPortalService {
     if (savedExpressed && Array.isArray(savedExpressed)) {
       this.expressedInterests.set(savedExpressed);
     }
+  }
+
+  /** Loads the training calendar the first time, reloads it after that. */
+  loadCalendar(): void {
+    const store = this.calendarStore();
+    if (store) {
+      store.reload();
+      return;
+    }
+    this.calendarStore.set(
+      runInInjectionContext(this.injector, () =>
+        createPersistedStore<TrainingCalendarItem>({ dataKey: 'TRAINING_CALENDAR', writable: false })
+      )
+    );
   }
 
   isExpressed(batchId: string): boolean {

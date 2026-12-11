@@ -14,12 +14,10 @@ export interface CourseMasterItem {
   practicalOjtDurationHours: string;
   itSoftSkillTrainingHours: number;
   totalQpHours: number;
-  courseValidUpToDate: string;
   remark: string;
-  /** Delivery printed on the IPA: days of the Total QP Hours residential / non-residential, Min. Qual. and the model curriculum text. */
+  /** Delivery printed on the IPA: days of the Total QP Hours residential / non-residential, and the Min. MC (Model Curriculum text, printed in the qualification box). */
   daysResidential?: number | null;
   daysNonResidential?: number | null;
-  minQualification?: string;
   qualificationDetails?: string;
   status?: 'Active' | 'Inactive';
 }

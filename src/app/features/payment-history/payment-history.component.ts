@@ -150,8 +150,12 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
       [loading]="paymentService.loading()"
       [pagination]="true"
       [pageSize]="pageSize"
+<<<<<<< Updated upstream
       itemUnit="transactions"
       [emptyMessage]="searchQuery().trim() || statusFilter() !== 'ALL' ? 'No payment records match your filters.' : 'No payment records found.'"
+=======
+      [emptyMessage]="emptyMessage()"
+>>>>>>> Stashed changes
       [customTemplates]="{
         paymentRef: paymentRefTemplate,
         description: descriptionTemplate,
@@ -528,12 +532,30 @@ export class PaymentHistoryComponent {
     }
   ];
 
+<<<<<<< Updated upstream
   readonly refundColumns: TableColumn[] = [
     { key: 'subOrderId', label: 'Sub Order ID' },
     { key: 'refundAmount', label: 'Amount', align: 'right' },
     { key: 'statusText', label: 'Status' },
     { key: 'statusMessage', label: 'Details' }
   ];
+=======
+  /** Says why the table is empty: load failure, no match for the search, or simply no payments yet. */
+  readonly emptyMessage = computed(() => {
+    if (this.paymentService.loading()) return 'Loading payment records...';
+    if (this.paymentService.loadFailed()) return 'Payment records could not be loaded. Please try again later.';
+    if (this.searchQuery().trim() && this.paymentService.transactions().length > 0) {
+      return 'No payment records match your search query.';
+    }
+    return 'No payment records found.';
+  });
+
+  readonly filteredTransactions = computed(() => {
+    // For new_user role, remove table content rows (only for new user)
+    if (this.isNewUser()) {
+      return [];
+    }
+>>>>>>> Stashed changes
 
   readonly reportColumns: TableColumn<RppReportTransactionItem>[] = [
     { key: '$index', label: '#', type: 'number', align: 'center', width: 'w-12' },

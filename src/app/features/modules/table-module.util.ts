@@ -202,7 +202,11 @@ export interface ModuleShape {
 }
 
 /** Fields the backend fills in itself, never typed in the form. */
+<<<<<<< Updated upstream
 const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
+=======
+const SYSTEM_FIELD = /^(id|createdAt|createdBy|createdOn|updatedAt|updatedBy|updatedOn|modifiedAt|modifiedBy|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp|attachmentType)$/i;
+>>>>>>> Stashed changes
 const LONG_TEXT_KEY = /description|content|remarks?|body|message|details|address|notes?/i;
 const FLAG_OPTIONS = ['Yes', 'No'];
 
@@ -257,7 +261,15 @@ export function moduleShape(rows: readonly ModuleRow[], maxColumns = 6): ModuleS
     { key: 'sNo', label: 'S. No.', align: 'center', width: 'w-16 min-w-[65px]' },
     ...fields
       .slice(0, maxColumns)
+<<<<<<< Updated upstream
       .map(f => ({ key: colKey(f.key), label: f.label, format: (v: unknown) => moduleCellText(v) || '-' })),
+=======
+      .map(f =>
+        isAttachmentKey(f.key)
+          ? { key: f.key, label: 'Attachment', type: 'custom' as const, align: 'center' as const, width: 'w-32 min-w-[120px]' }
+          : { key: f.key, label: f.label, format: (v: unknown) => moduleCellText(v) || '-' }
+      ),
+>>>>>>> Stashed changes
     ...(activeKey ? [{ key: 'status', label: 'Status', type: 'custom' as const, align: 'center' as const }] : [])
   ];
   if (columns.length === (activeKey ? 2 : 1) && fields[0]) {
@@ -317,7 +329,43 @@ export function entityName(label: string): string {
   return label.replace(/s$/i, '');
 }
 
+<<<<<<< Updated upstream
 /** The fields of a single record as label / value pairs. */
+=======
+// ---------------------------------------------------------------- attachments (News: a PDF or a link)
+
+/** Fields that hold an attachment address: `attachmentUrl`, `documentPath`, `fileUrl`, ... */
+const ATTACHMENT_KEY = /^(attachment|document|file|pdf)\w*(url|path|link)$|^attachment$/i;
+
+export function isAttachmentKey(key: string): boolean {
+  return ATTACHMENT_KEY.test(key);
+}
+
+/** A record's attachment: a stored PDF (fetched through the API with its headers) or an external link. */
+export interface ModuleAttachment {
+  kind: 'pdf' | 'url';
+  /** `pdf`: API path without the `/api` prefix (`/media/news/x.pdf?token=t`); `url`: the full external address. */
+  href: string;
+}
+
+/**
+ * The attachment in `value`. The backend's `attachmentType` ("pdf" / "url") decides when the record has one;
+ * otherwise an absolute http(s) address outside `/api/` is a link and anything else a stored file.
+ */
+export function moduleAttachment(value: unknown, type?: unknown): ModuleAttachment | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const v = value.trim();
+  const absolute = /^https?:\/\//i.test(v);
+  const declared = typeof type === 'string' ? type.toLowerCase() : '';
+  const kind: 'pdf' | 'url' = declared === 'url' || declared === 'pdf' ? declared : absolute && !/\/api\/media\//i.test(v) ? 'url' : 'pdf';
+  if (kind === 'url') return absolute ? { kind, href: v } : null;
+  if (absolute) return null; // A stored file is always served by our own API, never from another host.
+  const path = `/${v.replace(/^\/+/, '')}`.replace(/^\/api(?=\/)/i, '');
+  return { kind, href: path };
+}
+
+/** The fields of a single record as label / value pairs (plain values only). */
+>>>>>>> Stashed changes
 export function moduleRecordFields(record: ModuleRow): { label: string; value: string }[] {
   return Object.entries(record)
     .filter(([key, value]) => !HIDDEN_FIELD.test(key) && !(isObject(value) && Object.keys(value).length === 0))

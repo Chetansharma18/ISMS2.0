@@ -69,14 +69,17 @@ describe('master adapters', () => {
     );
     expect(row).toMatchObject({
       sector: 'Aerospace', jobRoleName: 'Cabin Crew', jobRoleCode: 'AAS/Q0101', nsqfLevel: '4.5',
-      practicalOjtDurationHours: '150+60', itSoftSkillTrainingHours: 30, courseValidUpToDate: '28-Apr-26', status: 'Active'
+      practicalOjtDurationHours: '150+60', itSoftSkillTrainingHours: 30, status: 'Active'
     });
+    // The course validity date and the separate Min. Qual. are no longer read.
+    expect(row).not.toHaveProperty('courseValidUpToDate');
+    expect(row).not.toHaveProperty('minQualification');
     expect(COURSE_ADAPTER.fromApi({ id: 8, sector: { sectorName: 'Retail' } }, 0).sector).toBe('Retail');
 
     expect(
-      COURSE_ADAPTER.toApi({ sector: 'Aerospace', jobRoleName: 'Cabin Crew', nsqfLevel: '4', theoryDurationHours: 'NA', courseValidUpToDate: '-' })
+      COURSE_ADAPTER.toApi({ sector: 'Aerospace', jobRoleName: 'Cabin Crew', nsqfLevel: '4', theoryDurationHours: 'NA' })
     ).toEqual({ sectorName: 'Aerospace', qpJobRoleName: 'Cabin Crew', nsqfLevel: 4, theoryDurationHours: null });
-    expect(COURSE_ADAPTER.toApi({ courseValidUpToDate: '28-Apr-25' })).toEqual({ validUpToDateStr: '28-Apr-25' });
+    expect(COURSE_ADAPTER.toApi({ qualificationDetails: '12th grade pass' })).toEqual({ qualificationDetails: '12th grade pass' });
   });
 
   it('district & block: fills district names from the district list', () => {

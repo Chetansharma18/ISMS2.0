@@ -516,6 +516,26 @@ export class GenerateEmpanelmentOrderModalComponent implements OnInit {
     );
     this.decisionsChanged.emit();
     this.reload(false, 4);
+    this.downloadPublished(result);
+  }
+
+  /**
+   * Saves the e-signed PDF of every order the publish released to the publisher's device (the same files are
+   * posted on the public News page). The orders come from the publish answer, else from the loaded overview.
+   */
+  private downloadPublished(result: PublishResultDto): void {
+    const released: { id: number; type: OrderType; orderNo: string }[] = result.orders?.length
+      ? result.orders
+      : this.slots().flatMap(s => (s.order ? [{ id: s.order.id, type: s.type, orderNo: s.order.orderNo }] : []));
+    for (const order of released) {
+      this.api
+        .saveSignedPdf(this.eoiId(), order)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          error: () =>
+            this.notifications.error(`The ${ORDER_TITLE[order.type] ?? 'order'} could not be downloaded. Use "View E-Signed Order" to open it.`)
+        });
+    }
   }
 
   // ---- helpers ---------------------------------------------------------------------------------

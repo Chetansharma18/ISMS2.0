@@ -15,16 +15,25 @@ function create(): CourseMasterComponent {
 }
 
 describe('CourseMasterComponent', () => {
-  it("configures 8 compact table columns: the course plus the IPA's days and Min. Qual.", () => {
+  it("configures 8 compact table columns: the course plus the IPA's days and Min. MC", () => {
     const comp = create();
     expect(comp.config.title).toBe('Course Master');
     expect(comp.config.entityLabel).toBe('Course');
     expect(comp.config.dataKey).toBe('COURSES');
 
-    // The course, and the IPA's Duration (days R / NR, hours) and Min. Qual. columns.
+    // The course, the IPA's Duration (days R / NR, hours) and the Min. MC (printed in the IPA's qualification box).
     expect(comp.config.columns.length).toBe(8);
     const keys = comp.config.columns.map(c => c.key);
-    expect(keys).toEqual(['sNo', 'jobRoleName', 'jobRoleCode', 'sector', 'nsqfLevel', 'totalQpHours', 'daysResidential', 'minQualification']);
+    expect(keys).toEqual(['sNo', 'jobRoleName', 'jobRoleCode', 'sector', 'nsqfLevel', 'totalQpHours', 'daysResidential', 'qualificationDetails']);
+    expect(comp.config.columns.find(c => c.key === 'qualificationDetails')?.label).toBe('Min. MC');
+  });
+
+  it('has no Valid Up To or separate Min. Qual. field: the IPA Min. Qual. is always *As per MC', () => {
+    const comp = create();
+    const keys = [...comp.config.fields.map(f => f.key), ...comp.config.viewColumns!.map(c => c.key)];
+    expect(keys).not.toContain('courseValidUpToDate');
+    expect(keys).not.toContain('minQualification');
+    expect(keys).toContain('qualificationDetails');
   });
 
   it('provides all 12+ comprehensive detail columns for the View modal', () => {
@@ -43,7 +52,6 @@ describe('CourseMasterComponent', () => {
     expect(viewKeys).toContain('practicalOjtDurationHours');
     expect(viewKeys).toContain('itSoftSkillTrainingHours');
     expect(viewKeys).toContain('totalQpHours');
-    expect(viewKeys).toContain('courseValidUpToDate');
     expect(viewKeys).toContain('remark');
   });
 

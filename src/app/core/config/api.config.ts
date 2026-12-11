@@ -514,7 +514,15 @@ export const API_ENDPOINTS = {
   // Public news & announcements
   NEWS: {
     LIST: endpoint('GET', '/news'),
+<<<<<<< Updated upstream
     GET: endpoint('GET', byId('/news'))
+=======
+    /** Multipart `Title`, `Content`, `Status`, and either `Attachment` (a PDF, max 5 MB) or `AttachmentLink` (http/https). */
+    CREATE: endpoint('POST', '/news'),
+    /** Body `{ status }`: show (true) or hide (false) the item on the public pages. */
+    SET_STATUS: endpoint('PATCH', (id: string | number) => `/news/${encodeURIComponent(String(id))}/status`),
+    DELETE: endpoint('DELETE', (id: string | number) => `/news/${encodeURIComponent(String(id))}`)
+>>>>>>> Stashed changes
   },
 
   // Portal notifications (bell icon)

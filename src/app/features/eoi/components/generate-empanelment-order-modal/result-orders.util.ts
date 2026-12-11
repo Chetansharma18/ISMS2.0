@@ -135,8 +135,22 @@ export interface ReadinessDto {
   ready: boolean;
   missing: string[];
   resultsPublishedAt: string | null;
+  /** The orders the round needs (EoiResultOrderStateDto). */
+  orders?: ResultOrderStateDto[];
   /** The signed-in user may e-sign (the committee approver). */
   canPublish: boolean;
+}
+
+/** One order type of a round: needed when at least one application has that result. */
+export interface ResultOrderStateDto {
+  type: OrderType;
+  required: boolean;
+  applications: number;
+  orderId: number | null;
+  version: number | null;
+  /** Draft | AwaitingSignoff | Final | Published | Superseded ... */
+  status: string | null;
+  ready: boolean;
 }
 
 /** POST /results/publish/challenge: the e-sign OTP was sent to this mobile. */
@@ -147,12 +161,31 @@ export interface ESignChallengeDto {
   resendAvailableAt: string;
 }
 
+/** One order released by the publish (EoiPublishedOrderSummaryDto). */
+export interface PublishedOrderSummaryDto {
+  id: number;
+  type: OrderType;
+  version: number;
+  orderNo: string;
+  fileNo: string | null;
+  status: string;
+  publishedAt: string;
+}
+
 export interface PublishResultDto {
   eoiId: number;
   round: number;
   publishedAt: string;
   publishedBy: string;
+  /** The released orders; their e-signed PDFs download to the publisher's device. */
+  orders?: PublishedOrderSummaryDto[];
   applicantsNotified: number;
+}
+
+/** Download name of a released order: "Final-Empanelment-Order-RSLDC-EMP-2026-001.pdf". */
+export function publishedOrderFileName(order: Pick<PublishedOrderSummaryDto, 'type' | 'orderNo'>): string {
+  const title = ORDER_TITLE[order.type] ?? 'Result Order';
+  return `${`${title} ${order.orderNo ?? ''}`.replace(/[^A-Za-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')}.pdf`;
 }
 
 /** Seconds until another OTP may be requested (0 when it may be requested now). */

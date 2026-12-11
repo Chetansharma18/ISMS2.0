@@ -678,6 +678,20 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/eoi-results',
+    loadComponent: () =>
+      import('./features/eoi-results/eoi-results-publish.component').then(
+        (m) => m.EoiResultsPublishComponent
+      )
+  },
+  {
+    path: 'admin/news',
+    loadComponent: () =>
+      import('./features/news-admin/news-list.component').then(
+        (m) => m.NewsListComponent
+      )
+  },
+  {
     path: '**',
     redirectTo: ''
   }

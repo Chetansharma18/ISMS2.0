@@ -17,7 +17,6 @@ function master(overrides: Partial<CourseMasterItem> = {}): CourseMasterItem {
     practicalOjtDurationHours: '120+40',
     itSoftSkillTrainingHours: 20,
     totalQpHours: 300,
-    courseValidUpToDate: '2030-01-01',
     remark: 'Valid',
     ...overrides
   };

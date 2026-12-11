@@ -192,7 +192,8 @@ export interface IpaDetail {
 
 /**
  * SchemeAvailable: the scheme budget left now; AfterThisIpa: left once this draft is signed; Held: the draft is otherwise
- * ready but the budget left does not cover it ("Budget is low"). BatchSize: trainees in a full batch (Scheme Finance).
+ * ready but the budget left does not cover it ("Budget is low"). A row's batch size is its course's (courseBatchSizes),
+ * else batchSize.
  */
 export interface IpaBudget {
   schemeFinanceReady: boolean;

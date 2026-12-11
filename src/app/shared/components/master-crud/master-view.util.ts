@@ -105,11 +105,40 @@ export function humanizeKey(key: string): string {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 
+/** Keys that name an object, tried in this order before any other `...Name` field. */
+const NAME_KEYS = ['schemeName', 'name', 'title', 'label', 'displayName'];
+
+/**
+ * A readable name for an object inside a record (an item of `tables`, `schemes`, ...): its `schemeName` / `name` /
+ * `title` / `label`, else the first text field ending in "Name" (`tableName`, `processName`), else its `code`, else
+ * its `id`. Empty when it has none of these, so it is never shown as "[object Object]".
+ */
+export function objectDisplayName(obj: Record<string, unknown>): string {
+  const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
+  for (const key of NAME_KEYS) {
+    const v = text(obj[key]);
+    if (v) return v;
+  }
+  const nameKey = Object.keys(obj).find(k => /name$/i.test(k) && text(obj[k]));
+  if (nameKey) return text(obj[nameKey]);
+  return text(obj['code']) || text(obj['id']);
+}
+
+/** One item of a list value as text: objects by their name (see `objectDisplayName`), others as they are. */
+function listItemText(item: unknown): string {
+  if (item && typeof item === 'object' && !Array.isArray(item)) return objectDisplayName(item as Record<string, unknown>);
+  return item === null || item === undefined ? '' : String(item).trim();
+}
+
 /** One value of a record as View shows it: '-' when empty, Yes / No, dates as "27 Nov 2026, 10:41 am". */
 export function formatDetailValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return '-';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (Array.isArray(value)) return value.length ? value.map(v => String(v)).join(', ') : '-';
+  if (Array.isArray(value)) {
+    const items = value.map(listItemText).filter(Boolean);
+    return items.length ? items.join(', ') : '-';
+  }
+  if (typeof value === 'object') return objectDisplayName(value as Record<string, unknown>) || '-';
   if (typeof value === 'string' && ISO_DATE.test(value.trim())) {
     const date = new Date(value);
     if (!Number.isNaN(date.getTime())) {
@@ -153,13 +182,7 @@ const SCHEME_LIST_KEY = /^(schemes|applicableSchemes)$/i;
 export function detailBulletList(key: string, value: unknown): string[] | null {
   if (!Array.isArray(value) && !SCHEME_LIST_KEY.test(key)) return null;
   const rawItems = Array.isArray(value)
-    ? value.map(item => {
-        if (item && typeof item === 'object') {
-          const obj = item as Record<string, unknown>;
-          return String(obj['schemeName'] ?? obj['name'] ?? obj['title'] ?? obj['label'] ?? '').trim();
-        }
-        return item === null || item === undefined ? '' : String(item).trim();
-      })
+    ? value.map(listItemText)
     : typeof value === 'string'
       ? value.split(',').map(s => s.trim())
       : [];

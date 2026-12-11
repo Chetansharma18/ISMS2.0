@@ -142,7 +142,8 @@ const ADD_FORM = '\u0000add';
                     </a>
                   </app-detail-field>
                 } @else {
-                  <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" />
+                  <!-- A long text (a description) takes the full row -->
+                  <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" [span]="isLongText(col, viewItem) ? 3 : 1" />
                 }
               }
 

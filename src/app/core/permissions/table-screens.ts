@@ -42,5 +42,6 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   FormManager: { route: '/admin/dynamic-form-builder', icon: 'list' },
 
   // Category: transactions
-  PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' }
+  PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' },
+  PaymentPolicies: { route: '/admin/master/payment-master', icon: 'clipboard' }
 };

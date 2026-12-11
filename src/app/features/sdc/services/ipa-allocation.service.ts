@@ -105,6 +105,13 @@ export class IpaAllocationService {
     };
   }
 
+  getSanctionReference(ipaId: string): string | undefined {
+    const ipa = this.resolveIpa(ipaId);
+    if (!ipa?.appId || !this.eoi.isSchemeSanctionReleased(ipa.schemeId)) return undefined;
+    const order = this.eoi.getSchemeSanctionOrder(ipa.schemeId);
+    return order?.tableRows.some(row => row.appId === ipa.appId) ? order.dispatchRef?.trim() : undefined;
+  }
+
   /** Course rows of the IPA for one district (and, when given, one sector of it). */
   coursesFor(ipa: ResolvedIpa, district: string, sector?: string): IpaCourseRow[] {
     return ipa.courses.filter(c => sameText(c.district, district) && (!sector || sameText(c.sector, sector)));

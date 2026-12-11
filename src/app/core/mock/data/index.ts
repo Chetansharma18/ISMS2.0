@@ -10,3 +10,4 @@ export * from './sanction-orders.mock';
 export * from './grievances.mock';
 export * from './admin-masters.mock';
 export * from './tenders.mock';
+export * from './scheme-payments.mock';

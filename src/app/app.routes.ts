@@ -415,6 +415,34 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/master/payment-master/new',
+    loadComponent: () =>
+      import('./features/admin-master/payment-policy-editor.component').then(
+        (m) => m.PaymentPolicyEditorComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master/:policyVersionId/edit',
+    loadComponent: () =>
+      import('./features/admin-master/payment-policy-editor.component').then(
+        (m) => m.PaymentPolicyEditorComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master/:policyVersionId',
+    loadComponent: () =>
+      import('./features/admin-master/payment-policy-editor.component').then(
+        (m) => m.PaymentPolicyEditorComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master',
+    loadComponent: () =>
+      import('./features/admin-master/payment-master.component').then(
+        (m) => m.PaymentMasterComponent
+      )
+  },
+  {
     path: 'admin/user-management',
     loadComponent: () =>
       import('./features/user-management/user-management.component').then(

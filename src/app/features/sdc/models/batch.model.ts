@@ -108,6 +108,8 @@ export interface BatchRecord {
   sdcName: string;
   tpName: string;
   scheme: string;
+  policyVersionId?: string | null;
+  sanctionReference?: string | null;
   sector: string;
   courseName: string;
   course?: string;

@@ -98,7 +98,8 @@ export const MASTER_NAV: NavSubItem[] = [
   { label: 'Doc Master', link: '/admin/master/doc' },
   { label: 'Annexure Master', link: '/admin/master/annexure' },
   { label: 'Remark Master', link: '/admin/master/remark' },
-  { label: 'Grading Master', link: '/admin/master/grading' }
+  { label: 'Grading Master', link: '/admin/master/grading' },
+  { label: 'Payment Master', link: '/admin/master/payment-master' }
 ];
 
 export const USER_MANAGEMENT_NAV: NavSubItem[] = [

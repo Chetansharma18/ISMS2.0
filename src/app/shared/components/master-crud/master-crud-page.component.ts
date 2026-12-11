@@ -971,10 +971,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     const sample = items && items.length > 0 ? (items[0] as Record<string, unknown>) : null;
     const baseCols = sample
       ? this.config.columns.filter(c => {
-          if (c.key === 'sNo' || c.key === '$index' || c.key === 'status' || c.key === 'action') return true;
-          const topKey = c.key.split('.')[0];
-          return Object.prototype.hasOwnProperty.call(sample, c.key) || Object.prototype.hasOwnProperty.call(sample, topKey);
-        })
+        if (c.key === 'sNo' || c.key === '$index' || c.key === 'status' || c.key === 'action') return true;
+        const topKey = c.key.split('.')[0];
+        return Object.prototype.hasOwnProperty.call(sample, c.key) || Object.prototype.hasOwnProperty.call(sample, topKey);
+      })
       : [...this.config.columns];
     const cols = [...baseCols];
     const actionWidth = this.config.actionColumnWidth || (this.config.hideViewAction ? 'w-36 min-w-[145px]' : 'w-44 min-w-[175px]');
@@ -1534,11 +1534,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       : `Are you sure you want to delete this ${this.config.entityLabel.toLowerCase()}?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-          title: `Delete ${this.config.entityLabel}`,
-          message: confirmText,
-          confirmLabel: 'Delete',
-          variant: 'danger'
-        })
+        title: `Delete ${this.config.entityLabel}`,
+        message: confirmText,
+        confirmLabel: 'Delete',
+        variant: 'danger'
+      })
       : confirm(confirmText);
     if (!confirmed) return;
 

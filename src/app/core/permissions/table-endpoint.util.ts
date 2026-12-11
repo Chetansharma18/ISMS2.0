@@ -1,73 +1,42 @@
 import type { PermittedTable } from './permitted-tables.model';
-import { tableApiPath } from './permitted-tables.util';
+import { findPermittedTable, tableApiPath } from './permitted-tables.util';
+import { TABLE_BASE_PATHS } from './table-base-paths';
+
+export { TABLE_BASE_PATHS } from './table-base-paths';
 
 /**
- * Which backend table each base path of `api.config.ts` belongs to (backend `AvailableTables`). The paths here are
- * only the fallback: when GET /auth/permissions gives the table an `apiEndpoint`, calls go there instead (see
- * `rebaseOnPermittedEndpoint`). Sign-in calls (`/auth/...`) and the alias `MasterData` are deliberately not listed.
+ * Tables served under one record of another table: the backend lists them as `<parent>/<child>` (UserRoles:
+ * `/api/roles/users`), and the routes are `<parent>/{id}/<child>` (`/api/roles/{roleId}/users`). The configured
+ * paths here are the fallback; the table's `apiEndpoint` gives the parent and child that are called.
  */
-export const TABLE_BASE_PATHS: Readonly<Record<string, string>> = {
-  Users: '/users',
-  Roles: '/roles',
-  departmentUserManagement: '/department-users',
-  FormManager: '/form-manager',
-  dynamicForms: '/dynamic-forms',
-  dynamicFormVersions: '/dynamic-form-versions',
-  dynamicFormSubmissions: '/dynamic-form-submissions',
-  RoleTwoStepVerifications: '/roles/two-step-policies',
-  UserTwoStepSecurityPins: '/user-security-pins',
-  AuditLogs: '/audit-logs',
-  PaymentTransactions: '/payments/transactions',
-  PaymentRefunds: '/payments/refunds',
-  News: '/news',
-  Notices: '/notifications',
-  System: '/system',
-  TableList: '/tablelist',
-  TableCategoryList: '/tablelist/categories',
-  OtrOrganisationDetails: '/otr/organisation-details',
-  OtrAuthorizedPersons: '/otr/authorized-persons',
-  OtrBankDetails: '/otr/bank-details',
-  OtrUpdateLogs: '/otr/update-logs',
-  OtrForm: '/otr/form',
-  OtrMeOrganisation: '/otr/me/organisation',
-  OtrMeAuthorizedPerson: '/otr/me/authorized-person',
-  OtrMeBankDetails: '/otr/me/bank-details',
-  OtrMeRecordLimitation: '/otr/me/limitations',
-  OtrMeRegistrationStatus: '/otr/me/reg-status',
-  OtrMeSubmit: '/otr/me/submit',
-  OtrMeUpdateLogs: '/otr/me/update-logs',
-  EoiNotices: '/eoi/configurations',
-  EoiApplications: '/eoi/apply',
-  EoiResponses: '/eoi/responses',
-  EoiResultsPublish: '/eoi/responses/notices/publish',
-  EoiAppeals: '/eoi/appeals',
-  EoiSanctionOrders: '/sanction-orders',
-  EoiSanctionApprove: '/sanction-orders/approve',
-  SanctionOrderTemplates: '/sanction-order-templates',
-  Mou: '/mou',
-  MouTemplates: '/mou/template',
-  Ipa: '/ipa',
-  IpaSign: '/ipa/sign',
-  IpaPublish: '/ipa/publish',
-  IpaTemplates: '/ipa/template',
-  IpaPartialBatch: '/ipa/partial-batch',
-  FinanceSchemes: '/finance/schemes',
-  FinanceCourses: '/finance/courses',
-  FinanceApprove: '/finance/approve',
-  Holidays: '/holidays',
-  MasterEoiCategories: '/master/eoi-categories',
-  MasterSchemes: '/master/schemes',
-  MasterSchemeCategories: '/master/scheme-categories',
-  MasterSectors: '/master/sectors',
-  MasterCourses: '/master/courses',
-  MasterDistricts: '/master/districts',
-  MasterBlocks: '/master/blocks',
-  MasterDesignations: '/master/designations',
-  MasterDocs: '/master/doc-masters',
-  MasterRemarks: '/master/remarks',
-  MasterGradings: '/master/gradings',
-  MasterAnnexures: '/master/annexures'
+export const NESTED_TABLE_PATHS: Readonly<Record<string, { parent: string; child: string }>> = {
+  UserRoles: { parent: '/roles', child: 'users' }
 };
+
+/** `/roles/permissions` -> `{ parent: '/roles', child: 'permissions' }`; null without a parent. */
+function splitNested(apiPath: string): { parent: string; child: string } | null {
+  const slash = apiPath.lastIndexOf('/');
+  if (slash <= 0) return null;
+  const child = apiPath.slice(slash + 1);
+  return child ? { parent: apiPath.slice(0, slash), child } : null;
+}
+
+/** `/roles/5/permissions/9` for RolePermissions -> the path built on the table's `apiEndpoint`, or null. */
+function rebaseNested(path: string, tables: readonly PermittedTable[]): string | null {
+  for (const [tableName, { parent, child }] of Object.entries(NESTED_TABLE_PATHS)) {
+    const underParent = restAfter(path, parent);
+    if (!underParent) continue;
+    // `/{id}/<child>` followed by '', `/...` or `?...`
+    const match = /^\/([^/?]+)\/([^/?]+)(.*)$/.exec(underParent);
+    if (!match || match[2].toLowerCase() !== child.toLowerCase()) continue;
+    const [, id, , rest] = match;
+    if (rest && !rest.startsWith('/') && !rest.startsWith('?')) continue;
+    const permitted = tableApiPath(findPermittedTable(tables, tableName)?.apiEndpoint);
+    const nested = permitted ? splitNested(permitted) : null;
+    return nested ? `${nested.parent}/${id}/${nested.child}${rest}` : path;
+  }
+  return null;
+}
 
 /** Longest base first, so `/eoi/responses/notices/publish` wins over `/eoi/responses`. */
 const BY_LENGTH = Object.entries(TABLE_BASE_PATHS).sort(([, a], [, b]) => b.length - a.length);
@@ -88,12 +57,13 @@ function restAfter(path: string, base: string): string | null {
  */
 export function rebaseOnPermittedEndpoint(path: string, tables: readonly PermittedTable[]): string {
   if (!path.startsWith('/') || path.toLowerCase().startsWith('/auth/') || tables.length === 0) return path;
+  // A role's users (`/roles/{id}/users`) belong to UserRoles, not to Roles.
+  const nested = rebaseNested(path, tables);
+  if (nested !== null) return nested;
   for (const [tableName, base] of BY_LENGTH) {
     const rest = restAfter(path, base);
     if (rest === null) continue;
-    const wanted = tableName.toLowerCase();
-    const table = tables.find(t => t.tableName.toLowerCase() === wanted);
-    const permitted = tableApiPath(table?.apiEndpoint);
+    const permitted = tableApiPath(findPermittedTable(tables, tableName)?.apiEndpoint);
     return permitted ? `${permitted}${rest}` : path;
   }
   return path;

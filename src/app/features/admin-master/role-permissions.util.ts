@@ -53,6 +53,74 @@ export function toGrantableTables(response: unknown): GrantableTable[] {
   return tables.sort((a, b) => a.label.localeCompare(b.label));
 }
 
+/** A choice of a backend filter or form field: `{ label, value }` (roleId) or a plain string (tableName). */
+export interface FilterChoice {
+  value: string;
+  label: string;
+}
+
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+
+/** The rows of a GET /api/roles/permissions page (`{ items, totalPages }`, camel or Pascal case, or a bare array). */
+export function pagedItems(response: unknown): { items: unknown[]; totalPages: number } {
+  if (Array.isArray(response)) return { items: response, totalPages: 1 };
+  const root = asRecord(response);
+  const body = root['items'] ?? root['Items'] ? root : asRecord(root['data']);
+  const items = (body['items'] ?? body['Items']) as unknown;
+  const pages = Number(body['totalPages'] ?? body['TotalPages'] ?? 1);
+  return { items: Array.isArray(items) ? items : [], totalPages: Number.isFinite(pages) && pages > 0 ? pages : 1 };
+}
+
+/** The options of one of the list's `availableFilters` (GET /api/roles/permissions?filter=true), by key. */
+export function filterChoices(response: unknown, key: string): FilterChoice[] {
+  const root = asRecord(response);
+  const filters = (root['availableFilters'] ?? root['AvailableFilters'] ?? asRecord(root['data'])['availableFilters']) as unknown;
+  if (!Array.isArray(filters)) return [];
+  const filter = filters.map(asRecord).find(f => String(f['key'] ?? '').toLowerCase() === key.toLowerCase());
+  const options = filter?.['options'];
+  if (!Array.isArray(options)) return [];
+  return options
+    .map(o => {
+      if (typeof o === 'string') return { value: o, label: o };
+      const r = asRecord(o);
+      const value = r['value'] ?? r['id'];
+      return { value: value == null ? '' : String(value), label: String(r['label'] ?? r['name'] ?? value ?? '') };
+    })
+    .filter(o => o.value !== '');
+}
+
+/** RolePermissionDetailDto rows as table rows of the Role Permissions screen. */
+export function toGrantRows(items: readonly unknown[], toPermission: (item: unknown) => RoleTablePermission): PermissionRow[] {
+  return items
+    .map(item => {
+      const perm = toPermission(item);
+      return {
+        ...perm,
+        key: `${perm.roleId}/${perm.tableName}`,
+        sNo: 0,
+        roleName: String(asRecord(item)['roleName'] ?? ''),
+        tableLabel: humanizeTableName(perm.tableName)
+      };
+    })
+    .filter(row => !!row.tableName)
+    .sort((a, b) => a.tableLabel.localeCompare(b.tableLabel))
+    .map((row, i) => ({ ...row, sNo: i + 1 }));
+}
+
+/** Body of POST / PUT /api/roles/permissions (POST also sends roleId and tableName). */
+export function toRolePermissionBody(p: Pick<RoleTablePermission, 'status' | 'get' | 'post' | 'put' | 'enableInMenu' | 'menuCallingName'>): Record<string, unknown> {
+  const menuName = p.menuCallingName?.trim();
+  return {
+    status: p.status,
+    methodAllowGet: !!p.get,
+    methodAllowPost: !!p.post,
+    methodAllowPut: !!p.put,
+    enableInMenu: p.enableInMenu,
+    menuCallingName: menuName || null
+  };
+}
+
 /** Rows matching the role filter ('all' or a role id) and the search text (role, table or menu name). */
 export function filterPermissionRows(rows: readonly PermissionRow[], roleFilter: string, query: string): PermissionRow[] {
   const q = query.trim().toLowerCase();

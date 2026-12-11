@@ -7,6 +7,7 @@ import type {
   TableMethod,
   TableScreen
 } from './permitted-tables.model';
+import { basePathOf } from './table-base-paths';
 
 const METHODS: readonly TableMethod[] = ['GET', 'POST', 'PUT', 'DELETE'];
 const FLAG_BY_METHOD: Record<TableMethod, string> = {
@@ -102,10 +103,41 @@ export function humanizeTableName(tableName: string): string {
     .replace(/\bOtr\b/g, 'Organization');
 }
 
+/**
+ * The permitted table the frontend knows as `tableName`: by its name, or, when the backend has renamed the table
+ * (e.g. `RolePermissions` shown as "Role and Table Permissions"), by its `apiEndpoint`, which still points at the
+ * table's API (`/api/roles/permissions`).
+ */
+export function findPermittedTable<T extends Pick<PermittedTable, 'tableName' | 'apiEndpoint'>>(
+  tables: readonly T[],
+  tableName: string
+): T | undefined {
+  const wanted = tableName.trim().toLowerCase();
+  const byName = tables.find(t => t.tableName.toLowerCase() === wanted);
+  if (byName) return byName;
+  const base = basePathOf(tableName)?.toLowerCase();
+  return base ? tables.find(t => tableApiPath(t.apiEndpoint)?.toLowerCase() === base) : undefined;
+}
+
+/** The key of `screens` that shows this permitted table: by table name, else by its `apiEndpoint`. */
+export function screenKeyOf(
+  table: Pick<PermittedTable, 'tableName' | 'apiEndpoint'>,
+  screens: Readonly<Record<string, TableScreen>>
+): string | null {
+  const wanted = table.tableName.toLowerCase();
+  const byName = Object.keys(screens).find(key => key.toLowerCase() === wanted);
+  if (byName) return byName;
+  const endpoint = tableApiPath(table.apiEndpoint)?.toLowerCase();
+  if (!endpoint) return null;
+  return Object.keys(screens).find(key => basePathOf(key)?.toLowerCase() === endpoint) ?? null;
+}
+
 /** True when the table allows the method. */
 export function tableAllows(state: PermittedTablesState | null, tableName: string, method: TableMethod): boolean {
+  if (!state) return false;
   const wanted = tableName.toLowerCase();
-  return !!state?.tables.some(t => t.tableName.toLowerCase() === wanted && t.methods.includes(method));
+  if (state.tables.some(t => t.tableName.toLowerCase() === wanted && t.methods.includes(method))) return true;
+  return !!findPermittedTable(state.tables, tableName)?.methods.includes(method);
 }
 
 /**
@@ -118,8 +150,11 @@ export function buildNavGroups(
   screens: Readonly<Record<string, TableScreen>>
 ): PermittedNavGroup[] {
   if (!state) return [];
-  const screenOf = (name: string) =>
-    screens[name] ?? Object.entries(screens).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
+  // The dedicated screen of a table, also when the backend has renamed it (matched by its apiEndpoint).
+  const screenOf = (table: PermittedTable) => {
+    const key = screenKeyOf(table, screens);
+    return key ? screens[key] : undefined;
+  };
 
   const knownIds = new Set(state.categories.map(c => c.id));
   const groups: PermittedNavGroup[] = [
@@ -136,7 +171,8 @@ export function buildNavGroups(
     if (!table.inMenu) continue; // The backend decides which tables get a sidebar link.
     if (!table.methods.includes('GET')) continue; // A screen needs read access.
     // Tables without a dedicated screen open the generic module page, so every permitted table is listed.
-    const screen = screenOf(table.tableName) ?? { route: moduleRoute(table.tableName) };
+    const dedicated = screenOf(table);
+    const screen = dedicated ?? { route: moduleRoute(table.tableName) };
 
     const groupId = table.categoryId !== null && knownIds.has(table.categoryId) ? table.categoryId : null;
     const group = groups.find(g => g.id === groupId)!;
@@ -154,7 +190,7 @@ export function buildNavGroups(
       label: menuLabel(table),
       title: table.description || menuLabel(table),
       route: screen.route,
-      commands: screenOf(table.tableName) ? [screen.route] : moduleCommands(table.tableName),
+      commands: dedicated ? [screen.route] : moduleCommands(table.tableName),
       icon: screen.icon ?? 'list',
       query: screen.query,
       tableNames: [table.tableName]

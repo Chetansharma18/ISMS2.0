@@ -169,7 +169,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       <ng-template #accessTpl let-row>
         <div class="flex items-center gap-4 select-none py-1">
           @for (opt of accessOptions; track opt.key) {
-            @if (opt.key === 'get' || !isReadOnlyTable(row.tableName)) {
+            @if (row[opt.key] !== null && (opt.key === 'get' || !isReadOnlyTable(row.tableName))) {
               <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700" [class.cursor-pointer]="canEdit()">
                 <input
                   type="checkbox"

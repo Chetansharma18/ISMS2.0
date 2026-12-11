@@ -27,9 +27,9 @@ export function toRoleTablePermission(item: unknown, roleId = 0): RoleTablePermi
     roleId: num(raw['roleId'] ?? roleId),
     tableName: text(raw['tableName'] ?? raw['table_name']),
     status: raw['status'] === undefined ? true : flag(raw['status']),
-    get: flag(raw['methodAllowGet']),
-    post: flag(raw['methodAllowPost']),
-    put: flag(raw['methodAllowPut']),
+    get: (raw['methodAllowGet'] === null ? null : flag(raw['methodAllowGet'])) as unknown as boolean,
+    post: (raw['methodAllowPost'] === null ? null : flag(raw['methodAllowPost'])) as unknown as boolean,
+    put: (raw['methodAllowPut'] === null ? null : flag(raw['methodAllowPut'])) as unknown as boolean,
     delete: flag(raw['methodAllowDelete']),
     enableInMenu: flag(raw['enableInMenu']),
     menuCallingName: menuName || null

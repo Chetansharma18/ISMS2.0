@@ -179,16 +179,23 @@ const ADD_FORM = '\u0000add';
           >
             {{ modalSecondaryLabel() || 'Cancel' }}
           </button>
-          <button
+          <span
             pageFooter
-            appButton
-            size="md"
-            type="button"
-            [loading]="saving()"
-            (click)="submit()"
+            class="inline-flex"
+            [class.cursor-not-allowed]="!hasFormChanges() || saving()"
+            [attr.title]="!hasFormChanges() ? 'Make changes first' : null"
           >
-            <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
-          </button>
+            <button
+              appButton
+              size="md"
+              type="button"
+              [disabled]="!hasFormChanges()"
+              [loading]="saving()"
+              (click)="submit()"
+            >
+              <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
+            </button>
+          </span>
         </app-sub-page>
       } @else {
         <!-- Table List View -->
@@ -264,6 +271,8 @@ const ADD_FORM = '\u0000add';
             [primaryLabel]="modalPrimaryLabel()"
             [secondaryLabel]="modalSecondaryLabel()"
             [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
+            [disablePrimary]="!hasFormChanges()"
+            [primaryTitle]="!hasFormChanges() ? 'Make changes first' : ''"
             [primaryLoading]="saving()"
             (primaryAction)="submit()"
             (secondaryAction)="closeModal()"
@@ -1133,6 +1142,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return isMasterFieldEdited(field, this.formData[field.key], this.initialEditValues[field.key]);
   }
 
+  protected hasFormChanges(): boolean {
+    if (!this.editingId()) return true;
+    return this.formFields().some(field => this.isFieldEdited(field));
+  }
+
   booleanLabel(field: MasterFieldConfig): string {
     const on = !!this.formData[field.key];
     return /^(status|isactive|active)$/i.test(field.key) ? (on ? 'Active' : 'Inactive') : on ? 'Yes' : 'No';
@@ -1426,7 +1440,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   readonly saving = signal(false);
 
   submit(): void {
-    if (this.saving()) return;
+    if (this.saving() || !this.hasFormChanges()) return;
     this.serverErrors.set({});
     this.submitted.set(true);
     const fields = this.formFields();

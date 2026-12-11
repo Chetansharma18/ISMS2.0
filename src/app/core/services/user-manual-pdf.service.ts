@@ -233,7 +233,7 @@ export class UserManualPdfService {
     const overviewLines = [
       'ISMS 2.0 is an enterprise e-Governance cloud software deployed by Rajasthan Skill and Livelihoods Development Corporation',
       '(RSLDC) to automate, digitize, and monitor state skill development schemes end-to-end. The platform provides a single-window',
-      'transparent mechanism for Scheme Notification, One-Time Registration (OTR), Expression of Interest (EOI) bidding, Cyber Treasury',
+      'transparent mechanism for Scheme Notification, Organization Registration Form, Expression of Interest (EOI) bidding, Cyber Treasury',
       'e-GRAS fee integration, Scrutiny Desk assessment, Skill Development Centre (SDC) CCTV inspection, and candidate certification.'
     ];
     for (const l of overviewLines) {
@@ -252,7 +252,7 @@ export class UserManualPdfService {
     doc.text('KEY PORTAL PILLARS:', margin + 7, y + 4.5);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(67, 56, 202);
-    doc.text('• 100% Paperless EOI Bidding  • Real-time e-GRAS Challan Settlement  • Aadhaar-Linked One Time Registration  • Geo-tagged CCTV Batches', margin + 7, y + 8.5);
+    doc.text('• 100% Paperless EOI Bidding  • Real-time e-GRAS Challan Settlement  • Aadhaar-Linked Organization Registration Form  • Geo-tagged CCTV Batches', margin + 7, y + 8.5);
     y += 16;
 
     // Section 2: User Roles
@@ -263,7 +263,7 @@ export class UserManualPdfService {
         role: 'TRAINING PARTNER (TP / PIA)',
         badge: 'TP-ROLE',
         desc: [
-          'Completes mandatory 4-step One Time Registration Profile with PAN, GSTIN, and NGO Darpan verification.',
+          'Completes mandatory 4-step Organization Registration Form with PAN, GSTIN, and NGO Darpan verification.',
           'Browses active schemes/tenders, pays processing fee via e-GRAS, and submits EOI proposals.',
           'Manages accredited Skill Development Centres (SDCs), rosters candidates, and logs CCTV IP feeds.'
         ]
@@ -301,7 +301,7 @@ export class UserManualPdfService {
     renderHeader(2);
     y = margin + 28;
 
-    y = drawSectionHeader('3. MODULE 1: ONE-TIME REGISTRATION (OTR) WORKFLOW', y);
+    y = drawSectionHeader('3. MODULE 1: ORGANIZATION REGISTRATION FORM WORKFLOW', y);
 
     const otrSteps = [
       {
@@ -333,11 +333,11 @@ export class UserManualPdfService {
       },
       {
         badge: 'STEP 4',
-        title: 'Bank Mandate, Legal Undertaking & One Time Registration ID Generation',
+        title: 'Bank Mandate, Legal Undertaking & Organization Registration ID Generation',
         desc: [
           'Provide verified Corporate Bank Account details (Bank Name, Branch IFSC, Account Number) with cancelled cheque.',
-          'Review the complete consolidated One Time Registration preview and sign the statutory anti-debarment legal undertaking.',
-          'System generates permanent Unique One Time Registration ID (e.g., ISMS-OTR-2026-9812) with downloadable One Time Registration Profile PDF.'
+          'Review the complete consolidated Organization Registration Form preview and sign the statutory anti-debarment legal undertaking.',
+          'System generates permanent Unique Organization Registration ID with downloadable Organization Registration Form PDF.'
         ]
       }
     ];
@@ -387,9 +387,9 @@ export class UserManualPdfService {
       },
       {
         badge: 'STEP 2',
-        title: 'One Time Registration Profile Snapshot & Training Center Mapping',
+        title: 'Organization Registration Form Snapshot & Training Center Mapping',
         desc: [
-          'System automatically imports verified organization details, pan-card data, and signatory details from One Time Registration.',
+          'System automatically imports verified organization details, pan-card data, and signatory details from Organization Registration Form.',
           'Select targeted districts and training sectors (Healthcare, IT, Apparel, Renewable Energy, etc.).',
           'Propose physical training centers with proposed batch capacity.'
         ]

@@ -19,8 +19,9 @@ import type { SanctionOrderDocumentData } from '../../services/eoi-state.models'
 import { formatDateTime } from '../../../../shared/utils';
 import { ButtonComponent, DocTableDirective, IconComponent } from '../../../../shared';
 import { MOU_ARTICLES, MOU_RECITALS, MouContext, splitMouText } from './mou-content';
+import { MemoryStoreService } from '../../../../core/services/memory-store.service';
 
-/** Where the edited draft of a scheme is kept in the browser. */
+/** Key of the edited draft of a scheme (kept in memory for the session). */
 const draftKey = (schemeId: string): string => `isms_mou_draft_${schemeId}`;
 
 interface SavedMouDraft {
@@ -292,6 +293,7 @@ const INDENT: Record<number, string> = { 1: 'ml-0', 2: 'ml-6', 3: 'ml-12' };
   `
 })
 export class MouDraftComponent {
+  private readonly memory = inject(MemoryStoreService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private eoiStateService = inject(EoiStateService);
@@ -373,23 +375,14 @@ export class MouDraftComponent {
     const sheet = this.sheet()?.nativeElement;
     if (!sheet) return;
     const record: SavedMouDraft = { html: sheet.innerHTML, savedAt: new Date().toISOString() };
-    try {
-      localStorage.setItem(draftKey(this.schemeId), JSON.stringify(record));
-    } catch {
-      this.saveStatus.set('Could not save: browser storage is full or blocked.');
-      return;
-    }
+    // Kept in memory for this session only (never in the browser's storage).
+    this.memory.setItem(draftKey(this.schemeId), record);
     this.saveStatus.set(`Saved ${formatDateTime(new Date(record.savedAt))}`);
   }
 
   private loadSaved(): SavedMouDraft | null {
-    try {
-      const raw = localStorage.getItem(draftKey(this.schemeId));
-      const parsed = raw ? (JSON.parse(raw) as Partial<SavedMouDraft>) : null;
-      return parsed && typeof parsed.html === 'string' && parsed.html ? (parsed as SavedMouDraft) : null;
-    } catch {
-      return null;
-    }
+    const parsed = this.memory.getItem<Partial<SavedMouDraft>>(draftKey(this.schemeId));
+    return parsed && typeof parsed.html === 'string' && parsed.html ? (parsed as SavedMouDraft) : null;
   }
 
   protected print(): void {

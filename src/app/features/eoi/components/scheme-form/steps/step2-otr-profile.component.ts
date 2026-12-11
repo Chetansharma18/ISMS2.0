@@ -6,7 +6,7 @@ import { SchemeFormState } from '../scheme-form.state';
 import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
 
 /**
- * Step 1: Registration Profile. The backend copies the applicant's submitted One Time Registration into the
+ * Step 1: Registration Profile. The backend copies the applicant's submitted Organization Registration Form into the
  * application (organisation, authorized person, bank details); it is shown read-only with the OTR form layout.
  */
 @Component({
@@ -25,17 +25,17 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
         <div class="min-w-0">
           <div class="text-xs sm:text-sm font-bold text-[#7C0E44] leading-tight">Registration Profile Verification</div>
           <p class="text-xs text-slate-500 m-0 mt-0.5">
-            Profile details are taken from your One-Time Registration (OTR)
+            Profile details are taken from your Organization Registration Form
             @if (state.application()?.otrReferenceNo; as ref) { <span class="tabular-nums font-medium">({{ ref }})</span> }
-            and are locked for this application. To change them, update your One Time Registration.
+            and are locked for this application. To change them, update your Organization Registration Form.
           </p>
         </div>
       </div>
 
       @if (incomplete().length > 0) {
         <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1" role="alert">
-          <p class="m-0 font-semibold">Your One Time Registration is missing: {{ incomplete().join(', ') }}.</p>
-          <p class="m-0">Complete it in <a routerLink="/registration" class="font-semibold underline">One Time Registration</a>, then reopen this application.</p>
+          <p class="m-0 font-semibold">Your Organization Registration Form is missing: {{ incomplete().join(', ') }}.</p>
+          <p class="m-0">Complete it in <a routerLink="/registration" class="font-semibold underline">Organization Registration Form</a>, then reopen this application.</p>
         </div>
       }
 
@@ -48,7 +48,7 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
           (viewDocument)="state.viewProfileDocument($event)"
         />
       } @else {
-        <p class="text-xs text-slate-500 italic m-0">The One Time Registration form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
+        <p class="text-xs text-slate-500 italic m-0">The Organization Registration Form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
       }
 
       <div class="pt-4 border-t border-[#EADCE2] flex items-center justify-end gap-3">

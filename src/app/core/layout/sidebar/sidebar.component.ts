@@ -155,51 +155,6 @@ import { TableAccessService } from '../../permissions/table-access.service';
             }
 
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: profileNav }" />
-          } @else if (isAspirant()) {
-            @for (item of aspirantNav; track item.key) {
-              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isAspirantProfilePending() }" />
-            }
-          } @else if (isSuperAdmin()) {
-            <ng-container *ngTemplateOutlet="navLink; context: { $implicit: eoiConfigurationNav }" />
-
-            @for (item of adminToolNav; track item.link) {
-              <a
-                [routerLink]="item.link"
-                routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
-                #adminRla="routerLinkActive"
-                [routerLinkActiveOptions]="defaultMatch"
-                [style.color]="adminRla.isActive ? '#7C0E44' : '#FFFFFF'"
-                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
-              >
-                <app-icon
-                  [name]="item.icon"
-                  [class.!text-[#7C0E44]]="adminRla.isActive"
-                  [class.text-white/80]="!adminRla.isActive"
-                  [class.group-hover:text-white]="!adminRla.isActive"
-                  [style.color]="adminRla.isActive ? '#7C0E44' : '#FFFFFF'"
-                />
-                <span
-                  class="tracking-tight"
-                  [class.!text-[#7C0E44]]="adminRla.isActive"
-                  [style.color]="adminRla.isActive ? '#7C0E44' : '#FFFFFF'"
-                >{{ item.label }}</span>
-              </a>
-            }
-
-            <ng-container *ngTemplateOutlet="navSection; context: { $implicit: masterSection }" />
-            <ng-container *ngTemplateOutlet="navSection; context: { $implicit: userManagementSection }" />
-          } @else if (isDeptAdmin()) {
-            @for (item of deptAdminNav; track item.key) {
-              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }" />
-            }
-          } @else if (isExistingUser()) {
-            @for (item of existingUserNav; track item.key) {
-              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isProfilePending() }" />
-            }
-          } @else {
-            @for (item of newUserNav; track item.key) {
-              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isProfilePending() }" />
-            }
           }
         </nav>
       </div>
@@ -337,8 +292,8 @@ export class SidebarComponent {
 
   // ---- Permission-driven navigation (real sign-in) ----
   private readonly tableAccess = inject(TableAccessService);
-  /** With real (RajSSO) sign-in the sidebar shows only what GET /auth/permissions allows. */
-  readonly permissionDriven = computed(() => !this.authService.isMockAuth() && !!this.currentUser());
+  /** The sidebar shows only what GET /auth/permissions allows. */
+  readonly permissionDriven = computed(() => !!this.currentUser());
   readonly navGroups = this.tableAccess.navGroups;
   readonly permissionsLoading = this.tableAccess.loading;
   readonly permissionsFailed = this.tableAccess.failed;

@@ -1135,19 +1135,13 @@ export class TableModulePageComponent {
     return this.canAdd() || this.canUpdate();
   });
 
-  /** The API path to read: only with View access, a valid `apiEndpoint`, and not a command/non-list endpoint. */
+  /**
+   * The API path to read: the table's own `apiEndpoint` from GET /auth/permissions, whenever the role may GET it.
+   * The frontend does not second-guess which endpoints are lists: whatever the endpoint answers is shown.
+   */
   private readonly path = computed(() => {
     const table = this.table();
-    if (!table?.methods.includes('GET')) return null;
-    const p = tableApiPath(table.apiEndpoint);
-    if (
-      !p ||
-      /^\/system(\/|$)/i.test(p) ||
-      /\/(publish|submit|activate|approve|reject|verify|logout|refresh-token|resend|confirm|esign|challenge|upload|download)$/i.test(p)
-    ) {
-      return null;
-    }
-    return p;
+    return table?.methods.includes('GET') ? tableApiPath(table.apiEndpoint) : null;
   });
 
   protected readonly idleMessage = computed(() =>
@@ -1180,12 +1174,10 @@ export class TableModulePageComponent {
               : this.get(path)
             ).pipe(map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res), backendFilters })))
           ),
-          catchError((error: unknown) => {
-            if (error instanceof ApiError && [401, 403, 404, 405].includes(error.status)) {
-              return of<LoadState>({ status: 'idle' });
-            }
-            return of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' });
-          }),
+          // The backend's own answer, also for 403 / 404 / 405: never "screen not available" for an endpoint it has.
+          catchError((error: unknown) =>
+            of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' })
+          ),
           startWith<LoadState>({ status: 'loading' })
         );
       })

@@ -26,10 +26,4 @@ export interface AppEnvironment {
     /** Approved external Aspirants portal URL (set per environment). */
     registrationUrl: string;
   };
-  /** Master switch: true = centralized mock store, false = real backend APIs. Per-resource flags live in mock.config.ts. */
-  useMockData: boolean;
-  /** Simulated network latency for mock calls. */
-  simulatedDelayMs: number;
-  /** Persist mock modifications in session/local storage. */
-  enableMockPersistence: boolean;
 }

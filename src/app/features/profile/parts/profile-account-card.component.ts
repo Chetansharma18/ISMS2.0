@@ -4,7 +4,7 @@ import { LoaderComponent } from '../../../shared/components/loader/loader.compon
 import { SectionCardComponent } from '../../../shared/templates/section-card/section-card.component';
 import { AccountField } from '../profile-view.util';
 
-/** The account details of GET /auth/me, for users without a One Time Registration. */
+/** The account details of GET /auth/me, for users without a Organization Registration Form. */
 @Component({
   selector: 'app-profile-account-card',
   standalone: true,

@@ -33,7 +33,7 @@ import {
 } from './form-sdc.types';
 import { DocumentViewerService } from '../../../core/services/document-viewer.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { StorageService } from '../../../core/services/storage.service';
+import { MemoryStoreService } from '../../../core/services/memory-store.service';
 import {
   appendPhotos,
   buildFileData,
@@ -866,7 +866,7 @@ export class FormSdcComponent implements OnInit, OnChanges {
   @Output() fileRemove = new EventEmitter<{ key: string }>();
 
   private docViewer = inject(DocumentViewerService);
-  private storage = inject(StorageService);
+  private storage = inject(MemoryStoreService);
   private notifications = inject(NotificationService);
   private router = inject(Router, { optional: true });
   private pendingSubmitClear = false;

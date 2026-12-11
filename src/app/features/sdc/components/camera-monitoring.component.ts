@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ListPageComponent, ButtonComponent, IconComponent, TableColumn } from '../../../shared';
-import { environment } from '../../../../environments/environment';
 
 interface CameraUser {
   id: string;
@@ -87,32 +86,7 @@ export class CameraMonitoringComponent {
 
   searchQuery = signal('');
 
-  users = signal<CameraUser[]>(environment.useMockData ? [
-    {
-      id: 'TP-001',
-      sdcName: 'SDC 1',
-      tpName: 'TP 1',
-      tpCode: 'TP 001',
-      sdcCount: 2,
-      totalCameras: 6
-    },
-    {
-      id: 'TP-002',
-      sdcName: 'SDC 2',
-      tpName: 'TP 2',
-      tpCode: 'TP 002',
-      sdcCount: 2,
-      totalCameras: 2
-    },
-    {
-      id: 'TP-003',
-      sdcName: 'SDC 3',
-      tpName: 'TP 3',
-      tpCode: 'TP 003',
-      sdcCount: 1,
-      totalCameras: 1
-    }
-  ] : []);
+  users = signal<CameraUser[]>([]);
 
   filteredUsers = computed(() => {
     const q = this.searchQuery().toLowerCase().trim();

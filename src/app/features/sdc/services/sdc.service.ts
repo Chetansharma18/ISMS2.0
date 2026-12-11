@@ -1,4 +1,3 @@
-import { INITIAL_SDC_RECORDS } from '../../../core/mock/data/sdc.mock';
 import { Injectable, signal, computed } from '@angular/core';
 import { createPersistedStore } from '../../../core/services/persisted-store';
 import {
@@ -21,38 +20,6 @@ const REAL_CENTER_PHOTOS = [
   { id: 'p3', name: 'Practical_Training_Classroom.jpg', url: '/center-photos/practical-training.jpg', size: '3.1 MB', tag: 'Photo 3' }
 ];
 
-const hasPlaceholderPhotos = (sdc: SdcRecord): boolean =>
-  !!sdc.centerPhotos && sdc.centerPhotos.some(p => p.url && p.url.startsWith('data:image/svg+xml'));
-
-/**
- * Refreshes saved SDC records with the canonical seed fields (so stale saves self-heal),
- * swaps placeholder photos for the real ones, and appends any seed records not yet saved.
- */
-function reconcileSdcs(stored: SdcRecord[], seed: readonly SdcRecord[]): SdcRecord[] {
-  const canonicalMap = new Map(seed.map(s => [s.id, s]));
-
-  const updated = stored.map(sdc => {
-    const canonical = canonicalMap.get(sdc.id);
-    if (canonical) {
-      return {
-        ...sdc,
-        sdcCode: canonical.sdcCode,
-        sdcName: canonical.sdcName,
-        district: canonical.district,
-        tpName: canonical.tpName,
-        scheme: canonical.scheme,
-        sector: canonical.sector,
-        status: sdc.status || canonical.status,
-        centerHead: sdc.centerHead !== undefined ? sdc.centerHead : canonical.centerHead,
-        centerPhotos: hasPlaceholderPhotos(sdc) ? REAL_CENTER_PHOTOS : (sdc.centerPhotos || REAL_CENTER_PHOTOS)
-      };
-    }
-    return hasPlaceholderPhotos(sdc) ? { ...sdc, centerPhotos: REAL_CENTER_PHOTOS } : sdc;
-  });
-
-  const existingIds = new Set(updated.map(p => p.id));
-  return [...updated, ...seed.filter(s => !existingIds.has(s.id))];
-}
 
 /** The activity log of an SDC with one more entry (the log is kept oldest first). */
 function withEntry(
@@ -79,14 +46,9 @@ function withEntry(
   providedIn: 'root'
 })
 export class SdcService {
-  private readonly store = createPersistedStore<SdcRecord>({
-    key: 'isms_sdc_records',
-    dataKey: 'SDC',
-    seed: INITIAL_SDC_RECORDS,
-    reconcile: reconcileSdcs
-  });
+  private readonly store = createPersistedStore<SdcRecord>({ dataKey: 'SDC' });
 
-  /** Reactive list of all SDC records, restored from storage with seed fallback */
+  /** Reactive list of all SDC records, from the API */
   private readonly _sdcs = this.store.items;
 
   readonly sdcs = this._sdcs.asReadonly();

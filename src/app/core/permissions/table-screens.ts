@@ -15,7 +15,7 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   departmentUserManagement: { route: '/admin/department-users', icon: 'users' },
   RolePermissions: { route: '/admin/master/permission', icon: 'shield-check', dataKey: 'PERMISSIONS' },
 
-  // Category: own work (EOI and One Time Registration)
+  // Category: own work (EOI and Organization Registration Form)
   /** EOI configuration: create and edit EOIs, attachments and committees. */
   EoiNotices: { route: '/admin/eoi-configuration', icon: 'clipboard' },
   /** Apply for EOI: the applicant's own EOI applications. */
@@ -31,7 +31,7 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
    * Applicant Submissions and the Scrutiny Desk of one application.
    */
   EoiResponses: { route: '/admin/eoi-view', icon: 'clipboard', alsoGoverns: ['/admin/responses', '/admin/review', '/admin/result-orders'] },
-  /** One Time Registration of the organisation. */
+  /** Organization Registration Form of the organisation. */
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },
   OtrMeRegistrationStatus: { route: '/registration', icon: 'clipboard' },

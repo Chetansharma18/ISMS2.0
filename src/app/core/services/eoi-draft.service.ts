@@ -1,6 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
-import { StorageService } from './storage.service';
 
 /** Number of steps in the Apply-for-EOI wizard. */
 export const EOI_WIZARD_STEP_COUNT = 6;
@@ -20,16 +19,13 @@ export interface EoiDraft {
   updatedAt: string;
 }
 
-const STORAGE_KEY = 'isms_eoi_drafts';
-
 /**
  * Remembers EOI applications that were started (processing fee paid) but not submitted,
  * so the Active Schemes page can show them as pending and let the applicant resume.
- * Drafts are stored per signed-in user in the browser.
+ * Kept per signed-in user in memory for this session only (nothing is written to the browser's storage).
  */
 @Injectable({ providedIn: 'root' })
 export class EoiDraftService {
-  private readonly storage = inject(StorageService);
   private readonly auth = inject(AuthService);
 
   private readonly version = signal(0);
@@ -64,12 +60,15 @@ export class EoiDraftService {
     return this.auth.currentUser()?.id ?? 'guest';
   }
 
+  /** Drafts by user, in memory for this session only. */
+  private memory: Record<string, Record<string, EoiDraft>> = {};
+
   private readAll(): Record<string, Record<string, EoiDraft>> {
-    return this.storage.getItem<Record<string, Record<string, EoiDraft>>>(STORAGE_KEY) ?? {};
+    return this.memory;
   }
 
   private write(all: Record<string, Record<string, EoiDraft>>): void {
-    this.storage.setItem(STORAGE_KEY, all);
+    this.memory = { ...all };
     this.version.update(v => v + 1);
   }
 }

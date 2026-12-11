@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, finalize, map, shareReplay } from 'rxjs';
+import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { API_ENDPOINTS } from '../config/api.config';
 import { HttpService } from '../http/http.service';
@@ -134,9 +134,20 @@ export class AuthApiService {
     return this.refreshInFlight$ !== null;
   }
 
+  /**
+   * Counts the successful refreshes. A request notes it when sent: if it fails with 401 and the count has grown since,
+   * it was sent with the old token before that refresh, so it is replayed with the new one instead of refreshing again
+   * (a second refresh would reuse the refresh token the first one already used, and fail).
+   */
+  get refreshGeneration(): number {
+    return this._refreshGeneration;
+  }
+  private _refreshGeneration = 0;
+
   /** `refresh()`, shared: requests failing with 401 at the same time wait for one refresh call. */
   refreshOnce(): Observable<void> {
     this.refreshInFlight$ ??= this.refresh().pipe(
+      tap(() => this._refreshGeneration++),
       finalize(() => (this.refreshInFlight$ = null)),
       shareReplay({ bufferSize: 1, refCount: false })
     );

@@ -1,5 +1,5 @@
 /*
- * One Time Registration (OTR) against the backend's `/api/otr` API.
+ * Organization Registration Form against the backend's `/api/otr` API.
  *
  * Backend shapes (`Otr*Dto`): GET /otr/form returns the steps with their fixed fields (key, label, type, required,
  * section) and an optional FormManager schema of extra fields per step. Each step is its own record:

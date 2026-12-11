@@ -3,7 +3,6 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { createPersistedStore } from '../../../core/services/persisted-store';
 import { map } from 'rxjs/operators';
-import { environment } from '../../../../environments/environment';
 import type {
   ApplicantResponse,
   IpaDocumentData,
@@ -13,9 +12,7 @@ import type {
 } from './eoi-state.models';
 import {
   buildDefaultIpaData,
-  buildDefaultSanctionOrderData,
-  buildInitialResponses,
-  buildInitialSchemes
+  buildDefaultSanctionOrderData
 } from './eoi-state.seed';
 import { EoiStorage } from './eoi-state.storage';
 import {
@@ -23,9 +20,7 @@ import {
   filterResponsesByScheme,
   findDecisionTargetIndex,
   findSchemeById,
-  matchesApplicationId,
-  mergeStoredResponses,
-  withCompany2SeedDecision
+  matchesApplicationId
 } from './eoi-state.util';
 
 // The data shapes live in eoi-state.models.ts; re-exported so existing imports keep working.
@@ -42,84 +37,31 @@ export * from './eoi-state.models';
 export class EoiStateService {
   private readonly storage = inject(EoiStorage);
 
-  private initialSchemes: Scheme[] = buildInitialSchemes();
-  private initialResponses: ApplicantResponse[] = buildInitialResponses();
-
-  /** Resource EOI_SCHEMES (read-only): the seed in mock mode, the API list otherwise. */
+  /** Resource EOI_SCHEMES (read-only), from the API. */
   private readonly schemeStore = createPersistedStore<Scheme>({
     dataKey: 'EOI_SCHEMES',
-    seed: this.initialSchemes,
     writable: false
   });
 
   private schemesSubject = new BehaviorSubject<Scheme[]>(this.schemeStore.items());
   public schemes$ = this.schemesSubject.asObservable();
 
-  private responsesSubject = new BehaviorSubject<ApplicantResponse[]>(
-    environment.useMockData && !this.storage.responsesRemote ? this.initialResponses : []
-  );
+  private responsesSubject = new BehaviorSubject<ApplicantResponse[]>([]);
   public responses$ = this.responsesSubject.asObservable();
 
-  private static readonly SEED_VERSION_KEY = 'isms_dept_seed_v8_rejection_fix';
-
   constructor() {
-    // API mode: the lists follow the stores as they load from the server.
+    // The lists follow the stores as they load from the server.
     toObservable(this.schemeStore.items).subscribe(list => {
       if (list !== this.schemesSubject.value) this.schemesSubject.next(list);
     });
-    if (this.storage.responsesRemote) {
-      toObservable(this.storage.remoteResponses.items).subscribe(list => {
-        if (list !== this.responsesSubject.value) this.responsesSubject.next(list);
-      });
-      return;
-    }
-
-    this.loadFromStorage();
-    if (typeof window !== 'undefined') {
-      window.addEventListener('storage', (event: StorageEvent) => {
-        if (event.key === 'isms_dept_admin_responses') {
-          this.loadFromStorage();
-        }
-      });
-    }
+    toObservable(this.storage.remoteResponses.items).subscribe(list => {
+      if (list !== this.responsesSubject.value) this.responsesSubject.next(list);
+    });
   }
 
-  /** Clears stored scrutiny decisions and re-seeds with fresh initial responses. */
+  /** Re-reads the scrutiny records from the server. */
   resetResponses(): void {
-    if (this.storage.responsesRemote) {
-      // Server data is never overwritten with demo seeds; just re-read it.
-      this.storage.remoteResponses.reload();
-      return;
-    }
-    this.initialResponses = buildInitialResponses();
-    this.saveToStorage(this.initialResponses);
-    this.storage.setString(EoiStateService.SEED_VERSION_KEY, 'v8');
-    this.responsesSubject.next(this.initialResponses);
-  }
-
-  private loadFromStorage(): void {
-    if (!environment.useMockData) {
-      this.responsesSubject.next([]);
-      return;
-    }
-
-    if (this.storage.getString(EoiStateService.SEED_VERSION_KEY) !== 'v8') {
-      this.resetResponses();
-      return;
-    }
-
-    try {
-      const parsed = this.storage.loadResponses();
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const merged = withCompany2SeedDecision(mergeStoredResponses(this.initialResponses, parsed), this.initialResponses);
-        this.responsesSubject.next(merged);
-        return;
-      }
-    } catch (e) {
-      console.error('Error loading stored responses', e);
-    }
-    this.responsesSubject.next(this.initialResponses);
-    this.saveToStorage(this.initialResponses);
+    this.storage.remoteResponses.reload();
   }
 
   private saveToStorage(responses: ApplicantResponse[]): void {

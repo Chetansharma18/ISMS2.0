@@ -123,7 +123,7 @@ export type FaqCategory =
           </h1>
 
           <p class="text-xs sm:text-sm md:text-base text-rose-100 max-w-2xl mx-auto m-0 leading-relaxed">
-            Find instant, verified answers on login, One-Time Registration (OTR), active schemes, EOI proposal submissions, documents, and technical support.
+            Find instant, verified answers on login, Organization Registration Form, active schemes, EOI proposal submissions, documents, and technical support.
           </p>
 
           <!-- Search Input Box -->
@@ -140,7 +140,7 @@ export type FaqCategory =
                 type="text"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="onSearchInput($event)"
-                placeholder="Search FAQs by keywords (e.g. One Time Registration, EOI, Biometric, PAN, Login)..."
+                placeholder="Search FAQs by keywords (e.g. Organization Registration Form, EOI, Biometric, PAN, Login)..."
                 class="w-full pl-10 pr-9 py-2.5 sm:py-3 text-xs sm:text-sm bg-white text-slate-800 rounded-lg shadow-md border-0 focus:ring-2 focus:ring-amber-400 placeholder:text-slate-400"
                 autocomplete="off"
               />
@@ -420,14 +420,14 @@ export class HelpSupportComponent implements OnInit {
     {
       id: 'faq-lr-2',
       category: 'Login & Registration',
-      question: 'What is One-Time Registration (OTR)?',
-      answer: 'One-Time Registration (OTR) is the standardized statutory onboarding flow for Training Partners (TPs) and Project Implementation Agencies (PIAs) on ISMS 2.0. It captures verified organization credentials, authorized signatory details, banking information, and mandatory undertakings.',
+      question: 'What is Organization Registration Form?',
+      answer: 'Organization Registration Form is the standardized statutory onboarding flow for Training Partners (TPs) and Project Implementation Agencies (PIAs) on ISMS 2.0. It captures verified organization credentials, authorized signatory details, banking information, and mandatory undertakings.',
       isOpen: false
     },
     {
       id: 'faq-lr-3',
       category: 'Login & Registration',
-      question: 'Can I skip mandatory One Time Registration sections and complete them later?',
+      question: 'Can I skip mandatory Organization Registration Form sections and complete them later?',
       answer: 'No. To ensure compliance with RSLDC guidelines, ISMS 2.0 enforces strict sequential progression across the 4 registration steps: Organization Details (Step 1), Authorized Signatory (Step 2), Bank Details (Step 3), and Mandatory Undertakings (Step 4). You cannot advance to subsequent steps without completing all mandatory fields.',
       isOpen: false
     },
@@ -444,7 +444,7 @@ export class HelpSupportComponent implements OnInit {
       id: 'faq-ua-1',
       category: 'User Account',
       question: 'What personas and user roles exist in ISMS 2.0?',
-      answer: 'ISMS 2.0 supports dedicated role-based portals:\n• New User: Training partner applicants completing initial One-Time Registration (OTR).\n• Existing User (Training Partner): Approved organizations managing centers, batches, trainee attendance, and EOI proposals.\n• Aspirant: Candidates enrolling in skill programs, viewing course schedules, and tracking certifications.\n• Department Admin: RSLDC scrutiny officers evaluating proposals, sanction orders, IPAs, and batch approvals.\n• Super Admin: Portal administrators managing EOI configurations, dynamic forms, and masters.',
+      answer: 'ISMS 2.0 supports dedicated role-based portals:\n• New User: Training partner applicants completing initial Organization Registration Form.\n• Existing User (Training Partner): Approved organizations managing centers, batches, trainee attendance, and EOI proposals.\n• Aspirant: Candidates enrolling in skill programs, viewing course schedules, and tracking certifications.\n• Department Admin: RSLDC scrutiny officers evaluating proposals, sanction orders, IPAs, and batch approvals.\n• Super Admin: Portal administrators managing EOI configurations, dynamic forms, and masters.',
       isOpen: false
     },
     {
@@ -474,7 +474,7 @@ export class HelpSupportComponent implements OnInit {
       id: 'faq-sa-2',
       category: 'Schemes & Applications',
       question: 'How do I submit an Expression of Interest (EOI) proposal?',
-      answer: '1. Browse active schemes on the Active Schemes page (/tenders).\n2. Ensure your One-Time Registration (OTR) has been approved.\n3. Click the "View" button for your chosen scheme to inspect detailed guidelines, RFP documents, and EMD requirements.\n4. Click "Apply for EOI" to begin the proposal submission flow.\n5. Track proposal progress anytime on the EOI Status page (/tender-status).',
+      answer: '1. Browse active schemes on the Active Schemes page (/tenders).\n2. Ensure your Organization Registration Form has been approved.\n3. Click the "View" button for your chosen scheme to inspect detailed guidelines, RFP documents, and EMD requirements.\n4. Click "Apply for EOI" to begin the proposal submission flow.\n5. Track proposal progress anytime on the EOI Status page (/tender-status).',
       isOpen: false
     },
     {
@@ -503,7 +503,7 @@ export class HelpSupportComponent implements OnInit {
     {
       id: 'faq-dv-1',
       category: 'Documents & Verification',
-      question: 'What documents are required for One Time Registration onboarding and EOI applications?',
+      question: 'What documents are required for Organization Registration Form onboarding and EOI applications?',
       answer: 'Key statutory documents include:\n• Organization PAN Card (self-attested copy)\n• GST Registration Certificate\n• Certificate of Incorporation, Society, or Trust Registration\n• Authorized Person Board Resolution / Authorization Letter\n• Bank Account Details with Cancelled Cheque (IFSC verified)\n• CA-certified Audited Financial Statements and Turnover Certificates for the last 3 financial years\n• Notarized Affidavit for not being blacklisted by any Govt. / PSU entity.',
       isOpen: false
     },

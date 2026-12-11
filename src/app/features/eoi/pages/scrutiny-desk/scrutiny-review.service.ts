@@ -46,7 +46,7 @@ export class ScrutinyReviewService {
     return this.http.blob(API_ENDPOINTS.EOI_RESPONSES.DOCUMENTS_ZIP, { id: applicationId, flags: QUIET });
   }
 
-  /** A document from the applicant's One Time Registration (documentType: gst-certificate, pan-card ...). */
+  /** A document from the applicant's Organization Registration Form (documentType: gst-certificate, pan-card ...). */
   otrDocumentBlob(applicationId: number, documentType: string): Observable<Blob> {
     return this.http.blob(API_ENDPOINTS.EOI_RESPONSES.OTR_DOCUMENT, { id: `${applicationId}/${documentType}`, flags: QUIET });
   }

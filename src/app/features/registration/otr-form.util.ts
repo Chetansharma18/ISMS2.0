@@ -66,6 +66,12 @@ function sectorOptions(lookups: OtrLookups): OtrOption[] {
   return lookups.sectors.map(s => ({ value: String(s.id), label: s.name }));
 }
 
+/** The states that have districts in GET /otr/lookups (District Master). */
+export function stateOptions(lookups: OtrLookups): OtrOption[] {
+  const names = Array.from(new Set(lookups.districts.map(d => d.state?.trim()).filter((s): s is string => !!s)));
+  return names.sort((a, b) => a.localeCompare(b)).map(s => ({ value: s, label: s }));
+}
+
 function districtsByState(lookups: OtrLookups): Record<string, OtrOption[]> {
   const map: Record<string, OtrOption[]> = {};
   for (const d of lookups.districts) {
@@ -101,6 +107,7 @@ function fixedField(stepKey: string, dto: OtrFixedFieldDto, lookups: OtrLookups)
   };
   if (layout.optionsSource === 'sectors') field.options = sectorOptions(lookups);
   else if (layout.optionsSource === 'districts') field.optionsByParent = districtsByState(lookups);
+  else if (layout.optionsSource === 'states') field.options = stateOptions(lookups);
   else field.options = toOptions(layout.options) ?? dto.options ?? undefined;
   if (type === 'file') {
     const accept = layout.accept ?? (rules?.allowedExtensions?.length ? rules.allowedExtensions.join(',') : OTR_DOCUMENT_ACCEPT);

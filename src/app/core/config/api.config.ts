@@ -195,7 +195,7 @@ export const API_ENDPOINTS = {
     UPDATE: endpoint('PUT', byId('/form-manager'))
   },
 
-  // One Time Registration (OTR) of the signed-in organisation. FORM returns the steps and their fields (plus any
+  // Organization Registration Form of the signed-in organisation. FORM returns the steps and their fields (plus any
   // FormManager fields attached to a step); each step is its own record, saved with PUT and checked by the backend
   // (400 with the failing field names). Needs the OtrRegistrations permission.
   OTR: {

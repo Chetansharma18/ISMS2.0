@@ -17,7 +17,6 @@ interface RecordedCall {
 
 describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)', () => {
   let calls: RecordedCall[];
-  let prevUseMockData: boolean;
   let apiDocs: any[];
   let apiAnnexures: any[];
 
@@ -32,8 +31,6 @@ describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)',
   };
 
   beforeEach(() => {
-    prevUseMockData = environment.useMockData ?? false;
-    environment.useMockData = false;
     calls = [];
 
     apiDocs = [
@@ -154,7 +151,6 @@ describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)',
   });
 
   afterEach(() => {
-    environment.useMockData = prevUseMockData;
     TestBed.resetTestingModule();
   });
 

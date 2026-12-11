@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { StorageService } from '../../../../core/services/storage.service';
+import { MemoryStoreService } from '../../../../core/services/memory-store.service';
 import {
   ButtonComponent,
   DocTableDirective,
@@ -269,7 +269,7 @@ export class ResultOrderEditorComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ResultOrdersService);
-  private readonly storage = inject(StorageService);
+  private readonly storage = inject(MemoryStoreService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly leftLogo = DEFAULT_LEFT_LOGO_URL;

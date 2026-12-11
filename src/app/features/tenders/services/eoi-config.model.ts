@@ -198,7 +198,7 @@ export interface EoiOpenNoticeDetail {
   notice: EoiOpenNotice;
   requiredDocuments: EoiRequiredDocument[];
   attachments: EoiAttachmentDto[];
-  /** False until the applicant's One Time Registration is submitted. */
+  /** False until the applicant's Organization Registration Form is submitted. */
   otrCompleted: boolean;
   acceptsApplications: boolean;
   /** "Publish Details" custom fields with the values the department entered: information shown with the EOI. */

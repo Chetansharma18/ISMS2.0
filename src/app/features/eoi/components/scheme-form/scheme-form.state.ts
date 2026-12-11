@@ -8,7 +8,7 @@ import { OtrRegistrationService } from '../../../registration/services/otr-regis
 import { OtrDocument, OtrFormDef, OtrRecords, OtrStepValues } from '../../../registration/models/otr-api.model';
 import { documentsFrom, formSteps, initialStepValues, stepFields } from '../../../registration/otr-form.util';
 import { Step1OrgDetails, OfficerInCharge, Step3AuthorizedPerson, Step4BankDetails } from '../../../registration/models/otr-form.model';
-import { StorageService } from '../../../../core/services/storage.service';
+import { MemoryStoreService } from '../../../../core/services/memory-store.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PortalNotificationService } from '../../../../core/services/portal-notification.service';
 import { formatDateTime, formatInr } from '../../../../shared/utils';
@@ -72,7 +72,7 @@ export class SchemeFormState {
   private readonly route = inject(ActivatedRoute);
   private readonly otrFormService = inject(OtrFormService);
   private readonly receipts = inject(SchemeFormReceiptsService);
-  private readonly storage = inject(StorageService);
+  private readonly storage = inject(MemoryStoreService);
   private readonly api = inject(EoiApplyService);
   private readonly otrApi = inject(OtrRegistrationService);
   private readonly notifications = inject(NotificationService, { optional: true });
@@ -705,8 +705,6 @@ export class SchemeFormState {
   /** POST .../payments/{fee}/initiate, then posts the returned form to RPP. RPP returns to the wizard. */
   private redirectToGateway(app: EoiApplication, fee: 'process-fee' | 'emd', busy: WritableSignal<boolean>, error: WritableSignal<string>): void {
     busy.set(true);
-    // The declaration must survive the round trip through the gateway.
-    if (this.declarationAgreed()) this.storage.setSessionItem(DECLARATION_KEY(app.id), true);
     this.api
       .initiatePayment(app.id, fee)
       .pipe(takeUntilDestroyed(this.destroyRef))

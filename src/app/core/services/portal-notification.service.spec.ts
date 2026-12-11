@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuthService } from '../auth/auth.service';
 import { buildApiUrl } from '../config/api.config';
 import { provideApiHttp } from '../http/http.providers';
-import { isMockEnabled, setResourceMock } from '../mock/mock.config';
 import { PortalNotificationService, toPortalNotification } from './portal-notification.service';
 
 describe('PortalNotificationService', () => {
@@ -15,8 +14,6 @@ describe('PortalNotificationService', () => {
   let wasMocked: boolean;
 
   beforeEach(() => {
-    wasMocked = isMockEnabled('NOTIFICATIONS');
-    setResourceMock('NOTIFICATIONS', false);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideApiHttp(), provideHttpClientTesting()]
     });
@@ -27,7 +24,6 @@ describe('PortalNotificationService', () => {
 
   afterEach(() => {
     backend.verify();
-    setResourceMock('NOTIFICATIONS', wasMocked);
   });
 
   it('normalizes backend NoticeDto records into PortalNotification items', () => {

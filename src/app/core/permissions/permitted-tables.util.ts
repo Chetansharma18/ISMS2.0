@@ -96,7 +96,10 @@ export function humanizeTableName(tableName: string): string {
       if (lower === 'pin') return 'PIN';
       return w.charAt(0).toUpperCase() + w.slice(1);
     })
-    .join(' ');
+    .join(' ')
+    // "Otr" is never shown: OtrRegistrations -> "Organization Registration Form", OtrBankDetails -> "Organization Bank Details".
+    .replace(/^Otr Registrations?$/, 'Organization Registration Form')
+    .replace(/\bOtr\b/g, 'Organization');
 }
 
 /** True when the table allows the method. */

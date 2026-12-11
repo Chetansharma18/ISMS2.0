@@ -23,7 +23,6 @@ export * from './form-controls/form-textarea/form-textarea.component';
 export * from './form-controls/form-file-upload/form-file-upload.component';
 export * from './form-controls/form-photos/form-photos.component';
 export * from './form-controls/form-section/form-section.component';
-export * from './profile-preview-modal/profile-preview-modal.component';
 export * from './action-modal/action-modal.component';
 export * from './payment-success-modal/payment-success-modal.component';
 export * from './form-sdc';

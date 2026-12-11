@@ -3,7 +3,6 @@ import { Router } from '@angular/router';
 import { UserRole, RoleConfig } from '../models/role.model';
 import { UserPersona } from '../models/user.model';
 import { StorageService } from '../services/storage.service';
-import { isMockEnabled } from '../mock/mock.config';
 import { environment } from '../../../environments/environment';
 import { API_ENDPOINTS, buildApiUrl } from '../config/api.config';
 import { AuthApiService } from './auth-api.service';
@@ -47,7 +46,7 @@ export const USER_ROLES: RoleConfig[] = [
     role: 'new_user',
     label: 'New User',
     badge: 'First Time User',
-    description: 'First time applicant with incomplete One Time Registration profile'
+    description: 'First time applicant with incomplete Organization Registration Form profile'
   },
   {
     role: 'existing_user',
@@ -136,14 +135,9 @@ export class AuthService {
   currentUser = signal<UserPersona | null>(null);
 
   /** Roles granted to the signed-in user. Empty when the user holds a single role. */
-  readonly assignedRoles = computed<AssignedRole[]>(() => {
-    // Real sign-in: the backend session is scoped to the role chosen at sign-in (token `selected_role_id`), so the
-    // role can only change by signing in again. The in-browser switch is a mock-only demo.
-    if (!this.isMockAuth()) return [];
-    const role = this.currentUser()?.role;
-    const holdsBothRoles = role === 'dept_admin' || role === 'super_admin';
-    return holdsBothRoles ? SWITCHABLE_ROLES : [];
-  });
+  // The backend session is scoped to the role chosen at sign-in (token `selected_role_id`), so the role changes only
+  // through the backend's switch-role (`sessionRoles`), never in the browser alone.
+  readonly assignedRoles = computed<AssignedRole[]>(() => []);
 
   /** True when the signed-in user can switch between roles. */
   readonly canSwitchRole = computed<boolean>(() => this.assignedRoles().length > 1);
@@ -158,10 +152,8 @@ export class AuthService {
   readonly activeRoleLabel = computed<string>(() => {
     const user = this.currentUser();
     if (!user) return '';
-    // Real sign-in: the backend role the session is scoped to (e.g. "Super Admin"), not a portal persona label.
-    if (!this.isMockAuth()) return user.subLabel || this.getRoleConfig(user.role).label;
-    return this.activeRole()?.label
-      ?? this.getRoleConfig(user.role).label;
+    // The backend role the session is scoped to (e.g. "Super Admin"), not a portal persona label.
+    return user.subLabel || this.getRoleConfig(user.role).label;
   });
 
   constructor() {
@@ -172,28 +164,12 @@ export class AuthService {
     try {
       const parsed = this.storage.getItem<UserPersona>(this.STORAGE_KEY);
       if (parsed) {
-        // Mock sign-in only: normalize admin personas saved under an older build that stored a
-        // person's name/designation instead of a plain role identifier. Real users keep their SSO name.
-        if (this.isMockAuth() && (parsed.role === 'dept_admin' || parsed.role === 'super_admin')) {
-          parsed.label = ACCOUNT_LABELS[parsed.role];
-          parsed.subLabel = USER_ROLES.find(r => r.role === parsed.role)?.label ?? parsed.subLabel;
-          this.storage.setItem(this.STORAGE_KEY, parsed);
-        }
         this.currentUser.set(parsed);
         this.userDetails.set(this.storage.getItem<BackendUser>(this.USER_DETAILS_KEY));
         this.sessionRoles.set(this.storage.getItem<SessionRoles>(this.SESSION_ROLES_KEY) ?? { roles: [], activeRoleId: null });
-      } else if (!this.isMockAuth()) {
-        // Real sign-in: nobody is signed in until RajSSO says so.
-        this.currentUser.set(null);
       } else {
-        this.currentUser.set({
-          id: 'Approved Citizen (TP)',
-          ssoId: 'Approved Citizen (TP)',
-          label: 'Approved Citizen (TP)',
-          subLabel: 'Registered TP/PIA',
-          role: 'existing_user',
-          isProfileComplete: true
-        });
+        // Nobody is signed in until RajSSO says so.
+        this.currentUser.set(null);
       }
     } catch {
       // Fallback gracefully
@@ -216,22 +192,17 @@ export class AuthService {
   }
 
   /**
-   * Real sign-in (AUTH not mocked): leaves the app for the RajSSO login page. After sign-in, RajSSO posts the user
-   * to the backend callback (`/api/auth/verify-sso-token`), which redirects back to the frontend.
-   * Mock sign-in: opens the local persona picker.
+   * Leaves the app for the RajSSO login page. After sign-in, RajSSO posts the user to the backend callback
+   * (`/api/auth/verify-sso-token`), which redirects back to the frontend.
    */
   proceedToSsoLogin(): void {
     this.isRedirecting.set(false);
-    if (!this.isMockAuth() && environment.sso.loginUrl) {
-      window.location.assign(environment.sso.loginUrl);
-      return;
-    }
-    this.router.navigate(['/sso-login']);
+    if (environment.sso.loginUrl) window.location.assign(environment.sso.loginUrl);
   }
 
-  /** True when "Back to SSO" can be offered: only with real RajSSO sign-in. */
+  /** True when "Back to SSO" can be offered: a RajSSO user is signed in. */
   canGoBackToSso(): boolean {
-    return !this.isMockAuth() && !!this.currentUser();
+    return !!this.currentUser();
   }
 
   /**
@@ -249,11 +220,6 @@ export class AuthService {
         next: target => (target?.url && /^https:\/\//i.test(target.url) ? postToSso(target.url, target.fieldName || 'userdetails', target.token ?? '') : fallback()),
         error: fallback
       });
-  }
-
-  /** True while sign-in is the local persona picker (resource AUTH mocked). */
-  isMockAuth(): boolean {
-    return isMockEnabled('AUTH');
   }
 
   /**
@@ -310,9 +276,9 @@ export class AuthService {
   readonly profile = signal<CurrentUserResponse | null>(null);
   readonly profileLoading = signal(false);
 
-  /** Loads the full profile (`/auth/me`) for the profile page. No-op with mock sign-in or when nobody is signed in. */
+  /** Loads the full profile (`/auth/me`) for the profile page. No-op when nobody is signed in. */
   loadProfile(): void {
-    if (this.isMockAuth() || !this.currentUser() || this.profileLoading()) return;
+    if (!this.currentUser() || this.profileLoading()) return;
     this.profileLoading.set(true);
     this.authApi.session().subscribe({
       next: me => {
@@ -387,11 +353,6 @@ export class AuthService {
 
   logout(): void {
     this.clearLocalSession();
-
-    if (this.isMockAuth()) {
-      this.router.navigate(['/']);
-      return;
-    }
 
     // End the server session, then redirect to the portal landing page.
     this.authApi.logout().subscribe({

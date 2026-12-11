@@ -16,14 +16,14 @@ import { OtrRegistrationService } from '../registration/services/otr-registratio
 import { ProfileAccountCardComponent } from './parts/profile-account-card.component';
 import { ProfileOtrCardComponent } from './parts/profile-otr-card.component';
 import { SecurityPinCardComponent } from './parts/security-pin-card.component';
-import { OtrProfilePermissions, ProfileMode, accountFields, hasFilledOtrFromRegStatus, isDefaultRole, profileMode, sessionRoleName } from './profile-view.util';
+import { OtrProfilePermissions, ProfileMode, accountFields, hasFilledOtrFromRegStatus, profileMode, sessionRoleName } from './profile-view.util';
 
-/** Backend table of the One Time Registration check (verified via /api/otr/me/reg-status). */
+/** Backend table of the Organization Registration Form check (verified via /api/otr/me/reg-status). */
 const OTR_TABLE = 'OtrMeRegistrationStatus';
 
 /**
  * Profile. Aspirants have their own profile form. For everyone else:
- * - a user who has saved a One Time Registration (any role) sees it as filled, built from the backend form
+ * - a user who has saved a Organization Registration Form (any role) sees it as filled, built from the backend form
  *   definition and their records (fixed and FormManager fields);
  * - a user signed in with the default role (`User`, every new RajSSO user) who has not filled it sees its steps
  *   to start from;
@@ -167,12 +167,13 @@ export class ProfilePageComponent {
   private readonly permissions = inject(PermissionService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly otr = inject(OtrRegistrationService);
-  private readonly otrLegacy = inject(OtrFormService);
+  /** The backend registration in the shape the PDF uses (filled by OtrRegistrationService). */
+  private readonly otrData = inject(OtrFormService);
   private readonly otrPdf = inject(OtrPdfService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly aspirantPortal = inject(AspirantPortalService);
 
-  protected readonly showSecurityPin = !this.authService.isMockAuth() && !!this.authService.currentUser();
+  protected readonly showSecurityPin = !!this.authService.currentUser();
 
   readonly currentUser = this.authService.currentUser;
   readonly isAspirant = computed(() => this.currentUser()?.role === 'aspirant' || this.permissions.hasRole('aspirant'));
@@ -212,16 +213,16 @@ export class ProfilePageComponent {
   });
   readonly roleLabel = computed(() => this.currentUser()?.subLabel ?? this.roleName() ?? '');
 
-  /** Signed in with the default role of new users (mock sign-in: the "new user" persona). */
-  readonly defaultRole = computed(() =>
-    this.authService.isMockAuth() ? this.currentUser()?.role === 'new_user' : isDefaultRole(this.roleName())
+
+  /** The permissions response decides: the registration status may be read, and the first step may be saved. */
+  private readonly canReadRegistration = computed(() => this.tableAccess.can(OTR_TABLE, 'GET'));
+  private readonly canStartRegistration = computed(
+    () => this.canReadRegistration() && this.tableAccess.can('OtrMeOrganisation', 'POST')
   );
 
-  readonly isAdmin = computed(() => this.permissions.hasRole(['super_admin', 'dept_admin']));
-
   readonly mode = computed<ProfileMode>(() => {
-    if (this.isAdmin()) return 'account';
-    return profileMode(hasFilledOtrFromRegStatus(this.regStatus()), this.defaultRole());
+    if (!this.canReadRegistration()) return 'account';
+    return profileMode(hasFilledOtrFromRegStatus(this.regStatus()), this.canStartRegistration());
   });
 
   constructor() {
@@ -240,15 +241,9 @@ export class ProfilePageComponent {
     this.otrDetailsOpen.set(nextOpen);
     if (!nextOpen || this.otrForm() || this.otrDetailsLoading()) return;
 
-    const p = this.otrPermissions();
-    const allowedStepKeys: string[] = [];
-    if (p.canViewOrganisation) allowedStepKeys.push('organisation');
-    if (p.canViewAuthPerson) allowedStepKeys.push('authorized-person');
-    if (p.canViewBank) allowedStepKeys.push('bank-details');
-
     this.otrDetailsLoading.set(true);
     this.otr
-      .loadForProfile(allowedStepKeys)
+      .loadForProfile(this.permittedStepKeys())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ form, records }) => {
@@ -260,9 +255,37 @@ export class ProfilePageComponent {
       });
   }
 
+  /** The PDF is built from the backend's records (GET /otr/me/*); they are read first when not loaded yet. */
   downloadOtrPdf(): void {
-    const refNo = this.regStatus()?.referenceNo ?? referenceNumber(this.otrRecords());
-    this.otrPdf.generateOtrPdf(this.otrLegacy.formData(), refNo ?? undefined);
+    const generate = (): void => {
+      const refNo = this.regStatus()?.referenceNo ?? referenceNumber(this.otrRecords());
+      void this.otrPdf.generateOtrPdf(this.otrData.formData(), refNo ?? undefined);
+    };
+    if (this.otrForm()) {
+      generate();
+      return;
+    }
+    this.otr
+      .loadForProfile(this.permittedStepKeys())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ form, records }) => {
+          this.otrForm.set(form);
+          this.otrRecords.set(records);
+          generate();
+        },
+        error: () => {}
+      });
+  }
+
+  /** The registration steps the permissions response lets this user read. */
+  private permittedStepKeys(): string[] {
+    const p = this.otrPermissions();
+    const keys: string[] = [];
+    if (p.canViewOrganisation) keys.push('organisation');
+    if (p.canViewAuthPerson) keys.push('authorized-person');
+    if (p.canViewBank) keys.push('bank-details');
+    return keys;
   }
 
   /** Opens an uploaded OTR document inline in a single new browser tab. */
@@ -288,9 +311,7 @@ export class ProfilePageComponent {
   private loadProfileData(): void {
     this.authService.loadProfile?.();
 
-    if (this.isAdmin() || !this.tableAccess.can(OTR_TABLE, 'GET')) {
-      return;
-    }
+    if (!this.canReadRegistration()) return;
 
     this.otrLoading.set(true);
     this.otr

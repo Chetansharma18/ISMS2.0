@@ -7,7 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { StorageService } from '../../core/services/storage.service';
+import { MemoryStoreService } from '../../core/services/memory-store.service';
 import {
   ActionModalComponent,
   ButtonComponent,
@@ -94,7 +94,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
 };
 
 /**
- * Organization Registration (One Time Registration). The steps, fields, labels, required markers and sections
+ * Organization Registration Form. The steps, fields, labels, required markers and sections
  * come from the backend (GET /otr/form), each step is saved to its own endpoint and every check is the backend's:
  * its messages are shown under the fields they belong to. Dropdown lists and show / hide rules are display
  * settings (otr-step-layout.ts).
@@ -284,7 +284,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
                       @if (!editMode() && canEditAnyStep()) {
                         <button appButton variant="outline" size="lg" type="button" (click)="enableEditMode()">
                           <app-icon name="edit" size="sm" />
-                          <span>Edit One Time Registration</span>
+                          <span>Edit Organization Registration Form</span>
                         </button>
                       }
                       <button appButton size="lg" type="button" (click)="leave()">
@@ -399,7 +399,7 @@ export class RegistrationShellComponent implements OnInit {
   private readonly pdf = inject(OtrPdfService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
-  private readonly storage = inject(StorageService);
+  private readonly storage = inject(MemoryStoreService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 

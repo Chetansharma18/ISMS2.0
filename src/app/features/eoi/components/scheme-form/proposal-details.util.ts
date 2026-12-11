@@ -233,7 +233,7 @@ export function validateProposal(form: ProposalForm, complete: boolean): Proposa
 
   const p = form.projectAuthorizedPerson;
   if (toBool(p.sameAsOrganisation) === null) {
-    if (complete) c.add('projectAuthorizedPerson.sameAsOrganisation', 'Choose whether the project authorized person is the same as the One Time Registration one.');
+    if (complete) c.add('projectAuthorizedPerson.sameAsOrganisation', 'Choose whether the project authorized person is the same as the Organization Registration Form one.');
   } else if (p.sameAsOrganisation === false) {
     const P = 'projectAuthorizedPerson.';
     c.text(P + 'name', p.name, 'the name', 150);

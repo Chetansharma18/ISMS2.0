@@ -450,7 +450,7 @@ export class ScrutinyDeskComponent {
     return [
       { label: 'Application No.', value: app.applicationNo, numeric: true },
       { label: 'Submitted On', value: reviewTime(app.submittedAt), numeric: true },
-      { label: 'One Time Registration Reference No.', value: app.otrReferenceNo || '-', numeric: true },
+      { label: 'Organization Registration Form Reference No.', value: app.otrReferenceNo || '-', numeric: true },
       { label: 'EOI Reference No.', value: app.notice.refNo, numeric: true },
       { label: 'Scheme', value: app.notice.schemeName, numeric: false },
       { label: 'Documents Uploaded', value: `${this.uploadedCount()} of ${app.documents.length}`, numeric: true }

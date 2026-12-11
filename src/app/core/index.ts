@@ -13,9 +13,6 @@ export * from './config/app.config';
 export * from './config/api.config';
 export * from './config/role.config';
 export * from './config/menu.config';
-// Mock data is deliberately not re-exported: import it from core/mock only where a mock seed is needed,
-// so the barrel never pulls dummy data into a bundle.
-export { isMockEnabled, setResourceMock, setGlobalMock } from './mock/mock.config';
 export * from './services/data-engine.service';
 export * from './services/persisted-store';
 export * from './services/notification.service';

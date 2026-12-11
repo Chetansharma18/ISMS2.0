@@ -17,7 +17,7 @@ import {
 import type { StatusFilterOption } from '../../../shared/components/master-filter-bar/master-filter-bar.component';
 import type { MasterFilterConfig } from '../../../shared/components/master-crud/master-crud.types';
 import { NotificationService } from '../../../core/services/notification.service';
-import { StorageService } from '../../../core/services/storage.service';
+import { MemoryStoreService } from '../../../core/services/memory-store.service';
 import { isBeforeClosingDate } from '../tender-status/tender-status.util';
 import { OtrReviewComponent } from '../../registration/parts/otr-review.component';
 import { OtrFormDef, OtrRecords } from '../../registration/models/otr-api.model';
@@ -439,7 +439,7 @@ export class EoiStatusComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
-  private readonly storage = inject(StorageService);
+  private readonly storage = inject(MemoryStoreService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly applications = signal<EoiStatusApplication[]>([]);
@@ -527,7 +527,7 @@ export class EoiStatusComponent implements OnInit {
       { label: 'Scheme Category', value: app.notice.schemeCategory || '-' },
       { label: 'Submitted On', value: statusTime(app.submittedAt) },
       { label: 'Last Date of Submission', value: toDisplayDay(app.notice.closingDate ?? '') || '-' },
-      { label: 'One Time Registration Reference No.', value: app.otrReferenceNo || '-' }
+      { label: 'Organization Registration Form Reference No.', value: app.otrReferenceNo || '-' }
     ];
   });
 

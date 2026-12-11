@@ -1023,9 +1023,8 @@ export class SchemeRequirementsModalComponent {
     deactivateFn: (id: string) => Observable<T>
   ): Observable<T>[] {
     const currentByMasterId = new Map(currentMappings.map(m => [m.masterItemId, m]));
-    const isMock = this.dataEngine.isMock(dataKey);
     const numericSchemeId = Number(scheme.id);
-    const hasNumericSchemeId = !isMock && Number.isFinite(numericSchemeId) && numericSchemeId > 0;
+    const hasNumericSchemeId = Number.isFinite(numericSchemeId) && numericSchemeId > 0;
     const schemeNameLower = (scheme.schemeName || '').trim().toLowerCase();
     const requests: Observable<T>[] = [];
 

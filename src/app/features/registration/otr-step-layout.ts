@@ -3,8 +3,7 @@ import {
   DESIGNATIONS_MASTER,
   IDENTITY_DOCUMENT_TYPES,
   NATURE_OF_ENTITIES,
-  NSDC_PARTNER_TYPES,
-  STATES_MASTER
+  NSDC_PARTNER_TYPES
 } from './models/otr-form.model';
 import { OtrCondition, OtrFieldType, OtrOption } from './models/otr-api.model';
 
@@ -38,7 +37,7 @@ export interface OtrFieldLayout {
   colSpan?: number;
   options?: readonly string[] | OtrOption[];
   /** Options from a master table, loaded at runtime. */
-  optionsSource?: 'sectors' | 'districts';
+  optionsSource?: 'sectors' | 'districts' | 'states';
   dependsOn?: string;
   visibleWhen?: OtrCondition;
   requiredWhen?: OtrCondition;
@@ -90,7 +89,7 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
     },
     registrationNumber: { transform: 'upper', placeholder: 'Enter registration number' },
     dateOfRegistration: { value: 'date', minDate: '1900-01-01', maxDate: 'today' },
-    stateOfRegistration: { options: STATES_MASTER, default: 'Rajasthan', placeholder: 'Select state / UT' },
+    stateOfRegistration: { optionsSource: 'states', placeholder: 'Select state / UT' },
     organisationPan: { transform: 'upper', placeholder: 'Enter PAN number' },
     registrationCertificateDoc: {
       documentType: 'registration-certificate',
@@ -106,12 +105,12 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
     organisationEmail: { placeholder: 'Enter official email' },
     website: { value: 'optionalText', placeholder: 'https://www.example.com' },
     registeredAddress: { colSpan: 2, placeholder: 'Address, locality, building name and number' },
-    registeredState: { options: STATES_MASTER, default: 'Rajasthan', placeholder: 'Select state' },
+    registeredState: { optionsSource: 'states', placeholder: 'Select state' },
     registeredDistrict: { optionsSource: 'districts', dependsOn: 'registeredState', value: 'district', placeholder: 'Select district' },
     registeredPinCode: { placeholder: '6-digit PIN code', numericOnly: true },
     officeSameAsRegistered: { value: 'flag', colSpan: 2 },
     officeAddress: { visibleWhen: OFFICE_SEPARATE, colSpan: 2, value: 'optionalText', placeholder: 'Address, locality, building name and number' },
-    officeState: { visibleWhen: OFFICE_SEPARATE, options: STATES_MASTER, default: 'Rajasthan', value: 'optionalText', placeholder: 'Select state' },
+    officeState: { visibleWhen: OFFICE_SEPARATE, optionsSource: 'states', value: 'optionalText', placeholder: 'Select state' },
     officeDistrict: { visibleWhen: OFFICE_SEPARATE, optionsSource: 'districts', dependsOn: 'officeState', value: 'district', placeholder: 'Select district' },
     officePinCode: { visibleWhen: OFFICE_SEPARATE, value: 'optionalText', placeholder: '6-digit PIN code', numericOnly: true }
   },
@@ -121,7 +120,7 @@ export const OTR_FIELD_LAYOUT: Record<string, Record<string, OtrFieldLayout>> = 
     designation: { options: DESIGNATIONS_MASTER, value: 'optionalText', placeholder: 'Select designation' },
     mobileNumber: { placeholder: '10-digit mobile number', numericOnly: true },
     emailAddress: { placeholder: 'Enter email address' },
-    state: { options: STATES_MASTER, default: 'Rajasthan', value: 'optionalText', placeholder: 'Select state' },
+    state: { optionsSource: 'states', value: 'optionalText', placeholder: 'Select state' },
     residentialAddress: { colSpan: 2, value: 'optionalText', placeholder: 'House / flat no., street, locality, city, PIN code' },
     identityDocumentType: { options: IDENTITY_DOCUMENT_TYPES, default: 'Aadhaar Card', placeholder: 'Select identity document' },
     identityDocumentNumber: { transform: 'upper', placeholder: 'Enter document number' },

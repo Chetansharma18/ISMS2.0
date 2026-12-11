@@ -971,15 +971,14 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.tableColumns.set(cols);
   }
 
-  /** The request body for the API: the config's converter when it has one (API mode only). */
+  /** The request body for the API: the config's converter when it has one. */
   private apiBody(payload: Partial<T>, current: T | null): Partial<T> {
     const convert = this.config.toApiPayload;
-    if (!convert || (!this.config.repository && this.dataEngine.isMock(this.config.dataKey))) return payload;
-    return convert(payload, current) as Partial<T>;
+    return convert ? (convert(payload, current) as Partial<T>) : payload;
   }
 
   load(): void {
-    if (!this.config.repository && !this.dataEngine.isMock(this.config.dataKey) && this.tableAccess.loaded() && !this.can('GET')) {
+    if (!this.config.repository && this.tableAccess.loaded() && !this.can('GET')) {
       this.items.set([]);
       return;
     }

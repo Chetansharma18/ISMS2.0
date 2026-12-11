@@ -1,9 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from './auth.service';
-import { OtrFormService } from '../../features/registration/services/otr-form.service';
+import { API_ENDPOINTS } from '../config/api.config';
+import { HttpService } from '../http/http.service';
+import { unwrapData } from '../http/response-adapter';
+import { hasFilledOtrFromRegStatus } from '../../features/profile/profile-view.util';
+import type { OtrRegistrationStatusDto } from '../../features/registration/models/otr-api.model';
 import { EoiDraftService } from '../services/eoi-draft.service';
-import { StorageService } from '../services/storage.service';
+import { TableAccessService } from '../permissions/table-access.service';
 import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import type { PopupRef } from '../../shared/ui/popup/services/popup-ref';
 import type { PublicTenderItem } from '../../features/landing/services/public-tender.service';
@@ -16,23 +21,23 @@ export interface PendingEoiIntent {
   createdAt: number;
 }
 
-const PENDING_EOI_KEY = 'isms_pending_eoi_intent';
 const INTENT_TTL_MS = 15 * 60 * 1000;
-const ADMIN_ROLES = new Set(['super_admin', 'dept_admin', 'dept_user', 'scheme_oic']);
 
 /**
  * Coordinates the public "Apply for EOI" authentication & continuation workflow:
- * - Unauthenticated users see "SSO Login Required" (Cancel returns to Tender Details; Login with SSO saves intent & redirects).
+ * - Unauthenticated users are sent straight to the SSO login page (the chosen EOI is kept as the pending intent).
  * - Authenticated users verify tender availability, role authorization, OTR completion, and existing draft/application before navigating.
  */
 @Injectable({ providedIn: 'root' })
 export class EoiContinuationService {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly otrForm = inject(OtrFormService);
   private readonly eoiDrafts = inject(EoiDraftService);
-  private readonly storage = inject(StorageService);
   private readonly popup = inject(PopupService);
+  private readonly tableAccess = inject(TableAccessService);
+  private readonly http = inject(HttpService);
+  /** The EOI the user chose before signing in, kept in memory only (not in the browser's storage). */
+  private pendingIntent: PendingEoiIntent | null = null;
 
   async applyForTender(tender: PublicTenderItem, onBeforeNavigate?: () => void): Promise<void> {
     if (tender.status !== 'Open') {
@@ -46,29 +51,9 @@ export class EoiContinuationService {
 
     const user = this.auth.currentUser();
     if (!user) {
-      const ref: PopupRef<unknown> = this.popup.open({
-        title: 'SSO Login Required',
-        message:
-          'To apply for this Expression of Interest (EOI), you are required to sign in using your Rajasthan SSO ID. Please log in through Rajasthan SSO to continue with the application process.',
-        mode: 'info',
-        size: 'sm',
-        closeOnBackdrop: false,
-        secondaryAction: {
-          label: 'Cancel',
-          variant: 'secondary',
-          handler: (): void => ref.close({ action: 'secondary' })
-        },
-        primaryAction: {
-          label: 'Login with SSO',
-          variant: 'primary',
-          handler: (): void => {
-            this.savePendingIntent(tender);
-            ref.close({ action: 'primary' });
-            onBeforeNavigate?.();
-            this.auth.triggerSsoRedirect();
-          }
-        }
-      });
+      this.savePendingIntent(tender);
+      onBeforeNavigate?.();
+      this.auth.proceedToSsoLogin();
       return;
     }
 
@@ -107,18 +92,10 @@ export class EoiContinuationService {
     const intent = this.consumePendingIntent();
     if (!intent) return undefined;
 
-    if (ADMIN_ROLES.has(role)) {
-      void this.popup.alert({
-        title: 'Application Access Restricted',
-        message:
-          'Your current user role is not authorized to submit an application for this EOI. Please sign in using an eligible applicant account or contact the concerned department for assistance.',
-        variant: 'info'
-      });
-      return undefined;
-    }
+    if (!this.canApply()) return undefined;
 
     if (!this.isOtrReady()) {
-      this.storage.setSessionItem(PENDING_EOI_KEY, intent);
+      this.pendingIntent = intent;
       return '/registration';
     }
 
@@ -137,20 +114,20 @@ export class EoiContinuationService {
       title: tender.title,
       createdAt: Date.now()
     };
-    this.storage.setSessionItem(PENDING_EOI_KEY, intent);
+    this.pendingIntent = intent;
   }
 
   consumePendingIntent(): PendingEoiIntent | null {
     const intent = this.peekPendingIntent();
-    this.storage.removeSessionItem(PENDING_EOI_KEY);
+    this.pendingIntent = null;
     return intent;
   }
 
   private peekPendingIntent(): PendingEoiIntent | null {
-    const raw = this.storage.getSessionItem<PendingEoiIntent>(PENDING_EOI_KEY);
+    const raw = this.pendingIntent;
     if (!raw || !raw.tenderId || !raw.createdAt) return null;
     if (Date.now() - raw.createdAt > INTENT_TTL_MS) {
-      this.storage.removeSessionItem(PENDING_EOI_KEY);
+      this.pendingIntent = null;
       return null;
     }
     return raw;
@@ -160,21 +137,15 @@ export class EoiContinuationService {
     const user = this.auth.currentUser();
     if (!user) return;
 
-    if (ADMIN_ROLES.has(user.role)) {
-      await this.popup.alert({
-        title: 'Application Access Restricted',
-        message:
-          'Your current user role is not authorized to submit an application for this EOI. Please sign in using an eligible applicant account or contact the concerned department for assistance.',
-        variant: 'info'
-      });
-      return;
-    }
+    // The Apply button is disabled without the permission; this guards other callers (e.g. a resumed intent).
+    if (!this.canApply()) return;
 
-    if (!this.isOtrReady()) {
+    // Asked of the backend (GET /otr/me/reg-status): the prompt shows only when the user has no registration at all.
+    if (!(await this.hasOrganisationRegistration())) {
       const ref: PopupRef<unknown> = this.popup.open({
-        title: 'One Time Registration Required',
+        title: 'Organization Registration Form Required',
         message:
-          'Your One Time Registration (OTR) profile must be completed before applying for this EOI. Please complete the required registration information to continue.',
+          'Fill in the Organization Registration Form before applying for this EOI.',
         mode: 'info',
         size: 'sm',
         closeOnBackdrop: false,
@@ -184,7 +155,7 @@ export class EoiContinuationService {
           handler: (): void => ref.close({ action: 'secondary' })
         },
         primaryAction: {
-          label: 'Complete One Time Registration',
+          label: 'Fill Organization Registration Form',
           variant: 'primary',
           handler: (): void => {
             this.savePendingIntent(tender);
@@ -210,9 +181,32 @@ export class EoiContinuationService {
     void this.router.navigate(['/tenders'], { queryParams: { viewRefNo: refNo } });
   }
 
+  /** The signed-in role may apply for an EOI: POST on EoiApplications in GET /auth/permissions. */
+  canApply(): boolean {
+    return !!this.auth.currentUser() && this.tableAccess.can('EoiApplications', 'POST');
+  }
+
+  /** The last answer of GET /otr/me/reg-status (null: not asked yet). */
+  private registrationExists: boolean | null = null;
+
+  /**
+   * True when the backend holds any Organization Registration Form of the user (submitted, in draft, or any step
+   * saved). When the check fails the applicant goes on, and the application form shows the backend's own answer.
+   */
+  private async hasOrganisationRegistration(): Promise<boolean> {
+    try {
+      const status = await firstValueFrom(
+        this.http.call<OtrRegistrationStatusDto>(API_ENDPOINTS.OTR.REG_STATUS, { flags: { skipErrorToast: true, skipCache: true } })
+      );
+      this.registrationExists = hasFilledOtrFromRegStatus(unwrapData(status) as OtrRegistrationStatusDto);
+    } catch {
+      this.registrationExists = true;
+    }
+    return this.registrationExists;
+  }
+
+  /** For the synchronous redirect after sign-in: the last known answer (unknown counts as registered). */
   private isOtrReady(): boolean {
-    const user = this.auth.currentUser();
-    if (user?.role === 'existing_user') return true;
-    return this.otrForm.formData().status === 'Submitted';
+    return this.registrationExists !== false;
   }
 }

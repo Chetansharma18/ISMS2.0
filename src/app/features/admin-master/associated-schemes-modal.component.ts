@@ -21,8 +21,6 @@ import {
 import { SchemeRequirementsService } from '../../core/services/scheme-requirements.service';
 import { MappedSchemeDetail, RequirementType } from '../../core/models/scheme-requirements.model';
 import { SchemeMasterItem } from '../../core/models/admin-masters.model';
-import { MOCK_SCHEME_MASTER_ITEMS } from '../../core/mock/data/admin-masters.mock';
-import { MOCK_SCHEMES } from '../../core/mock/data/schemes.mock';
 import { DataEngineService } from '../../core/services/data-engine.service';
 
 export interface MasterItemTarget {
@@ -365,32 +363,8 @@ export class AssociatedSchemesModalComponent {
   }
 
   private loadAllSchemes(): void {
-    // 1. Start with enriched default mock schemes
+    // The schemes from the Scheme Master API only.
     const masterLookup = new Map<string, SchemeMasterItem>();
-    for (const s of MOCK_SCHEME_MASTER_ITEMS) {
-      masterLookup.set(s.schemeName.trim().toLowerCase(), s);
-    }
-
-    // 2. Also incorporate any additional schemes from MOCK_SCHEMES (e.g. PMKVY, Solar)
-    let nextId = masterLookup.size + 1;
-    for (const t of MOCK_SCHEMES) {
-      const key = t.schemeName.trim().toLowerCase();
-      if (!masterLookup.has(key)) {
-        masterLookup.set(key, {
-          sNo: nextId++,
-          id: `sch-${nextId}`,
-          schemeName: t.schemeName,
-          schemeCategory: t.schemeCategory || t.category || 'General',
-          categoryName: t.eoiCategory || 'GENERAL',
-          budget: 50000000,
-          amount: t.emdAmount || 50000,
-          processFees: t.processFeeAmount || 2000,
-          status: 'Active'
-        });
-      }
-    }
-
-    // 3. Query repository for any dynamic schemes added by admin
     this.dataEngine.for<SchemeMasterItem>('SCHEME_MASTERS', { idKey: 'id' }).getAll().subscribe({
       next: (dbItems) => {
         if (dbItems && dbItems.length > 0) {

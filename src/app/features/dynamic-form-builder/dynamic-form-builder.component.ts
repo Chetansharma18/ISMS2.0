@@ -126,7 +126,7 @@ interface FormRow extends FormManagerForm {
                   <div class="text-xs text-red-600 mt-1">{{ msg }}</div>
                 } @else {
                   <div class="text-[11px] text-slate-500 mt-1">
-                    {{ form.id ? 'The key cannot be changed.' : 'Used by the system to find the form (e.g. otr-organisation adds fields to that One Time Registration step).' }}
+                    {{ form.id ? 'The key cannot be changed.' : 'Used by the system to find the form (e.g. otr-organisation adds fields to that Organization Registration Form step).' }}
                   </div>
                 }
               </div>

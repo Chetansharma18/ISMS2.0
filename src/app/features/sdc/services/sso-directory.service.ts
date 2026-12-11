@@ -1,8 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, delay, map, of, tap, throwError } from 'rxjs';
+import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
-import { SSO_USERS } from '../../../core/mock/data/sso-users.mock';
-import { isMockEnabled } from '../../../core/mock/mock.config';
 import { ApiError } from '../../../core/http/api-error';
 import { HttpService } from '../../../core/http/http.service';
 import { unwrapData } from '../../../core/http/response-adapter';
@@ -12,19 +10,16 @@ import type { SsoProfile } from '../models/sso-profile.model';
 const normalize = (ssoId: string): string => ssoId.trim().toLowerCase();
 
 /**
- * Looks up a person in the SSO by SSO ID (resource `SSO_DIRECTORY`). Mock mode reads the dummy directory;
- * API mode calls `SSO_DIRECTORY.GET`. Every profile found is cached, so lists can show the details of many people
- * at once with `find()`.
+ * Looks up a person in the SSO by SSO ID through `SSO_DIRECTORY.GET`. Every profile found is kept in memory, so
+ * lists can show the details of many people at once with `find()`.
  */
 @Injectable({ providedIn: 'root' })
 export class SsoDirectoryService {
   private readonly http = inject(HttpService);
   private readonly notifications = inject(NotificationService);
-  private readonly cache = signal<ReadonlyMap<string, SsoProfile>>(
-    new Map(isMockEnabled('SSO_DIRECTORY') ? SSO_USERS.map(user => [normalize(user.ssoId), user]) : [])
-  );
+  private readonly cache = signal<ReadonlyMap<string, SsoProfile>>(new Map());
 
-  /** A profile already known (looked up before, or in the mock directory). Reads a signal, so it works in a computed. */
+  /** A profile already looked up (kept in memory for this session). Reads a signal, so it works in a computed. */
   find(ssoId: string): SsoProfile | undefined {
     return this.cache().get(normalize(ssoId));
   }
@@ -32,9 +27,6 @@ export class SsoDirectoryService {
   /** The person with this SSO ID, or null when the SSO has no such user. */
   lookup(ssoId: string): Observable<SsoProfile | null> {
     const wanted = normalize(ssoId);
-    if (isMockEnabled('SSO_DIRECTORY')) {
-      return of(this.find(wanted) ?? null).pipe(delay(400));
-    }
     return this.http
       .call<unknown>(API_ENDPOINTS.SSO_DIRECTORY.GET, { id: ssoId.trim(), flags: { skipErrorToast: true } })
       .pipe(

@@ -42,7 +42,7 @@ import { otrPersonName } from '../proposal-details.util';
             (viewDocument)="state.viewProfileDocument($event)"
           />
         } @else {
-          <p class="text-xs text-slate-500 italic m-0">The One Time Registration form could not be loaded, so the profile cannot be shown.</p>
+          <p class="text-xs text-slate-500 italic m-0">The Organization Registration Form could not be loaded, so the profile cannot be shown.</p>
         }
       </section>
 

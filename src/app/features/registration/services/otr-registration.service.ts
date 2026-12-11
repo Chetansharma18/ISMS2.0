@@ -69,7 +69,7 @@ function resolveOneTimeViewUrl(answer: unknown): string {
 }
 
 /**
- * The signed-in organisation's One Time Registration on the backend (`/api/otr`): the form definition, the master
+ * The signed-in organisation's Organization Registration Form on the backend (`/api/otr`): the form definition, the master
  * lookups it needs (sectors, districts) and one saved record per step. Errors reach the caller as `ApiError`.
  */
 @Injectable({ providedIn: 'root' })

@@ -1,4 +1,3 @@
-import { INITIAL_BATCH_RECORDS } from '../../../core/mock/data/batches.mock';
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { createPersistedStore } from '../../../core/services/persisted-store';
 import { canUploadStudyMaterial } from '../utils/study-material.util';
@@ -25,110 +24,7 @@ export { isBatchApproved, isBatchRejected, isBatchWithdrawn, batchDisplayStatus 
 /** Marks batches that are on the create-then-approve flow (see BatchRecord.approvalFlowVersion). */
 const APPROVAL_FLOW_VERSION = 4;
 
-/**
- * Brings batches saved on an older flow onto the current one. Batches of the seed take their state from the seed.
- * The other batches keep a decision already taken; a batch that was only a draft or waiting goes to the first
- * approval level, because a batch now goes to approval as soon as it is created.
- */
-function migrateApprovalFlow(b: BatchRecord, canonical: BatchRecord | undefined): BatchRecord {
-  if (b.approvalFlowVersion === APPROVAL_FLOW_VERSION) return b;
 
-  if (canonical) {
-    return {
-      ...b,
-      approvalFlowVersion: APPROVAL_FLOW_VERSION,
-      status: canonical.status,
-      approvalStatus: canonical.approvalStatus,
-      approvalLevel: canonical.approvalLevel,
-      approvalTrail: canonical.approvalTrail ?? [],
-      submittedAt: canonical.submittedAt,
-      approvedAt: canonical.approvedAt,
-      approvedBy: canonical.approvedBy,
-      approvalRemarks: canonical.approvalRemarks,
-      rejectionReason: canonical.rejectionReason,
-      returnRemarks: canonical.returnRemarks,
-      startDate: canonical.startDate,
-      endDate: canonical.endDate,
-      freezeDate: canonical.freezeDate,
-      minStrength: canonical.minStrength,
-      maxStrength: canonical.maxStrength,
-      mappedAspirantsCount: canonical.mappedAspirantsCount
-    };
-  }
-
-  const legacy = b as { status: string };
-  const wasDraft = legacy.status === 'DRAFT';
-  const at = b.submittedAt ?? b.createdAt ?? new Date().toISOString();
-  return {
-    ...b,
-    mappedAspirantsCount: b.mappedAspirantsCount ?? b.trainees?.length ?? 0,
-    minStrength: MIN_TRAINEES_PER_BATCH,
-    freezeDate: freezeDateOf(b),
-    approvalFlowVersion: APPROVAL_FLOW_VERSION,
-    approvalTrail: wasDraft ? [{ action: 'SUBMITTED' as const, designation: 'Training Partner', officer: b.tpName, at }] : (b.approvalTrail ?? []),
-    ...(wasDraft
-      ? { status: 'PENDING_APPROVAL' as BatchStatus, approvalStatus: 'PENDING' as BatchApprovalStatus, approvalLevel: 0, submittedAt: at }
-      : {})
-  };
-}
-
-/**
- * Refreshes saved batches with canonical seed fields, moves older batches onto the approval flow,
- * de-duplicates batch codes, and appends seed batches not yet saved.
- */
-function reconcileBatches(stored: BatchRecord[], seed: readonly BatchRecord[]): BatchRecord[] {
-  const canonicalMap = new Map(seed.map(b => [b.id, b]));
-
-  const updated = stored.map(saved => {
-    const canonical = canonicalMap.get(saved.id);
-    const b = migrateApprovalFlow(saved, canonical);
-
-    if (canonical) {
-      return {
-        ...b,
-        batchCode: canonical.batchCode,
-        batchName: canonical.batchName,
-        sdcId: canonical.sdcId,
-        sdcCode: canonical.sdcCode,
-        sdcName: canonical.sdcName,
-        sdcDistrict: canonical.sdcDistrict,
-        tpName: canonical.tpName,
-        scheme: canonical.scheme,
-        sector: canonical.sector,
-        courseName: canonical.courseName,
-        // Sample faculty and attender of batches saved before they carried an SSO ID.
-        faculty: b.faculty?.some(f => f.ssoId) ? b.faculty : canonical.faculty,
-        attender: b.attender !== undefined ? b.attender : canonical.attender,
-        inspectionStatus: b.inspectionStatus || canonical.inspectionStatus
-      };
-    }
-
-    return b;
-  });
-
-  // Ensure unique batch codes across all items
-  const seenCodes = new Set<string>();
-  let maxCodeSeq = 0;
-  updated.forEach(b => {
-    const m = b.batchCode?.match(/B-26-(\d+)/);
-    if (m) {
-      const seq = parseInt(m[1], 10);
-      if (seq > maxCodeSeq) maxCodeSeq = seq;
-    }
-  });
-
-  updated.forEach(b => {
-    if (seenCodes.has(b.batchCode)) {
-      maxCodeSeq++;
-      b.batchCode = `B-26-${String(maxCodeSeq).padStart(4, '0')}`;
-    }
-    seenCodes.add(b.batchCode);
-  });
-
-  const existingIds = new Set(updated.map(p => p.id));
-  const added = seed.filter(b => !existingIds.has(b.id)).map(b => ({ ...b, approvalFlowVersion: APPROVAL_FLOW_VERSION }));
-  return [...updated, ...added];
-}
 
 @Injectable({
   providedIn: 'root'
@@ -136,14 +32,9 @@ function reconcileBatches(stored: BatchRecord[], seed: readonly BatchRecord[]): 
 export class BatchService {
   private sdcService = inject(SdcService);
 
-  private readonly store = createPersistedStore<BatchRecord>({
-    key: 'isms_batch_records',
-    dataKey: 'BATCHES',
-    seed: INITIAL_BATCH_RECORDS,
-    reconcile: reconcileBatches
-  });
+  private readonly store = createPersistedStore<BatchRecord>({ dataKey: 'BATCHES' });
 
-  /** Reactive list of batches, restored from storage with seed fallback */
+  /** Reactive list of batches, from the API */
   private readonly _batches = this.store.items;
 
   readonly batches = this._batches.asReadonly();

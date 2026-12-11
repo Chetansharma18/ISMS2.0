@@ -59,7 +59,7 @@ export class OtrPdfService {
     const s1 = data.step1;
     const s3 = data.step3;
     const s4 = data.step4;
-    const regId = regIdOverride || data.registrationId || 'ISMS-OTR-2026-DRAFT';
+    const regId = regIdOverride || data.registrationId || 'DRAFT';
     const safeRegId = regId.replace(/[^a-zA-Z0-9_-]/g, '_');
 
     const doc = new jsPDF({
@@ -126,7 +126,7 @@ export class OtrPdfService {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
         doc.setTextColor(2, 132, 199);
-        doc.text('ONE TIME REGISTRATION (OTR) - COMPANY PROFILE APPLICATION', 105, 34, { align: 'center' });
+        doc.text('ORGANIZATION REGISTRATION FORM - COMPANY PROFILE APPLICATION', 105, 34, { align: 'center' });
 
         // Accent Separators
         doc.setFillColor(234, 179, 8); // Gold accent stripe
@@ -140,7 +140,7 @@ export class OtrPdfService {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
         doc.setTextColor(11, 53, 88);
-        doc.text(`ISMS 2.0 • ONE TIME REGISTRATION (OTR) — Ref: ${regId}`, 12, 15);
+        doc.text(`ISMS 2.0 • ORGANIZATION REGISTRATION FORM — Ref: ${regId}`, 12, 15);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(100, 116, 139);
         doc.text(`Page ${currentPage}`, 196, 15, { align: 'right' });
@@ -372,7 +372,7 @@ export class OtrPdfService {
     const s1 = data.step1;
     const s3 = data.step3;
     const s4 = data.step4;
-    const regId = regIdOverride || data.registrationId || 'OTR-2026';
+    const regId = regIdOverride || data.registrationId || 'DRAFT';
 
     const printWindow = window.open('', '_blank', 'width=950,height=850');
     if (!printWindow) {
@@ -395,7 +395,7 @@ export class OtrPdfService {
       <html lang="en">
         <head>
           <meta charset="utf-8">
-          <title>ISMS 2.0 - One Time Registration Details - ${regId}</title>
+          <title>ISMS 2.0 - Organization Registration Form Details - ${regId}</title>
           <style>
             @page { size: A4 portrait; margin: 10mm 12mm; }
             * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
@@ -418,7 +418,7 @@ export class OtrPdfService {
             <div>
               <div class="gov-subhead">GOVERNMENT OF RAJASTHAN • RSLDC</div>
               <div class="gov-mainhead">INTEGRATED SCHEME MANAGEMENT SYSTEM (ISMS 2.0)</div>
-              <div class="gov-docname">ONE TIME REGISTRATION (OTR) - APPLICATION DETAILS</div>
+              <div class="gov-docname">ORGANIZATION REGISTRATION FORM - APPLICATION DETAILS</div>
             </div>
             <div class="meta-block">
               <div><strong>Registration Ref:</strong> ${regId}</div>

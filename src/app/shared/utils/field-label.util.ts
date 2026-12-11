@@ -15,7 +15,7 @@ const EXACT_FIELD_LABELS: Record<string, string> = {
   emdamount: 'EMD Amount (₹)',
   processFees: 'Processing Fee (₹)',
   processingFee: 'Processing Fee (₹)',
-  otrBankDetail: 'One Time Registration Bank Details',
+  otrBankDetail: 'Organization Registration Form Bank Details',
   dynamicFormId: 'Dynamic Form ID',
   dynamicFormAnswers: 'Submitted Form Details',
   submittedAt: 'Submission Date & Time',

@@ -96,7 +96,7 @@ import { SchemeFormState } from '../scheme-form.state';
             />
             <span class="text-xs sm:text-[12.5px] text-slate-700 leading-relaxed">
               <span class="font-medium text-slate-900 block">Claim MSME / Udyam EMD exemption</span>
-              Udyam No. {{ state.emd()?.udyamNumber || '-' }} (from your One Time Registration)
+              Udyam No. {{ state.emd()?.udyamNumber || '-' }} (from your Organization Registration Form)
             </span>
           </label>
         </section>

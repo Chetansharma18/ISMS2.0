@@ -9,6 +9,13 @@ import type { PopupActionConfig } from '../../../../shared/ui/popup/models/popup
 import type { PublicTenderItem } from '../../services/public-tender.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.service';
+import { Router } from '@angular/router';
+import { TableAccessService } from '../../../../core/permissions/table-access.service';
+
+/** "UnderReview" -> "Under Review". */
+function humanizeStatus(status: string): string {
+  return (status || '').replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim() || 'Submitted';
+}
 
 @Component({
   selector: 'app-tender-details-popup',
@@ -149,10 +156,10 @@ import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.s
         </div>
       }
 
-      @if (tender()?.status === 'Open' && !isLoggedIn()) {
+      @if (tender()?.status === 'Open' && !tender()?.myApplication && isLoggedIn() && !canApply()) {
         <ng-container popupFooter>
           <span class="mr-auto text-[13px] font-medium text-[#64748B]">
-            Please login to apply for EOI.
+            Your role is not permitted to apply for EOIs.
           </span>
         </ng-container>
       }
@@ -162,19 +169,29 @@ import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.s
 export class TenderDetailsPopupComponent {
   private readonly auth = inject(AuthService);
   private readonly continuation = inject(EoiContinuationService);
+  private readonly router = inject(Router);
+  private readonly tableAccess = inject(TableAccessService);
 
   readonly tender = input<PublicTenderItem | null>(null);
   readonly close = output<void>();
 
   protected readonly isLoggedIn = computed(() => !!this.auth.currentUser());
+  /** Reads the user and the permissions signals, so the button follows them. */
+  protected readonly canApply = computed(() => this.isLoggedIn() && this.tableAccess.can('EoiApplications', 'POST'));
 
   protected readonly primaryAction = computed<PopupActionConfig>(() => {
     const item = this.tender();
+    // Already applied (the notice's `myApplication`): the applicant follows it on EOI Status instead.
+    if (item?.myApplication) {
+      return { label: 'View My Application', variant: 'primary' };
+    }
     if (item?.status === 'Open') {
+      // Enabled only when GET /auth/permissions lets the signed-in role apply (POST on EoiApplications).
       return {
         label: 'Apply for EOI',
         variant: 'primary',
-        disabled: !this.isLoggedIn()
+        // Signed out: enabled, it takes the user to the SSO login. Signed in: only with the permission.
+        disabled: this.isLoggedIn() && !this.canApply()
       };
     }
     return { label: 'Close', variant: 'primary' };
@@ -182,7 +199,7 @@ export class TenderDetailsPopupComponent {
 
   protected readonly secondaryAction = computed<PopupActionConfig | null>(() => {
     const item = this.tender();
-    if (item?.status === 'Open') {
+    if (item?.myApplication || item?.status === 'Open') {
       return { label: 'Close', variant: 'secondary' };
     }
     return null;
@@ -205,7 +222,14 @@ export class TenderDetailsPopupComponent {
           ...(item.schemeCategory ? [{ label: 'Scheme Category', value: item.schemeCategory }] : []),
           { label: 'Issuing Authority', value: item.issuingAuthority || 'RSLDC' },
           { label: 'Tender Type', value: item.tenderType || 'Expression of Interest (EOI)' },
-          { label: 'Status', value: item.status, type: 'status' }
+          { label: 'Status', value: item.status, type: 'status' },
+          ...(item.durationYears ? [{ label: 'Empanelment Duration', value: `${item.durationYears} year${item.durationYears === 1 ? '' : 's'}` }] : []),
+          ...(item.myApplication
+            ? [{
+                label: 'Your Application',
+                value: `${item.myApplication.applicationNo || '#' + item.myApplication.id} (${humanizeStatus(item.myApplication.status)})`
+              }]
+            : [])
         ]
       }
     ];
@@ -221,6 +245,7 @@ export class TenderDetailsPopupComponent {
     sections.push({ title: 'Important Dates', items: dateItems });
 
     const financialItems = [
+      ...(item.isFeeExempted ? [{ label: 'EMD & Processing Fee', value: 'Exempted' }] : []),
       ...(item.estimatedBudget !== undefined && item.estimatedBudget !== null
         ? [{ label: 'Estimated Budget', value: formatCurrencyInr(item.estimatedBudget) }]
         : []),
@@ -254,6 +279,11 @@ export class TenderDetailsPopupComponent {
   protected onPrimaryClick(): void {
     const item = this.tender();
     if (!item) return;
+    if (item.myApplication) {
+      this.close.emit();
+      void this.router.navigate(['/tender-status']);
+      return;
+    }
     if (item.status === 'Open') {
       void this.continuation.applyForTender(item, () => this.close.emit());
     } else {

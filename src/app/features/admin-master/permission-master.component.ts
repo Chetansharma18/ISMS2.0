@@ -169,16 +169,18 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       <ng-template #accessTpl let-row>
         <div class="flex items-center gap-4 select-none py-1">
           @for (opt of accessOptions; track opt.key) {
-            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700" [class.cursor-pointer]="canEdit()">
-              <input
-                type="checkbox"
-                class="h-4 w-4 cursor-pointer accent-primary"
-                [checked]="row[opt.key]"
-                [disabled]="!canEdit() || saving()"
-                (change)="toggleAccess(row, opt.key, $event)"
-              />
-              <span>{{ opt.label }}</span>
-            </label>
+            @if (opt.key === 'get' || !isReadOnlyTable(row.tableName)) {
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700" [class.cursor-pointer]="canEdit()">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 cursor-pointer accent-primary"
+                  [checked]="row[opt.key]"
+                  [disabled]="!canEdit() || saving()"
+                  (change)="toggleAccess(row, opt.key, $event)"
+                />
+                <span>{{ opt.label }}</span>
+              </label>
+            }
           }
         </div>
       </ng-template>
@@ -466,6 +468,10 @@ export class PermissionMasterComponent {
 
   // Buttons follow the signed-in user's own rights on the RolePermissions table.
   readonly canAdd = computed(() => this.tableAccess.can('RolePermissions', 'POST'));
+
+  isReadOnlyTable(tableName: string): boolean {
+    return tableName.trim().toLowerCase() === 'auditlogs';
+  }
   readonly canEdit = computed(() => this.tableAccess.can('RolePermissions', 'PUT') || this.tableAccess.can('RolePermissions', 'POST'));
   readonly canRemove = computed(() => this.tableAccess.can('RolePermissions', 'DELETE'));
 
@@ -597,11 +603,11 @@ export class PermissionMasterComponent {
     const message = `Remove the ${row.tableLabel} permission from ${row.roleName}?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-          title: 'Remove Permission',
-          message,
-          confirmLabel: 'Remove',
-          variant: 'danger'
-        })
+        title: 'Remove Permission',
+        message,
+        confirmLabel: 'Remove',
+        variant: 'danger'
+      })
       : confirm(message);
     if (!confirmed) return;
     this.saving.set(true);

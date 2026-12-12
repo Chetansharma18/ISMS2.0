@@ -369,6 +369,8 @@ export const API_ENDPOINTS = {
   DISTRICTS: master('/master/district-blocks'),
   /** Districts (`{ id, name, code, state, isActive }`), District tab of the District & Block screen; names for the block rows, dropdowns. */
   DISTRICT_MASTERS: master('/master/districts'),
+  /** State Master (`/api/master/states`: `{ id, code, name, isActive }`): parent of the districts. */
+  STATE_MASTERS: master('/master/states'),
   /** Document Master (`{ id, documentName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */
   DOC_MASTERS: master('/master/doc-masters'),
   /** Annexure Master (`{ id, annexureName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */

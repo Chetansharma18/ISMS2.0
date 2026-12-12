@@ -43,6 +43,8 @@ export interface DistrictBlockMasterItem {
   districtCode: string;
   blockName: string;
   blockCode: string;
+  /** State of the block's district (State -> District -> Block); filled in from the district list. */
+  state?: string;
   status: 'Active' | 'Inactive';
 }
 

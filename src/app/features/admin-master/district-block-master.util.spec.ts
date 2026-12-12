@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   activeDistrictNames,
+  activeStateNames,
+  statesOfDistricts,
+  withBlockStates,
   blockConfig,
   blockPayload,
   districtConfig,
@@ -102,14 +105,15 @@ describe('district-block-master.util', () => {
     expect(config.dataKey).toBe('DISTRICTS');
     expect(config.permissionTable).toBe('BlockMasters');
     expect(config.entityLabel).toBe('Block');
-    expect(config.columns.map(c => c.key)).toEqual(['sNo', 'blockName', 'blockCode', 'districtName', 'status']);
+    expect(config.columns.map(c => c.key)).toEqual(['sNo', 'blockName', 'blockCode', 'districtName', 'state', 'status']);
 
     const districtField = config.fields.find(f => f.key === 'districtName');
     expect(districtField?.type).toBe('select');
     expect(districtField?.required).toBe(true);
     expect(typeof districtField?.options === 'function' ? districtField.options() : []).toEqual(['Jaipur', 'Udaipur']);
 
-    const filter = config.filters?.[0];
+    // State first, then District.
+    const filter = config.filters?.find(f => f.key === 'districtName');
     expect(filter?.key).toBe('districtName');
     expect(typeof filter?.options === 'function' ? filter.options() : []).toEqual(['Jaipur', 'Udaipur']);
 
@@ -117,5 +121,41 @@ describe('district-block-master.util', () => {
       districtCode: 'UDP',
       blockCode: 'UDP-GIR'
     });
+  });
+});
+
+describe('State -> District -> Block', () => {
+  const district = (name: string, state: string, status: 'Active' | 'Inactive' = 'Active'): DistrictMasterItem => ({
+    sNo: 1, id: name, districtName: name, districtCode: name.slice(0, 3).toUpperCase(), state, blockCount: null, status
+  });
+
+  it('lists the active State Master names for the District form', () => {
+    expect(activeStateNames([{ name: 'Rajasthan', isActive: true }, { name: 'Gujarat' }, { name: 'Old', isActive: false }, {}])).toEqual([
+      'Gujarat',
+      'Rajasthan'
+    ]);
+  });
+
+  it('gives each block the state of its district and lists the states for the Block filter', () => {
+    const districts = [district('Jaipur', 'Rajasthan'), district('Surat', 'Gujarat'), district('Closed', 'Kerala', 'Inactive')];
+    expect(statesOfDistricts(districts)).toEqual(['Gujarat', 'Rajasthan']);
+    const blocks = withBlockStates(
+      [
+        { sNo: 1, id: '1', districtName: 'jaipur', districtCode: 'JAI', blockName: 'Amber', blockCode: 'AMB', status: 'Active' },
+        { sNo: 2, id: '2', districtName: 'Unknown', districtCode: '', blockName: 'X', blockCode: 'X', status: 'Active' }
+      ],
+      districts
+    );
+    expect(blocks.map(b => b.state)).toEqual(['Rajasthan', '']);
+  });
+
+  it('uses a State dropdown and filter when the states are known, a text box otherwise', () => {
+    const withStates = districtConfig(undefined, () => ['Rajasthan']);
+    const stateField = withStates.fields!.find(f => f.key === 'state')!;
+    expect(stateField.type).toBe('select');
+    expect((stateField.options as () => string[])()).toEqual(['Rajasthan']);
+    expect(withStates.filters?.map(f => f.key)).toEqual(['state']);
+    expect(districtConfig().fields!.find(f => f.key === 'state')!.type).toBe('text');
+    expect(blockConfig(() => []).filters?.map(f => f.key)).toEqual(['state', 'districtName']);
   });
 });

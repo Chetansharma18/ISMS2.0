@@ -93,6 +93,17 @@ export function activeDistrictNames(districts: readonly DistrictMasterItem[]): s
   );
 }
 
+/** The states of the active districts, sorted: the Block tab's State filter. */
+export function statesOfDistricts(districts: readonly DistrictMasterItem[]): string[] {
+  return [...new Set(districts.filter(d => d.status !== 'Inactive').map(d => d.state).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+
+/** Each block with the state of its district (matched by district name, as the Block tab shows it). */
+export function withBlockStates(blocks: DistrictBlockMasterItem[], districts: readonly DistrictMasterItem[]): DistrictBlockMasterItem[] {
+  const stateOf = new Map(districts.map(d => [d.districtName.toLowerCase(), d.state]));
+  return blocks.map(b => ({ ...b, state: b.state || stateOf.get(b.districtName.toLowerCase()) || '' }));
+}
+
 /** The block form's district (by name) with its code, so the backend can link the block to it. */
 export function blockPayload(formData: Raw, districts: readonly DistrictMasterItem[]): Partial<DistrictBlockMasterItem> {
   const districtName = text(formData['districtName']);
@@ -126,15 +137,30 @@ const BLOCK_COLUMNS: TableColumn<DistrictBlockMasterItem>[] = [
   { key: 'blockName', label: 'Block Name', cellClass: 'whitespace-nowrap font-semibold text-slate-800' },
   { key: 'blockCode', label: 'Block Code', cellClass: 'whitespace-nowrap tabular-nums text-xs text-slate-700' },
   { key: 'districtName', label: 'District', cellClass: 'whitespace-nowrap text-slate-700' },
+  { key: 'state', label: 'State', cellClass: 'whitespace-nowrap text-slate-700', format: (value: unknown) => text(value) || '-' },
   STATUS_COLUMN
 ];
 
 const TITLE = 'District & Block Master';
 const BREADCRUMBS = [{ label: 'Home', url: '/' }, { label: TITLE }];
 
-/** District tab. `afterLoad` adds the block counts. */
+/** Names of the active states (State Master), sorted: the District form's State dropdown. */
+export function activeStateNames(states: readonly unknown[]): string[] {
+  const names = states
+    .map(asRaw)
+    .filter(s => s['isActive'] !== false && s['status'] !== 'Inactive')
+    .map(s => firstText(s, 'name', 'stateName'))
+    .filter(Boolean);
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * District tab. `afterLoad` adds the block counts; `states` gives the State dropdown (State Master names; the backend
+ * links the district to that State Master by name). Without states (no access) the State field stays a text box.
+ */
 export function districtConfig(
-  afterLoad?: MasterCrudConfig<DistrictMasterItem>['afterLoad']
+  afterLoad?: MasterCrudConfig<DistrictMasterItem>['afterLoad'],
+  states?: () => readonly string[]
 ): MasterCrudConfig<DistrictMasterItem> {
   return {
     dataKey: 'DISTRICT_MASTERS',
@@ -145,6 +171,7 @@ export function districtConfig(
     searchPlaceholder: 'Search by district name or code...',
     searchFields: ['districtName', 'districtCode', 'state'],
     itemUnit: 'districts',
+    ...(states ? { filters: [{ key: 'state', label: 'State', placeholder: 'All States', options: () => [...states()] }] } : {}),
     columns: DISTRICT_COLUMNS,
     viewColumns: DISTRICT_COLUMNS.filter(c => c.key !== 'sNo' && c.key !== 'status'),
     hasStatus: true,
@@ -152,7 +179,9 @@ export function districtConfig(
     fields: [
       { key: 'districtName', label: 'District Name', type: 'text', required: true, maxLength: 80, placeholder: 'Enter district name', colSpan: 2 },
       { key: 'districtCode', label: 'District Code', type: 'text', required: true, maxLength: 20, placeholder: 'e.g. JPR', uppercase: true, colSpan: 1 },
-      { key: 'state', label: 'State', type: 'text', required: true, maxLength: 80, placeholder: 'Enter state', colSpan: 3 }
+      states
+        ? { key: 'state', label: 'State', type: 'select', required: true, placeholder: 'Select state', options: () => [...states()], colSpan: 3 }
+        : { key: 'state', label: 'State', type: 'text', required: true, maxLength: 80, placeholder: 'Enter state', colSpan: 3 }
     ],
     createDefaults: () => ({ districtName: '', districtCode: '', state: DEFAULT_STATE }),
     buildPayload: formData => ({
@@ -181,13 +210,17 @@ export function blockConfig(
     title: TITLE,
     breadcrumbs: BREADCRUMBS,
     searchPlaceholder: 'Search by block name, code or district...',
-    searchFields: ['blockName', 'blockCode', 'districtName'],
+    searchFields: ['blockName', 'blockCode', 'districtName', 'state'],
     itemUnit: 'blocks',
     columns: BLOCK_COLUMNS,
     viewColumns: BLOCK_COLUMNS.filter(c => c.key !== 'sNo' && c.key !== 'status'),
     hasStatus: true,
     modalWidthClass: 'max-w-[540px]',
-    filters: [{ key: 'districtName', label: 'District', placeholder: 'All Districts', options: () => activeDistrictNames(districts()) }],
+    // State, then District (State -> District -> Block).
+    filters: [
+      { key: 'state', label: 'State', placeholder: 'All States', options: () => statesOfDistricts(districts()) },
+      { key: 'districtName', label: 'District', placeholder: 'All Districts', options: () => activeDistrictNames(districts()) }
+    ],
     fields: [
       { key: 'blockName', label: 'Block Name', type: 'text', required: true, maxLength: 80, placeholder: 'Enter block name', colSpan: 2 },
       { key: 'blockCode', label: 'Block Code', type: 'text', maxLength: 30, placeholder: 'e.g. JPR-AMB', uppercase: true, colSpan: 1 },

@@ -62,6 +62,7 @@ export const TABLE_BASE_PATHS: Readonly<Record<string, string>> = {
   MasterSchemeCategories: '/master/scheme-categories',
   MasterSectors: '/master/sectors',
   MasterCourses: '/master/courses',
+  MasterStates: '/master/states',
   MasterDistricts: '/master/districts',
   MasterBlocks: '/master/blocks',
   MasterDesignations: '/master/designations',

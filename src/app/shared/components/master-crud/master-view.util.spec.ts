@@ -2,6 +2,14 @@ import { detailBulletList, fileNameOf, formatDetailValue, humanizeKey, isMasterF
 import type { MasterFieldConfig } from './master-crud.types';
 
 describe('recordFormValues', () => {
+  it('reads the ids of a multiselect from the linked { id, name } list', () => {
+    const multi: MasterFieldConfig[] = [
+      { key: 'schemeCategoryIds', label: 'Scheme Category', type: 'multiselect' },
+      { key: 'annexureIds', label: 'Annexures', type: 'multiselect' }
+    ];
+    const record = { schemeCategories: [{ id: 9, name: 'CSR Funded' }, { id: 13, name: 'Rajvik' }], annexures: [{ id: 21, name: 'A-1' }] };
+    expect(recordFormValues(multi, {}, record)).toEqual({ schemeCategoryIds: ['9', '13'], annexureIds: ['21'] });
+  });
   const fields: MasterFieldConfig[] = [
     { key: 'title', label: 'Title', type: 'text' },
     { key: 'content', label: 'Content', type: 'textarea' },

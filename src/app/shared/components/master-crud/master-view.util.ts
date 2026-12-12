@@ -82,8 +82,9 @@ export function recordFormValues(
     else if (f.type === 'multiselect') {
       let multi = value;
       if ((multi === undefined || multi === null || (Array.isArray(multi) && multi.length === 0)) && f.key.endsWith('Ids')) {
+        // The record sends the linked items as { id, name } lists: annexureIds <- annexures, schemeCategoryIds <- schemeCategories.
         const base = f.key.slice(0, -3);
-        const alt = valueOf(`${base}s`) ?? valueOf(base);
+        const alt = valueOf(`${base}s`) ?? (base.endsWith('y') ? valueOf(`${base.slice(0, -1)}ies`) : undefined) ?? valueOf(base);
         if (Array.isArray(alt)) multi = alt;
       }
       values[f.key] = Array.isArray(multi)

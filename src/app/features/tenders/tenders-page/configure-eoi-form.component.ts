@@ -169,8 +169,6 @@ import {
             type="text"
             maxlength="100"
             placeholder="e.g. ₹50,000"
-            [disabled]="isFromScheme('emdFee')"
-            [attr.title]="isFromScheme('emdFee') ? 'Filled in from the selected scheme (Scheme Master)' : null"
             [(ngModel)]="data().emdFee"
             (blur)="onFeeBlur('emdFee')"
             (input)="onFeeInput('emdFee', $event)"
@@ -195,8 +193,6 @@ import {
             type="text"
             maxlength="100"
             placeholder="e.g. ₹10,000"
-            [disabled]="isFromScheme('processFee')"
-            [attr.title]="isFromScheme('processFee') ? 'Filled in from the selected scheme (Scheme Master)' : null"
             [(ngModel)]="data().processFee"
             (blur)="onFeeBlur('processFee')"
             (input)="onFeeInput('processFee', $event)"
@@ -1049,25 +1045,12 @@ export class ConfigureEoiFormComponent {
     });
   }
 
-  /**
-   * A fee filled in from the selected scheme (Scheme Master) cannot be changed on the form: it is shown disabled.
-   * It stays editable when no scheme is selected or the scheme has no amount for it.
-   */
-  isFromScheme(field: 'emdFee' | 'processFee'): boolean {
-    this.formVersion(); // re-evaluated after every change of the form object
-    const name = this.data().scheme?.trim().toLowerCase();
-    if (!name || this.data().isFeeExempted) return false;
-    const item = this.schemeMasterItems().find(s => s.schemeName?.trim().toLowerCase() === name);
-    return field === 'emdFee' ? item?.amount != null : item?.processFees != null;
-  }
 
   onSchemeChange(schemeName: string): void {
     // The dropdown is one-way bound ([value]): keep the chosen scheme in the form model.
     this.data().scheme = schemeName ?? '';
     if (!schemeName) {
-      // Clear the values that come from the scheme (Scheme Category and EOI Category are chosen separately).
-      this.data().emdFee = '';
-      this.data().processFee = '';
+      // Clear the values that come from the scheme (fees, Scheme Category and EOI Category are typed on the EOI).
       this.data().documents = [];
       this.data().annexures = [];
       this.data().documentFiles = {};
@@ -1076,20 +1059,8 @@ export class ConfigureEoiFormComponent {
       return;
     }
 
-    // 1. Auto-fill EMD Fee, Process Fee & Scheme Category from Scheme Master
-    const schemeItem = this.schemeMasterItems().find(
-      s => s.schemeName?.trim().toLowerCase() === schemeName.trim().toLowerCase()
-    );
-    if (schemeItem) {
-      if (schemeItem.amount != null) {
-        this.data().emdFee = formatInr(schemeItem.amount);
-      }
-      if (schemeItem.processFees != null) {
-        this.data().processFee = formatInr(schemeItem.processFees);
-      }
-    }
-
-    // 2. Auto-fill required documents from Doc Master
+    // EMD Fee and Process Fee are typed on the EOI (the scheme no longer has them).
+    // Auto-fill required documents from Doc Master
     const masterList = this.docMasterItems();
     const docs = parseMasterEntriesByScheme(masterList, schemeName, d => d.docName || d.documents);
     this.data().documents = [...docs];

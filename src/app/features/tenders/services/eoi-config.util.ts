@@ -322,8 +322,6 @@ export function schemeItemsFrom(options: EoiFormOptions): SchemeMasterItem[] {
     schemeName: s.schemeName,
     schemeCategory: s.schemeCategory,
     categoryName: s.eoiCategory ?? '',
-    amount: s.emdFee,
-    processFees: s.processFee,
     status: 'Active'
   }));
 }

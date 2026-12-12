@@ -41,11 +41,11 @@ describe('master adapters', () => {
     });
   });
 
-  it('scheme: EMD amount is the backend emdAmount', () => {
-    expect(SCHEME_ADAPTER.fromApi({ id: 5, schemeName: 'MMKVY', schemeCategory: 'ALL', categoryName: 'GENERAL', emdAmount: 5000, processFees: 100, budget: 1e6 }, 0)).toMatchObject({
-      schemeName: 'MMKVY', amount: 5000, processFees: 100, budget: 1e6
-    });
-    expect(SCHEME_ADAPTER.toApi({ amount: 5000, budget: 10 })).toEqual({ emdAmount: 5000, budget: 10 });
+  it('scheme: no money fields (EMD / fee are on the EOI, budget on Scheme Finance)', () => {
+    const item = SCHEME_ADAPTER.fromApi({ id: 5, schemeName: 'MMKVY', schemeCategory: 'ALL', categoryName: 'GENERAL', emdAmount: 5000 }, 0);
+    expect(item).toMatchObject({ schemeName: 'MMKVY', schemeCategory: 'ALL', categoryName: 'GENERAL' });
+    expect(item).not.toHaveProperty('amount');
+    expect(SCHEME_ADAPTER.toApi({ schemeName: 'MMKVY' })).toEqual({ schemeName: 'MMKVY' });
   });
 
   it('course: maps job role, durations and the validity date', () => {

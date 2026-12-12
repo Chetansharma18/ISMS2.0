@@ -578,7 +578,7 @@ export interface EoiValidationOptions {
   currentRefNo?: string | null;
   activeSchemeNames?: string[];
   activeEoiCategories?: string[];
-  schemeMasterItems?: { schemeName?: string; schemeCategory?: string; amount?: number; processFees?: number; status?: string }[];
+  schemeMasterItems?: { schemeName?: string; schemeCategory?: string; status?: string }[];
   todayStr?: string;
   isScheduled?: boolean;
   isDraft?: boolean;
@@ -627,10 +627,6 @@ export function validateEoiFormComplete(
     }
   }
 
-  // Find SchemeMasterItem if available
-  const schemeItem = options?.schemeMasterItems?.find(
-    s => s.schemeName?.trim().toLowerCase() === schemeName.toLowerCase()
-  );
 
   // 3. Scheme Category: chosen on the EOI (one or more Scheme Category Master entries), not tied to the scheme.
 
@@ -678,7 +674,7 @@ export function validateEoiFormComplete(
   const emdErr = validateFee(
     d.emdFee,
     'EMD Fee',
-    schemeItem ? schemeItem.amount : null,
+    null,
     d.isFeeExempted
   );
   if (emdErr) {
@@ -689,7 +685,7 @@ export function validateEoiFormComplete(
   const procErr = validateFee(
     d.processFee,
     'Process Fee',
-    schemeItem ? schemeItem.processFees : null,
+    null,
     d.isFeeExempted
   );
   if (procErr) {

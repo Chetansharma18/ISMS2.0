@@ -10,8 +10,6 @@ export interface EoiSchemeOption {
   schemeCategory: string;
   eoiCategoryId: number | null;
   eoiCategory: string | null;
-  emdFee: number;
-  processFee: number;
 }
 
 export interface EoiOption {

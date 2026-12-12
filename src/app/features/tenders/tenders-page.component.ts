@@ -37,7 +37,6 @@ import {
   IconComponent,
   PageHeaderComponent,
   TableColumn,
-  formatInr,
   MasterFilterBarComponent,
   MasterFilterConfig,
   StatusFilterOption
@@ -1081,8 +1080,6 @@ export class TendersPageComponent {
 
   onSchemeSelected(schemeName: string): void {
     if (!schemeName) {
-      this.newEoiData.emdFee = '';
-      this.newEoiData.processFee = '';
       this.newEoiData.documents = [];
       this.newEoiData.annexures = [];
       this.newEoiData.documentFiles = {};
@@ -1090,13 +1087,7 @@ export class TendersPageComponent {
       return;
     }
 
-    // Fees, scheme category and EOI category of the chosen scheme (backend options).
-    const schemeItem = this.schemeMasterItems().find(s => s.schemeName?.trim().toLowerCase() === schemeName.trim().toLowerCase());
-    // Only the fees come from the scheme; Scheme Category and EOI Category are chosen on the form.
-    if (schemeItem) {
-      if (schemeItem.amount != null) this.newEoiData.emdFee = formatInr(schemeItem.amount);
-      if (schemeItem.processFees != null) this.newEoiData.processFee = formatInr(schemeItem.processFees);
-    }
+    // Fees, Scheme Category and EOI Category are typed on the form (the scheme has no fees).
 
     // Doc Master documents and Annexure Master annexures that apply to the scheme.
     this.newEoiData.documents = parseMasterEntriesByScheme(this.docMasterItems(), schemeName, d => d.docName || d.documents);

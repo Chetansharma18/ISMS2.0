@@ -15,8 +15,7 @@ import {
   ActionModalComponent,
   ButtonComponent,
   IconComponent,
-  InputDirective,
-  formatInr
+  InputDirective
 } from '../../shared';
 import { SchemeRequirementsService } from '../../core/services/scheme-requirements.service';
 import { MappedSchemeDetail, RequirementType } from '../../core/models/scheme-requirements.model';
@@ -119,17 +118,6 @@ export interface MasterItemTarget {
                     <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
                       EOI: {{ item.categoryName || 'GENERAL' }}
                     </span>
-                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      Budget: {{ formatBudget(item.budget) }}
-                    </span>
-                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
-                      EMD: {{ formatAmount(item.emdAmount) }}
-                    </span>
-                    @if (item.processFees) {
-                      <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-50 text-purple-800 border border-purple-200">
-                        Fee: {{ formatAmount(item.processFees) }}
-                      </span>
-                    }
                   </div>
                 </div>
 
@@ -197,18 +185,6 @@ export interface MasterItemTarget {
                       <span class="font-semibold text-slate-800 text-xs">{{ item.categoryName || 'GENERAL' }}</span>
                     </div>
                     <div>
-                      <span class="text-[10.5px] text-slate-500 font-medium block">Scheme Budget Allocation</span>
-                      <span class="font-bold text-emerald-800 text-xs">{{ formatBudget(item.budget) }}</span>
-                    </div>
-                    <div>
-                      <span class="text-[10.5px] text-slate-500 font-medium block">Earnest Money Deposit (EMD)</span>
-                      <span class="font-bold text-amber-800 text-xs">{{ formatAmount(item.emdAmount) }}</span>
-                    </div>
-                    <div>
-                      <span class="text-[10.5px] text-slate-500 font-medium block">Non-refundable Process Fee</span>
-                      <span class="font-bold text-purple-800 text-xs">{{ formatAmount(item.processFees) }}</span>
-                    </div>
-                    <div>
                       <span class="text-[10.5px] text-slate-500 font-medium block">Scheme Status</span>
                       <span class="font-bold text-emerald-700 text-xs">&bull; Active</span>
                     </div>
@@ -265,7 +241,7 @@ export interface MasterItemTarget {
             </option>
             @for (scheme of unmappedSchemes(); track scheme.id) {
               <option [value]="scheme.schemeName">
-                {{ scheme.schemeName }} (Category: {{ scheme.schemeCategory || 'General' }} | EMD: {{ formatAmount(scheme.amount) }})
+                {{ scheme.schemeName }} (Category: {{ scheme.schemeCategory || 'General' }})
               </option>
             }
           </select>
@@ -301,10 +277,6 @@ export interface MasterItemTarget {
                 <span>Category: <strong>{{ s.schemeCategory }}</strong></span>
                 <span>&bull;</span>
                 <span>EOI: <strong>{{ s.categoryName }}</strong></span>
-                <span>&bull;</span>
-                <span>Budget: <strong>{{ formatBudget(s.budget) }}</strong></span>
-                <span>&bull;</span>
-                <span>EMD: <strong>{{ formatAmount(s.amount) }}</strong></span>
               </div>
             </div>
             <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0 self-start sm:self-center">
@@ -465,15 +437,6 @@ export class AssociatedSchemesModalComponent {
     });
   }
 
-  formatBudget(val: number | undefined | null): string {
-    if (val == null) return '₹ 50.00 Cr';
-    return formatInr(val, { fractionDigits: 2 });
-  }
-
-  formatAmount(val: number | undefined | null): string {
-    if (val == null) return '₹ 50,000';
-    return formatInr(val, { fractionDigits: 0 });
-  }
 
   closeModal(): void {
     this.close.emit();

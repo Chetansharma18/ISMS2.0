@@ -74,9 +74,6 @@ export class SchemeRequirementsService {
         schemeCode: m.schemeCode || '',
         schemeCategory: '',
         categoryName: '',
-        budget: 0,
-        emdAmount: 0,
-        processFees: 0,
         description: '',
         isMandatory: m.isMandatory,
         status: m.status

@@ -95,9 +95,6 @@ export interface MappedSchemeDetail {
   schemeCode?: string;
   schemeCategory?: string;
   categoryName?: string;
-  budget?: number;
-  emdAmount?: number;
-  processFees?: number;
   description?: string;
   datePublished?: string;
   closingDate?: string;

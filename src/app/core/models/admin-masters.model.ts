@@ -89,9 +89,6 @@ export interface SchemeMasterItem {
   schemeCategory: string;
   schemeCategoryId?: number;
   categoryName?: string;
-  budget?: number;
-  amount: number;
-  processFees: number;
   status: 'Active' | 'Inactive';
 }
 

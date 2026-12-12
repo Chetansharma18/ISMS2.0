@@ -423,8 +423,6 @@ describe('tenders-page.util', () => {
         {
           schemeName: 'Vishwakarma Yuva Udyami Protsahan Yojana',
           schemeCategory: 'Rajvik',
-          amount: 50000,
-          processFees: 10000,
           status: 'Active'
         }
       ]
@@ -543,11 +541,11 @@ describe('tenders-page.util', () => {
       expect(res.errors['processFee']).toBe('Please enter a valid Process Fee.');
     });
 
-    // 14. Fee mismatch with Scheme Master
-    it('Scenario 14: rejects fee mismatch when amount does not match Scheme Master configuration', () => {
-      const form = { ...validEoi(), emdFee: '₹12,345' }; // Expected is 50,000
+    // 14. Fees are typed on the EOI (Scheme Master has no fees)
+    it('Scenario 14: accepts any valid fee typed on the EOI', () => {
+      const form = { ...validEoi(), emdFee: '₹12,345' };
       const res = validateEoiFormComplete(form, standardOptions);
-      expect(res.errors['emdFee']).toBe('EMD Fee does not match the selected scheme.');
+      expect(res.errors['emdFee']).toBeUndefined();
     });
 
     // 15. Duplicate supporting document types

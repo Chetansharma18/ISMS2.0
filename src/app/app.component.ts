@@ -16,6 +16,7 @@ import { BackdropComponent } from './shared/components/backdrop/backdrop.compone
 import { ActionModalComponent } from './shared/components/action-modal/action-modal.component';
 import { AppPopupHostComponent } from './shared/ui/popup/components/app-popup-host.component';
 import { ConnectivityService } from './core/services/connectivity.service';
+import { ChatbotWidgetComponent } from './core/layout/chatbot/chatbot-widget.component';
 
 @Component({
   selector: 'app-root',
@@ -30,7 +31,8 @@ import { ConnectivityService } from './core/services/connectivity.service';
     ToastOutletComponent,
     BackdropComponent,
     ActionModalComponent,
-    AppPopupHostComponent
+    AppPopupHostComponent,
+    ChatbotWidgetComponent
   ],
   template: `
     <div class="h-screen overflow-hidden flex flex-col text-slate-900 antialiased relative" style="background-color: #FFFFFF;">
@@ -38,6 +40,8 @@ import { ConnectivityService } from './core/services/connectivity.service';
       <app-toast-outlet></app-toast-outlet>
       <!-- Global programmatic confirmation/alert popups (PopupService) -->
       <app-popup-host />
+      <!-- Help chatbot (bottom right, every page) -->
+      <app-chatbot-widget />
 
       <!-- Theme-Based Blurred SSO Redirection Popup -->
       @if (authService.isRedirecting()) {

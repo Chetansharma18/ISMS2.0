@@ -24,6 +24,8 @@ import {
   NEW_USER_NAV,
   PRIVACY_POLICY_NAV,
   PROFILE_NAV,
+  MESSAGE_SETTINGS_NAV,
+  GRIEVANCE_NAV,
   TERMS_AND_CONDITIONS_NAV,
   USER_MANAGEMENT_ICON,
   USER_MANAGEMENT_NAV
@@ -154,6 +156,8 @@ import { TableAccessService } from '../../permissions/table-access.service';
               }
             }
 
+            <ng-container *ngTemplateOutlet="navLink; context: { $implicit: grievanceNav }" />
+            <ng-container *ngTemplateOutlet="navLink; context: { $implicit: messageSettingsNav }" />
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: profileNav }" />
           }
         </nav>
@@ -302,6 +306,8 @@ export class SidebarComponent {
     this.tableAccess.refresh();
   }
   protected readonly profileNav = PROFILE_NAV;
+  protected readonly messageSettingsNav = MESSAGE_SETTINGS_NAV;
+  protected readonly grievanceNav = GRIEVANCE_NAV;
   /** One icon for every top-level module row (group headers and "Own" links), one for every link inside a group. */
   protected readonly parentIcon: IconName = 'squares-grid';
   protected readonly childIcon: IconName = 'dot';
@@ -507,9 +513,13 @@ export class SidebarComponent {
       return 'tp-users';
     }
 
-    // 9. Grievance
-    if (url.includes('grievance')) {
-      return this.isDeptAdmin() ? 'dept-grievance' : 'grievance';
+    // 9. Grievance: the desk (/admin/grievance) highlights its own permission link (routerLinkActive), the user's own
+    // grievances (/grievance) the Grievance link.
+    if (url.startsWith('/admin/grievance')) {
+      return 'dept-grievance';
+    }
+    if (url === '/grievance' || url.startsWith('/grievance?') || url.startsWith('/grievance/')) {
+      return 'grievance';
     }
 
     // 10. Payment History

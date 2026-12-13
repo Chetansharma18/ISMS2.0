@@ -51,6 +51,23 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   SdcDecide: { route: '/sdc', icon: 'building' },
   /** SDC Inspections: the field officer's assigned inspections (SdcInspect). */
   SdcInspect: { route: '/sdc-inspections', icon: 'clipboard-check' },
+
+  /** Messaging System: templates and categories (MessageTemplates), the message log (MessageLog). */
+  MessageTemplates: { route: '/admin/messaging', icon: 'mail', alsoGoverns: ['/admin/messaging/templates'] },
+  MessageLog: { route: '/admin/message-log', icon: 'mail' },
+
+  /** Grievance desk: every grievance raised on the portal (assign, reply, resolve, close). Raising one's own: /grievance. */
+  GrievanceManagement: { route: '/admin/grievance', icon: 'users-group' },
+
+  /** Chatbot: the knowledge base, the questions asked and a test box. The chat window itself is on every page. */
+  ChatbotManage: { route: '/admin/chatbot', icon: 'chat-bubble' },
+
+  // Category: Reports (Dynamic Report). One screen; the backend decides what each user may do there.
+  Reports: { route: '/reports', icon: 'list' },
+  ReportDesigner: { route: '/reports', icon: 'list', alsoGoverns: ['/reports/new'] },
+  ReportManage: { route: '/reports', icon: 'list' },
+  ReportRuns: { route: '/reports/runs', icon: 'clock' },
+  ReportSourceManage: { route: '/reports/data-sources', icon: 'settings' },
   /**
    * Committee review of submitted EOI applications: the EOI list first (EOI Responses), then each EOI's
    * Applicant Submissions and the Scrutiny Desk of one application.

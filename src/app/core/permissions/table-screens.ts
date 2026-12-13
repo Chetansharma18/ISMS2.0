@@ -69,8 +69,7 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },
   OtrMeRegistrationStatus: { route: '/registration', icon: 'clipboard' },
-  /** OTR form builder: steps, sections and fields of the registration form. */
-  OtrForm: { route: '/admin/dynamic-form-builder', icon: 'list' },
+  // OtrForm (OTR form builder, /api/otr/form) has no entry: it opens the module page, which edits the steps and fields.
   /** Form Manager (/api/form-manager): dynamic forms and their versions, on the Dynamic Form Builder screen. */
   FormManager: { route: '/admin/dynamic-form-builder', icon: 'list' },
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../../core/http/api-error';
 import { EoiDetail, EoiFormOptions, EoiListItem } from './eoi-config.model';
 import {
+  labelText,
   attachmentChanges,
   committeeErrorText,
   mergeCommitteePeople,
@@ -177,5 +178,16 @@ describe('committee helpers', () => {
     expect(committeeErrorText(fields)).toBe('Please select the approver. Please select at least one committee member.');
     expect(committeeErrorText(new ApiError(409, 'Discard the signed order first.'))).toBe('Discard the signed order first.');
     expect(committeeErrorText(new Error('x'))).toContain('could not be saved');
+  });
+});
+
+describe('labelText', () => {
+  it('shows a category name, never "[object Object]"', () => {
+    expect(labelText('General')).toBe('General');
+    expect(labelText({ code: 'EOI-GEN' })).toBe('EOI-GEN');
+    expect(labelText({ name: 'General', code: 'EOI-GEN' })).toBe('General');
+    expect(labelText([{ name: 'Rajvik' }, 'samarth'])).toBe('Rajvik, samarth');
+    expect(labelText(null)).toBe('');
+    expect(labelText({})).toBe('');
   });
 });

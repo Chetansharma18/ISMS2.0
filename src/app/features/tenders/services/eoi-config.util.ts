@@ -24,6 +24,25 @@ import {
  */
 
 /** Category the backend gives annexures linked from Annexure Master. */
+
+/**
+ * A category as text. The backend sends a name ("General"); an object ({ name / title / code }) or a list is turned
+ * into its name(s) instead of showing "[object Object]" in a table.
+ */
+export function labelText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(labelText).filter(Boolean).join(', ');
+  if (typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    for (const key of ['name', 'title', 'categoryName', 'label', 'code']) {
+      if (typeof o[key] === 'string' && (o[key] as string).trim()) return (o[key] as string).trim();
+    }
+  }
+  return '';
+}
+
 export const ANNEXURE_CATEGORY = 'Annexure';
 
 /** yyyy-MM-dd (or ISO date-time) -> dd/MM/yyyy, the list's date format. */
@@ -57,8 +76,8 @@ export function listItemToScheme(item: EoiListItem): SchemeTenderItem {
     sNo: item.sNo,
     refNo: item.refNo,
     schemeName: item.schemeName,
-    schemeCategory: item.schemeCategory,
-    eoiCategory: item.eoiCategory ?? '',
+    schemeCategory: labelText(item.schemeCategory),
+    eoiCategory: labelText(item.eoiCategory),
     eoiDescription: '',
     datePublished: toDisplayDay(item.publishedDate),
     closingDate: toDisplayDay(item.closingDate),
@@ -128,8 +147,8 @@ export function detailToScheme(detail: EoiDetail): SchemeTenderItem {
     sNo: 0,
     refNo: detail.refNo,
     schemeName: detail.schemeName,
-    schemeCategory: detail.schemeCategory,
-    eoiCategory: detail.eoiCategory ?? '',
+    schemeCategory: labelText(detail.schemeCategory),
+    eoiCategory: labelText(detail.eoiCategory),
     eoiDescription: detail.description ?? '',
     datePublished: toDisplayDay(detail.publishedDate),
     closingDate: toDisplayDay(detail.closingDate),
@@ -170,8 +189,8 @@ export function noticeToScheme(n: EoiOpenNotice, index: number): SchemeTenderIte
     sNo: index + 1,
     refNo: n.refNo,
     schemeName: n.schemeName,
-    schemeCategory: n.schemeCategory,
-    eoiCategory: n.eoiCategory ?? '',
+    schemeCategory: labelText(n.schemeCategory),
+    eoiCategory: labelText(n.eoiCategory),
     eoiDescription: n.description ?? '',
     datePublished: toDisplayDay(n.publishedDate),
     closingDate: toDisplayDay(n.closingDate),
@@ -199,12 +218,12 @@ export function detailToForm(detail: EoiDetail): EoiFormData {
   return {
     refNo: detail.refNo,
     scheme: detail.schemeName,
-    schemeCategory: detail.schemeCategory,
+    schemeCategory: labelText(detail.schemeCategory),
     publishedDate: detail.publishedDate ?? '',
     submissionDate: detail.closingDate ?? '',
     eoiDurationValue: detail.durationYears ? String(detail.durationYears) : '',
     eoiDurationUnit: 'Years',
-    eoiCategory: detail.eoiCategory ?? '',
+    eoiCategory: labelText(detail.eoiCategory),
     description: detail.description ?? '',
     emdFee: formatInr(detail.emdFee),
     processFee: formatInr(detail.processFee),

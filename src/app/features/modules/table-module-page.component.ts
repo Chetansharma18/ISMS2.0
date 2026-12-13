@@ -1151,7 +1151,7 @@ export class TableModulePageComponent {
   );
 
   protected readonly reloadTrigger = signal<number>(0);
-  protected readonly otrLookups = signal<OtrLookups>({ sectors: [], districts: [] });
+  protected readonly otrLookups = signal<OtrLookups>({ sectors: [], districts: [], states: [] });
 
   private readonly rawLoad = toSignal(
     toObservable(computed(() => ({ path: this.path(), reload: this.reloadTrigger() }))).pipe(
@@ -1161,7 +1161,7 @@ export class TableModulePageComponent {
         if (path.startsWith('/otr/')) {
           this.http.call<unknown>(API_ENDPOINTS.OTR.LOOKUPS, { flags: { skipErrorToast: true } }).pipe(
             map(res => toLookups(res)),
-            catchError(() => of<OtrLookups>({ sectors: [], districts: [] })),
+            catchError(() => of<OtrLookups>({ sectors: [], districts: [], states: [] })),
             takeUntilDestroyed(this.destroyRef)
           ).subscribe(lookups => this.otrLookups.set(lookups));
         }

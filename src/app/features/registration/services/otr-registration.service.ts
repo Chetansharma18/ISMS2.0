@@ -39,7 +39,10 @@ const UPDATE: Record<string, EndpointDef> = {
 
 const QUIET = { skipErrorToast: true };
 
-/** GET /otr/lookups `{ sectors: [{ id, name }], districts: [{ id, name, state }] }` (also accepts `{ data }`). */
+/**
+ * GET /otr/lookups `{ sectors: [{ id, name }], states: [{ id, code, name }], districts: [{ id, name, state, stateId }] }`
+ * (also accepts `{ data }`). `states` is the State Master; an older backend without it is still read.
+ */
 export function toLookups(response: unknown): OtrLookups {
   const root = response && typeof response === 'object' ? (response as Record<string, unknown>) : {};
   const body = (root['sectors'] === undefined && root['data'] && typeof root['data'] === 'object' ? root['data'] : root) as Record<string, unknown>;
@@ -49,8 +52,16 @@ export function toLookups(response: unknown): OtrLookups {
       .map(s => ({ id: Number(s['id']), name: String(s['name'] ?? s['sectorName'] ?? '').trim() }))
       .filter(s => Number.isFinite(s.id) && !!s.name),
     districts: list(body['districts'])
-      .map(d => ({ id: Number(d['id']), name: String(d['name'] ?? d['districtName'] ?? '').trim(), state: String(d['state'] ?? '').trim() }))
-      .filter(d => Number.isFinite(d.id) && !!d.name)
+      .map(d => ({
+        id: Number(d['id']),
+        name: String(d['name'] ?? d['districtName'] ?? '').trim(),
+        state: String(d['state'] ?? d['stateName'] ?? '').trim(),
+        ...(d['stateId'] == null || d['stateId'] === '' ? {} : { stateId: Number(d['stateId']) })
+      }))
+      .filter(d => Number.isFinite(d.id) && !!d.name),
+    states: list(body['states'])
+      .map(s => ({ id: Number(s['id']), code: String(s['code'] ?? '').trim(), name: String(s['name'] ?? s['stateName'] ?? '').trim() }))
+      .filter(s => Number.isFinite(s.id) && !!s.name)
   };
 }
 
@@ -80,7 +91,7 @@ export class OtrRegistrationService {
 
   private readonly _form = signal<OtrFormDef | null>(null);
   private readonly _records = signal<OtrRecords>({});
-  private readonly _lookups = signal<OtrLookups>({ sectors: [], districts: [] });
+  private readonly _lookups = signal<OtrLookups>({ sectors: [], districts: [], states: [] });
   private readonly uploadedByFingerprint = new Map<string, { fileName: string; contentHash?: string; documentType: string }>();
   private loadedStepKeys: readonly string[] = OTR_STEP_KEYS;
 
@@ -306,7 +317,7 @@ export class OtrRegistrationService {
   }
 
   /**
-   * Sectors and districts for the dropdowns, from GET /otr/lookups: it needs only the OTR permission, which every
+   * Sectors, states and districts for the dropdowns, from GET /otr/lookups: it needs only the OTR permission, which every
    * applicant has (the default role of new users cannot read the Sector / District masters). When that call fails,
    * the masters are read instead (department users have them).
    */
@@ -317,7 +328,7 @@ export class OtrRegistrationService {
     );
   }
 
-  /** The same lookups from the Sector and District masters. A failing master only leaves its dropdown empty. */
+  /** The same lookups from the Sector, State and District masters. A failing master only leaves its dropdown empty. */
   private loadMasterLookups(): Observable<OtrLookups> {
     const sectors = this.dataEngine.for<SectorMasterItem>('SECTORS').getAll().pipe(
       map(list =>
@@ -332,12 +343,26 @@ export class OtrRegistrationService {
       map(list =>
         list
           .filter(d => d['isActive'] !== false)
-          .map(d => ({ id: Number(d['id']), name: String(d['name'] ?? d['districtName'] ?? ''), state: String(d['state'] ?? '') }))
+          .map(d => ({
+            id: Number(d['id']),
+            name: String(d['name'] ?? d['districtName'] ?? ''),
+            state: String(d['stateName'] ?? d['state'] ?? ''),
+            ...(d['stateId'] == null ? {} : { stateId: Number(d['stateId']) })
+          }))
           .filter(d => Number.isFinite(d.id) && !!d.name)
       ),
       catchError(() => of([]))
     );
-    return forkJoin({ sectors, districts });
+    const states = this.dataEngine.for<Record<string, unknown>>('STATE_MASTERS').getAll().pipe(
+      map(list =>
+        list
+          .filter(s => s['isActive'] !== false && s['status'] !== 'Inactive')
+          .map(s => ({ id: Number(s['id']), code: String(s['code'] ?? ''), name: String(s['name'] ?? s['stateName'] ?? '').trim() }))
+          .filter(s => Number.isFinite(s.id) && !!s.name)
+      ),
+      catchError(() => of([]))
+    );
+    return forkJoin({ sectors, districts, states });
   }
 
   private setRecords(records: OtrRecords): void {

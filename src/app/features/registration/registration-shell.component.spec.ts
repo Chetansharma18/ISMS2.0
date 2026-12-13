@@ -117,10 +117,12 @@ describe('RegistrationShellComponent (OTR on /api/otr)', () => {
     backend.expectOne(url('/otr/lookups')).flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
     backend.match(r => r.url.endsWith('/master/sectors')).forEach(r => r.flush([{ id: 3, sectorName: 'Agriculture', sectorCode: 'AGR', isActive: true }]));
     backend.match(r => r.url.endsWith('/master/districts')).forEach(r => r.flush([{ id: 11, name: 'Jaipur', state: 'Rajasthan', isActive: true }]));
+    backend.match(r => r.url.endsWith('/master/states')).forEach(r => r.flush([{ id: 1, code: 'RJ', name: 'Rajasthan', isActive: true }]));
     for (const path of ['/otr/me', '/otr/me/authorized-person', '/otr/me/bank-details']) empty(backend.expectOne(url(path)));
     // A 403 may also reload the permissions.
     backend.match(r => r.url.includes('/auth/permissions')).forEach(r => r.flush({ tables: [] }));
     expect(TestBed.inject(OtrRegistrationService).lookups().sectors).toEqual([{ id: 3, name: 'Agriculture' }]);
+    expect(TestBed.inject(OtrRegistrationService).lookups().states).toEqual([{ id: 1, code: 'RJ', name: 'Rajasthan' }]);
   });
 
   it('renders the fields of GET /otr/form and starts at the first unsaved step', () => {

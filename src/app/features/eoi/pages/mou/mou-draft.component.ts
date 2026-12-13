@@ -93,9 +93,9 @@ const INDENT: Record<number, string> = { 1: 'ml-0', 2: 'ml-6', 3: 'ml-12' };
             </button>
             <div class="w-px h-8 bg-slate-200 shrink-0"></div>
             <div class="min-w-0">
-              <h1 class="text-sm font-bold text-slate-900 m-0 leading-5">MoU Draft</h1>
+              <h1 class="text-sm font-bold text-slate-900 leading-5">MoU Draft</h1>
               @if (context().eoiRef) {
-                <p class="text-xs text-slate-500 m-0 leading-4 truncate" [title]="context().scheme + ' · ' + context().eoiRef">
+                <p class="text-xs text-slate-500 leading-4 truncate" [title]="context().scheme + ' · ' + context().eoiRef">
                   {{ context().scheme }} · {{ context().eoiRef }}
                 </p>
               }
@@ -139,18 +139,18 @@ const INDENT: Record<number, string> = { 1: 'ml-0', 2: 'ml-6', 3: 'ml-12' };
           >
           @if (!initialHtml) {
 
-            <h2 class="text-center text-base font-bold tracking-wide m-0 mb-1">MEMORANDUM OF UNDERSTANDING</h2>
-            <p class="text-center font-bold m-0 mb-5">{{ context().scheme }}</p>
+            <h2 class="text-center text-base font-bold tracking-wide mb-1">MEMORANDUM OF UNDERSTANDING</h2>
+            <p class="text-center font-bold mb-5">{{ context().scheme }}</p>
 
-            <p class="text-justify m-0 mb-4">
+            <p class="text-justify mb-4">
               This Memorandum of Understanding (hereinafter referred to as the "MoU") is made and executed on
               <span class="mou-blank mou-blank-short"></span> day of
               <span class="mou-blank mou-blank-normal"></span> {{ year }}, at Jaipur
             </p>
 
-            <p class="text-center font-bold m-0 mb-3">BETWEEN</p>
+            <p class="text-center font-bold mb-3">BETWEEN</p>
 
-            <p class="text-justify m-0 mb-4">
+            <p class="text-justify mb-4">
               <strong>Rajasthan Skill and Livelihood Development Corporation (RSLDC)</strong>, Department of Skill,
               Employment and Entrepreneurship, Government of Rajasthan, having its office at
               <span class="mou-blank mou-blank-long"></span>, Jaipur, acting through its
@@ -160,9 +160,9 @@ const INDENT: Record<number, string> = { 1: 'ml-0', 2: 'ml-6', 3: 'ml-12' };
               context or meaning thereof, include its successors and permitted assigns) of the <strong>FIRST PART</strong>;
             </p>
 
-            <p class="text-center font-bold m-0 mb-3">AND</p>
+            <p class="text-center font-bold mb-3">AND</p>
 
-            <p class="text-justify m-0 mb-4">
+            <p class="text-justify mb-4">
               <span class="mou-blank mou-blank-long"></span> (name of the agency), a
               <span class="mou-blank mou-blank-normal"></span> (constitution of the agency),
               having its head office at
@@ -174,16 +174,16 @@ const INDENT: Record<number, string> = { 1: 'ml-0', 2: 'ml-6', 3: 'ml-12' };
               successors and permitted assigns) of the <strong>SECOND PART</strong>.
             </p>
 
-            <p class="text-justify m-0 mb-5">
+            <p class="text-justify mb-5">
               RSLDC and the PIA are hereinafter individually referred to as a "<strong>Party</strong>" and together as the
               "<strong>Parties</strong>".
             </p>
 
-            <p class="font-bold m-0 mb-2">WHEREAS:</p>
+            <p class="font-bold mb-2">WHEREAS:</p>
             @for (recital of recitals(); track recital.letter) {
               <div class="mou-keep grid grid-cols-[2rem_1fr] mb-2 text-justify">
                 <span class="font-bold">{{ recital.letter }}.</span>
-                <p class="m-0">
+                <p>
                   @for (part of recital.parts; track $index) {
                     <ng-container *ngTemplateOutlet="partTpl; context: { $implicit: part }" />
                   }
@@ -191,11 +191,11 @@ const INDENT: Record<number, string> = { 1: 'ml-0', 2: 'ml-6', 3: 'ml-12' };
               </div>
             }
 
-            <p class="font-bold m-0 mt-4 mb-4">NOW, THEREFORE, THE PARTIES HEREBY AGREE AS FOLLOWS:</p>
+            <p class="font-bold mt-4 mb-4">NOW, THEREFORE, THE PARTIES HEREBY AGREE AS FOLLOWS:</p>
 
             @for (article of articles(); track article.title) {
               <section class="mb-4">
-                <h3 class="text-sm font-bold m-0 mb-2 text-center uppercase" style="break-after: avoid;">{{ article.title }}</h3>
+                <h3 class="text-sm font-bold mb-2 text-center uppercase" style="break-after: avoid;">{{ article.title }}</h3>
                 @for (item of article.items; track $index) {
                   <div
                     class="mou-keep grid grid-cols-[3.75rem_1fr] mb-1.5 text-justify"
@@ -213,7 +213,7 @@ const INDENT: Record<number, string> = { 1: 'ml-0', 2: 'ml-6', 3: 'ml-12' };
               </section>
             }
 
-            <p class="text-justify m-0 mt-6 mb-5 mou-keep">
+            <p class="text-justify mt-6 mb-5 mou-keep">
               <strong>IN WITNESS WHEREOF</strong>, the Parties have signed this MoU on the date, month and year first
               written above.
             </p>

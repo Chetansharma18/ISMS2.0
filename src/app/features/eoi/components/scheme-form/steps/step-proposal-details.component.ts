@@ -11,6 +11,7 @@ import {
   ProposalSection,
   RESIDENTIAL_TYPES,
   completedFinancialYears,
+  otrPersonDetails,
   upcomingFinancialYears
 } from '../proposal-details.util';
 
@@ -122,20 +123,32 @@ const YES_NO = ['Yes', 'No'];
             </div>
           </div>
         } @else {
-          <p class="m-0 text-xs text-slate-500">The authorized person from your Organization Registration Form is used for this project.</p>
+          <p class="mb-3 text-xs text-slate-500">The authorized person from your Organization Registration Form is used for this project.</p>
+          @if (otrPerson().length) {
+            <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:p-4">
+              @for (item of otrPerson(); track item.label) {
+                <div class="min-w-0" [class.md:col-span-2]="item.wide">
+                  <dt class="text-[11.5px] font-medium text-slate-500">{{ item.label }}</dt>
+                  <dd class="mt-0.5 text-[13px] font-medium text-slate-900 break-words">{{ item.value }}</dd>
+                </div>
+              }
+            </dl>
+          } @else {
+            <p class="text-xs text-amber-700">The authorized person's details could not be read from your Organization Registration Form.</p>
+          }
         }
       </app-section-card>
 
       <!-- 3. Financial Details -->
       <app-section-card title="3. Financial Details" subtitle="Turnover of the last three completed financial years, in rupees.">
         @if (err('financials'); as message) {
-          <p class="m-0 mb-3 text-[12px] text-rose-600 font-medium" role="alert">{{ message }}</p>
+          <p class="mb-3 text-[12px] text-rose-600 font-medium" role="alert">{{ message }}</p>
         }
         <div class="space-y-3">
           @for (row of p.financials; track $index; let i = $index) {
             <div class="grid grid-cols-1 md:grid-cols-[140px_1fr_1fr] gap-x-6 items-start rounded-lg border border-slate-200 p-3 md:border-0 md:p-0">
               <app-form-field label="Financial Year" [error]="err('financials[' + i + '].financialYear')">
-                <p class="m-0 h-9 flex items-center text-[13px] font-semibold text-slate-900 tabular-nums">{{ row.financialYear }}</p>
+                <p class="h-9 flex items-center text-[13px] font-semibold text-slate-900 tabular-nums">{{ row.financialYear }}</p>
               </app-form-field>
               <app-form-field label="Total Turnover (₹)" [id]="'pd-fin-' + i + '-total'" [required]="true" [error]="err('financials[' + i + '].totalTurnover')">
                 <input appInput size="sm" type="number" min="0" step="0.01" class="w-full tabular-nums" [id]="'pd-fin-' + i + '-total'"
@@ -158,13 +171,13 @@ const YES_NO = ['Yes', 'No'];
           <app-icon name="plus" size="sm" /><span>Add row</span>
         </button>
         @if (err('trainingCentres'); as message) {
-          <p class="m-0 mb-3 text-[12px] text-rose-600 font-medium" role="alert">{{ message }}</p>
+          <p class="mb-3 text-[12px] text-rose-600 font-medium" role="alert">{{ message }}</p>
         }
         <div class="space-y-3">
           @for (row of p.trainingCentres; track $index; let i = $index) {
             <div class="rounded-lg border border-slate-200 p-3 sm:p-4">
               <div class="flex items-center justify-between gap-3 mb-2">
-                <h4 class="m-0 text-xs font-semibold text-slate-700">Centre {{ i + 1 }}</h4>
+                <h4 class="text-xs font-semibold text-slate-700">Centre {{ i + 1 }}</h4>
                 <button appButton variant="ghost" size="sm" iconOnly type="button" (click)="state.removeProposalRow('trainingCentres', i)" title="Remove row" aria-label="Remove row">
                   <app-icon name="trash" size="sm" />
                 </button>
@@ -206,7 +219,7 @@ const YES_NO = ['Yes', 'No'];
               </div>
             </div>
           } @empty {
-            <p class="m-0 text-xs text-slate-500">No training centres added. Choose "Add row".</p>
+            <p class="text-xs text-slate-500">No training centres added. Choose "Add row".</p>
           }
         </div>
       </app-section-card>
@@ -217,13 +230,13 @@ const YES_NO = ['Yes', 'No'];
           <app-icon name="plus" size="sm" /><span>Add row</span>
         </button>
         @if (err('trainingPlacements'); as message) {
-          <p class="m-0 mb-3 text-[12px] text-rose-600 font-medium" role="alert">{{ message }}</p>
+          <p class="mb-3 text-[12px] text-rose-600 font-medium" role="alert">{{ message }}</p>
         }
         <div class="space-y-3">
           @for (row of p.trainingPlacements; track $index; let i = $index) {
             <div class="rounded-lg border border-slate-200 p-3 sm:p-4">
               <div class="flex items-center justify-between gap-3 mb-2">
-                <h4 class="m-0 text-xs font-semibold text-slate-700">Row {{ i + 1 }}</h4>
+                <h4 class="text-xs font-semibold text-slate-700">Row {{ i + 1 }}</h4>
                 <button appButton variant="ghost" size="sm" iconOnly type="button" (click)="state.removeProposalRow('trainingPlacements', i)" title="Remove row" aria-label="Remove row">
                   <app-icon name="trash" size="sm" />
                 </button>
@@ -257,7 +270,7 @@ const YES_NO = ['Yes', 'No'];
               </div>
             </div>
           } @empty {
-            <p class="m-0 text-xs text-slate-500">No rows added. Choose "Add row".</p>
+            <p class="text-xs text-slate-500">No rows added. Choose "Add row".</p>
           }
         </div>
       </app-section-card>
@@ -268,13 +281,13 @@ const YES_NO = ['Yes', 'No'];
           <app-icon name="plus" size="sm" /><span>Add row</span>
         </button>
         @if (err('actionPlan'); as message) {
-          <p class="m-0 mb-3 text-[12px] text-rose-600 font-medium" role="alert">{{ message }}</p>
+          <p class="mb-3 text-[12px] text-rose-600 font-medium" role="alert">{{ message }}</p>
         }
         <div class="space-y-3">
           @for (row of p.actionPlan; track $index; let i = $index) {
             <div class="rounded-lg border border-slate-200 p-3 sm:p-4">
               <div class="flex items-center justify-between gap-3 mb-2">
-                <h4 class="m-0 text-xs font-semibold text-slate-700">Row {{ i + 1 }}</h4>
+                <h4 class="text-xs font-semibold text-slate-700">Row {{ i + 1 }}</h4>
                 <button appButton variant="ghost" size="sm" iconOnly type="button" (click)="state.removeProposalRow('actionPlan', i)" title="Remove row" aria-label="Remove row">
                   <app-icon name="trash" size="sm" />
                 </button>
@@ -323,7 +336,7 @@ const YES_NO = ['Yes', 'No'];
               </div>
             </div>
           } @empty {
-            <p class="m-0 text-xs text-slate-500">No rows added. Choose "Add row".</p>
+            <p class="text-xs text-slate-500">No rows added. Choose "Add row".</p>
           }
         </div>
       </app-section-card>
@@ -349,6 +362,10 @@ export class StepProposalDetailsComponent {
   protected readonly residentialTypes: string[] = [...RESIDENTIAL_TYPES];
   protected readonly yesNo = YES_NO;
   protected readonly maxRows = MAX_ROWS;
+  /** The organisation-level authorized person from the OTR copy in the application. */
+  protected readonly otrPerson = computed(() =>
+    otrPersonDetails(this.state.profileRecords() as Parameters<typeof otrPersonDetails>[0])
+  );
 
   /** Placements: the last five completed years (plus any year already saved). */
   protected readonly placementYears = computed(() =>

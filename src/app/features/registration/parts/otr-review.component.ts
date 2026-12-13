@@ -34,7 +34,7 @@ interface ReviewStep {
         <section class="rounded-lg border border-[#D6E3F0] overflow-hidden">
           @if (showStepTitle()) {
           <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-50 border-b border-[#D6E3F0]">
-            <h3 class="text-[15px] font-semibold text-[#1E3A5F] m-0">
+            <h3 class="text-[15px] font-semibold text-[#1E3A5F]">
               {{ item.step.number }}. {{ item.step.title }}
               @if (item.errorCount > 0) {
                 <span class="ml-2 text-xs font-semibold text-rose-600">{{ item.errorCount }} to correct</span>
@@ -52,12 +52,12 @@ interface ReviewStep {
           <div class="p-4 space-y-4">
             @for (section of item.sections; track section.title) {
               <div>
-                <h4 class="text-[13px] font-semibold text-slate-700 m-0 mb-2">{{ section.title }}</h4>
-                <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 m-0">
+                <h4 class="text-[13px] font-semibold text-slate-700 mb-2">{{ section.title }}</h4>
+                <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5">
                   @for (row of section.rows; track row.field.key) {
                     <div class="min-w-0" [class.md:col-span-2]="(row.field.colSpan ?? 1) > 1">
                       <dt class="text-[11.5px] font-medium text-slate-500">{{ row.field.label }}</dt>
-                      <dd class="m-0 text-[13px] text-slate-900 break-words">
+                      <dd class="text-[13px] text-slate-900 break-words">
                         @if (row.field.type === 'file') {
                           @if (row.document; as doc) {
                             <div class="mt-1 flex items-center justify-between gap-3 rounded-lg border border-[#D6E3F0] bg-slate-50/70 px-3 py-2">

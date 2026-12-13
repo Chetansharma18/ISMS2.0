@@ -25,10 +25,10 @@ import { ActionModalComponent, IconComponent } from '../../../shared';
           <app-icon name="clipboard-check" size="lg" [stroke]="2" />
         </div>
         <div class="space-y-1.5">
-          <h2 class="m-0 text-lg font-extrabold text-[#7C0E44] tracking-tight">
+          <h2 class="text-lg font-extrabold text-[#7C0E44] tracking-tight">
             Complete Your Registration to Apply for EOI
           </h2>
-          <p class="m-0 text-[13px] text-slate-600 leading-relaxed max-w-sm mx-auto">
+          <p class="text-[13px] text-slate-600 leading-relaxed max-w-sm mx-auto">
             To participate in RSLDC schemes and submit an Expression of Interest (EOI), please complete your Organization Registration.
           </p>
         </div>

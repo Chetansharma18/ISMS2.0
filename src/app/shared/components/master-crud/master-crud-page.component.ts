@@ -124,7 +124,7 @@ const ADD_FORM = '\u0000add';
                   </app-detail-field>
                 } @else if (bulletItems(col.key, viewItem); as bullets) {
                   <app-detail-field [label]="col.label">
-                    <ul class="m-0 pl-4 list-disc space-y-1 text-sm font-normal text-slate-800 leading-relaxed">
+                    <ul class="pl-4 list-disc space-y-1 text-sm font-normal text-slate-800 leading-relaxed">
                       @for (entry of bullets; track $index) {
                         <li>{{ entry }}</li>
                       }
@@ -279,7 +279,7 @@ const ADD_FORM = '\u0000add';
             (secondaryAction)="closeModal()"
             (close)="closeModal()"
           >
-            <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+            <h2 class="text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
               {{ formTitle() }}
             </h2>
 
@@ -304,12 +304,14 @@ const ADD_FORM = '\u0000add';
             (secondaryAction)="closeViewModal()"
             (close)="closeViewModal()"
           >
-            <h2 class="m-0 text-brand-dark pb-2.5 border-b border-slate-100" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+            <h2 class="text-brand-dark pb-2.5 border-b border-slate-100" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
               {{ config.entityLabel }} Details
             </h2>
 
             @if (viewLoading()) {
-              <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
+              <div class="mt-3">
+                <app-loader variant="content" skeleton="text" [items]="viewableColumns().length || 6" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
+              </div>
             } @else if (selectedViewItem(); as viewItem) {
               <div class="mt-2.5 font-sans text-xs divide-y divide-slate-100">
                 @for (col of viewableColumns(); track col.key) {
@@ -318,7 +320,7 @@ const ADD_FORM = '\u0000add';
                       <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         {{ col.label }}
                       </span>
-                      <ul class="m-0 pl-4 list-disc space-y-0.5 text-xs font-semibold text-slate-800 leading-relaxed">
+                      <ul class="pl-4 list-disc space-y-0.5 text-xs font-semibold text-slate-800 leading-relaxed">
                         @for (entry of bullets; track $index) {
                           <li>{{ entry }}</li>
                         }

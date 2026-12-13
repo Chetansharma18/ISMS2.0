@@ -26,7 +26,7 @@ import { sectionNumbers, show } from './sdc-review.util';
     <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4" aria-labelledby="sdc-ipa-heading">
       <div class="pb-3.5 border-b border-slate-100 flex items-center gap-3">
         <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">1</span>
-        <h2 id="sdc-ipa-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">In-Principal Approval</h2>
+        <h2 id="sdc-ipa-heading" class="text-base sm:text-lg font-bold text-slate-900">In-Principal Approval</h2>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-y-3.5 gap-x-6 text-xs">
@@ -53,7 +53,7 @@ import { sectionNumbers, show } from './sdc-review.util';
     <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4" aria-labelledby="sdc-centre-heading">
       <div class="pb-3.5 border-b border-slate-100 flex items-center gap-3">
         <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">2</span>
-        <h2 id="sdc-centre-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Centre Details</h2>
+        <h2 id="sdc-centre-heading" class="text-base sm:text-lg font-bold text-slate-900">Centre Details</h2>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-y-3.5 gap-x-6 text-xs">
@@ -97,7 +97,7 @@ import { sectionNumbers, show } from './sdc-review.util';
       <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4" aria-labelledby="sdc-courses-heading">
         <div class="pb-3.5 border-b border-slate-100 flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">{{ n.courses }}</span>
-          <h2 id="sdc-courses-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Courses Set by the IPA</h2>
+          <h2 id="sdc-courses-heading" class="text-base sm:text-lg font-bold text-slate-900">Courses Set by the IPA</h2>
         </div>
         <app-ipa-allocation-table [rows]="ipaCourses()"></app-ipa-allocation-table>
       </section>
@@ -107,7 +107,7 @@ import { sectionNumbers, show } from './sdc-review.util';
     <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4" aria-labelledby="sdc-location-heading">
       <div class="pb-3.5 border-b border-slate-100 flex items-center gap-3">
         <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">{{ n.location }}</span>
-        <h2 id="sdc-location-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Location Details</h2>
+        <h2 id="sdc-location-heading" class="text-base sm:text-lg font-bold text-slate-900">Location Details</h2>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-y-3.5 gap-x-6 text-xs">
@@ -158,7 +158,7 @@ import { sectionNumbers, show } from './sdc-review.util';
     <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4" aria-labelledby="sdc-photos-heading">
       <div class="pb-3.5 border-b border-slate-100 flex items-center gap-3">
         <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">{{ n.photos }}</span>
-        <h2 id="sdc-photos-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Centre Photos</h2>
+        <h2 id="sdc-photos-heading" class="text-base sm:text-lg font-bold text-slate-900">Centre Photos</h2>
       </div>
       <app-form-photos label="Centre Photos" [disabled]="true" [photos]="c.centerPhotos ?? []"></app-form-photos>
     </section>
@@ -168,7 +168,7 @@ import { sectionNumbers, show } from './sdc-review.util';
       <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4" aria-labelledby="sdc-inspection-heading">
         <div class="pb-3.5 border-b border-slate-100 flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">{{ n.inspection }}</span>
-          <h2 id="sdc-inspection-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Physical Inspection</h2>
+          <h2 id="sdc-inspection-heading" class="text-base sm:text-lg font-bold text-slate-900">Physical Inspection</h2>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-y-3.5 gap-x-6 text-xs">

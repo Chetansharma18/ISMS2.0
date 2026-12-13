@@ -142,15 +142,15 @@ import { TableAccessService } from '../../permissions/table-access.service';
               }
             } @empty {
               @if (permissionsLoading()) {
-                <p class="px-3 py-2 text-[12px] leading-5 text-white/70 m-0">Loading your modules...</p>
+                <p class="px-3 py-2 text-[12px] leading-5 text-white/70">Loading your modules...</p>
               } @else if (permissionsFailed()) {
                 <!-- GET /auth/permissions failed: no menu is shown from an old copy -->
                 <div class="px-3 py-2 flex flex-col items-start gap-2" role="alert">
-                  <p class="text-[12px] leading-5 text-white/80 m-0">Your modules could not be loaded.</p>
+                  <p class="text-[12px] leading-5 text-white/80">Your modules could not be loaded.</p>
                   <button appButton variant="secondary" size="sm" type="button" (click)="retryPermissions()">Retry</button>
                 </div>
               } @else {
-                <p class="px-3 py-2 text-[12px] leading-5 text-white/70 m-0">No modules are assigned to your role yet.</p>
+                <p class="px-3 py-2 text-[12px] leading-5 text-white/70">No modules are assigned to your role yet.</p>
               }
             }
 

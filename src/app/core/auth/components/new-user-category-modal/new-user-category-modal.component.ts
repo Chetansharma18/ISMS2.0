@@ -74,7 +74,7 @@ export type NewUserCategory = 'student' | 'citizen';
                 <!-- Content -->
                 <div class="flex-1">
                   <div class="flex items-center gap-2">
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 m-0">
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">
                       Aspirant
                     </h3>
                   </div>
@@ -83,7 +83,7 @@ export type NewUserCategory = 'student' | 'citizen';
                     Training Related Interest
                   </div>
 
-                  <p class="mt-1 text-xs text-slate-600 leading-relaxed m-0">
+                  <p class="mt-1 text-xs text-slate-600 leading-relaxed">
                     Interested in taking up skill training programs, enrolling in specialized courses, tracking batch learning, and obtaining state certifications.
                   </p>
                 </div>
@@ -126,7 +126,7 @@ export type NewUserCategory = 'student' | 'citizen';
                 <!-- Content -->
                 <div class="flex-1">
                   <div class="flex items-center gap-2">
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 m-0">
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">
                       Citizen
                     </h3>
                   </div>
@@ -135,7 +135,7 @@ export type NewUserCategory = 'student' | 'citizen';
                     Express Interest &amp; Conduct Schemes
                   </div>
 
-                  <p class="mt-1 text-xs text-slate-600 leading-relaxed m-0">
+                  <p class="mt-1 text-xs text-slate-600 leading-relaxed">
                     Express interest to conduct skill training programs, submit Expression of Interest (EOI).
                   </p>
                 </div>

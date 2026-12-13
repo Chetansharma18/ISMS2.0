@@ -68,6 +68,11 @@ export interface EoiListItem {
   hasApprover: boolean;
   responseCount: number;
   createdAt: string;
+  /** Create Committee is offered once the EOI has closed. */
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
+  /** Editing (a closed EOI) needs a corrigendum uploaded first. */
+  requiresCorrigendum?: boolean;
 }
 
 export interface EoiRequiredDocument {
@@ -84,7 +89,7 @@ export interface EoiRequiredDocument {
 
 export interface EoiAttachmentDto {
   id: number;
-  /** Document | Corrigendum */
+  /** Document | Corrigendum | CommitteeOrder (the committee's office order, internal) */
   kind: string;
   title: string;
   fileName: string;
@@ -135,6 +140,9 @@ export interface EoiDetail {
   dynamicFormVersion?: number | null;
   publishFields?: unknown[] | null;
   uploadFields?: unknown[] | null;
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
+  requiresCorrigendum?: boolean;
 }
 
 export interface EoiRequiredDocumentInput {
@@ -172,6 +180,10 @@ export interface EoiCommittee {
   description: string | null;
   approver: EoiUser | null;
   members: EoiUser[];
+  /** Office order(s) constituting the committee, newest last. */
+  officeOrders?: EoiAttachmentDto[] | null;
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
 }
 
 /** An EOI open to applicants (EoiOpenNoticeDto). */

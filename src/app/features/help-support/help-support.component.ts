@@ -118,11 +118,11 @@ export type FaqCategory =
             <span>Official Portal Guide &amp; Knowledgebase</span>
           </div>
 
-          <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight m-0">
+          <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
             Frequently Asked Questions (FAQs)
           </h1>
 
-          <p class="text-xs sm:text-sm md:text-base text-rose-100 max-w-2xl mx-auto m-0 leading-relaxed">
+          <p class="text-xs sm:text-sm md:text-base text-rose-100 max-w-2xl mx-auto leading-relaxed">
             Find instant, verified answers on login, Organization Registration Form, active schemes, EOI proposal submissions, documents, and technical support.
           </p>
 
@@ -244,8 +244,8 @@ export type FaqCategory =
             <div class="w-12 h-12 rounded-full bg-rose-50 text-[#7C0E44] flex items-center justify-center mx-auto">
               <app-icon name="search" size="md" />
             </div>
-            <h3 class="text-base font-bold text-slate-800 m-0">No matching questions found</h3>
-            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto m-0 leading-relaxed">
+            <h3 class="text-base font-bold text-slate-800">No matching questions found</h3>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
               We couldn't find any questions matching your query. Please try searching with different keywords or reset your filters.
             </p>
             <button
@@ -325,10 +325,10 @@ export type FaqCategory =
                   <app-icon name="phone" size="sm" class="text-[#7C0E44]" />
                   <span class="text-xs font-bold text-[#7C0E44] uppercase tracking-wider">Still have questions?</span>
                 </div>
-                <h3 class="text-base sm:text-lg font-bold text-slate-900 m-0">
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">
                   RSLDC Nodal Support &amp; Technical Helpdesk
                 </h3>
-                <p class="text-xs sm:text-sm text-slate-600 m-0 leading-relaxed">
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                   Our technical support team is available Monday to Friday (9:30 AM – 6:00 PM) to assist you with portal procedures, scheme proposals, and credentials. Email us at <span class="font-medium text-slate-800">support@isms.rajasthan.gov.in</span>.
                 </p>
               </div>

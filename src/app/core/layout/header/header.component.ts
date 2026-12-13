@@ -168,8 +168,8 @@ import { ModalService } from '../../../shared/services/modal.service';
                           {{ avatarChar() }}
                         </div>
                         <div class="min-w-0 flex-1">
-                          <p class="text-xs font-bold text-[#25212A] truncate m-0">{{ displayName() }}</p>
-                          <p class="text-[11px] text-[#625663] truncate m-0 mt-0.5 font-medium">{{ userSubLabel() }}</p>
+                          <p class="text-xs font-bold text-[#25212A] truncate">{{ displayName() }}</p>
+                          <p class="text-[11px] text-[#625663] truncate mt-0.5 font-medium">{{ userSubLabel() }}</p>
                         </div>
                       </div>
                     </div>
@@ -335,10 +335,10 @@ import { ModalService } from '../../../shared/services/modal.service';
           <app-icon name="logout" size="lg" [stroke]="2" />
         </div>
         <div class="space-y-1.5">
-          <h2 class="m-0 text-lg font-extrabold text-[#7C0E44] tracking-tight">
+          <h2 class="text-lg font-extrabold text-[#7C0E44] tracking-tight">
             Sign Out Confirmation
           </h2>
-          <p class="m-0 text-[13px] text-slate-600 leading-relaxed max-w-xs mx-auto">
+          <p class="text-[13px] text-slate-600 leading-relaxed max-w-xs mx-auto">
             Are you sure you want to sign out of the ISMS 2.0 portal? You will need to sign in again to continue.
           </p>
         </div>

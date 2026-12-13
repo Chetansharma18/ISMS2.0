@@ -123,13 +123,13 @@ function sumHours(text: string): number {
         }
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">{{ isEdit ? 'Edit Batch' : 'Create Batch' }}</h1>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ isEdit ? 'Edit Batch' : 'Create Batch' }}</h1>
           <span class="text-xs text-slate-500 font-medium select-none">
             Fields marked with <span class="text-rose-500 font-bold">*</span> are mandatory
           </span>
         </div>
 
-        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
           @if (isEdit) {
             Update the details of batch {{ editedBatchCode() }} of {{ sdcName() }} ({{ sdcCode() }}). Saving sends the batch for approval again.
           } @else if (needsPsd) {
@@ -174,9 +174,9 @@ function sumHours(text: string): number {
             <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
               {{ needsPsd ? currentStep() : 1 }}
             </span>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900 m-0">{{ currentStep() === 1 ? 'PSD Payment' : 'Batch Details' }}</h2>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">{{ currentStep() === 1 ? 'PSD Payment' : 'Batch Details' }}</h2>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500 pl-10 m-0">
+          <p class="text-xs sm:text-sm text-slate-500 pl-10">
             @if (currentStep() === 1) {
               Pay the Performance Security Deposit (PSD) of {{ psdAmountText }} before the batch is created.
             } @else {
@@ -193,7 +193,7 @@ function sumHours(text: string): number {
             <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
               <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center gap-2.5">
                 <span class="w-5 h-5 rounded-full border border-sky-400 text-navy flex items-center justify-center text-xs font-bold shrink-0">1</span>
-                <h3 class="text-sm sm:text-base font-bold text-slate-900 m-0">Fee Details</h3>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Fee Details</h3>
               </div>
 
               <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -412,9 +412,9 @@ function sumHours(text: string): number {
               </div>
             </div>
             @if (courseInfo && !courseInfo.fromMaster) {
-              <p class="text-xs text-slate-500 m-0 mt-2">Only the duration is available for this course; it is taken from the IPA.</p>
+              <p class="text-xs text-slate-500 mt-2">Only the duration is available for this course; it is taken from the IPA.</p>
             } @else if (!courseInfo) {
-              <p class="text-xs text-slate-500 m-0 mt-2">Select the course to see its details and hours.</p>
+              <p class="text-xs text-slate-500 mt-2">Select the course to see its details and hours.</p>
             }
           </app-form-section>
 

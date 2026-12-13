@@ -109,7 +109,7 @@ const CONTENT: Record<DecisionMode, { title: string; label: string; required: bo
                 [invalid]="wordCount() > 250"
               ></textarea>
               @if (wordCount() > 250) {
-                <p class="text-[11px] text-rose-600 m-0">Remark exceeds the maximum limit of 250 words.</p>
+                <p class="text-[11px] text-rose-600">Remark exceeds the maximum limit of 250 words.</p>
               }
 
               <div class="pt-1">

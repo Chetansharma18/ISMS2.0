@@ -24,7 +24,7 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
         </div>
         <div class="min-w-0">
           <div class="text-xs sm:text-sm font-bold text-[#7C0E44] leading-tight">Registration Profile Verification</div>
-          <p class="text-xs text-slate-500 m-0 mt-0.5">
+          <p class="text-xs text-slate-500 mt-0.5">
             Profile details are taken from your Organization Registration Form
             @if (state.application()?.otrReferenceNo; as ref) { <span class="tabular-nums font-medium">({{ ref }})</span> }
             and are locked for this application. To change them, update your Organization Registration Form.
@@ -34,8 +34,8 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
 
       @if (incomplete().length > 0) {
         <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1" role="alert">
-          <p class="m-0 font-semibold">Your Organization Registration Form is missing: {{ incomplete().join(', ') }}.</p>
-          <p class="m-0">Complete it in <a routerLink="/registration" class="font-semibold underline">Organization Registration Form</a>, then reopen this application.</p>
+          <p class="font-semibold">Your Organization Registration Form is missing: {{ incomplete().join(', ') }}.</p>
+          <p>Complete it in <a routerLink="/registration" class="font-semibold underline">Organization Registration Form</a>, then reopen this application.</p>
         </div>
       }
 
@@ -48,7 +48,7 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
           (viewDocument)="state.viewProfileDocument($event)"
         />
       } @else {
-        <p class="text-xs text-slate-500 italic m-0">The Organization Registration Form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
+        <p class="text-xs text-slate-500 italic">The Organization Registration Form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
       }
 
       <div class="pt-4 border-t border-[#EADCE2] flex items-center justify-end gap-3">

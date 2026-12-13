@@ -54,6 +54,13 @@ export interface SchemeTender {
   editDisabledReason?: string | null;
   /** From the backend list: committee size (approver + members). */
   committeeCount?: number;
+  /** From the backend: Create Committee is offered once the EOI has closed, and why not before. */
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
+  /** From the backend: an edit (of a closed EOI) needs a corrigendum uploaded first. */
+  requiresCorrigendum?: boolean;
+  /** The committee's office order(s), shown in the committee dialog. */
+  committeeOfficeOrders?: { id: number; title: string; fileName: string }[];
 }
 
 /** A required-information / supporting-document entry for an EOI. */

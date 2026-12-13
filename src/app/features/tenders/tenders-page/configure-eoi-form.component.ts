@@ -51,7 +51,7 @@ import {
             class="w-full focus:ring-1 focus:ring-inset"
           />
           @if (hasError('refNo')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('refNo') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('refNo') }}</p>
           }
         </div>
 
@@ -70,7 +70,7 @@ import {
             class="w-full"
           />
           @if (hasError('scheme')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('scheme') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('scheme') }}</p>
           }
         </div>
 
@@ -91,7 +91,7 @@ import {
             class="w-full"
           />
           @if (hasError('schemeCategory')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('schemeCategory') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('schemeCategory') }}</p>
           }
         </div>
 
@@ -110,7 +110,7 @@ import {
             class="w-full"
           />
           @if (hasError('eoiCategory')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('eoiCategory') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('eoiCategory') }}</p>
           }
         </div>
 
@@ -132,7 +132,7 @@ import {
             class="w-full"
           />
           @if (hasError('publishedDate')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('publishedDate') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('publishedDate') }}</p>
           }
         </div>
 
@@ -154,7 +154,7 @@ import {
             class="w-full"
           />
           @if (hasError('submissionDate')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('submissionDate') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('submissionDate') }}</p>
           }
         </div>
 
@@ -178,7 +178,7 @@ import {
             class="w-full"
           />
           @if (hasError('emdFee')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('emdFee') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('emdFee') }}</p>
           }
         </div>
 
@@ -202,7 +202,7 @@ import {
             class="w-full"
           />
           @if (hasError('processFee')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('processFee') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('processFee') }}</p>
           }
         </div>
 
@@ -231,7 +231,7 @@ import {
             </span>
           </div>
           @if (hasError('eoiDurationValue')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('eoiDurationValue') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('eoiDurationValue') }}</p>
           }
         </div>
 
@@ -352,7 +352,7 @@ import {
           }
 
           @if (attachFileError()) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ attachFileError() }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ attachFileError() }}</p>
           }
         </div>
 
@@ -379,7 +379,7 @@ import {
             class="w-full resize-none"
           ></textarea>
           @if (hasError('description')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('description') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('description') }}</p>
           }
         </div>
 
@@ -408,7 +408,7 @@ import {
             <div class="flex items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
-                  <h3 class="text-[#7C0E44] font-bold text-sm tracking-wide m-0">Supporting Documents</h3>
+                  <h3 class="text-[#7C0E44] font-bold text-sm tracking-wide">Supporting Documents</h3>
                   <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
                     {{ data().documents.length }}
                   </span>
@@ -465,7 +465,7 @@ import {
                       }
                     </div>
                     @if (hasDocError(idx)) {
-                      <p class="text-xs text-red-500 font-medium m-0 ml-1">{{ getDocError(idx) }}</p>
+                      <p class="text-xs text-red-500 font-medium ml-1">{{ getDocError(idx) }}</p>
                     }
                   </div>
                 }
@@ -480,7 +480,7 @@ import {
             <div class="flex items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
-                  <h3 class="text-[#7C0E44] font-bold text-sm tracking-wide m-0">Annexures</h3>
+                  <h3 class="text-[#7C0E44] font-bold text-sm tracking-wide">Annexures</h3>
                   <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
                     {{ data().annexures.length || 0 }}
                   </span>
@@ -537,7 +537,7 @@ import {
                       }
                     </div>
                     @if (hasAnnexureError(idx)) {
-                      <p class="text-xs text-red-500 font-medium m-0 ml-1">{{ getAnnexureError(idx) }}</p>
+                      <p class="text-xs text-red-500 font-medium ml-1">{{ getAnnexureError(idx) }}</p>
                     }
                   </div>
                 }
@@ -586,6 +586,8 @@ export class ConfigureEoiFormComponent {
   readonly existingRefNos = input<string[]>([]);
   readonly currentRefNo = input<string | null>(null);
   readonly externalVersion = input<number>(0);
+  /** Saved dates of a closed EOI being edited: kept unchanged they are not checked against today. */
+  readonly keptDates = input<{ publishedDate: string; submissionDate: string } | null>(null);
 
   readonly schemeChange = output<string>();
   readonly formChange = output<void>();
@@ -689,6 +691,7 @@ export class ConfigureEoiFormComponent {
       activeEoiCategories: [...this.eoiCategoryOptions()],
       schemeMasterItems: this.schemeMasterItems(),
       isScheduled: true,
+      keptDates: this.keptDates(),
       todayStr: this.todayKolkata
     });
   });

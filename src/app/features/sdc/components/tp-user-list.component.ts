@@ -176,19 +176,19 @@ import { TpUserViewModalComponent } from './tp-user-view-modal.component';
     >
       @if (unmapping(); as user) {
         <div class="mt-4 space-y-3 text-xs text-slate-700">
-          <p class="m-0">
+          <p>
             Take <strong>{{ user.name }}</strong> ({{ user.ssoId }}) off
             {{ user.role === 'Faculty' ? 'the batches they are mapped to' : user.assignedTo }}?
           </p>
           @switch (user.role) {
             @case ('Center Head') {
-              <p class="m-0">The center has no Center Head until another is assigned from SDC Management.</p>
+              <p>The center has no Center Head until another is assigned from SDC Management.</p>
             }
             @case ('Attender User') {
-              <p class="m-0">The batch has no Attender User until another is assigned from Batch Management.</p>
+              <p>The batch has no Attender User until another is assigned from Batch Management.</p>
             }
             @default {
-              <p class="m-0">
+              <p>
                 The trainer is taken off every batch that is not rejected, completed or cancelled. A batch where this is the
                 only trainer keeps them.
               </p>

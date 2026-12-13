@@ -512,7 +512,7 @@ interface FormStepSummary {
                             <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#7C0E44] text-white text-xs font-bold">
                               {{ currentFillingStepIndex() + 1 }}
                             </span>
-                            <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] m-0 leading-tight">
+                            <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] leading-tight">
                               {{ currentStep.stepTitle }}
                             </h2>
                             @if (currentStep.hasDynamicForm) {
@@ -523,7 +523,7 @@ interface FormStepSummary {
                             }
                           </div>
                           @if (currentStep.stepSubtitle) {
-                            <p class="text-xs text-slate-500 m-0 mt-1">{{ currentStep.stepSubtitle }}</p>
+                            <p class="text-xs text-slate-500 mt-1">{{ currentStep.stepSubtitle }}</p>
                           }
                         </div>
 
@@ -858,7 +858,7 @@ interface FormStepSummary {
                             </span>
                             <div>
                               <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-base font-bold text-slate-900 m-0">{{ step.stepTitle }}</h4>
+                                <h4 class="text-base font-bold text-slate-900">{{ step.stepTitle }}</h4>
                                 <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 text-slate-700 border border-slate-200" title="Step Key">
                                   {{ step.stepKey }}
                                 </span>
@@ -880,7 +880,7 @@ interface FormStepSummary {
                                 </span>
                               </div>
                               @if (step.stepSubtitle) {
-                                <p class="text-xs text-slate-500 mt-0.5 m-0">{{ step.stepSubtitle }}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ step.stepSubtitle }}</p>
                               }
                             </div>
                           </div>
@@ -1074,11 +1074,11 @@ interface FormStepSummary {
                 <!-- General Module Parameters (Fallback for non-step records) -->
                 @if (formSteps().length === 0) {
                   <app-section-card title="Details">
-                    <dl class="grid gap-3 sm:grid-cols-2 m-0 text-[13px]">
+                    <dl class="grid gap-3 sm:grid-cols-2 text-[13px]">
                       @for (f of recordFields(); track f.label) {
                         <div>
                           <dt class="text-slate-500">{{ f.label }}</dt>
-                          <dd class="m-0 mt-0.5 font-medium text-slate-900 break-words">{{ f.value || '-' }}</dd>
+                          <dd class="mt-0.5 font-medium text-slate-900 break-words">{{ f.value || '-' }}</dd>
                         </div>
                       }
                     </dl>

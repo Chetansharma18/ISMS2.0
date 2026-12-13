@@ -56,7 +56,8 @@ import { isEditDisabled } from './tenders-page.util';
           size="sm"
           iconOnly
           type="button"
-          (click)="$event.stopPropagation(); manageCommittee.emit(item())"
+          [disabled]="!canCreateCommittee(item())"
+          (click)="$event.stopPropagation(); canCreateCommittee(item()) ? manageCommittee.emit(item()) : null"
           [title]="getCommitteeTooltip(item())"
           aria-label="Create Committee"
           class="relative"
@@ -78,9 +79,9 @@ import { isEditDisabled } from './tenders-page.util';
           size="sm"
           iconOnly
           type="button"
-          [disabled]="isEditDisabled(item()) || item().isFrozen"
-          (click)="$event.stopPropagation(); (!isEditDisabled(item()) && !item().isFrozen) ? editScheme.emit(item()) : null"
-          [title]="item().isFrozen ? 'Scheme is frozen' : (isEditDisabled(item()) ? (item().editDisabledReason || 'Edit is only available within 24 hours of creation') : 'Edit')"
+          [disabled]="isEditDisabled(item())"
+          (click)="$event.stopPropagation(); !isEditDisabled(item()) ? editScheme.emit(item()) : null"
+          [title]="editTooltip(item())"
           aria-label="Edit"
         >
           <app-icon name="edit" size="sm" />
@@ -123,7 +124,19 @@ export class SchemeRowActionsComponent {
     return item.committeeCount ?? (item.committeeMembers?.length || 0) + (item.committeeApprover ? 1 : 0);
   }
 
+  /** The backend offers Create Committee once the EOI has closed. */
+  protected canCreateCommittee(item: SchemeTender): boolean {
+    return !!item.canCreateCommittee;
+  }
+
+  /** Edit follows the backend's isEditable (scheduled or closed, not open); a closed EOI needs a corrigendum. */
+  protected editTooltip(item: SchemeTender): string {
+    if (isEditDisabled(item)) return item.editDisabledReason || 'This EOI cannot be edited now.';
+    return item.requiresCorrigendum ? 'Edit (a corrigendum is required: the EOI has closed)' : 'Edit';
+  }
+
   protected getCommitteeTooltip(item: SchemeTender): string {
+    if (!this.canCreateCommittee(item)) return item.committeeDisabledReason || 'The committee can be created once the EOI has closed.';
     const count = this.committeeCount(item);
     if (count > 0) {
       return `Create Committee (${count} member${count > 1 ? 's' : ''} assigned)`;

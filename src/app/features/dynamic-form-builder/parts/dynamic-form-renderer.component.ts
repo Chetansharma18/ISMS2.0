@@ -49,11 +49,11 @@ import {
       <div class="pb-3 border-b border-slate-200">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h1 class="text-lg sm:text-xl font-bold text-[#7C0E44] m-0">
+            <h1 class="text-lg sm:text-xl font-bold text-[#7C0E44]">
               {{ form().formType }}
             </h1>
             @if (form().description) {
-              <p class="text-xs text-slate-500 m-0 mt-0.5">
+              <p class="text-xs text-slate-500 mt-0.5">
                 {{ form().description }}
               </p>
             }
@@ -117,11 +117,11 @@ import {
         <!-- Active Step Title (if multi-step) -->
         @if (form().isStepForm && currentStep(); as curStep) {
           <div class="pb-3 border-b border-slate-100">
-            <h2 class="text-sm sm:text-base font-bold text-slate-900 m-0">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">
               {{ curStep.title }}
             </h2>
             @if (curStep.description) {
-              <p class="text-xs text-slate-500 m-0 mt-0.5">{{ curStep.description }}</p>
+              <p class="text-xs text-slate-500 mt-0.5">{{ curStep.description }}</p>
             }
           </div>
         }
@@ -133,9 +133,9 @@ import {
             <!-- SECTION HEADING -->
             @if (field.type === 'heading') {
               <div class="col-span-12 pt-3 pb-1 border-b border-slate-200">
-                <h3 class="text-sm font-bold text-[#1E3A5F] m-0">{{ field.label }}</h3>
+                <h3 class="text-sm font-bold text-[#1E3A5F]">{{ field.label }}</h3>
                 @if (field.hint) {
-                  <p class="text-xs text-slate-500 m-0 mt-0.5">{{ field.hint }}</p>
+                  <p class="text-xs text-slate-500 mt-0.5">{{ field.hint }}</p>
                 }
               </div>
             }
@@ -380,12 +380,12 @@ import {
 
                 <!-- Inline Helper Hint -->
                 @if (field.hint && !hasError(field.id)) {
-                  <p class="text-[11px] text-slate-400 m-0 mt-1 leading-snug">{{ field.hint }}</p>
+                  <p class="text-[11px] text-slate-400 mt-1 leading-snug">{{ field.hint }}</p>
                 }
 
                 <!-- Inline Error Message -->
                 @if (hasError(field.id)) {
-                  <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ errors()[field.id] }}</p>
+                  <p class="text-xs text-red-500 font-medium mt-1">{{ errors()[field.id] }}</p>
                 }
               </div>
             }

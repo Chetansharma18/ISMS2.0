@@ -110,9 +110,9 @@ const STEP_INFO: { label: string; description: string; next: string }[] = [
               <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
                 {{ currentStep() }}
               </span>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900 m-0">{{ stepInfo().label }}</h2>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">{{ stepInfo().label }}</h2>
             </div>
-            <p class="text-xs sm:text-sm text-slate-500 pl-10 m-0">{{ stepInfo().description }}</p>
+            <p class="text-xs sm:text-sm text-slate-500 pl-10">{{ stepInfo().description }}</p>
           </div>
 
           <!-- Details loaded from a source, reminded on the form steps -->
@@ -171,7 +171,7 @@ const STEP_INFO: { label: string; description: string; next: string }[] = [
               <div class="pt-2 pb-1.5 border-b border-slate-200/80 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="w-1.5 h-3.5 bg-navy rounded-xs inline-block"></span>
-                  <h4 class="font-bold m-0" style="font-size: 13.5px !important; color: #7C0E44 !important;">
+                  <h4 class="font-bold" style="font-size: 13.5px !important; color: #7C0E44 !important;">
                     Communication Address
                   </h4>
                 </div>

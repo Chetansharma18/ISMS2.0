@@ -582,6 +582,11 @@ export interface EoiValidationOptions {
   todayStr?: string;
   isScheduled?: boolean;
   isDraft?: boolean;
+  /**
+   * The saved dates of a closed EOI being edited (under a corrigendum). Kept unchanged they are not checked
+   * against today, as on the backend; changed dates are checked as usual.
+   */
+  keptDates?: { publishedDate: string; submissionDate: string } | null;
   maxDurationYears?: number;
   maxSubmissionDays?: number;
 }
@@ -640,14 +645,20 @@ export function validateEoiFormComplete(
     }
   }
 
+  const kept = options?.keptDates;
+  const datesKept =
+    !!kept &&
+    toInputDate(d.publishedDate || '') === toInputDate(kept.publishedDate) &&
+    toInputDate(d.submissionDate || '') === toInputDate(kept.submissionDate);
+
   // 5. Date of EOI Published
-  const pubErr = validatePublishedDate(d.publishedDate, options?.isScheduled, todayStr);
+  const pubErr = datesKept ? '' : validatePublishedDate(d.publishedDate, options?.isScheduled, todayStr);
   if (pubErr) {
     errors['publishedDate'] = pubErr;
   }
 
   // 6. Last Date of EOI Submission
-  const subErr = validateSubmissionDate(
+  const subErr = datesKept ? '' : validateSubmissionDate(
     d.submissionDate,
     d.publishedDate,
     todayStr,

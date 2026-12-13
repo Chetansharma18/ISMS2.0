@@ -13,7 +13,7 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
     <div class="border-t border-slate-200 mt-6 pt-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
         <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="text-base font-bold text-slate-900 m-0">
+          <h2 class="text-base font-bold text-slate-900">
             Uploaded Supporting Documents
           </h2>
           <span class="text-slate-500 font-normal text-xs sm:text-sm">

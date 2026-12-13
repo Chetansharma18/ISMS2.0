@@ -101,7 +101,7 @@ const COMMENT_PRESETS = [
             <input #fileInput type="file" multiple class="hidden" (change)="onFilesPicked($event)" />
 
             @if (sharedFiles().length > 0) {
-              <ul class="m-0 p-0 list-none border border-slate-200 rounded-lg divide-y divide-slate-200 bg-white">
+              <ul class="p-0 list-none border border-slate-200 rounded-lg divide-y divide-slate-200 bg-white">
                 @for (file of sharedFiles(); track file.fileName) {
                   <li class="flex items-center justify-between gap-3 px-3 py-2">
                     <span class="truncate text-slate-800">

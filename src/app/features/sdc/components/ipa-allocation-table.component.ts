@@ -82,7 +82,7 @@ import type { IpaCourseRow } from '../../eoi/services/eoi-state.models';
       </table>
     </div>
 
-    <p class="mt-2 text-xs text-slate-600 m-0">
+    <p class="mt-2 text-xs text-slate-600">
       Training target of this SDC: <strong class="tabular-nums text-slate-900">{{ target() }}</strong> trainees
     </p>
   `

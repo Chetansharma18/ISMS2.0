@@ -36,6 +36,18 @@ const orderPath = (id: string | number): string => {
   return `/eoi/responses/notices/${eoiId}/orders/${orderId}${rest.length ? `/${rest.join('/')}` : ''}`;
 };
 
+/** `${orderId}/${childId}` -> /sanction-orders/{orderId}/{segment}/{childId} (each segment encoded). */
+const sanctionChild = (id: string | number, segment: string): string => {
+  const [orderId, childId] = String(id).split('/').map(encodeURIComponent);
+  return `/sanction-orders/${orderId}/${segment}/${childId}`;
+};
+
+/** `${eoiId}/${appealId}` -> /eoi/responses/notices/{eoiId}/appeals/{appealId} (each segment encoded). */
+const committeeAppealPath = (id: string | number): string => {
+  const [eoiId, appealId] = String(id).split('/').map(encodeURIComponent);
+  return `/eoi/responses/notices/${eoiId}/appeals/${appealId}`;
+};
+
 /** The five standard REST endpoints of a collection: GET/POST `base`, GET/PUT/DELETE `base/{id}`. */
 function crud(base: string): CrudEndpoints {
   return {
@@ -288,14 +300,160 @@ export const API_ENDPOINTS = {
     /** Approver: `{ grade, remark, remarkMasterId, version }`. */
     APPROVE: endpoint('POST', (id: string | number) => `/eoi/responses/applications/${encodeURIComponent(String(id))}/approve`),
     /** Approver: `{ remark, remarkMasterId, version }`. */
-    REJECT: endpoint('POST', (id: string | number) => `/eoi/responses/applications/${encodeURIComponent(String(id))}/reject`)
+    REJECT: endpoint('POST', (id: string | number) => `/eoi/responses/applications/${encodeURIComponent(String(id))}/reject`),
+    /** Committee: the appeals of an EOI `?status=&search=&page=&pageSize=` (EoiAppealDto page). */
+    APPEALS: endpoint('GET', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/appeals`),
+    /** id = `${eoiId}/${appealId}` */
+    APPEAL: endpoint('GET', (id: string | number) => committeeAppealPath(id)),
+    /** Approver: `{ start, end, documents[], comment }` sets (or extends once) the response window; id = `${eoiId}/${appealId}`. */
+    APPEAL_WINDOW: endpoint('POST', (id: string | number) => `${committeeAppealPath(id)}/window`),
+    /** Approver: `{ decision: 'Approved' | 'Rejected', grade, remark }`; id = `${eoiId}/${appealId}`. */
+    APPEAL_REDECIDE: endpoint('POST', (id: string | number) => `${committeeAppealPath(id)}/redecide`),
+    /** id = `${eoiId}/${appealId}/${documentId}` */
+    APPEAL_DOCUMENT: endpoint('GET', (id: string | number) => {
+      const [eoiId, appealId, documentId] = String(id).split('/').map(encodeURIComponent);
+      return `/eoi/responses/notices/${eoiId}/appeals/${appealId}/documents/${documentId}`;
+    })
   },
+  /**
+   * Appeal Authority (EoiAppeals permission, strict): every appeal `?eoiId=&status=&search=&page=&pageSize=`, and
+   * accept / reject. Whoever made the original decision cannot decide its appeal (the backend says so in canAuthorityDecide).
+   */
+  EOI_APPEALS: {
+    LIST: endpoint('GET', '/eoi/appeals'),
+    GET: endpoint('GET', byId('/eoi/appeals')),
+    /** `{ remark? }` */
+    ACCEPT: endpoint('POST', (id: string | number) => `${byId('/eoi/appeals')(id)}/accept`),
+    /** `{ remark }` (required) */
+    REJECT: endpoint('POST', (id: string | number) => `${byId('/eoi/appeals')(id)}/reject`),
+    /** id = `${appealId}/${documentId}` */
+    DOCUMENT: endpoint('GET', (id: string | number) => {
+      const [appealId, documentId] = String(id).split('/').map(encodeURIComponent);
+      return `/eoi/appeals/${appealId}/documents/${documentId}`;
+    })
+  },
+  /** OTP that confirms an action (e-sign, publish): `{ action, id }`, e.g. sanction-sign, sanction-publish, ipa-sign (id = IPA), ipa-publish (id = EOI). */
+  OTP: {
+    SEND: endpoint('POST', '/otp/send')
+  },
+
+  /**
+   * Sanction orders (EoiSanctionOrders prepare, EoiSanctionApprove e-sign / publish / cancel). Writes send the order's
+   * concurrencyStamp as If-Match. The detail lists what the caller may do now (`actions`).
+   */
+  SANCTION_ORDERS: {
+    /** `?eoiId=&status=&search=&page=&pageSize=` */
+    LIST: endpoint('GET', '/sanction-orders'),
+    GET: endpoint('GET', byId('/sanction-orders')),
+    /** `?eoiRefNo=`: can the EOI get a sanction order now, and why not. */
+    ELIGIBILITY: endpoint('GET', '/sanction-orders/eligibility'),
+    /** `{ eoiRefNo }` */
+    OPEN: endpoint('POST', '/sanction-orders'),
+    /** `?eoiRefNo=&search=&from=&to=&page=`: every released order. */
+    PUBLISHED: endpoint('GET', '/sanction-orders/published'),
+    /** `?eoiRefNo=` */
+    HISTORY: endpoint('GET', '/sanction-orders/history'),
+    OPTIONS: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/options`),
+    SIGNERS: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/signers`),
+    /** `?applicationId=` */
+    LINE_FORM: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/lines/form`),
+    /** `{ applicationId, districtId, sectorIds, target }` */
+    ADD_LINE: endpoint('POST', (id: string | number) => `${byId('/sanction-orders')(id)}/lines`),
+    /** id = `${orderId}/${lineId}` */
+    UPDATE_LINE: endpoint('PUT', (id: string | number) => sanctionChild(id, 'lines')),
+    DELETE_LINE: endpoint('DELETE', (id: string | number) => sanctionChild(id, 'lines')),
+    /** id = `${orderId}/${applicationId}`, body `{ reason }` */
+    EXCLUDE: endpoint('PUT', (id: string | number) => sanctionChild(id, 'exclusions')),
+    INCLUDE: endpoint('DELETE', (id: string | number) => sanctionChild(id, 'exclusions')),
+    /** `{ content, signerSsoId, financialYear }` */
+    CONTENT: endpoint('PUT', (id: string | number) => `${byId('/sanction-orders')(id)}/content`),
+    RELOAD_TEMPLATE: endpoint('POST', (id: string | number) => `${byId('/sanction-orders')(id)}/content/reload-template`),
+    GENERATE: endpoint('POST', (id: string | number) => `${byId('/sanction-orders')(id)}/generate`),
+    /** The latest draft PDF. */
+    DRAFT: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/drafts`),
+    DISCARD: endpoint('POST', (id: string | number) => `${byId('/sanction-orders')(id)}/discard`),
+    /** `{ otp }` of OTP action `sanction-sign` */
+    ESIGN: endpoint('POST', (id: string | number) => `${byId('/sanction-orders')(id)}/esign`),
+    /** `{ otp }` of OTP action `sanction-publish` */
+    PUBLISH: endpoint('POST', (id: string | number) => `${byId('/sanction-orders')(id)}/publish`),
+    /** `{ reason }` */
+    CANCEL: endpoint('POST', (id: string | number) => `${byId('/sanction-orders')(id)}/cancel`),
+    SIGNED: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/signed`),
+    /** The fields of the order text (SanctionOrderTemplates GET). */
+    CONTENT_FORM: endpoint('GET', '/sanction-order-templates/form'),
+    /** The agency's released orders (its own lines). */
+    MINE: endpoint('GET', '/my/sanction-orders'),
+    MY_SIGNED: endpoint('GET', (id: string | number) => `/my/sanction-orders/${encodeURIComponent(String(id))}/signed`)
+  },
+
+  /** MoUs (permission Mou, MouTemplates for the text). Accept / reject send the MoU's concurrencyStamp as If-Match. */
+  MOU: {
+    /** EOIs with a released sanction order, with MoU counts. */
+    EOIS: endpoint('GET', '/mou/eois'),
+    /** `?eoiRefNo=&status=&search=`: every agency of the EOI with its MoU. */
+    LIST: endpoint('GET', '/mou'),
+    GET: endpoint('GET', byId('/mou')),
+    /** `?eoiRefNo=` */
+    TEMPLATE: endpoint('GET', '/mou/template'),
+    /** `{ eoiRefNo, content }` */
+    TEMPLATE_SAVE: endpoint('PUT', '/mou/template'),
+    TEMPLATE_FORM: endpoint('GET', '/mou/template/form'),
+    /** `{ eoiRefNo }` */
+    TEMPLATE_PUBLISH: endpoint('POST', '/mou/template/publish'),
+    /** The agency's MoUs: download, upload the signed scan. */
+    MINE: endpoint('GET', '/my/mou'),
+    MY_PDF: endpoint('GET', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/pdf`),
+    MY_UPLOAD: endpoint('POST', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/upload`),
+    MY_FILE: endpoint('GET', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/file`)
+  },
+
+  /** In-Principal Approvals (Ipa; IpaSign / IpaPublish strict). Edits send the IPA's concurrencyStamp as If-Match. */
+  IPA: {
+    EOIS: endpoint('GET', '/ipa/eois'),
+    /** `?eoiRefNo=`: companies with their targets and IPAs, what can be signed / published. */
+    SUMMARY: endpoint('GET', '/ipa/summary'),
+    /** `?eoiRefNo=&status=&page=&pageSize=` */
+    LIST: endpoint('GET', '/ipa'),
+    GET: endpoint('GET', byId('/ipa')),
+    /** `{ content, lines }` */
+    SAVE: endpoint('PUT', byId('/ipa')),
+    DISCARD: endpoint('DELETE', byId('/ipa')),
+    PDF: endpoint('GET', (id: string | number) => `${byId('/ipa')(id)}/pdf`),
+    /** `?id=`: the fields of an IPA and the district / sector / course options. */
+    FORM: endpoint('GET', '/ipa/form'),
+    OPTIONS: endpoint('GET', '/ipa/options'),
+    /** `{ applicationId }`: additional IPA */
+    CREATE: endpoint('POST', '/ipa'),
+    /** `{ applicationId, reason }` */
+    WITHDRAW: endpoint('POST', '/ipa/withdraw'),
+    /** `{ otp }` of OTP action `ipa-sign` (id = IPA id): signs that one draft. */
+    SIGN: endpoint('POST', (id: string | number) => `${byId('/ipa')(id)}/sign`),
+    /** `{ eoiRefNo, otp }` of OTP action `ipa-publish` (id = EOI id) */
+    PUBLISH: endpoint('POST', '/ipa/publish'),
+    /** `?eoiRefNo=` */
+    TEMPLATE: endpoint('GET', '/ipa/template'),
+    /** `{ eoiRefNo, content }` */
+    TEMPLATE_SAVE: endpoint('PUT', '/ipa/template'),
+    /** The company's published IPAs. */
+    MINE: endpoint('GET', '/my/ipa'),
+    MY_PDF: endpoint('GET', (id: string | number) => `/my/ipa/${encodeURIComponent(String(id))}/pdf`)
+  },
+
   /** Sanction order document of each scheme (id = schemeId), draft or released */
   SANCTION_DOCUMENTS: crud('/eoi/sanction-documents'),
   /** IPA document of each application (id = `${schemeId}__${appId}`), draft, released and issued copies */
   IPA_DOCUMENTS: crud('/eoi/ipa-documents'),
   /** Applicant EOI submissions shown on Tender Status */
   SUBMITTED_TENDERS: crud('/eoi/submitted-tenders'),
+  /**
+   * Result Orders register (EoiResultOrders permission): every EOI's Empanelment / Rejection Orders, view only.
+   * LIST `?search&status&type&includeHistory&page&pageSize(<=100)`; FILE id = orderId, param `signed=true|false`.
+   * E-sign (the order's own signing authority, `canESign`): EOI_RESPONSES.ORDER_ESIGN_CHALLENGE / ORDER_ESIGN.
+   */
+  EOI_RESULT_ORDERS: {
+    LIST: endpoint('GET', '/eoi/result-orders'),
+    FILE: endpoint('GET', (id: string | number) => `/eoi/result-orders/${encodeURIComponent(String(id))}/file`)
+  },
   /** Sanction orders that sanction the signed-in training partner */
   TP_SANCTION_ORDERS: readOnly('/tp/sanction-orders'),
   /** Signed MoU documents */
@@ -321,7 +479,35 @@ export const API_ENDPOINTS = {
   SSO_DIRECTORY: readOnly('/sso/users'),
 
   // Skill Development Centres, batches, aspirants
+  /** Old SDC store of the batch screens (no backend yet). The SDC screens use SDC_MY / SDC_REVIEW / SDC_INSPECTIONS. */
   SDC: crud('/sdc/centres'),
+  /** The company's SDCs (EoiApplications). Writes send the SDC's concurrencyStamp as If-Match; actions come as links. */
+  SDC_MY: {
+    /** `?eoiRefNo=`: published IPAs by EOI with each district + sector slot, its SDC and actions (register / view / form). */
+    SLOTS: endpoint('GET', '/my/sdc/slots'),
+    /** `?ipaId=&districtId=&sectorId=` (new) or `?id=` (an SDC): the SDC form with the IPA block and blockers. */
+    FORM: endpoint('GET', '/my/sdc/form'),
+    /** `?eoiRefNo=&status=` */
+    LIST: endpoint('GET', '/my/sdc'),
+    GET: endpoint('GET', byId('/my/sdc'))
+  },
+  /** The department's SDC page (Sdc view / remark, SdcInspectionAssign, SdcDecide). Actions come as links. */
+  SDC_REVIEW: {
+    /** `?search=`: EOIs with SDC registrations and counts. */
+    EOIS: endpoint('GET', '/sdc/eois'),
+    /** `?eoiRefNo=&districtId=&sectorId=&status=&officer=&overdue=&search=&page=&pageSize=&filter=` */
+    LIST: endpoint('GET', '/sdc'),
+    GET: endpoint('GET', byId('/sdc')),
+    /** `?sdcId=`: field officers (role with SdcInspect) with their open rounds. */
+    OFFICERS: endpoint('GET', '/sdc/inspection-officers')
+  },
+  /** The field officer's inspection rounds (SdcInspect). Actions come as links. */
+  SDC_INSPECTIONS: {
+    /** `?status=&overdue=` */
+    MINE: endpoint('GET', '/sdc/inspections/mine'),
+    GET: endpoint('GET', byId('/sdc/inspections')),
+    FORM: endpoint('GET', (id: string | number) => `${byId('/sdc/inspections')(id)}/form`)
+  },
   BATCHES: crud('/batches'),
   ASPIRANTS: crud('/aspirants'),
   /** Aspirants who expressed interest on the aspirant portal */

@@ -339,7 +339,7 @@ export function eSignActionFor(o: OrderDto, type: OrderType = o.type === 'Reject
   const who = signer?.name || signer?.authorityName || 'the signing authority';
   let note = '';
   if (!done && !signer?.canESign) {
-    if (!signer?.ssoId) note = 'No signing authority is set. Choose one in the draft editor.';
+    if (!signer?.ssoId) note = 'No signing authority is set. Choose one under Draft Orders.';
     else if (!signer.isMe) note = `Only ${who} can e-sign this order.`;
     else if (o.isStale) note = 'A decision changed after this draft was generated. Generate a new draft first.';
     else if (o.status === 'Final') note = 'The signed copy is uploaded; the committee OTP sign-off completes it.';

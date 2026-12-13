@@ -18,6 +18,7 @@ import {
   IconComponent,
   InputDirective
 } from '../../shared';
+import { SkeletonComponent } from '../../shared';
 import { SchemeRequirementsService } from '../../core/services/scheme-requirements.service';
 import {
   SchemeRequirementMapping,
@@ -31,7 +32,7 @@ import { NotificationService } from '../../core/services/notification.service';
   selector: 'app-scheme-requirements-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [SkeletonComponent, 
     CommonModule,
     FormsModule,
     ButtonComponent,
@@ -73,7 +74,7 @@ import { NotificationService } from '../../core/services/notification.service';
         <!-- Header -->
         <div class="border-b border-slate-200 pb-4">
           <div>
-            <h1 class="m-0 text-xl sm:text-2xl font-bold text-[#7C0E44] tracking-tight leading-tight">
+            <h1 class="text-xl sm:text-2xl font-bold text-[#7C0E44] tracking-tight leading-tight">
               Scheme Documents, Annexures &amp; Field Configuration
             </h1>
             <div class="flex items-center gap-2.5 mt-2 flex-wrap">
@@ -147,9 +148,7 @@ import { NotificationService } from '../../core/services/notification.service';
             </div>
             <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#EADCE2] rounded-lg shadow-2xs bg-white">
               @if (isLoading()) {
-                <div class="p-5 text-center text-xs text-slate-500">
-                  Loading documents...
-                </div>
+                <app-skeleton shape="list" [items]="3" label="Loading documents" />
               } @else if (documents().length === 0) {
                 <div class="p-5 text-center text-xs text-slate-500">
                   No documents selected yet. Select from the available documents below.
@@ -281,9 +280,7 @@ import { NotificationService } from '../../core/services/notification.service';
             </span>
             <div class="max-h-[38vh] overflow-y-auto divide-y divide-slate-100 border border-[#EADCE2] rounded-lg shadow-2xs bg-white">
               @if (isLoading()) {
-                <div class="p-5 text-center text-xs text-slate-500">
-                  Loading annexures...
-                </div>
+                <app-skeleton shape="list" [items]="3" label="Loading annexures" />
               } @else if (annexures().length === 0) {
                 <div class="p-5 text-center text-xs text-slate-500">
                   No annexures selected yet. Select from the available annexures below.

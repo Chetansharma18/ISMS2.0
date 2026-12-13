@@ -75,14 +75,14 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
 
             <!-- Title -->
             @if (title) {
-              <h2 [id]="titleId" class="m-0 text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+              <h2 [id]="titleId" class="text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
                 {{ title }}
               </h2>
             }
 
             <!-- Description -->
             @if (description) {
-              <p class="m-0 mt-2 text-[#625663] font-normal leading-relaxed" style="font-size: 13.5px;">
+              <p class="mt-2 text-[#625663] font-normal leading-relaxed" style="font-size: 13.5px;">
                 {{ description }}
               </p>
             }

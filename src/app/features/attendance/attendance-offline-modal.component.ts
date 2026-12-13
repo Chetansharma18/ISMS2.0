@@ -24,7 +24,7 @@ export const OFFLINE_REASONS = [
       (close)="closed.emit()"
     >
       <div class="space-y-3">
-        <p class="text-xs text-slate-700 m-0">
+        <p class="text-xs text-slate-700">
           Offline marks are for when the device cannot be used. They count in the reports only after the Attender User approves them.
         </p>
         <app-form-select label="Reason" [required]="true" [options]="reasons" [value]="reason()" (valueChange)="reason.set($event)"></app-form-select>

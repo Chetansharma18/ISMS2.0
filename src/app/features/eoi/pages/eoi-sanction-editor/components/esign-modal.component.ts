@@ -35,7 +35,7 @@ const OTP_LENGTH = 6;
             <span class="block text-xs font-semibold text-slate-800">
               Enter OTP <span class="text-rose-600">*</span>
             </span>
-            <p class="m-0 text-slate-600 leading-relaxed">
+            <p class="text-slate-600 leading-relaxed">
               A {{ otpLength }}-digit OTP was sent to the mobile number registered with your Aadhaar.
             </p>
             <app-otp-input [length]="otpLength" [value]="otp()" (valueChange)="onOtpChange($event)" />

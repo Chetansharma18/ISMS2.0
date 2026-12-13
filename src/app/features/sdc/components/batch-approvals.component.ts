@@ -196,7 +196,7 @@ import {
       >
         @if (batchToWithdraw(); as b) {
           <div class="space-y-3 mt-2">
-            <p class="text-sm text-slate-700 m-0 leading-relaxed font-sans">
+            <p class="text-sm text-slate-700 leading-relaxed font-sans">
               Are you sure you want to withdraw batch <strong class="text-slate-900 font-semibold tabular-nums">{{ b.batchCode }}</strong>?
             </p>
 
@@ -227,7 +227,7 @@ import {
               />
             </div>
 
-            <p class="text-[11.5px] text-amber-700 m-0">
+            <p class="text-[11.5px] text-amber-700">
               Once withdrawn, this batch will be inactive and further trainee registrations will be stopped.
             </p>
           </div>

@@ -98,7 +98,7 @@ export { type PublicTenderItem };
                     </span>
                   </div>
 
-                  <h4 class="text-[14px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors m-0 break-words">
+                  <h4 class="text-[14px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors break-words">
                     {{ item.title }}
                   </h4>
                 </div>

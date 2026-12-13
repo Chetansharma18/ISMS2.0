@@ -113,14 +113,14 @@ const SSO_CHECK_DELAY_MS = 400;
         </div>
 
         <section class="space-y-3 pt-2 border-t border-slate-100">
-          <h2 class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500">Role history</h2>
-          <ol class="m-0 list-none space-y-2 p-0">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Role history</h2>
+          <ol class="list-none space-y-2 p-0">
             @for (h of u.roleHistory; track $index) {
               <li class="rounded-lg border border-slate-200 px-3.5 py-2.5">
-                <p class="m-0 font-semibold text-slate-800">{{ roleLabel(h.roleName || '#' + h.roleId) }}</p>
-                <p class="m-0 text-xs text-slate-500">By {{ h.assignedBySsoId || '#' + h.assignedByUserId }} on {{ date(h.assignedAt) }}</p>
+                <p class="font-semibold text-slate-800">{{ roleLabel(h.roleName || '#' + h.roleId) }}</p>
+                <p class="text-xs text-slate-500">By {{ h.assignedBySsoId || '#' + h.assignedByUserId }} on {{ date(h.assignedAt) }}</p>
                 @if (h.remarks) {
-                  <p class="m-0 mt-1 text-xs text-slate-700">{{ h.remarks }}</p>
+                  <p class="mt-1 text-xs text-slate-700">{{ h.remarks }}</p>
                 }
               </li>
             } @empty {
@@ -188,12 +188,12 @@ const SSO_CHECK_DELAY_MS = 400;
                       {{ (check.user.name || check.user.ssoId).charAt(0) }}
                     </span>
                     <div class="min-w-0 text-xs text-slate-700">
-                      <p class="m-0 text-[13px] font-semibold text-slate-900">{{ check.user.name || check.user.ssoId }}</p>
-                      <p class="m-0">{{ joined(' | ', check.user.email, check.user.mobile) || 'No contact details' }}</p>
+                      <p class="text-[13px] font-semibold text-slate-900">{{ check.user.name || check.user.ssoId }}</p>
+                      <p>{{ joined(' | ', check.user.email, check.user.mobile) || 'No contact details' }}</p>
                       @if (check.user.designation || check.user.department) {
-                        <p class="m-0">{{ joined(', ', check.user.designation, check.user.department) }}</p>
+                        <p>{{ joined(', ', check.user.designation, check.user.department) }}</p>
                       }
-                      <p class="m-0 mt-0.5">
+                      <p class="mt-0.5">
                         Current roles: {{ check.user.roles.length ? roleList(check.user) : 'none' }}
                       </p>
                     </div>
@@ -204,15 +204,15 @@ const SSO_CHECK_DELAY_MS = 400;
                     role="status"
                   >
                     <app-icon name="info" size="sm" class="mt-0.5 shrink-0 text-amber-600" />
-                    <p class="m-0">
+                    <p>
                       <span class="font-semibold">Note:</span>
                       No portal user has this SSO ID yet. You can still save; verify the user once they have signed in.
                     </p>
                   </div>
                 } @else if (check.state === 'invalid') {
-                  <p class="sm:col-span-2 m-0 -mt-2 text-xs text-rose-700">Only letters, numbers, dots, underscores and hyphens.</p>
+                  <p class="sm:col-span-2 -mt-2 text-xs text-rose-700">Only letters, numbers, dots, underscores and hyphens.</p>
                 } @else if (check.state === 'error') {
-                  <p class="sm:col-span-2 m-0 -mt-2 text-xs text-amber-700">The SSO ID could not be checked right now.</p>
+                  <p class="sm:col-span-2 -mt-2 text-xs text-amber-700">The SSO ID could not be checked right now.</p>
                 }
               }
               <div class="sm:col-span-2">
@@ -258,7 +258,7 @@ const SSO_CHECK_DELAY_MS = 400;
                   [(values)]="form.blockIds"
                 />
                 @if (form.districtIds.length > 0) {
-                  <p class="m-0 mt-1 text-xs text-slate-500">Blocks of the selected districts.</p>
+                  <p class="mt-1 text-xs text-slate-500">Blocks of the selected districts.</p>
                 }
               </div>
               <div class="sm:col-span-2">
@@ -268,7 +268,7 @@ const SSO_CHECK_DELAY_MS = 400;
             </div>
 
         @if (formError()) {
-          <p class="m-0 text-xs font-semibold text-rose-700" role="alert">{{ formError() }}</p>
+          <p class="text-xs font-semibold text-rose-700" role="alert">{{ formError() }}</p>
         }
 
         <button pageFooter appButton variant="outline" type="button" [disabled]="busy()" (click)="closeForm()">Cancel</button>
@@ -303,8 +303,8 @@ const SSO_CHECK_DELAY_MS = 400;
 
     <ng-template #userTpl let-row>
       <div class="min-w-[170px]">
-        <p class="m-0 font-semibold text-slate-800 tabular-nums">{{ row.ssoId }}</p>
-        <p class="m-0 text-xs text-slate-500">{{ designationOf(row) || 'No designation' }}</p>
+        <p class="font-semibold text-slate-800 tabular-nums">{{ row.ssoId }}</p>
+        <p class="text-xs text-slate-500">{{ designationOf(row) || 'No designation' }}</p>
       </div>
     </ng-template>
 
@@ -316,9 +316,9 @@ const SSO_CHECK_DELAY_MS = 400;
 
     <ng-template #coverageTpl let-row>
       <div class="min-w-[220px] space-y-0.5 text-xs text-slate-700">
-        <p class="m-0"><span class="text-slate-500">Schemes:</span> {{ summary(schemeNames(row)) }}</p>
-        <p class="m-0"><span class="text-slate-500">Districts:</span> {{ summary(districtNames(row)) }}</p>
-        <p class="m-0"><span class="text-slate-500">Blocks:</span> {{ summary(blockNames(row)) }}</p>
+        <p><span class="text-slate-500">Schemes:</span> {{ summary(schemeNames(row)) }}</p>
+        <p><span class="text-slate-500">Districts:</span> {{ summary(districtNames(row)) }}</p>
+        <p><span class="text-slate-500">Blocks:</span> {{ summary(blockNames(row)) }}</p>
       </div>
     </ng-template>
 

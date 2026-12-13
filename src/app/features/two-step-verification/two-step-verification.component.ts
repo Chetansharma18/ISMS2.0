@@ -189,7 +189,7 @@ interface TwoStepFormData {
         (secondaryAction)="closeModal()"
         (close)="closeModal()"
       >
-        <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+        <h2 class="text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
           {{ editingId() ? 'Edit' : 'Add new' }} Two Step Verification
         </h2>
 

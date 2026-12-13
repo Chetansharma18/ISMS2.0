@@ -12,8 +12,9 @@ import { EoiContinuationService } from '../../../../core/auth/eoi-continuation.s
 import { Router } from '@angular/router';
 import { TableAccessService } from '../../../../core/permissions/table-access.service';
 
-/** "UnderReview" -> "Under Review". */
+/** The applicant's status: "UnderReview" (submitted, with the committee) -> "Submitted"; "SomeStatus" -> "Some Status". */
 function humanizeStatus(status: string): string {
+  if (status === 'UnderReview') return 'Submitted';
   return (status || '').replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim() || 'Submitted';
 }
 
@@ -65,32 +66,32 @@ function humanizeStatus(status: string): string {
           <!-- Section D: Eligibility & Requirements (only when available) -->
           @if (hasEligibility(item)) {
             <section class="space-y-3">
-              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
+              <h3 class="pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
                 Eligibility &amp; Requirements
               </h3>
               <div class="space-y-3 text-[14px] text-[#1F2937]">
                 @if (item.eligibleOrganizations) {
                   <div>
                     <div class="text-[14px] font-medium text-[#374151] mb-1">Eligible Organizations</div>
-                    <p class="m-0 whitespace-pre-line break-words leading-relaxed">{{ item.eligibleOrganizations }}</p>
+                    <p class="whitespace-pre-line break-words leading-relaxed">{{ item.eligibleOrganizations }}</p>
                   </div>
                 }
                 @if (item.qualificationCriteria) {
                   <div>
                     <div class="text-[14px] font-medium text-[#374151] mb-1">Qualification Criteria</div>
-                    <p class="m-0 whitespace-pre-line break-words leading-relaxed">{{ item.qualificationCriteria }}</p>
+                    <p class="whitespace-pre-line break-words leading-relaxed">{{ item.qualificationCriteria }}</p>
                   </div>
                 }
                 @if (item.experienceRequirements) {
                   <div>
                     <div class="text-[14px] font-medium text-[#374151] mb-1">Experience Requirements</div>
-                    <p class="m-0 whitespace-pre-line break-words leading-relaxed">{{ item.experienceRequirements }}</p>
+                    <p class="whitespace-pre-line break-words leading-relaxed">{{ item.experienceRequirements }}</p>
                   </div>
                 }
                 @if (item.requiredDocuments?.length) {
                   <div>
                     <div class="text-[14px] font-medium text-[#374151] mb-1">Required Documents</div>
-                    <ul class="m-0 pl-5 list-disc space-y-1">
+                    <ul class="pl-5 list-disc space-y-1">
                       @for (doc of item.requiredDocuments!; track doc) {
                         <li class="break-words">{{ doc }}</li>
                       }
@@ -100,7 +101,7 @@ function humanizeStatus(status: string): string {
                 @if (item.termsAndConditions) {
                   <div>
                     <div class="text-[14px] font-medium text-[#374151] mb-1">Terms &amp; Conditions</div>
-                    <p class="m-0 whitespace-pre-line break-words leading-relaxed">{{ item.termsAndConditions }}</p>
+                    <p class="whitespace-pre-line break-words leading-relaxed">{{ item.termsAndConditions }}</p>
                   </div>
                 }
               </div>
@@ -110,23 +111,23 @@ function humanizeStatus(status: string): string {
           <!-- Section E: Description & Instructions (only when available) -->
           @if (item.description || item.scopeOfWork || item.applicationInstructions) {
             <section class="space-y-3">
-              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
+              <h3 class="pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
                 Description &amp; Instructions
               </h3>
               <div class="space-y-3 text-[14px] text-[#1F2937]">
                 @if (item.description) {
-                  <p class="m-0 whitespace-pre-line break-words leading-relaxed">{{ item.description }}</p>
+                  <p class="whitespace-pre-line break-words leading-relaxed">{{ item.description }}</p>
                 }
                 @if (item.scopeOfWork) {
                   <div>
                     <div class="text-[14px] font-medium text-[#374151] mb-1">Scope of Work</div>
-                    <p class="m-0 whitespace-pre-line break-words leading-relaxed">{{ item.scopeOfWork }}</p>
+                    <p class="whitespace-pre-line break-words leading-relaxed">{{ item.scopeOfWork }}</p>
                   </div>
                 }
                 @if (item.applicationInstructions) {
                   <div>
                     <div class="text-[14px] font-medium text-[#374151] mb-1">Application Instructions</div>
-                    <p class="m-0 whitespace-pre-line break-words leading-relaxed">{{ item.applicationInstructions }}</p>
+                    <p class="whitespace-pre-line break-words leading-relaxed">{{ item.applicationInstructions }}</p>
                   </div>
                 }
               </div>
@@ -136,7 +137,7 @@ function humanizeStatus(status: string): string {
           <!-- Section F: Public Tender Documents (only when available) -->
           @if (item.documents?.length) {
             <section class="space-y-3">
-              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
+              <h3 class="pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
                 Tender Documents
               </h3>
               <div class="divide-y divide-slate-100 border border-[#E5E7EB] rounded-lg">

@@ -13,8 +13,8 @@ import { ButtonComponent, IconComponent, InputDirective } from '../../../../../s
   host: { class: 'block' },
   template: `
     <div class="mt-8 font-serif text-[13px] sm:text-sm">
-      <p class="m-0 mb-1.5">CC:</p>
-      <ol class="list-none m-0 p-0 space-y-1">
+      <p class="mb-1.5">CC:</p>
+      <ol class="list-none p-0 space-y-1">
         @for (item of copyToList(); track i; let i = $index) {
           <li class="group flex items-center gap-1.5">
             <span class="shrink-0 w-8 text-right pr-1">{{ i + 1 }}-</span>

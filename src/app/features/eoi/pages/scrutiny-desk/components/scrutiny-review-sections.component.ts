@@ -41,7 +41,7 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
             >
               <div class="flex items-center gap-3">
                 <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">1</span>
-                <h2 id="org-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors m-0">
+                <h2 id="org-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors">
                   Organisation Details
                 </h2>
               </div>
@@ -124,7 +124,7 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
             >
               <div class="flex items-center gap-3">
                 <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">2</span>
-                <h2 id="signatory-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors m-0">
+                <h2 id="signatory-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors">
                   Authorized Person Details
                 </h2>
               </div>
@@ -196,7 +196,7 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
               >
                 <div class="flex items-center gap-3">
                   <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">3</span>
-                  <h2 id="bank-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors m-0">
+                  <h2 id="bank-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors">
                     Bank Details
                   </h2>
                 </div>
@@ -263,7 +263,7 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
             >
               <div class="flex items-center gap-3">
                 <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">4</span>
-                <h2 id="custom-fields-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors m-0">
+                <h2 id="custom-fields-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors">
                   Scheme Proposal Parameters
                 </h2>
                 <span class="text-xs text-slate-500 font-normal">({{ app.customFields.length }} Parameters)</span>
@@ -280,7 +280,7 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
             </div>
           } @else {
             <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200">
-              <h3 id="custom-fields-heading" class="text-xs font-semibold text-slate-700 m-0">
+              <h3 id="custom-fields-heading" class="text-xs font-semibold text-slate-700">
                 Scheme Proposal Parameters ({{ app.customFields.length }})
               </h3>
             </div>
@@ -322,7 +322,7 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
                 <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
                   {{ app.customFields && app.customFields.length > 0 ? '5' : '4' }}
                 </span>
-                <h2 id="docs-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors m-0">
+                <h2 id="docs-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors">
                   Documents
                 </h2>
                 <span class="text-xs text-slate-500 font-normal">({{ app.uploadedDocuments.length }} Uploaded)</span>

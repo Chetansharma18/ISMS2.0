@@ -33,7 +33,7 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
       <div class="w-full max-w-360 mx-auto px-5 sm:px-8 xl:px-12 box-border">
         <!-- Official Section Heading -->
         <div class="mb-5 sm:mb-6">
-          <h2 id="mobile-app-heading" class="mobile-app-section__heading m-0 font-sans">
+          <h2 id="mobile-app-heading" class="mobile-app-section__heading font-sans">
             ISMS <span class="text-[#D66B20]">2.0</span> Mobile Application
           </h2>
           <div class="w-10 h-[3px] bg-[#D66B20] rounded-xs mt-2" aria-hidden="true"></div>
@@ -42,7 +42,7 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
         <!-- Two-Column Layout (Desktop) / Logical Reading Order (Mobile) -->
         <div class="mobile-app-section__layout">
           <!-- Left Column: Mobile Application Preview -->
-          <figure class="mobile-app-section__preview m-0">
+          <figure class="mobile-app-section__preview">
             <img
               src="/mobile-app-phone.png"
               alt="Illustrative preview of the ISMS 2.0 mobile application interface"
@@ -61,18 +61,18 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
           <!-- Right Column: Tightly Grouped Official Content -->
           <div class="mobile-app-section__content">
             <div class="mobile-app-section__intro">
-              <h3 class="m-0 font-sans text-[18px] font-semibold leading-[1.35] text-[#1F2937]">
+              <h3 class="font-sans text-[18px] font-semibold leading-[1.35] text-[#1F2937]">
                 Mobile-Based Scheme Management
               </h3>
 
-              <p class="m-0 mt-2.5 font-sans text-[15px] font-normal leading-[1.6] text-[#1F2937]">
+              <p class="mt-2.5 font-sans text-[15px] font-normal leading-[1.6] text-[#1F2937]">
                 Access scheme information, training operations, biometric attendance,
                 centre verification and grievance services through the ISMS mobile application.
               </p>
             </div>
 
             <div class="mobile-app-section__details">
-              <ul class="mobile-app-section__services m-0 p-0 list-none" aria-label="Key Mobile Application Services">
+              <ul class="mobile-app-section__services p-0 list-none" aria-label="Key Mobile Application Services">
                 @for (service of services; track service.id) {
                   <li class="mobile-app-section__service">
                     <app-icon

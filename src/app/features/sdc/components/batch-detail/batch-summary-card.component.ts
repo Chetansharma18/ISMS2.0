@@ -12,7 +12,7 @@ import { BatchRecord } from '../../models/batch.model';
     <div class="border border-slate-200 rounded-xl p-5 sm:p-6 bg-white shadow-2xs space-y-6">
       
       <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
-        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 m-0">
+        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-primary"></span>
           <span>Registered Batch Parameters &amp; Schedule</span>
         </h3>

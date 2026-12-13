@@ -19,7 +19,22 @@ import {
 } from '../../shared';
 import type { MasterFilterConfig } from '../../shared/components/master-crud/master-crud.types';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
-import { EMPTY, Observable, Subject, debounceTime, distinctUntilChanged, expand, forkJoin, map, of, reduce, switchMap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  Subject,
+  catchError,
+  concatMap,
+  debounceTime,
+  distinctUntilChanged,
+  expand,
+  from,
+  map,
+  of,
+  reduce,
+  switchMap,
+  toArray
+} from 'rxjs';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
 import type { RoleTablePermission } from '../../core/models/admin-masters.model';
@@ -155,7 +170,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           }
           <div class="space-y-3 text-[13px]">
             @if (help.description) {
-              <p class="m-0 whitespace-pre-line text-slate-700">{{ help.description }}</p>
+              <p class="whitespace-pre-line text-slate-700">{{ help.description }}</p>
             }
             <div class="flex flex-wrap items-center gap-2">
               @for (table of help.tables; track table.tableId; let i = $index) {
@@ -168,7 +183,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               }
             </div>
             @if (help.nextStep) {
-              <p class="m-0 flex items-start gap-1.5 font-medium text-slate-800">
+              <p class="flex items-start gap-1.5 font-medium text-slate-800">
                 <app-icon name="info-circle" size="sm" />
                 <span>Next: {{ help.nextStep }}</span>
               </p>
@@ -221,7 +236,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
             </button>
           </div>
           @if (infoOpen() === row.key) {
-            <p class="m-0 mt-0.5 whitespace-normal text-xs leading-4 text-slate-500">
+            <p class="mt-0.5 whitespace-normal text-xs leading-4 text-slate-500">
               {{ descriptionOf(row) || 'No description for this table.' }}
             </p>
           }
@@ -330,7 +345,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               (valueChange)="pickDialogRole($event)"
             />
             @if (submitted() && !form.roleId) {
-              <p class="m-0 mt-1 text-xs font-medium text-rose-700">Select a role.</p>
+              <p class="mt-1 text-xs font-medium text-rose-700">Select a role.</p>
             }
           </div>
 
@@ -352,7 +367,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               />
               @if (dialogProcess(); as help) {
                 @if (help.description) {
-                  <p class="m-0 mt-1.5 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">{{ help.description }}</p>
+                  <p class="mt-1.5 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">{{ help.description }}</p>
                 }
               }
             </div>
@@ -366,7 +381,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               }
             </div>
             @if (editing(); as row) {
-              <p class="m-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-800">
+              <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-800">
                 {{ row.tableLabel }} <span class="text-xs text-slate-500">({{ row.tableName }})</span>
               </p>
             } @else {
@@ -382,13 +397,13 @@ const emptyForm = (roleId = ''): PermissionForm => ({
                 [invalid]="submitted() && form.tables.length === 0"
               />
               @if (submitted() && form.tables.length === 0) {
-                <p class="m-0 mt-1 text-xs font-medium text-rose-700">Select at least one table.</p>
+                <p class="mt-1 text-xs font-medium text-rose-700">Select at least one table.</p>
               } @else if (alreadyGranted().length > 0) {
-                <p class="m-0 mt-1 text-xs text-amber-700">
+                <p class="mt-1 text-xs text-amber-700">
                   Already granted to this role, will be updated: {{ alreadyGranted().join(', ') }}
                 </p>
               } @else if (form.tables.length > 0) {
-                <p class="m-0 mt-1 text-xs text-slate-500">A table the role already has is updated, not added twice.</p>
+                <p class="mt-1 text-xs text-slate-500">A table the role already has is updated, not added twice.</p>
               }
             }
           </div>
@@ -427,17 +442,17 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               }
             </div>
             @if (submitted() && !hasAccess()) {
-              <p class="m-0 mt-1 text-xs font-medium text-rose-700">Tick at least one access right.</p>
+              <p class="mt-1 text-xs font-medium text-rose-700">Tick at least one access right.</p>
             } @else if (form.enableInMenu && !form.get) {
-              <p class="m-0 mt-1 text-xs text-amber-700">A menu link needs View access to open the screen.</p>
+              <p class="mt-1 text-xs text-amber-700">A menu link needs View access to open the screen.</p>
             }
           </div>
 
           <div class="rounded-lg border border-slate-200 p-3 space-y-3">
             <div class="flex items-center justify-between gap-3">
               <div>
-                <p class="m-0 font-medium text-slate-800">Show in menu</p>
-                <p class="m-0 text-xs text-slate-500">Adds a sidebar link for this role.</p>
+                <p class="font-medium text-slate-800">Show in menu</p>
+                <p class="text-xs text-slate-500">Adds a sidebar link for this role.</p>
               </div>
               <app-switch [checked]="form.enableInMenu" label="Show in menu" (toggled)="form.enableInMenu = $event" />
             </div>
@@ -453,10 +468,10 @@ const emptyForm = (roleId = ''): PermissionForm => ({
                     [placeholder]="menuNamePlaceholder()"
                     [(ngModel)]="form.menuCallingName"
                   />
-                  <p class="m-0 mt-1 text-xs text-slate-500">Leave empty to use the table name.</p>
+                  <p class="mt-1 text-xs text-slate-500">Leave empty to use the table name.</p>
                 </div>
               } @else {
-                <p class="m-0 text-xs text-slate-500">Each table uses its table name. Edit a row to give it its own menu name.</p>
+                <p class="text-xs text-slate-500">Each table uses its table name. Edit a row to give it its own menu name.</p>
               }
             }
           </div>
@@ -749,22 +764,38 @@ export class PermissionMasterComponent {
       .pipe(
         switchMap(existing => {
           const byTable = new Map(existing.map(r => [r.tableName.toLowerCase(), r]));
-          const calls = this.form.tables.map(tableName => {
-            const current = byTable.get(tableName.toLowerCase());
-            return current
-              ? this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, { id: current.id, body: fields })
-              : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.ADD, { body: { roleId: Number(roleId), tableName, ...fields } });
-          });
-          return forkJoin(calls);
+          // One call after another. forkJoin sent them all at once and, when one failed, cancelled the others while
+          // their bodies were still being sent (the backend logged "Unexpected end of request content").
+          return from(this.form.tables).pipe(
+            concatMap(tableName => {
+              const current = byTable.get(tableName.toLowerCase());
+              const call$ = current
+                ? this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, { id: current.id, body: fields })
+                : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.ADD, { body: { roleId: Number(roleId), tableName, ...fields } });
+              // The HTTP layer shows the error toast; the next table is still saved.
+              return call$.pipe(
+                map(res => ({ ok: true as const, res })),
+                catchError(() => of({ ok: false as const, res: null }))
+              );
+            }),
+            toArray()
+          );
         }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: saved => {
+        next: results => {
           // Each answer is the saved row: put it in the table as it is (no new fetch).
-          for (const res of saved) this.applySaved(res);
+          const saved = results.filter(r => r.ok);
+          for (const r of saved) this.applySaved(r.res);
           this.saving.set(false);
-          this.syncOwnPermissions();
+          if (saved.length > 0) this.syncOwnPermissions();
+          const failed = results.length - saved.length;
+          if (failed > 0) {
+            // The dialog stays open so the failed tables can be saved again.
+            if (saved.length > 0) this.notifications.warning(`${saved.length} saved, ${failed} could not be saved.`);
+            return;
+          }
           this.modalOpen.set(false);
           this.editing.set(null);
           this.notifications.success(saved.length === 1 ? 'Permission saved.' : `${saved.length} permissions saved.`);

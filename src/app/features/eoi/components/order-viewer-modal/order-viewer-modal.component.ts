@@ -118,7 +118,6 @@ import type { EmpanelmentOrder } from '../../models/empanelment-order.model';
                   <th class="p-2 border-r border-slate-800 text-center w-12">Sr. No</th>
                   <th class="p-2 border-r border-slate-800 w-36">Application ID</th>
                   <th class="p-2 border-r border-slate-800">Applicant Agency Name</th>
-                  <th class="p-2 border-r border-slate-800 text-center w-28">Category</th>
                   <th class="p-2 border-r border-slate-800 text-center w-24">File Status</th>
                   <th class="p-2 text-center w-28">Category as per marks</th>
                 </tr>
@@ -129,13 +128,12 @@ import type { EmpanelmentOrder } from '../../models/empanelment-order.model';
                     <td class="p-2 border-r border-slate-400 text-center">{{ agency.sNo || idx + 1 }}</td>
                     <td class="p-2 border-r border-slate-400 font-semibold">{{ agency.applicationId }}</td>
                     <td class="p-2 border-r border-slate-400 font-medium">{{ agency.agencyName }}</td>
-                    <td class="p-2 border-r border-slate-400 text-center">{{ agency.category || 'A1(skilling)' }}</td>
                     <td class="p-2 border-r border-slate-400 text-center font-bold text-emerald-800">Eligible</td>
                     <td class="p-2 text-center font-bold">{{ agency.marksGrade || 'A' }}</td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="6" class="p-4 text-center text-slate-500">No empanelled agencies listed.</td>
+                    <td colspan="5" class="p-4 text-center text-slate-500">No empanelled agencies listed.</td>
                   </tr>
                 }
               </tbody>
@@ -319,9 +317,8 @@ export class OrderViewerModalComponent {
     pdf.text('Applicant Agency Name', 75, y + 4.5);
 
     if (isEmp) {
-      pdf.text('Category', 135, y + 4.5);
-      pdf.text('File Status', 155, y + 4.5);
-      pdf.text('Grade', 180, y + 4.5);
+      pdf.text('File Status', 145, y + 4.5);
+      pdf.text('Category as per marks', 165, y + 4.5);
     } else {
       pdf.text('File Status', 135, y + 4.5);
       pdf.text('Reason for Rejection', 155, y + 4.5);
@@ -345,9 +342,8 @@ export class OrderViewerModalComponent {
 
       if (isEmp) {
         const empItem = item as any;
-        pdf.text(empItem.category || 'A1(skilling)', 135, y + 4);
-        pdf.text('Eligible', 155, y + 4);
-        pdf.text(empItem.marksGrade || 'A', 180, y + 4);
+        pdf.text('Eligible', 145, y + 4);
+        pdf.text(empItem.marksGrade || 'A', 165, y + 4);
       } else {
         const rejItem = item as any;
         pdf.text('Not Eligible', 135, y + 4);

@@ -48,6 +48,9 @@ function toStatus(status: string): SchemeTenderItem['status'] {
 }
 
 /** One row of the Active Schemes list. `id` is the backend EOI id. */
+/** Attachment kind of the office order constituting an EOI's committee (internal, not on the edit form). */
+export const COMMITTEE_ORDER = 'CommitteeOrder';
+
 export function listItemToScheme(item: EoiListItem): SchemeTenderItem {
   return {
     id: String(item.id),
@@ -65,6 +68,9 @@ export function listItemToScheme(item: EoiListItem): SchemeTenderItem {
     isEditable: item.isEditable,
     editDisabledReason: item.editDisabledReason,
     committeeCount: item.committeeCount,
+    canCreateCommittee: !!item.canCreateCommittee,
+    committeeDisabledReason: item.committeeDisabledReason ?? null,
+    requiresCorrigendum: !!item.requiresCorrigendum,
     createdAt: time(item.createdAt)
   };
 }
@@ -139,7 +145,10 @@ export function detailToScheme(detail: EoiDetail): SchemeTenderItem {
     isEditable: detail.isEditable,
     editDisabledReason: detail.editDisabledReason,
     committeeCount: (detail.approver ? 1 : 0) + (detail.members?.length ?? 0),
-    ...documentFields(detail.requiredDocuments, detail.attachments),
+    canCreateCommittee: !!detail.canCreateCommittee,
+    committeeDisabledReason: detail.committeeDisabledReason ?? null,
+    requiresCorrigendum: !!detail.requiresCorrigendum,
+    ...documentFields(detail.requiredDocuments, (detail.attachments ?? []).filter(a => a.kind !== COMMITTEE_ORDER)),
     publishFields: (detail.publishFields ?? []) as DynamicFormField[],
     uploadFields: (detail.uploadFields ?? []) as DynamicFormField[],
     publishedInfo: publishedInfoOf(detail.publishFields as DynamicFormField[] | null | undefined),
@@ -201,7 +210,7 @@ export function detailToForm(detail: EoiDetail): EoiFormData {
     processFee: formatInr(detail.processFee),
     isFeeExempted: detail.isFeeExempted,
     attachments: (detail.attachments ?? [])
-      .filter(a => a.kind !== 'Corrigendum')
+      .filter(a => a.kind !== 'Corrigendum' && a.kind !== COMMITTEE_ORDER)
       .map((a): EoiAttachment => ({
         id: `srv-${a.id}`,
         title: a.title,
@@ -282,7 +291,10 @@ export function formToRequest(
 /** Saved attachments removed from the form (to DELETE) and new files added to it (to upload). */
 export function attachmentChanges(form: EoiFormData, existing: EoiDetail | null): { removed: number[]; added: EoiAttachment[] } {
   const kept = new Set(form.attachments.filter(a => a.id.startsWith('srv-')).map(a => Number(a.id.slice(4))));
-  const removed = (existing?.attachments ?? []).filter(a => a.kind !== 'Corrigendum' && !kept.has(a.id)).map(a => a.id);
+  // Corrigenda and the committee's office order are not on the edit form, so an edit never removes them.
+  const removed = (existing?.attachments ?? [])
+    .filter(a => a.kind !== 'Corrigendum' && a.kind !== COMMITTEE_ORDER && !kept.has(a.id))
+    .map(a => a.id);
   const added = form.attachments.filter(a => !a.id.startsWith('srv-') && a.file && a.file.size > 0);
   return { removed, added };
 }

@@ -22,15 +22,49 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   EoiApplications: {
     route: '/tenders',
     icon: 'clipboard',
-    alsoGoverns: ['/scheme-form', '/tender-status'],
+    // After the results: the agency's released sanction orders, its MoUs and its IPAs (all need EoiApplications GET).
+    alsoGoverns: ['/scheme-form', '/tender-status', '/tp/sanction-orders', '/tp/mou', '/ipa', '/sdcs'],
     /** The applicant follows each application (clarifications, result, result order, appeal) on EOI Status. */
-    extraLinks: [{ key: 'eoi-status', label: 'EOI Status', route: '/tender-status', icon: 'clock' }]
+    extraLinks: [
+      { key: 'eoi-status', label: 'EOI Status', route: '/tender-status', icon: 'clock' },
+      { key: 'my-sanction-orders', label: 'Sanction Orders', route: '/tp/sanction-orders', icon: 'inbox' },
+      { key: 'my-mou', label: 'MoU', route: '/tp/mou', icon: 'document' },
+      { key: 'my-ipa', label: 'In-Principal Approval (IPA)', route: '/ipa', icon: 'document' },
+      // The company's SDCs for the district + sector slots of its published IPAs (/api/my/sdc).
+      { key: 'my-sdc', label: 'SDC Registration', route: '/sdcs', icon: 'building' }
+    ]
   },
+  /** Sanction orders: prepare (EoiSanctionOrders) and e-sign / release (EoiSanctionApprove), one screen. */
+  EoiSanctionOrders: { route: '/admin/sanction-orders', icon: 'document' },
+  EoiSanctionApprove: { route: '/admin/sanction-orders', icon: 'document' },
+  /** MoU Management: the agencies' signed MoUs (Mou) and the MoU text (MouTemplates). */
+  Mou: { route: '/admin/mou', icon: 'document' },
+  MouTemplates: { route: '/admin/mou', icon: 'document' },
+  /** In-Principal Approvals: prepare (Ipa), sign (IpaSign), publish (IpaPublish), text (IpaTemplates). */
+  Ipa: { route: '/admin/ipa', icon: 'shield-check' },
+  IpaSign: { route: '/admin/ipa', icon: 'shield-check' },
+  IpaPublish: { route: '/admin/ipa', icon: 'shield-check' },
+  IpaTemplates: { route: '/admin/ipa', icon: 'shield-check' },
+  /** SDC Approvals: the SDCs of each EOI (Sdc), assigning the inspection (SdcInspectionAssign), deciding (SdcDecide). */
+  Sdc: { route: '/sdc', icon: 'building' },
+  SdcInspectionAssign: { route: '/sdc', icon: 'building' },
+  SdcDecide: { route: '/sdc', icon: 'building' },
+  /** SDC Inspections: the field officer's assigned inspections (SdcInspect). */
+  SdcInspect: { route: '/sdc-inspections', icon: 'clipboard-check' },
   /**
    * Committee review of submitted EOI applications: the EOI list first (EOI Responses), then each EOI's
    * Applicant Submissions and the Scrutiny Desk of one application.
    */
-  EoiResponses: { route: '/admin/eoi-view', icon: 'clipboard', alsoGoverns: ['/admin/responses', '/admin/review', '/admin/result-orders'] },
+  EoiResponses: {
+    route: '/admin/eoi-view',
+    icon: 'clipboard',
+    // The committee also handles the appeals of its EOIs (/admin/appeals?eoiId=).
+    alsoGoverns: ['/admin/responses', '/admin/review', '/admin/result-orders', '/admin/appeals']
+  },
+  /** Appeal Authority: every appeal against published EOI results (accept / reject). */
+  EoiAppeals: { route: '/admin/appeals', icon: 'clipboard' },
+  /** Result Orders register: every EOI's Empanelment / Rejection Orders (view; the signing authority e-signs). */
+  EoiResultOrders: { route: '/admin/result-orders', icon: 'document' },
   /** Organization Registration Form of the organisation. */
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },

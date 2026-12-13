@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject, signal, computed, effect, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, forkJoin, map } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NotificationService } from '../../core/services/notification.service';
 import { PortalNotificationService } from '../../core/services/portal-notification.service';
@@ -61,7 +61,7 @@ import {
 import { publishValueErrors } from './tenders-page/publish-fields.util';
 import { StepperComponent, StepperStep } from '../../shared/components/stepper/stepper.component';
 import { ConfigureEoiFormComponent } from './tenders-page/configure-eoi-form.component';
-import { CommitteeAssignmentModalComponent } from './tenders-page/committee-assignment-modal.component';
+import { CommitteeAssignmentModalComponent, CommitteeSavePayload } from './tenders-page/committee-assignment-modal.component';
 import { OtrPromptModalComponent } from './tenders-page/otr-prompt-modal.component';
 import { AttachmentUploadModalComponent } from './tenders-page/attachment-upload-modal.component';
 import { CorrigendumModalComponent, CorrigendumSubmission } from './tenders-page/corrigendum-modal.component';
@@ -136,14 +136,14 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
             <!-- Card Header Strip -->
             <div class="pb-4 border-b border-[#E8EEF5] flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <h2 class="text-lg sm:text-[19px] font-bold text-[#1E3A5F] m-0 leading-tight">
+                <h2 class="text-lg sm:text-[19px] font-bold text-[#1E3A5F] leading-tight">
                   @if (eoiCurrentStep() === 1) {
                     {{ editingSchemeRefNo() ? 'Edit Expression of Interest' : 'Expression of Interest Details' }}
                   } @else {
                     Uploading Details
                   }
                 </h2>
-                <p class="text-xs text-slate-500 m-0 mt-0.5">
+                <p class="text-xs text-slate-500 mt-0.5">
                   @if (eoiCurrentStep() === 1) {
                     {{ editingSchemeRefNo() ? 'Update scheme parameters and EOI details' : 'Enter the required scheme parameters and EOI details' }}
                   } @else {
@@ -182,6 +182,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
               [existingRefNos]="existingRefNos()"
               [currentRefNo]="editingSchemeRefNo()"
               [externalVersion]="eoiFormVersion()"
+              [keptDates]="keptDates()"
               (schemeChange)="onSchemeSelected($event)"
               (formChange)="onFormChange()"
               (attach)="openAttachmentModal()"
@@ -286,7 +287,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
               class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900"
               role="alert"
             >
-              <p class="m-0 flex items-start gap-2 text-[13px] leading-snug">
+              <p class="flex items-start gap-2 text-[13px] leading-snug">
                 <app-icon name="warning-triangle" [stroke]="2" class="mt-0.5 shrink-0 text-amber-600" />
                 <span>
                   <strong class="font-semibold">Application pending:</strong>
@@ -405,9 +406,10 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
         (close)="closeAttachmentModal()"
       ></app-attachment-upload-modal>
 
-      <!-- MODAL: UPLOAD CORRIGENDUM (OPTIONAL FOR EDIT EOI) -->
+      <!-- MODAL: UPLOAD CORRIGENDUM (EDIT EOI: OPTIONAL, REQUIRED ONCE CLOSED) -->
       <app-corrigendum-modal
         [isOpen]="showCorrigendumModal()"
+        [required]="corrigendumRequired()"
         (submitted)="submitCorrigendumAndSave($event)"
         (close)="closeCorrigendumModal()"
       ></app-corrigendum-modal>
@@ -533,7 +535,11 @@ export class TendersPageComponent {
 
   readonly showAttachmentModal = signal<boolean>(false);
   readonly showCorrigendumModal = signal<boolean>(false);
-  /** Edit confirmed, waiting for the optional corrigendum before it is saved. */
+  /** The EOI being edited has closed: the backend saves the edit only after a corrigendum is uploaded. */
+  readonly corrigendumRequired = signal<boolean>(false);
+  /** Saved dates of the closed EOI being edited (the backend accepts them unchanged); null otherwise. */
+  readonly keptDates = signal<{ publishedDate: string; submissionDate: string } | null>(null);
+  /** Edit confirmed, waiting for the corrigendum (optional, or required once closed) before it is saved. */
   private pendingEditSave = false;
   private pendingApplyAfterOtrDismiss = false;
 
@@ -1105,6 +1111,7 @@ export class TendersPageComponent {
     this.loadMasterOptions();
     this.editingSchemeRefNo.set(null);
     this.editingDetail = null;
+    this.keptDates.set(null);
     this.newEoiSubmitted.set(false);
     this.fileError.set('');
     this.eoiCurrentStep.set(1);
@@ -1148,7 +1155,17 @@ export class TendersPageComponent {
       .getDetail(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(detail => {
+        // The backend decides when an EOI can be edited (scheduled, or closed with a corrigendum; not while open).
+        if (!detail.isEditable) {
+          this.notifications.error(detail.editDisabledReason || 'This EOI cannot be edited now.');
+          return;
+        }
         this.editingDetail = detail;
+        this.keptDates.set(
+          detail.requiresCorrigendum
+            ? { publishedDate: detail.publishedDate ?? '', submissionDate: detail.closingDate ?? '' }
+            : null
+        );
         this.editingSchemeRefNo.set(detail.refNo);
         this.newEoiSubmitted.set(false);
         this.fileError.set('');
@@ -1168,6 +1185,7 @@ export class TendersPageComponent {
     this.showConfigureScreen.set(false);
     this.editingSchemeRefNo.set(null);
     this.editingDetail = null;
+    this.keptDates.set(null);
     this.newEoiSubmitted.set(false);
     this.fileError.set('');
     this.eoiCurrentStep.set(1);
@@ -1256,7 +1274,8 @@ export class TendersPageComponent {
             ...scheme,
             eoiDescription: committee.description ?? scheme.eoiDescription,
             committeeApprover: committee.approver?.ssoid ?? '',
-            committeeMembers: committee.members.map(m => m.ssoid)
+            committeeMembers: committee.members.map(m => m.ssoid),
+            committeeOfficeOrders: (committee.officeOrders ?? []).map(o => ({ id: o.id, title: o.title, fileName: o.fileName }))
           });
           this.showCommitteeModal.set(true);
         },
@@ -1271,16 +1290,26 @@ export class TendersPageComponent {
     this.committeeError.set('');
   }
 
-  /** PUT /eoi/configurations/{id}/committee with the selected SSO IDs; the backend validates eligibility. */
-  saveCommittee(payload: { approver?: string; members: string[] }): void {
+  /**
+   * Uploads the office order (attachments, kind=CommitteeOrder) when a new one was chosen, then
+   * PUT /eoi/configurations/{id}/committee with the selected SSO IDs. The backend requires the order and
+   * validates eligibility.
+   */
+  saveCommittee(payload: CommitteeSavePayload): void {
     const scheme = this.selectedSchemeForCommittee();
     const id = this.backendId(scheme);
     if (!scheme || id === null || this.committeeSaving()) return;
     this.committeeSaving.set(true);
     this.committeeError.set('');
-    this.schemeService
-      .saveCommittee(id, payload.approver ?? '', payload.members)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    const order = payload.officeOrder;
+    const upload$: Observable<EoiDetail | null> = order
+      ? this.schemeService.addCommitteeOrder(id, order.title, order.file)
+      : of(null);
+    upload$
+      .pipe(
+        switchMap(() => this.schemeService.saveCommittee(id, payload.approver ?? '', payload.members)),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: () => {
           this.committeeSaving.set(false);
@@ -1318,12 +1347,42 @@ export class TendersPageComponent {
 
   // ---- Corrigendum (edit mode) ---------------------------------------------
 
-  /** Saves the confirmed edit, then issues the corrigendum when one was given. */
+  /**
+   * Saves the confirmed edit with its corrigendum. A closed EOI uploads the corrigendum first (the backend
+   * saves the edit only after one); otherwise the edit is saved and the optional corrigendum issued after it.
+   */
   submitCorrigendumAndSave(submission: CorrigendumSubmission): void {
     if (!this.pendingEditSave) return;
-    this.pendingEditSave = false;
-    this.showCorrigendumModal.set(false);
-    this.saveToBackend(false, submission);
+    const editing = this.editingDetail;
+    const file = submission.file;
+    const title = submission.title?.trim() ?? '';
+    if (!this.corrigendumRequired() || !editing || !file || !title) {
+      this.pendingEditSave = false;
+      this.showCorrigendumModal.set(false);
+      this.saveToBackend(false, submission);
+      return;
+    }
+    if (this.isSubmitting()) return;
+    this.isSubmitting.set(true);
+    this.fileError.set('');
+    this.schemeService
+      .addCorrigendum(editing.id, title, file)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSubmitting.set(false);
+          this.pendingEditSave = false;
+          this.showCorrigendumModal.set(false);
+          this.saveToBackend(false, null);
+        },
+        error: (error: unknown) => {
+          this.isSubmitting.set(false);
+          this.pendingEditSave = false;
+          this.showCorrigendumModal.set(false);
+          this.showConfigureScreen.set(true);
+          this.fileError.set(this.errorText(error));
+        }
+      });
   }
 
   closeCorrigendumModal(): void {
@@ -1343,7 +1402,8 @@ export class TendersPageComponent {
       activeSchemeNames: this.schemeNameOptions(),
       activeEoiCategories: [...this.eoiCategoryOptions()],
       schemeMasterItems: this.schemeMasterItems(),
-      isScheduled: true
+      isScheduled: true,
+      keptDates: this.keptDates()
     });
 
     if (!validation.isValid) {
@@ -1370,8 +1430,9 @@ export class TendersPageComponent {
   confirmSubmitNewEoi(): void {
     this.showConfirmSubmitEoiModal.set(false);
     if (this.editingDetail) {
-      // Edit: offer an optional corrigendum first; the edit is saved when that dialog is submitted.
+      // Edit: ask for the corrigendum first (required for a closed EOI); the edit is saved when that dialog is submitted.
       this.pendingEditSave = true;
+      this.corrigendumRequired.set(!!this.editingDetail.requiresCorrigendum);
       this.showConfigureScreen.set(false);
       this.showCorrigendumModal.set(true);
       return;
@@ -1399,6 +1460,7 @@ export class TendersPageComponent {
           this.showConfigureScreen.set(false);
           this.editingSchemeRefNo.set(null);
           this.editingDetail = null;
+          this.keptDates.set(null);
           this.router.navigate([], { relativeTo: this.route, queryParams: {} });
           if (showSuccess) {
             const ref = saved.refNo || this.newEoiData.refNo;

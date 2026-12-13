@@ -27,7 +27,7 @@ import { createAttachment, validateUploadFile } from './tenders-page.util';
       (secondaryAction)="close.emit()"
       (close)="close.emit()"
     >
-      <h2 class="m-0 text-navy" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+      <h2 class="text-navy" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
         Upload Attachment
       </h2>
       <div class="mt-4 font-sans text-[13px] space-y-4">

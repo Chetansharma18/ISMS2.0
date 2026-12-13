@@ -42,13 +42,13 @@ import { IconComponent } from '../../components/icon/icon.component';
           </button>
 
           <div class="flex items-center gap-3 flex-wrap">
-            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">{{ title() }}</h1>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ title() }}</h1>
             @if (badge()) {
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">{{ badge() }}</span>
             }
           </div>
           @if (subtitle()) {
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">{{ subtitle() }}</p>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">{{ subtitle() }}</p>
           }
         </div>
 

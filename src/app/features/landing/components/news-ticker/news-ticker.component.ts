@@ -101,7 +101,7 @@ function extractFileName(raw: unknown): string | undefined {
             </div>
           </div>
         } @else {
-          <p class="m-0 flex-1 text-[13px] sm:text-[14px] text-white/85 font-normal">
+          <p class="flex-1 text-[13px] sm:text-[14px] text-white/85 font-normal">
             No new announcements at present.
           </p>
         }
@@ -123,7 +123,7 @@ function extractFileName(raw: unknown): string | undefined {
     >
       @if (selectedAnnouncement(); as detail) {
         <div class="space-y-4">
-          <p class="m-0 text-[14px] text-[#1F2937] leading-relaxed break-words">
+          <p class="text-[14px] text-[#1F2937] leading-relaxed break-words">
             {{ detail.text }}
           </p>
           @if (detail.pdfUrl) {

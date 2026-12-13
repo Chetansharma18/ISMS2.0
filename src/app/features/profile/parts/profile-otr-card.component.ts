@@ -37,7 +37,7 @@ import {
         <app-progress-ring [value]="completion()" [complete]="submitted()" class="w-20 h-20 sm:w-24 sm:h-24" />
         <div class="flex-1 min-w-0 space-y-1.5">
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <h2 class="text-base sm:text-[17px] font-bold text-[#25212A] m-0">Organization Registration Form</h2>
+            <h2 class="text-base sm:text-[17px] font-bold text-[#25212A]">Organization Registration Form</h2>
             @if (submitted()) {
               <app-status-badge variant="success">Submitted</app-status-badge>
             } @else if (isSubmissionDue()) {
@@ -48,7 +48,7 @@ import {
               <app-status-badge variant="neutral">Not Started</app-status-badge>
             }
           </div>
-          <p class="text-xs sm:text-[13px] text-[#625663] leading-relaxed m-0 max-w-3xl">
+          <p class="text-xs sm:text-[13px] text-[#625663] leading-relaxed max-w-3xl">
             @if (submitted()) {
               Your Organization Registration Form has been submitted.
               @if (reference(); as ref) {
@@ -108,8 +108,8 @@ import {
       <div class="bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EADCE2]">
           <div>
-            <h3 class="text-base sm:text-lg font-bold text-[#25212A] m-0">Organization Registration Form Full Details</h3>
-            <p class="text-xs text-[#625663] m-0 mt-0.5">
+            <h3 class="text-base sm:text-lg font-bold text-[#25212A]">Organization Registration Form Full Details</h3>
+            <p class="text-xs text-[#625663] mt-0.5">
               @if (canEditAny()) {
                 Review your saved sections below and update any permitted section.
               } @else if (submitted()) {
@@ -155,7 +155,7 @@ import {
             (viewDocument)="viewDocument.emit($event)"
           />
         } @else if (status) {
-          <p class="text-xs text-[#625663] m-0">No saved details are available for your permitted Organization Registration Form sections yet.</p>
+          <p class="text-xs text-[#625663]">No saved details are available for your permitted Organization Registration Form sections yet.</p>
         }
       </div>
     }

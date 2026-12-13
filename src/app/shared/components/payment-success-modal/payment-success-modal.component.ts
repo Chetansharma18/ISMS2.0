@@ -144,7 +144,7 @@ export interface PaymentReceiptRow {
             </div>
 
             @if (footerNote()) {
-              <p class="m-0 pt-0.5 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center">
+              <p class="pt-0.5 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center">
                 <app-icon name="shield-check" size="xs" class="text-emerald-600 shrink-0" />
                 <span>{{ footerNote() }}</span>
               </p>

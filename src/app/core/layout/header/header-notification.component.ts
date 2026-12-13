@@ -136,7 +136,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                   <div class="flex-1 min-w-0">
                     <div class="flex items-baseline justify-between gap-2">
                       <h4
-                        class="text-xs leading-snug m-0 truncate"
+                        class="text-xs leading-snug truncate"
                         [ngClass]="!item.isRead ? 'font-bold text-[#7C0E44]' : 'font-medium text-[#25212A]'"
                       >
                         {{ item.title }}
@@ -146,7 +146,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                       </span>
                     </div>
 
-                    <p class="text-[11.5px] text-slate-600 mt-1 leading-relaxed m-0">
+                    <p class="text-[11.5px] text-slate-600 mt-1 leading-relaxed">
                       {{ item.message }}
                     </p>
                   </div>
@@ -156,7 +156,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                   <div class="mx-auto mb-2.5 w-10 h-10 rounded-full bg-[#FCF8FA] border border-[#EADCE2] text-[#7C0E44]/60 flex items-center justify-center">
                     <app-icon name="bell" size="sm" [stroke]="1.75" />
                   </div>
-                  <p class="text-xs text-slate-500 m-0">No notifications at the moment.</p>
+                  <p class="text-xs text-slate-500">No notifications at the moment.</p>
                 </div>
               }
             </div>

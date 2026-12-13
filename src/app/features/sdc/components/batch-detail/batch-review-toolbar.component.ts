@@ -28,7 +28,7 @@ import { canDecideBatch } from './batch-review.util';
 
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex items-center gap-3 flex-wrap">
-          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0 tabular-nums">{{ b.batchCode }}</h1>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight tabular-nums">{{ b.batchCode }}</h1>
           <span class="text-xs font-semibold text-slate-500">{{ b.courseName }}</span>
           <span
             class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
@@ -78,7 +78,7 @@ import { canDecideBatch } from './batch-review.util';
         </div>
       </div>
 
-      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
         Batch at {{ b.sdcName }} ({{ b.sdcCode }}) of {{ b.tpName }}.
       </p>
     </div>

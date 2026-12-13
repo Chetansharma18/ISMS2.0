@@ -47,11 +47,11 @@ export interface DetailViewSection {
       <!-- Optional Title & Subtitle Header -->
       @if (title()) {
         <div class="border-b border-slate-200/80 pb-4 mb-5">
-          <h2 class="m-0 text-lg sm:text-xl font-bold text-[#7C0E44] tracking-tight">
+          <h2 class="text-lg sm:text-xl font-bold text-[#7C0E44] tracking-tight">
             {{ title() }}
           </h2>
           @if (subtitle()) {
-            <p class="m-0 mt-1 text-xs text-slate-500 font-normal leading-relaxed">
+            <p class="mt-1 text-xs text-slate-500 font-normal leading-relaxed">
               {{ subtitle() }}
             </p>
           }
@@ -63,7 +63,7 @@ export interface DetailViewSection {
         <div class="space-y-6">
           @for (sec of sections(); track sec.title) {
             <section class="space-y-3">
-              <h3 class="m-0 pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
+              <h3 class="pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
                 {{ sec.title }}
               </h3>
               <div class="divide-y divide-slate-100">

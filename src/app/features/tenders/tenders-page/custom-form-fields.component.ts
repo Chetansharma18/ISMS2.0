@@ -15,7 +15,7 @@ import { publishValueError } from './publish-fields.util';
       <!-- Section Header Strip: Title + Count Badge + Add Field Button -->
       <div class="flex items-center justify-between pb-2 border-b border-slate-200">
         <div class="flex items-center gap-2">
-          <h3 class="font-bold text-slate-800 text-sm m-0">{{ title() }}</h3>
+          <h3 class="font-bold text-slate-800 text-sm">{{ title() }}</h3>
           <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#F8EDF1] text-[#7C0E44]">
             {{ fields().length }} {{ fields().length === 1 ? 'field' : 'fields' }}
           </span>
@@ -28,7 +28,7 @@ import { publishValueError } from './publish-fields.util';
       </div>
 
       @if (hint()) {
-        <p class="m-0 -mt-2 text-xs text-slate-500">{{ hint() }}</p>
+        <p class="-mt-2 text-xs text-slate-500">{{ hint() }}</p>
       }
 
       <!-- Fields List -->
@@ -212,10 +212,10 @@ import { publishValueError } from './publish-fields.util';
                       </select>
                     }
                     @case ('file') {
-                      <p class="m-0 text-xs text-slate-500">Upload documents for applicants with "Attach Document" above.</p>
+                      <p class="text-xs text-slate-500">Upload documents for applicants with "Attach Document" above.</p>
                     }
                     @case ('photo') {
-                      <p class="m-0 text-xs text-slate-500">Upload documents for applicants with "Attach Document" above.</p>
+                      <p class="text-xs text-slate-500">Upload documents for applicants with "Attach Document" above.</p>
                     }
                     @default {
                       <input appInput size="sm" class="w-full" maxlength="2000"
@@ -225,7 +225,7 @@ import { publishValueError } from './publish-fields.util';
                     }
                   }
                   @if (valueError(field); as message) {
-                    <p class="m-0 text-xs font-medium text-red-500">{{ message }}</p>
+                    <p class="text-xs font-medium text-red-500">{{ message }}</p>
                   }
                 </div>
               }

@@ -71,10 +71,10 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
           ></div>
           <div class="relative z-10 flex items-center gap-3">
             <div>
-              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44] m-0">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44]">
                 Aspirant Profile Summary
               </h1>
-              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 m-0 font-normal">
+              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 font-normal">
                 Complete your candidate registration steps to become eligible to express interest in training programs under RSLDC.
               </p>
             </div>
@@ -90,8 +90,8 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
               class="w-20 h-20 sm:w-24 sm:h-24"
             />
             <div class="flex-1 min-w-0 space-y-1.5 sm:space-y-2">
-              <h2 class="text-base sm:text-[17px] font-bold text-[#25212A] m-0">Aspirant Registration</h2>
-              <p class="text-xs sm:text-[13px] text-[#625663] leading-relaxed m-0 max-w-3xl">
+              <h2 class="text-base sm:text-[17px] font-bold text-[#25212A]">Aspirant Registration</h2>
+              <p class="text-xs sm:text-[13px] text-[#625663] leading-relaxed max-w-3xl">
                 Complete all mandatory candidate registration steps to become eligible for skill training admissions. Once complete, you can express interest for all open training programs.
               </p>
             </div>
@@ -112,12 +112,12 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
           ></div>
           <div class="relative z-10 flex items-center gap-3">
             <div>
-              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44] m-0">Profile Summary</h1>
-              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 m-0 font-normal">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44]">Profile Summary</h1>
+              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 font-normal">
                 @if (mode() === 'account') {
                   Your account details as registered with the portal.
                 } @else {
-                  Complete your registration steps to become eligible for scheme proposals under RSLDC.
+                  
                 }
               </p>
             </div>

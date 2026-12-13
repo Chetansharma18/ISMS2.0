@@ -67,7 +67,7 @@ export function shouldOpenAsPage(fieldCount: number): boolean {
         </div>
 
         <div>
-          <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0" [class.tabular-nums]="tabularTitle()">
+          <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight" [class.tabular-nums]="tabularTitle()">
             {{ title() }}
           </h1>
           @if (subtitle()) {

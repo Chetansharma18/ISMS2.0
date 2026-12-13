@@ -270,9 +270,8 @@ export class EmpanelmentOrderService {
         pdf.text('Application ID', 32, y + 4.8);
         pdf.text('Applicant Agency Name', 68, y + 4.8);
         if (isEmp) {
-          pdf.text('Category', 135, y + 4.8);
-          pdf.text('File Status', 158, y + 4.8);
-          pdf.text('Grade', 182, y + 4.8);
+          pdf.text('File Status', 145, y + 4.8);
+          pdf.text('Category as per marks', 165, y + 4.8);
         } else {
           pdf.text('File Status', 135, y + 4.8);
           pdf.text('Reason for Rejection', 158, y + 4.8);
@@ -290,13 +289,12 @@ export class EmpanelmentOrderService {
 
       if (isEmp) {
         const emp = item as any;
-        pdf.text(printable(emp.category || 'A1(skilling)'), 135, y + 4.2);
         pdf.setTextColor(5, 150, 105);
         pdf.setFont('helvetica', 'bold');
-        pdf.text('Eligible', 158, y + 4.2);
+        pdf.text('Eligible', 145, y + 4.2);
         pdf.setTextColor(15, 23, 42);
         pdf.setFont('helvetica', 'normal');
-        pdf.text(printable(emp.marksGrade || 'A'), 182, y + 4.2);
+        pdf.text(printable(emp.marksGrade || 'A'), 165, y + 4.2);
       } else {
         const rej = item as any;
         pdf.setTextColor(225, 29, 72);

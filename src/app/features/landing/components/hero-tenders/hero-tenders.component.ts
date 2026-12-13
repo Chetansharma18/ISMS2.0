@@ -24,7 +24,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
         <div class="h-15 px-5 sm:px-6 bg-white border-b border-[#EADCE2] flex items-center justify-between shrink-0 z-10">
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-1 h-4.5 bg-[#EA580C] rounded-full inline-block shrink-0" aria-hidden="true"></span>
-            <h2 class="text-[16px] sm:text-[17px] font-bold text-[#7C0E44] tracking-tight m-0 truncate">
+            <h2 class="text-[16px] sm:text-[17px] font-bold text-[#7C0E44] tracking-tight truncate">
               Latest Tenders / EOI
             </h2>
           </div>
@@ -54,7 +54,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
             </div>
           } @else if (tenderService.tenders().length === 0) {
             <div class="p-6 text-center">
-              <p class="m-0 text-sm text-[#64748B]">No published tenders or EOIs are available at present.</p>
+              <p class="text-sm text-[#64748B]">No published tenders or EOIs are available at present.</p>
             </div>
           } @else {
             @for (item of tenderService.tenders(); track item.id) {
@@ -82,12 +82,12 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
                   </div>
                 </div>
 
-                <h4 class="text-[13.5px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors line-clamp-2 m-0">
+                <h4 class="text-[13.5px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors line-clamp-2">
                   {{ item.title }}
                 </h4>
 
                 <div class="flex items-center justify-between gap-3 pt-0.5">
-                  <p class="m-0 text-[12px] tabular-nums text-[#64748B] truncate max-w-[65%]" [title]="item.refNo || item.id">
+                  <p class="text-[12px] tabular-nums text-[#64748B] truncate max-w-[65%]" [title]="item.refNo || item.id">
                     {{ item.refNo || item.id }}
                   </p>
                   <span class="inline-flex items-center gap-1 text-[12px] font-semibold text-[#7C0E44] group-hover:translate-x-0.5 transition-transform shrink-0">

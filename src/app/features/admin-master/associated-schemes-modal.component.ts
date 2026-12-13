@@ -61,10 +61,10 @@ export interface MasterItemTarget {
             <app-icon name="clipboard-check" size="sm" />
           </span>
           <div class="min-w-0">
-            <h2 class="m-0 text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
               Associated Schemes &amp; Requirement Policies
             </h2>
-            <p class="m-0 text-xs text-slate-500 mt-0.5 truncate max-w-[560px]">
+            <p class="text-xs text-slate-500 mt-0.5 truncate max-w-[560px]">
               {{ targetItem()?.name }}
             </p>
           </div>
@@ -193,7 +193,7 @@ export interface MasterItemTarget {
                   @if (item.description) {
                     <div class="pt-2 border-t border-slate-200">
                       <span class="text-[10.5px] text-slate-500 font-medium block mb-0.5">Scheme Description &amp; Scope:</span>
-                      <p class="m-0 text-slate-700 text-[11.5px] leading-relaxed">{{ item.description }}</p>
+                      <p class="text-slate-700 text-[11.5px] leading-relaxed">{{ item.description }}</p>
                     </div>
                   }
 

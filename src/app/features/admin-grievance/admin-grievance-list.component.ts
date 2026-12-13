@@ -84,7 +84,7 @@ export type { AdminGrievance };
         <!-- Forward Form Section -->
         @if (isForwarding()) {
           <div class="pt-5 border-t border-slate-200">
-            <h2 class="text-sm font-bold text-navy mb-4 flex items-center gap-2 m-0">
+            <h2 class="text-sm font-bold text-navy mb-4 flex items-center gap-2">
               <app-icon name="forward" [stroke]="2" />
               Forward Ticket
             </h2>
@@ -118,7 +118,7 @@ export type { AdminGrievance };
         <!-- Comment Form Section -->
         @if (isCommenting()) {
           <div class="pt-5 border-t border-slate-200">
-            <h2 class="text-sm font-bold text-navy mb-4 flex items-center gap-2 m-0">
+            <h2 class="text-sm font-bold text-navy mb-4 flex items-center gap-2">
               <app-icon name="chat-bubble" [stroke]="2" />
               Add Comment
             </h2>

@@ -1803,11 +1803,11 @@ export class TableModulePageComponent {
     this.deletingFieldKey.set(field.key);
 
     // If viewing the OTR form (/api/otr/form), use the dedicated step fields endpoint
-    const isOtr = this.tableName() === 'OtrForm' || (this.path()?.includes('/api/otr/form') ?? false);
+    const isOtr = this.isOtrForm();
     const deleteOp$ = isOtr
       ? this.http.call<unknown>({
         method: 'DELETE',
-        url: `/api/otr/form/steps/${step.stepKey}/fields/${field.key}`
+        url: otrStepFieldsUrl(step.stepKey, field.key)
       })
       : this.formApi.get(step.formLevelAttachKey || `otr-${step.stepKey.toLowerCase()}`).pipe(
         switchMap(existingForm => {
@@ -1840,6 +1840,12 @@ export class TableModulePageComponent {
         this.notifications.error(err instanceof ApiError ? err.message : 'Failed to delete dynamic field.');
       }
     });
+  }
+
+  /** The OTR form (/api/otr/form): its fields are saved through the OTR step endpoints, not the Form Manager. */
+  private isOtrForm(): boolean {
+    // path() is the table's endpoint without the /api base (tableApiPath), e.g. "/otr/form".
+    return this.tableName() === 'OtrForm' || /\/otr\/form\/?$/i.test(this.path() ?? '');
   }
 
   saveDynamicField(step: FormStepSummary): void {
@@ -1905,10 +1911,10 @@ export class TableModulePageComponent {
     };
 
     // If viewing OTR form (/api/otr/form), post directly to the dedicated OTR steps fields endpoint
-    const isOtr = this.tableName() === 'OtrForm' || (this.path()?.includes('/api/otr/form') ?? false);
+    const isOtr = this.isOtrForm();
     const saveOp$ = isOtr
       ? this.http.call<unknown>(
-        { method: 'POST', url: `/api/otr/form/steps/${step.stepKey}/fields` },
+        { method: 'POST', url: otrStepFieldsUrl(step.stepKey) },
         { body: newField }
       )
       : this.formApi.get(formKey).pipe(
@@ -2119,3 +2125,12 @@ export class TableModulePageComponent {
 }
 
 type ModuleRowList = ModuleRow[];
+
+/**
+ * The OTR step fields endpoint (backend OtrController: POST / DELETE /api/otr/form/steps/{stepKey}/fields[/{fieldKey}]).
+ * Relative to the API base: `http.call` adds `/api` itself, so a path starting with `/api/` would call `/api/api/...`.
+ */
+function otrStepFieldsUrl(stepKey: string, fieldKey?: string): string {
+  const base = `/otr/form/steps/${encodeURIComponent(stepKey)}/fields`;
+  return fieldKey ? `${base}/${encodeURIComponent(fieldKey)}` : base;
+}

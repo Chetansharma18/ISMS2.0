@@ -770,6 +770,13 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/holidays',
+    loadComponent: () =>
+      import('./features/admin-master/holiday-master.component').then(
+        (m) => m.HolidayMasterComponent
+      )
+  },
+  {
     path: '**',
     redirectTo: ''
   }

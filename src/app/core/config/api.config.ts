@@ -706,6 +706,15 @@ export const API_ENDPOINTS = {
   DISTRICT_MASTERS: master('/master/districts'),
   /** State Master (`/api/master/states`: `{ id, code, name, isActive }`): parent of the districts. */
   STATE_MASTERS: master('/master/states'),
+  /** Holidays (`/api/holidays`): the dated holidays for working-day counts; 26 Jan, 15 Aug, 2 Oct are built in. */
+  HOLIDAYS: {
+    /** GET `?page&pageSize&search&year&kind&isActive&fromDate&toDate`; `filter=true` adds `availableFilters`. */
+    LIST: endpoint('GET', '/holidays'),
+    GET: endpoint('GET', byId('/holidays')),
+    ADD: endpoint('POST', '/holidays'),
+    UPDATE: endpoint('PUT', byId('/holidays')),
+    SET_STATUS: endpoint('PATCH', (id: string | number) => `${byId('/holidays')(id)}/status`)
+  },
   /** Document Master (`{ id, documentName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */
   DOC_MASTERS: master('/master/doc-masters'),
   /** Annexure Master (`{ id, annexureName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */

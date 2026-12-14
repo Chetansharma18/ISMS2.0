@@ -90,6 +90,8 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   /** Form Manager (/api/form-manager): dynamic forms and their versions, on the Dynamic Form Builder screen. */
   FormManager: { route: '/admin/dynamic-form-builder', icon: 'list' },
 
+  /** Holiday list (/api/holidays): dated holidays for working-day counts, with backend filters and a date field. */
+  Holidays: { route: '/admin/holidays', icon: 'calendar' },
   // Category: transactions
   PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' }
 };

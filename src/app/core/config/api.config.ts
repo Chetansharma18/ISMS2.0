@@ -274,9 +274,10 @@ export const API_ENDPOINTS = {
     ORDER_FILE: endpoint('GET', (id: string | number) => orderPath(id)),
     /** Can the orders be e-signed and released, and what is missing (EoiResultsReadinessDto). */
     RESULTS_READINESS: endpoint('GET', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/results`),
-    /** E-sign OTP to the signed-in approver's mobile `{ round }`. */
-    RESULTS_CHALLENGE: endpoint('POST', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/results/publish/challenge`),
-    /** `{ challengeId, otp }`: releases the e-signed orders to the applicants (every required order must be Signed). */
+    /**
+     * `{ round?, otp }`: releases the e-signed orders to the applicants (every required order must be Signed).
+     * The OTP comes from `OTP.SEND` `{ action: 'eoi-results-publish', id: eoiId }`.
+     */
     RESULTS_PUBLISH: endpoint('POST', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/results/publish`),
     /** Editable text of an order: GET / PUT `${eoiId}/${orderId}` (EoiOrderEditorDto). */
     ORDER_CONTENT: endpoint('GET', (id: string | number) => `${orderPath(id)}/content`),
@@ -332,7 +333,10 @@ export const API_ENDPOINTS = {
       return `/eoi/appeals/${appealId}/documents/${documentId}`;
     })
   },
-  /** OTP that confirms an action (e-sign, publish): `{ action, id }`, e.g. sanction-sign, sanction-publish, ipa-sign (id = IPA), ipa-publish (id = EOI). */
+  /**
+   * OTP that confirms an action (e-sign, publish): `{ action, id }`, e.g. sanction-sign, sanction-publish, ipa-sign (id = IPA),
+   * ipa-publish (id = EOI), eoi-results-publish (id = EOI).
+   */
   OTP: {
     SEND: endpoint('POST', '/otp/send')
   },
@@ -405,6 +409,25 @@ export const API_ENDPOINTS = {
     MY_PDF: endpoint('GET', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/pdf`),
     MY_UPLOAD: endpoint('POST', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/upload`),
     MY_FILE: endpoint('GET', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/file`)
+  },
+
+  /**
+   * Finance Master (FinanceSchemes, FinanceCourses, FinanceApprove). Lists send `availableFilters`, `actions` and per row
+   * the actions the caller may take now (edit / delete / approve carry the If-Match stamp); follow those links.
+   */
+  FINANCE: {
+    TYPES: endpoint('GET', '/finance/types'),
+    /** GET `?type=scheme|course&search&page&pageSize`: the drafts waiting for approval. */
+    APPROVALS: endpoint('GET', '/finance/approvals'),
+    /** GET `?search&schemeId&status&page&pageSize`. */
+    SCHEMES: endpoint('GET', '/finance/schemes'),
+    SCHEME_FORM: endpoint('GET', '/finance/schemes/form'),
+    SCHEME_ADD: endpoint('POST', '/finance/schemes'),
+    /** GET `?search&sectorId&category&status&page&pageSize`. */
+    COURSES: endpoint('GET', '/finance/courses'),
+    /** GET `?courseId=`: with the chosen course's Course Master delivery. */
+    COURSE_FORM: endpoint('GET', '/finance/courses/form'),
+    COURSE_ADD: endpoint('POST', '/finance/courses')
   },
 
   /** In-Principal Approvals (Ipa; IpaSign / IpaPublish strict). Edits send the IPA's concurrencyStamp as If-Match. */

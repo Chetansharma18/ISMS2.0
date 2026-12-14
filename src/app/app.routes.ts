@@ -777,6 +777,13 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/finance',
+    loadComponent: () =>
+      import('./features/finance/finance-page.component').then(
+        (m) => m.FinancePageComponent
+      )
+  },
+  {
     path: '**',
     redirectTo: ''
   }

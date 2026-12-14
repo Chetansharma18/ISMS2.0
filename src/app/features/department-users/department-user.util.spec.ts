@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import {
+  blocksOf,
+  detailToRow,
+  districtsOf,
+  emptyOicForm,
+  locationText,
+  oicFormErrors,
+  oicFormFrom,
+  toDepartmentUserDetail,
+  toDepartmentUserRow,
+  toOicFormOptions,
+  toOicRequest,
+  toUserLookup,
+  upsertOic
+} from './department-user.util';
+
+const OIC = {
+  id: 7, departmentUserId: 3, designation: { id: 1, name: 'Scheme OIC' }, oicName: 'Officer 1', officeMobile: '9876543210',
+  officeEmail: 'o1@example.org', office: 'Office 1', scheme: { id: 2, name: 'Scheme 1' }, state: { id: 1, name: 'Rajasthan' },
+  district: { id: 5, name: 'Jaipur' }, block: { id: 9, name: 'Sanganer' }, isActive: true, createdAt: '2026-12-01T10:00:00',
+  updatedAt: null, createdBy: { id: 1000, name: 'Admin' }, lastModifiedBy: null
+};
+
+const OPTIONS = toOicFormOptions({
+  designations: [{ id: 1, name: 'Scheme OIC' }],
+  schemes: [{ id: 2, name: 'Scheme 1' }],
+  states: [{ id: 1, name: 'Rajasthan' }, { id: 2, name: 'Gujarat' }],
+  districts: [{ id: 5, name: 'Jaipur', stateId: 1 }, { id: 6, name: 'Surat', stateId: 2 }],
+  blocks: [{ id: 9, name: 'Sanganer', districtId: 5 }]
+});
+
+describe('department user util', () => {
+  it('reads the SSO lookup (backend camelCase "ssoid")', () => {
+    const u = toUserLookup({ userId: 1001, ssoid: 'OFFICER.ONE', name: 'Officer One', email: null, roles: ['User'], departmentUserId: null });
+    expect(u).toMatchObject({ userId: 1001, ssoId: 'OFFICER.ONE', email: '', roles: ['User'], departmentUserId: null });
+  });
+
+  it('reads a list row with its schemes and districts as { id, name }', () => {
+    const row = toDepartmentUserRow({ id: 3, userId: 1001, ssoid: 'OFFICER.ONE', schemes: [{ id: 2, name: 'Scheme 1' }], districts: [], oicCount: 2, activeOicCount: 1, isActive: true }, 4);
+    expect(row).toMatchObject({ sNo: 5, id: 3, ssoId: 'OFFICER.ONE', oicCount: 2, activeOicCount: 1, schemes: [{ id: 2, name: 'Scheme 1' }] });
+  });
+
+  it('reads a detail and turns it into the list row', () => {
+    const d = toDepartmentUserDetail({ id: 3, userId: 1001, ssoid: 'OFFICER.ONE', name: 'Officer One', isActive: true, oicDetails: [OIC, { ...OIC, id: 8, isActive: false, district: { id: 6, name: 'Surat' } }] });
+    expect(d.oicDetails).toHaveLength(2);
+    expect(d.oicDetails[0].lastModifiedBy).toEqual({ id: 1000, name: 'Admin' });
+    expect(detailToRow(d, 1)).toMatchObject({ oicCount: 2, activeOicCount: 1, districts: [{ id: 5, name: 'Jaipur' }] });
+  });
+
+  it('filters districts by state and blocks by district', () => {
+    expect(districtsOf(OPTIONS, '2').map(d => d.name)).toEqual(['Surat']);
+    expect(districtsOf(OPTIONS, '').length).toBe(2);
+    expect(blocksOf(OPTIONS, '5').map(b => b.name)).toEqual(['Sanganer']);
+    expect(blocksOf(OPTIONS, '')).toEqual([]);
+  });
+
+  it('checks the form like the backend', () => {
+    expect(oicFormErrors(emptyOicForm())).toMatchObject({ oicName: expect.any(String), schemeId: expect.any(String) });
+    const bad = { ...emptyOicForm('Officer 1'), districtId: '5', officeMobile: '12345', officeEmail: 'x@' };
+    expect(Object.keys(oicFormErrors(bad)).sort()).toEqual(['officeEmail', 'officeMobile']);
+    expect(oicFormErrors({ ...emptyOicForm('Officer 1'), schemeId: '2' })).toEqual({});
+  });
+
+  it('round-trips a mapping through the form into the request', () => {
+    const o = toDepartmentUserDetail({ oicDetails: [OIC] }).oicDetails[0];
+    const values = oicFormFrom(o);
+    expect(values).toMatchObject({ designationId: '1', schemeId: '2', stateId: '1', districtId: '5', blockId: '9' });
+    expect(toOicRequest({ ...values, office: '  ' })).toMatchObject({ designationId: 1, schemeId: 2, blockId: 9, office: null, isActive: true });
+    expect(locationText(o)).toBe('Jaipur / Sanganer');
+    expect(locationText({ ...o, block: null, district: null })).toBe('Rajasthan');
+  });
+
+  it('replaces a saved mapping or adds a new one first', () => {
+    const list = toDepartmentUserDetail({ oicDetails: [OIC] }).oicDetails;
+    expect(upsertOic(list, { ...list[0], oicName: 'Renamed' })[0].oicName).toBe('Renamed');
+    expect(upsertOic(list, { ...list[0], id: 99 }).map(o => o.id)).toEqual([99, 7]);
+  });
+});

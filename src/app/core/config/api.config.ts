@@ -469,11 +469,30 @@ export const API_ENDPOINTS = {
   USERS: crud('/users'),
   /** GET /users/sso/{ssoId}: the portal user with this SSO ID (with roles), 404 when there is none. */
   USER_BY_SSO: { GET: endpoint('GET', (ssoId: string | number) => `/users/sso/${encodeURIComponent(String(ssoId))}`) },
-  /** Department users: SSO ID mapped to a role, designation, schemes, districts and blocks (activated separately). */
+  /**
+   * Department users (backend DepartmentUsers) and their OIC mappings (DepartmentOicDetails). No delete: switch off.
+   * Section 1: LOOKUP `?ssoId` finds the portal user; ADD `{ ssoId }` makes them a department user.
+   * Section 2: GET `{id}` has their OIC mappings; OIC_FORM gives every dropdown in one answer.
+   */
   DEPARTMENT_USERS: {
-    ...crud('/department-users'),
-    /** POST: checks the SSO ID exists as a portal user, assigns the role and marks the record active. */
-    ACTIVATE: endpoint('POST', (id: string | number) => `/department-users/${encodeURIComponent(String(id))}/activate`)
+    /** GET `?page&pageSize&search&isActive&designationId&schemeId&districtId`; `filter=true` adds `availableFilters`. */
+    LIST: endpoint('GET', '/department-users'),
+    GET: endpoint('GET', byId('/department-users')),
+    LOOKUP: endpoint('GET', '/department-users/lookup'),
+    ADD: endpoint('POST', '/department-users'),
+    SET_STATUS: endpoint('PATCH', (id: string | number) => `${byId('/department-users')(id)}/status`),
+    OIC_FORM: endpoint('GET', '/department-users/oic/form'),
+    ADD_OIC: endpoint('POST', (id: string | number) => `${byId('/department-users')(id)}/oic`),
+    /** id = `{departmentUserId}/{oicId}`. */
+    UPDATE_OIC: endpoint('PUT', (ids: string | number) => {
+      const [userId, oicId] = String(ids).split('/');
+      return `${byId('/department-users')(userId)}/oic/${encodeURIComponent(oicId)}`;
+    }),
+    /** id = `{departmentUserId}/{oicId}`. */
+    SET_OIC_STATUS: endpoint('PATCH', (ids: string | number) => {
+      const [userId, oicId] = String(ids).split('/');
+      return `${byId('/department-users')(userId)}/oic/${encodeURIComponent(oicId)}/status`;
+    })
   },
   /** SSO directory lookup by SSO ID */
   SSO_DIRECTORY: readOnly('/sso/users'),

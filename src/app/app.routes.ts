@@ -431,7 +431,7 @@ export const routes: Routes = [
       )
   },
   {
-    // Department users (backend /api/department-users): SSO ID -> role, designation, schemes, districts, blocks.
+    // Department users (backend /api/department-users): find a portal user by SSO ID, then map them as OIC.
     path: 'admin/department-users',
     loadComponent: () =>
       import('./features/department-users/department-users-page.component').then(

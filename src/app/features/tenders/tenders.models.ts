@@ -113,6 +113,11 @@ export interface EoiFormData {
   attachments: EoiAttachment[];
   documents: string[];
   annexures: string[];
+  /**
+   * Documents / annexures the admin made optional on this EOI (names, lower case). Every listed document is
+   * mandatory unless named here: new ones start mandatory and the admin can untick them.
+   */
+  optionalDocuments?: string[];
   publishFields?: DynamicFormField[];
   uploadFields?: DynamicFormField[];
   customFields?: DynamicFormField[];

@@ -5,6 +5,7 @@ import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem, DynamicFormField }
 import { DocumentViewerService } from '../../../core/services/document-viewer.service';
 import { ButtonComponent, DropdownComponent, IconComponent, InputDirective, formatInr } from '../../../shared';
 import { CustomFormFieldsComponent } from './custom-form-fields.component';
+import { isDocumentMandatory, schemeCategoriesOf, setDocumentMandatory } from '../services/eoi-config.util';
 import {
   formatBytes,
   getTodayKolkataDate,
@@ -83,13 +84,17 @@ import {
             multiple
             searchable
             inputId="eoiSchemeCategorySelect"
-            [options]="schemeCategoryOptions()"
+            [options]="schemeCategoryChoices()"
             [values]="selectedSchemeCategories()"
             (valuesChange)="onSchemeCategoriesChange($event)"
-            placeholder="-- Select Scheme Category --"
+            [disabled]="!data().scheme"
+            [placeholder]="data().scheme ? '-- Select Scheme Category --' : 'Select a scheme first'"
             [invalid]="hasError('schemeCategory')"
             class="w-full"
           />
+          @if (data().scheme && schemeCategoryChoices().length === 0) {
+            <p class="text-xs text-slate-500 mt-1">This scheme has no active Scheme Category in Scheme Master.</p>
+          }
           @if (hasError('schemeCategory')) {
             <p class="text-xs text-red-500 font-medium mt-1">{{ getError('schemeCategory') }}</p>
           }
@@ -441,14 +446,18 @@ import {
                         </span>
                       </div>
 
-                      @if (isDocMandatory(doc)) {
-                        <span
-                          class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0"
-                          title="Mandatory document requirements cannot be removed."
-                        >
-                          Mandatory
-                        </span>
-                      } @else {
+                      <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
+                        title="Applicants must upload a mandatory document before they can submit.">
+                        <input
+                          type="checkbox"
+                          class="h-4 w-4 cursor-pointer accent-primary"
+                          [checked]="isMandatoryOnEoi(doc)"
+                          (change)="setMandatoryOnEoi(doc, $any($event.target).checked)"
+                          [attr.aria-label]="'Mandatory: ' + doc"
+                        />
+                        <span>Mandatory</span>
+                      </label>
+                      @if (!isDocMandatory(doc)) {
                         <button
                           appButton
                           variant="ghost"
@@ -513,14 +522,18 @@ import {
                         </span>
                       </div>
 
-                      @if (isAnnexureMandatory(ann)) {
-                        <span
-                          class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0"
-                          title="Mandatory annexure formats cannot be removed."
-                        >
-                          Mandatory
-                        </span>
-                      } @else {
+                      <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
+                        title="Applicants must upload a mandatory annexure before they can submit.">
+                        <input
+                          type="checkbox"
+                          class="h-4 w-4 cursor-pointer accent-primary"
+                          [checked]="isMandatoryOnEoi(ann)"
+                          (change)="setMandatoryOnEoi(ann, $any($event.target).checked)"
+                          [attr.aria-label]="'Mandatory: ' + ann"
+                        />
+                        <span>Mandatory</span>
+                      </label>
+                      @if (!isAnnexureMandatory(ann)) {
                         <button
                           appButton
                           variant="ghost"
@@ -674,6 +687,29 @@ export class ConfigureEoiFormComponent {
     this.externalVersion();
     return (this.data()?.schemeCategory ?? '').split(',').map(s => s.trim()).filter(Boolean);
   });
+
+  /**
+   * The Scheme Category choices: the selected scheme's own categories (Scheme Master), plus any category the EOI
+   * already has (an older EOI may hold one the scheme no longer lists).
+   */
+  readonly schemeCategoryChoices = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    const own = schemeCategoriesOf(this.schemeMasterItems(), this.data()?.scheme ?? '', this.schemeCategoryOptions());
+    const extra = this.selectedSchemeCategories().filter(c => !own.some(o => o.toLowerCase() === c.toLowerCase()));
+    return [...own, ...extra];
+  });
+
+  /** Whether applicants must upload this document / annexure (ticked unless the admin unticked it). */
+  protected isMandatoryOnEoi(name: string): boolean {
+    this.formVersion();
+    return isDocumentMandatory(this.data(), name);
+  }
+
+  protected setMandatoryOnEoi(name: string, mandatory: boolean): void {
+    setDocumentMandatory(this.data(), name, mandatory);
+    this.notifyMutation('documents');
+  }
 
   onSchemeCategoriesChange(values: string[]): void {
     this.data().schemeCategory = values.join(', ');
@@ -1053,7 +1089,9 @@ export class ConfigureEoiFormComponent {
     // The dropdown is one-way bound ([value]): keep the chosen scheme in the form model.
     this.data().scheme = schemeName ?? '';
     if (!schemeName) {
-      // Clear the values that come from the scheme (fees, Scheme Category and EOI Category are typed on the EOI).
+      // Clear the values that come from the scheme (fees and EOI Category are typed on the EOI).
+      this.data().schemeCategory = '';
+      this.data().optionalDocuments = [];
       this.data().documents = [];
       this.data().annexures = [];
       this.data().documentFiles = {};
@@ -1062,6 +1100,10 @@ export class ConfigureEoiFormComponent {
       return;
     }
 
+    // Scheme Category: every category of the scheme, all ticked (the admin can untick some).
+    this.data().schemeCategory = schemeCategoriesOf(this.schemeMasterItems(), schemeName, this.schemeCategoryOptions()).join(', ');
+    // The new scheme's documents and annexures all start mandatory.
+    this.data().optionalDocuments = [];
     // EMD Fee and Process Fee are typed on the EOI (the scheme no longer has them).
     // Auto-fill required documents from Doc Master
     const masterList = this.docMasterItems();

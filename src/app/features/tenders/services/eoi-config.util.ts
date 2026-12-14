@@ -239,6 +239,7 @@ export function detailToForm(detail: EoiDetail): EoiFormData {
       })),
     documents: [...(scheme.requiredDocs ?? [])],
     annexures: [...(scheme.annexures ?? [])],
+    optionalDocuments: (detail.requiredDocuments ?? []).filter(d => !d.isMandatory).map(d => d.name.trim().toLowerCase()),
     publishFields: JSON.parse(JSON.stringify(detail.publishFields ?? [])),
     uploadFields: JSON.parse(JSON.stringify(detail.uploadFields ?? [])),
     documentFiles: {},
@@ -257,7 +258,8 @@ function documentInputs(
   names: string[],
   masters: EoiDocumentOption[],
   link: 'docMasterId' | 'annexureMasterId',
-  existing: EoiDetail | null
+  existing: EoiDetail | null,
+  form: Pick<EoiFormData, 'optionalDocuments'>
 ): EoiRequiredDocumentInput[] {
   return names
     .map(n => n.trim())
@@ -265,10 +267,40 @@ function documentInputs(
     .map(name => {
       const master = masters.find(m => sameName(m.name, name));
       const previous = existing?.requiredDocuments.find(d => sameName(d.name, name));
+      const isMandatory = isDocumentMandatory(form, name);
       return master
-        ? { id: previous?.id ?? null, [link]: master.id }
-        : { id: previous?.id ?? null, name, category: link === 'annexureMasterId' ? ANNEXURE_CATEGORY : null };
+        ? { id: previous?.id ?? null, [link]: master.id, isMandatory }
+        : { id: previous?.id ?? null, name, category: link === 'annexureMasterId' ? ANNEXURE_CATEGORY : null, isMandatory };
     });
+}
+
+/** Whether applicants must upload this document / annexure: yes unless the admin unticked it on the EOI. */
+export function isDocumentMandatory(form: Pick<EoiFormData, 'optionalDocuments'>, name: string): boolean {
+  const key = (name ?? '').trim().toLowerCase();
+  return !(form.optionalDocuments ?? []).includes(key);
+}
+
+/** Ticks or unticks "Mandatory" for one document / annexure (by name). */
+export function setDocumentMandatory(form: Pick<EoiFormData, 'optionalDocuments'>, name: string, mandatory: boolean): void {
+  const key = (name ?? '').trim().toLowerCase();
+  const rest = (form.optionalDocuments ?? []).filter(n => n !== key);
+  form.optionalDocuments = mandatory || !key ? rest : [...rest, key];
+}
+
+/**
+ * The Scheme Categories of a scheme (its Scheme Master categories, "Rajvik, samarth"), limited to the active ones
+ * the form offers when that list is known.
+ */
+export function schemeCategoriesOf(
+  schemes: readonly Pick<SchemeMasterItem, 'schemeName' | 'schemeCategory'>[],
+  schemeName: string,
+  active: readonly string[] = []
+): string[] {
+  const scheme = schemes.find(s => sameName(s.schemeName ?? '', schemeName ?? ''));
+  const own = (scheme?.schemeCategory ?? '').split(',').map(c => c.trim()).filter(Boolean);
+  const unique = own.filter((c, i) => own.findIndex(o => sameName(o, c)) === i);
+  if (active.length === 0) return unique;
+  return unique.filter(c => active.some(a => sameName(a, c)));
 }
 
 /**
@@ -299,8 +331,8 @@ export function formToRequest(
     isFeeExempted: !!form.isFeeExempted,
     saveAsDraft,
     requiredDocuments: [
-      ...documentInputs(form.documents ?? [], options?.documents ?? [], 'docMasterId', existing),
-      ...documentInputs(form.annexures ?? [], options?.annexures ?? [], 'annexureMasterId', existing)
+      ...documentInputs(form.documents ?? [], options?.documents ?? [], 'docMasterId', existing, form),
+      ...documentInputs(form.annexures ?? [], options?.annexures ?? [], 'annexureMasterId', existing, form)
     ],
     publishFields: form.publishFields ?? [],
     uploadFields: form.uploadFields ?? []

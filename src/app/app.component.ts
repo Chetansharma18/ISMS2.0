@@ -86,7 +86,8 @@ import { ChatbotWidgetComponent } from './core/layout/chatbot/chatbot-widget.com
             </div>
           }
 
-          <main class="main-workspace flex-1 min-w-0 overflow-y-auto flex flex-col">
+          <!-- pb-24: room below the last content (a table's Next button) so the help chat button (fixed bottom-right) never covers it -->
+          <main class="main-workspace flex-1 min-w-0 overflow-y-auto flex flex-col pb-24 print:pb-0">
             <router-outlet></router-outlet>
           </main>
         </div>

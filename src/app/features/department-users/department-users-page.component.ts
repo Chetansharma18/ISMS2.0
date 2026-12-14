@@ -297,7 +297,7 @@ const LIST_PAGE_SIZE = 10;
             <div>
               <label class="mb-1 block font-medium text-slate-700" for="oic-designation">Designation</label>
               <app-dropdown inputId="oic-designation" [searchable]="true" [clearable]="true" placeholder="Select designation"
-                [options]="designationOptions()" [value]="form().designationId" (valueChange)="patch('designationId', $event ?? '')" [invalid]="!!err('designationId')" />
+                [options]="designationOptions()" [value]="form().designationId" (valueChange)="patch('designationId', $event)" [invalid]="!!err('designationId')" />
               @if (err('designationId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('designationId') }}</p> }
             </div>
             <div>
@@ -323,26 +323,26 @@ const LIST_PAGE_SIZE = 10;
             <div>
               <label class="mb-1 block font-medium text-slate-700" for="oic-scheme">Scheme</label>
               <app-dropdown inputId="oic-scheme" [searchable]="true" [clearable]="true" placeholder="All schemes"
-                [options]="schemeOptions()" [value]="form().schemeId" (valueChange)="patch('schemeId', $event ?? '')" [invalid]="!!err('schemeId')" />
+                [options]="schemeOptions()" [value]="form().schemeId" (valueChange)="patch('schemeId', $event)" [invalid]="!!err('schemeId')" />
               @if (err('schemeId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('schemeId') }}</p> }
             </div>
             <div>
               <label class="mb-1 block font-medium text-slate-700" for="oic-state">State</label>
               <app-dropdown inputId="oic-state" [searchable]="true" [clearable]="true" placeholder="Select state"
-                [options]="stateOptions()" [value]="form().stateId" (valueChange)="pickState($event ?? '')" [invalid]="!!err('stateId')" />
+                [options]="stateOptions()" [value]="form().stateId" (valueChange)="pickState($event)" [invalid]="!!err('stateId')" />
               @if (err('stateId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('stateId') }}</p> }
             </div>
             <div>
               <label class="mb-1 block font-medium text-slate-700" for="oic-district">District</label>
               <app-dropdown inputId="oic-district" [searchable]="true" [clearable]="true" placeholder="Whole state"
-                [options]="districtOptions()" [value]="form().districtId" (valueChange)="pickDistrict($event ?? '')" [invalid]="!!err('districtId')" />
+                [options]="districtOptions()" [value]="form().districtId" (valueChange)="pickDistrict($event)" [invalid]="!!err('districtId')" />
               @if (err('districtId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('districtId') }}</p> }
             </div>
             <div>
               <label class="mb-1 block font-medium text-slate-700" for="oic-block">Block</label>
               <app-dropdown inputId="oic-block" [searchable]="true" [clearable]="true"
                 [placeholder]="form().districtId ? 'Whole district' : 'Select a district first'" [disabled]="!form().districtId"
-                [options]="blockOptions()" [value]="form().blockId" (valueChange)="patch('blockId', $event ?? '')" [invalid]="!!err('blockId')" />
+                [options]="blockOptions()" [value]="form().blockId" (valueChange)="patch('blockId', $event)" [invalid]="!!err('blockId')" />
               @if (err('blockId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('blockId') }}</p> }
             </div>
             <div class="sm:col-span-2">

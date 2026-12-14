@@ -553,6 +553,136 @@ export const API_ENDPOINTS = {
     REFUND: endpoint('POST', '/payments/refunds')
   },
 
+  /**
+   * Dynamic Report (backend Features/Reports). Permissions are decided by the backend: `meta.actions` (design, manage,
+   * runLog, dataSources) and each report's `actions` (run, download, saveMyView, copy, edit, share, archive, delete,
+   * template, pin). Edits send the report's concurrencyStamp as If-Match.
+   */
+  REPORTS: {
+    /** Types (with their sections), operators per field type, aggregates, relative periods, chart types, formats, limits. */
+    META: endpoint('GET', '/reports/meta'),
+    /** Reports pinned to the sidebar that the caller may use. */
+    MENU: endpoint('GET', '/reports/menu'),
+    /** `?tab=mine|shared|templates|all&search=&category=&page=&pageSize=` */
+    LIST: endpoint('GET', '/reports'),
+    /** `{ name, nameHi, sourceCode, type, category, definition, status }` */
+    CREATE: endpoint('POST', '/reports'),
+    /** `{ sourceCode, type, definition, level, k0, k1, prompts }`: an unsaved definition on live data. */
+    PREVIEW: endpoint('POST', '/reports/preview'),
+    GET: endpoint('GET', byId('/reports')),
+    UPDATE: endpoint('PUT', byId('/reports')),
+    DELETE: endpoint('DELETE', byId('/reports')),
+    COPY: endpoint('POST', (id: string | number) => `${byId('/reports')(id)}/copy`),
+    /** `{ roleIds }` */
+    SHARES: endpoint('PUT', (id: string | number) => `${byId('/reports')(id)}/shares`),
+    /** `{ status, isTemplate, templateStage, pinnedInMenu }` */
+    STATUS: endpoint('PUT', (id: string | number) => `${byId('/reports')(id)}/status`),
+    /** `?level=&k0=&k1=&page=&pageSize=&view=&prompts=&lang=` (k0 / k1 / prompts are JSON). */
+    RUN: endpoint('GET', (id: string | number) => `${byId('/reports')(id)}/run`),
+    /** `?format=pdf|docx|xlsx|csv&scope=level|full` plus the run parameters. */
+    EXPORT: endpoint('GET', (id: string | number) => `${byId('/reports')(id)}/export`),
+    /** `{ name, headingEn, headingHi, hiddenColumns, filterValues, isDefault }` */
+    VIEWS: endpoint('POST', (id: string | number) => `${byId('/reports')(id)}/views`),
+    /** Key: `{reportId}/views/{viewId}`. */
+    VIEW_UPDATE: endpoint('PUT', (key: string | number) => `/reports/${key}`),
+    VIEW_DELETE: endpoint('DELETE', (key: string | number) => `/reports/${key}`),
+    SOURCES: endpoint('GET', '/reports/sources'),
+    /** `?lang=`: the fields of a source with their operators and aggregates. */
+    SOURCE_FIELDS: endpoint('GET', (code: string | number) => `/reports/sources/${encodeURIComponent(String(code))}`),
+    /** The values of a groupable field the caller may see (for filter dropdowns). Key: `{code}/lookups/{field}`. */
+    LOOKUP: endpoint('GET', (key: string | number) => `/reports/sources/${key}`),
+    /** `?reportId=&user=&kind=&outcome=&from=&to=&page=&pageSize=` */
+    RUNS: endpoint('GET', '/reports/runs'),
+    MY_RUNS: endpoint('GET', '/reports/runs/me')
+  },
+  /**
+   * Messaging System (backend Features/Messaging). MessageTemplates: categories and templates; MessageLog: the log.
+   * My preferences: any signed-in user. Edits send the record's concurrencyStamp as If-Match.
+   */
+  MESSAGING: {
+    /** The workflow steps that send messages, their {fields} and a slot per channel (saved template or default text). */
+    STEPS: endpoint('GET', '/messaging/steps'),
+    CATEGORIES: endpoint('GET', '/messaging/categories'),
+    CREATE_CATEGORY: endpoint('POST', '/messaging/categories'),
+    UPDATE_CATEGORY: endpoint('PUT', byId('/messaging/categories')),
+    /** `?eventCode=&channel=&categoryId=` */
+    TEMPLATES: endpoint('GET', '/messaging/templates'),
+    TEMPLATE: endpoint('GET', byId('/messaging/templates')),
+    CREATE_TEMPLATE: endpoint('POST', '/messaging/templates'),
+    UPDATE_TEMPLATE: endpoint('PUT', byId('/messaging/templates')),
+    DELETE_TEMPLATE: endpoint('DELETE', byId('/messaging/templates')),
+    /** `{ eventCode, channel, subject, body }`: the text with sample values, SMS parts and what stops a save. */
+    PREVIEW: endpoint('POST', '/messaging/templates/preview'),
+    /** `?channel=&category=&eventCode=&status=&recipient=&from=&to=&page=&pageSize=` */
+    LOG: endpoint('GET', '/messaging/log'),
+    RESEND: endpoint('POST', (id: string | number) => `/messaging/log/${encodeURIComponent(String(id))}/resend`),
+    MY_PREFERENCES: endpoint('GET', '/messaging/my-preferences'),
+    /** `{ items: [{ categoryId, channel, enabled }] }` */
+    SAVE_MY_PREFERENCES: endpoint('PUT', '/messaging/my-preferences')
+  },
+  /**
+   * Grievance Redressal (backend Features/Grievances). Any signed-in user raises and follows their own tickets; the desk
+   * needs GrievanceManagement. Each ticket's `actions` say which steps the caller may take. Steps send the ticket's
+   * concurrencyStamp as If-Match.
+   */
+  GRIEVANCES: {
+    /** Schemes, issue types, statuses, priorities, attachment rules, text limits, `canManage`. */
+    OPTIONS: endpoint('GET', '/grievances/options'),
+    /** `?status=&issueType=&schemeId=&search=&from=&to=&page=&pageSize=` (schemeId 0: general) */
+    MINE: endpoint('GET', '/grievances/mine'),
+    /** multipart: `schemeId, issueType, title, description, file` */
+    RAISE: endpoint('POST', '/grievances'),
+    /** Desk: `?status=&issueType=&schemeId=&priority=&assigned=me|none|{ssoId}&search=&from=&to=&page=&pageSize=` */
+    DESK: endpoint('GET', '/grievances'),
+    /** Desk: the officers a ticket can be assigned to. */
+    OFFICERS: endpoint('GET', '/grievances/officers'),
+    GET: endpoint('GET', byId('/grievances')),
+    ATTACHMENT: endpoint('GET', (id: string | number) => `${byId('/grievances')(id)}/attachment`),
+    /** `{ comment }` */
+    ADD_INFO: endpoint('POST', (id: string | number) => `${byId('/grievances')(id)}/add-info`),
+    REOPEN: endpoint('POST', (id: string | number) => `${byId('/grievances')(id)}/reopen`),
+    CLOSE: endpoint('POST', (id: string | number) => `${byId('/grievances')(id)}/close`),
+    /** `{ assigneeSsoId, priority, comment }` */
+    ASSIGN: endpoint('POST', (id: string | number) => `${byId('/grievances')(id)}/assign`),
+    /** `{ comment, internal }` */
+    REPLY: endpoint('POST', (id: string | number) => `${byId('/grievances')(id)}/reply`),
+    RESOLVE: endpoint('POST', (id: string | number) => `${byId('/grievances')(id)}/resolve`)
+  },
+  /**
+   * Chatbot (backend Features/Chatbot). The chat is open to everyone (signed-in users also get their own grievance and
+   * application status). The admin part needs ChatbotManage; knowledge-base edits send concurrencyStamp as If-Match.
+   */
+  CHATBOT: {
+    /** `?sessionKey=&language=en|hi`: greeting, suggested questions and the session key. */
+    START: endpoint('GET', '/chatbot/start'),
+    /** `{ sessionKey, text, language }` */
+    ASK: endpoint('POST', '/chatbot/ask'),
+    /** `{ sessionKey, messageId, helpful }` */
+    FEEDBACK: endpoint('POST', '/chatbot/feedback'),
+    /** `?search=&category=` */
+    FAQS: endpoint('GET', '/chatbot/admin/faqs'),
+    CREATE_FAQ: endpoint('POST', '/chatbot/admin/faqs'),
+    UPDATE_FAQ: endpoint('PUT', byId('/chatbot/admin/faqs')),
+    DELETE_FAQ: endpoint('DELETE', byId('/chatbot/admin/faqs')),
+    /** `{ text, language }`: what the bot would answer, with the scores (nothing saved). */
+    TEST: endpoint('POST', '/chatbot/admin/test'),
+    /** `?kind=&unanswered=&search=&from=&to=&page=&pageSize=` */
+    LOG: endpoint('GET', '/chatbot/admin/log')
+  },
+  /** Data Source Master, layouts and limits of Dynamic Report (ReportSourceManage). */
+  REPORTS_ADMIN: {
+    SOURCES: endpoint('GET', '/reports/admin/sources'),
+    CREATE_SOURCE: endpoint('POST', '/reports/admin/sources'),
+    SOURCE: endpoint('GET', (code: string | number) => `/reports/admin/sources/${encodeURIComponent(String(code))}`),
+    UPDATE_SOURCE: endpoint('PUT', (code: string | number) => `/reports/admin/sources/${encodeURIComponent(String(code))}`),
+    REFRESH_FIELDS: endpoint('POST', (code: string | number) => `/reports/admin/sources/${encodeURIComponent(String(code))}/refresh-fields`),
+    ENTITIES: endpoint('GET', '/reports/admin/entities'),
+    LAYOUTS: endpoint('GET', '/reports/admin/layouts'),
+    UPDATE_LAYOUT: endpoint('PUT', byId('/reports/admin/layouts')),
+    SETTINGS: endpoint('GET', '/reports/admin/settings'),
+    UPDATE_SETTINGS: endpoint('PUT', '/reports/admin/settings')
+  },
+
   // Public news & announcements
   NEWS: {
     LIST: endpoint('GET', '/news'),

@@ -537,6 +537,100 @@ export const routes: Routes = [
     ]
   },
   {
+    // Messaging System (backend /api/messaging): templates per workflow step and categories.
+    path: 'admin/messaging',
+    loadComponent: () =>
+      import('./features/messaging/messaging-admin-page.component').then(
+        (m) => m.MessagingAdminPageComponent
+      )
+  },
+  {
+    // Chatbot (backend /api/chatbot/admin): knowledge base, questions asked, test.
+    path: 'admin/chatbot',
+    loadComponent: () =>
+      import('./features/chatbot/chatbot-admin-page.component').then(
+        (m) => m.ChatbotAdminPageComponent
+      )
+  },
+  {
+    // Message log (backend /api/messaging/log): every message queued, with filters and resend.
+    path: 'admin/message-log',
+    loadComponent: () =>
+      import('./features/messaging/message-log-page.component').then(
+        (m) => m.MessageLogPageComponent
+      )
+  },
+  {
+    path: 'admin/messaging/templates/:event/:channel',
+    loadComponent: () =>
+      import('./features/messaging/message-template-editor.component').then(
+        (m) => m.MessageTemplateEditorComponent
+      )
+  },
+  {
+    // Every signed-in user: which message categories reach them on which channel.
+    path: 'message-settings',
+    loadComponent: () =>
+      import('./features/messaging/my-message-settings.component').then(
+        (m) => m.MyMessageSettingsComponent
+      )
+  },
+  {
+    // Dynamic Report (backend /api/reports): list, viewer, designer, run log, Data Source Master.
+    path: 'reports',
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/reports/pages/reports-list-page.component').then(
+            (m) => m.ReportsListPageComponent
+          )
+      },
+      {
+        path: 'new',
+        loadComponent: () =>
+          import('./features/reports/pages/report-designer.component').then(
+            (m) => m.ReportDesignerComponent
+          )
+      },
+      {
+        path: 'runs',
+        loadComponent: () =>
+          import('./features/reports/pages/report-runs-page.component').then(
+            (m) => m.ReportRunsPageComponent
+          )
+      },
+      {
+        path: 'data-sources',
+        loadComponent: () =>
+          import('./features/reports/pages/report-sources-page.component').then(
+            (m) => m.ReportSourcesPageComponent
+          )
+      },
+      {
+        path: 'data-sources/:code',
+        loadComponent: () =>
+          import('./features/reports/pages/report-source-detail.component').then(
+            (m) => m.ReportSourceDetailComponent
+          )
+      },
+      {
+        path: ':id/edit',
+        loadComponent: () =>
+          import('./features/reports/pages/report-designer.component').then(
+            (m) => m.ReportDesignerComponent
+          )
+      },
+      {
+        path: ':id',
+        loadComponent: () =>
+          import('./features/reports/pages/report-viewer.component').then(
+            (m) => m.ReportViewerComponent
+          )
+      }
+    ]
+  },
+  {
     // The field officer's SDC inspections (backend /api/sdc/inspections).
     path: 'sdc-inspections',
     children: [

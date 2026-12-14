@@ -92,6 +92,10 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
 
   /** Holiday list (/api/holidays): dated holidays for working-day counts, with backend filters and a date field. */
   Holidays: { route: '/admin/holidays', icon: 'calendar' },
+  // Category: finance. One Finance Master screen, a tab per table.
+  FinanceSchemes: { route: '/admin/finance', icon: 'clipboard', query: { tab: 'schemes' } },
+  FinanceCourses: { route: '/admin/finance', icon: 'clipboard', query: { tab: 'courses' } },
+  FinanceApprove: { route: '/admin/finance', icon: 'check-circle', query: { tab: 'approvals' } },
   // Category: transactions
   PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' }
 };

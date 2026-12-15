@@ -19,7 +19,7 @@ import { SchemeFormState } from '../scheme-form.state';
         <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <span class="w-5 h-5 rounded-full bg-[#7C0E44] text-white flex items-center justify-center text-xs font-bold shrink-0">1</span>
-            <h2 class="text-sm sm:text-base font-bold text-slate-900 m-0">Fee Details</h2>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Fee Details</h2>
           </div>
           @if (state.procFeeRequired() && state.procFeePaid()) {
             <div class="flex items-center gap-2">
@@ -35,7 +35,7 @@ import { SchemeFormState } from '../scheme-form.state';
         </div>
 
         @if (!state.procFeeRequired()) {
-          <p class="p-4 sm:p-5 text-xs text-slate-600 m-0">No processing fee is payable for this EOI.</p>
+          <p class="p-4 sm:p-5 text-xs text-slate-600">No processing fee is payable for this EOI.</p>
         } @else if (state.procFeePaid()) {
           <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 text-xs">
             <div>
@@ -71,7 +71,7 @@ import { SchemeFormState } from '../scheme-form.state';
               <span class="text-[11.5px] text-slate-500 block mt-0.5">{{ state.processFeeInWords() }}</span>
             </div>
           </div>
-          <p class="px-4 sm:px-5 pb-4 m-0 text-[11.5px] text-slate-500 flex items-center gap-1.5">
+          <p class="px-4 sm:px-5 pb-4 text-[11.5px] text-slate-500 flex items-center gap-1.5">
             <app-icon name="info" size="xs" class="shrink-0" />
             You will be taken to the Rajasthan Payment Platform (RPP) to pay, and brought back here afterwards.
           </p>
@@ -80,7 +80,7 @@ import { SchemeFormState } from '../scheme-form.state';
 
       @if (state.procFeeError(); as message) {
         <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 space-y-2" role="alert">
-          <p class="m-0 font-medium">{{ message }}</p>
+          <p class="font-medium">{{ message }}</p>
           @if (!state.procFeePaid()) {
             <button appButton variant="outline" size="sm" [disabled]="state.isProcPaying()" (click)="state.confirmProcessFee()">
               Check payment status

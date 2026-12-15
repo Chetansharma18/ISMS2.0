@@ -272,7 +272,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
         >
           <h2
             id="footer-other-links-heading"
-            class="text-[20px] font-semibold text-white text-center font-sans m-0 mb-5"
+            class="text-[20px] font-semibold text-white text-center font-sans mb-5"
           >
             Other Important Links
           </h2>
@@ -383,7 +383,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                 Integrated Scheme Management System
               </div>
 
-              <p class="text-[13px] sm:text-[14px] text-slate-300 leading-relaxed font-sans m-0">
+              <p class="text-[13px] sm:text-[14px] text-slate-300 leading-relaxed font-sans">
                 Rajasthan Skill &amp; Livelihoods Development Corporation<br />
                 Department of Skill, Employment and Entrepreneurship<br />
                 Government of Rajasthan
@@ -392,11 +392,11 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
 
             <!-- Column 2: Important Links -->
             <div class="flex flex-col items-start text-left">
-              <h3 class="text-[16px] font-semibold text-white m-0 mb-3.5 sm:mb-4 font-sans">
+              <h3 class="text-[16px] font-semibold text-white mb-3.5 sm:mb-4 font-sans">
                 Important Links
               </h3>
 
-              <ul class="flex flex-col items-start gap-2.5 sm:gap-3 list-none p-0 m-0">
+              <ul class="flex flex-col items-start gap-2.5 sm:gap-3 list-none p-0">
                 @for (link of externalPortalLinks; track link.label) {
                   <li>
                     <a
@@ -442,7 +442,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
 
             <!-- Column 3: Help, Support & Resources -->
             <div class="flex flex-col items-start text-left">
-              <h3 class="text-[16px] font-semibold text-white m-0 mb-3.5 sm:mb-4 font-sans">
+              <h3 class="text-[16px] font-semibold text-white mb-3.5 sm:mb-4 font-sans">
                 Help &amp; Support
               </h3>
 
@@ -543,7 +543,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
         <!-- Section D: Copyright Strip -->
         <div class="border-t border-[#7C0E44]/40 bg-[#1A020E]">
           <div class="max-w-360 mx-auto px-5 sm:px-8 xl:px-12 py-3 sm:py-3.5 box-border">
-            <p class="text-[12px] sm:text-[13px] text-slate-300 text-center font-sans m-0 leading-relaxed">
+            <p class="text-[12px] sm:text-[13px] text-slate-300 text-center font-sans leading-relaxed">
               &copy; 2026 Government of Rajasthan. All rights reserved. | ISMS 2.0
             </p>
           </div>

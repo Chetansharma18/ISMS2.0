@@ -11,7 +11,6 @@ import {
   ModalComponent,
   PageShellComponent
 } from '../../../shared';
-import { environment } from '../../../../environments/environment';
 import { SdcCameraFeed, SdcMonitoringItem } from '../../../core/models/camera.model';
 
 @Component({
@@ -468,131 +467,7 @@ export class CameraSdcListComponent {
     { key: 'action', label: 'Action', align: 'center', width: 'w-36', type: 'custom' }
   ];
 
-  sdcs = signal<SdcMonitoringItem[]>(environment.useMockData ? [
-    {
-      id: 'SDC-001',
-      name: 'SDC 1',
-      code: 'SDC 001',
-      tpId: 'TP-001',
-      tpName: 'TP 1',
-      location: 'Jaipur',
-      configuredFeeds: 6,
-      cameraStatus: 'Online (6 Cameras)',
-      cameras: [
-        {
-          id: 'CAM-001-1',
-          cameraName: 'Camera 1 - Classroom 101',
-          cameraCode: 'CAM-01',
-          locationInCenter: 'Theory Room A',
-          sdcId: 'SDC-001',
-          sdcName: 'SDC 1',
-          tpName: 'TP 1',
-          branch: 'Jaipur',
-          status: 'Online'
-        },
-        {
-          id: 'CAM-001-2',
-          cameraName: 'Camera 2 - Computer Lab',
-          cameraCode: 'CAM-02',
-          locationInCenter: 'IT Domain Lab',
-          sdcId: 'SDC-001',
-          sdcName: 'SDC 1',
-          tpName: 'TP 1',
-          branch: 'Jaipur',
-          status: 'Online'
-        },
-        {
-          id: 'CAM-001-3',
-          cameraName: 'Camera 3 - Practical Workshop',
-          cameraCode: 'CAM-03',
-          locationInCenter: 'Electronics Workshop',
-          sdcId: 'SDC-001',
-          sdcName: 'SDC 1',
-          tpName: 'TP 1',
-          branch: 'Jaipur',
-          status: 'Online'
-        },
-        {
-          id: 'CAM-001-4',
-          cameraName: 'Camera 4 - Center Entrance',
-          cameraCode: 'CAM-04',
-          locationInCenter: 'Biometric Attendance Area',
-          sdcId: 'SDC-001',
-          sdcName: 'SDC 1',
-          tpName: 'TP 1',
-          branch: 'Jaipur',
-          status: 'Online'
-        },
-        {
-          id: 'CAM-001-5',
-          cameraName: 'Camera 5 - Classroom 102',
-          cameraCode: 'CAM-05',
-          locationInCenter: 'Theory Room B',
-          sdcId: 'SDC-001',
-          sdcName: 'SDC 1',
-          tpName: 'TP 1',
-          branch: 'Jaipur',
-          status: 'Online'
-        },
-        {
-          id: 'CAM-001-6',
-          cameraName: 'Camera 6 - Counseling & Admin',
-          cameraCode: 'CAM-06',
-          locationInCenter: 'Reception / Admin Office',
-          sdcId: 'SDC-001',
-          sdcName: 'SDC 1',
-          tpName: 'TP 1',
-          branch: 'Jaipur',
-          status: 'Online'
-        }
-      ]
-    },
-    {
-      id: 'SDC-002',
-      name: 'SDC 2',
-      code: 'SDC 002',
-      tpId: 'TP-001',
-      tpName: 'TP 1',
-      location: 'Ajmer',
-      configuredFeeds: 0,
-      cameraStatus: 'No Feeds Configured',
-      cameras: []
-    },
-    {
-      id: 'SDC-003',
-      name: 'SDC 3',
-      code: 'SDC 003',
-      tpId: 'TP-001',
-      tpName: 'TP 1',
-      location: 'Jodhpur',
-      configuredFeeds: 2,
-      cameraStatus: 'Online (2 Cameras)',
-      cameras: [
-        {
-          id: 'CAM-003-1',
-          cameraName: 'Camera 1 - Main Classroom',
-          cameraCode: 'CAM-01',
-          locationInCenter: 'Domain Training Room',
-          sdcId: 'SDC-003',
-          sdcName: 'SDC 3',
-          tpName: 'TP 1',
-          branch: 'Jodhpur',
-          status: 'Online'
-        },
-        {
-          id: 'CAM-003-2',
-          cameraName: 'Camera 2 - Domain Practical Lab',
-          cameraCode: 'CAM-02',
-          locationInCenter: 'Practical Lab',
-          sdcId: 'SDC-003',
-          sdcName: 'SDC 3',
-          tpName: 'TP 1',
-          branch: 'Jodhpur',
-          status: 'Online'
-        }
-      ]
-    }
-  ] : []);
+  sdcs = signal<SdcMonitoringItem[]>([]);
 
   searchQuery = signal('');
 

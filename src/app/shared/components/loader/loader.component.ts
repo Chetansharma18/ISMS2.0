@@ -1,6 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpContextToken } from '@angular/common/http';
+import { SkeletonComponent, SkeletonShape } from '../skeleton/skeleton.component';
+
+/**
+ * Activities that load content into a page or a section: they show a filler shaped like that content (a table's rows,
+ * a record's label / value pairs, cards) instead of a spinner. Work in progress (submit, sign, upload, sign-in) keeps
+ * its animated loader, because there is no content to imitate.
+ */
+const FILLER_BY_ACTIVITY: Partial<Record<LoadingActivity, SkeletonShape>> = {
+  navigation: 'detail',
+  dashboard: 'cards',
+  'detail-page': 'detail',
+  report: 'table',
+  'fetch-records': 'table',
+  search: 'table',
+  filter: 'table',
+  pagination: 'table',
+  sorting: 'table',
+  dropdown: 'list'
+};
 
 export type LoaderVariant =
   | 'signature-flow'
@@ -200,11 +219,15 @@ export const LOADING_TARGET = new HttpContextToken<string | undefined>(() => und
   selector: 'app-loader',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, SkeletonComponent],
   host: {
     '[class.loader-inverse]': 'isInverse()'
   },
   template: `
+    @if (fillerShape(); as shape) {
+      <!-- Content loading: a filler in the shape of what is coming instead of a spinner -->
+      <app-skeleton [shape]="shape" [items]="items()" [sections]="sections()" [label]="resolvedMessage() || text() || 'Loading'" />
+    } @else {
     <div
       [ngClass]="[
         resolvedScope() === 'fullscreen' ? 'app-loading-overlay' : 'app-loader',
@@ -274,6 +297,7 @@ export const LOADING_TARGET = new HttpContextToken<string | undefined>(() => und
         }
       </div>
     </div>
+    }
   `,
   styles: [':host { display: contents; }']
 })
@@ -286,6 +310,28 @@ export class LoaderComponent {
   readonly message = input<string | null>(null);
   readonly progress = input<number | null>(null);
   readonly inverse = input<boolean>(false);
+  /**
+   * The filler's shape. By default it follows the activity (`detail-page` -> label / value pairs, `fetch-records` ->
+   * table rows, ...) for page, section and table loaders; `false` keeps the animated loader.
+   */
+  readonly skeleton = input<SkeletonShape | false | null>(null);
+  /** Filler rows / fields / cards (the shape's default when not set). */
+  readonly items = input<number | null>(null);
+  /** Detail filler: its section cards. */
+  readonly sections = input(1);
+
+  /** The filler to show, or null for the animated loader (sign-in, submit, upload, inline, modal ...). */
+  protected readonly fillerShape = computed<SkeletonShape | null>(() => {
+    const explicit = this.skeleton();
+    if (explicit === false) return null;
+    if (explicit) return explicit;
+    const scope = this.resolvedScope();
+    if (scope !== 'page' && scope !== 'section' && scope !== 'table') return null;
+    const act = this.activity();
+    if (act) return FILLER_BY_ACTIVITY[act] ?? null;
+    // Legacy `variant="content"` (a page or record loading): label / value pairs.
+    return this.variant() === 'content' ? 'detail' : null;
+  });
 
   // Backwards-compatible inputs
   readonly text = input<string>('');

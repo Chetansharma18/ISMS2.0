@@ -19,7 +19,7 @@ import { acceptOf, formatBytes, formatsOf } from '../eoi-apply.util';
     <div class="space-y-6">
 
       @if (state.applyDocuments().supporting.length === 0 && state.applyDocuments().annexures.length === 0) {
-        <p class="p-4 rounded-lg bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500 text-center m-0">
+        <p class="p-4 rounded-lg bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500 text-center">
           No documents are required for this EOI.
         </p>
       }
@@ -55,7 +55,7 @@ import { acceptOf, formatBytes, formatsOf } from '../eoi-apply.util';
             </span>
           }
           @if (errorOf(doc); as message) {
-            <p class="text-[11.5px] text-red-600 m-0 mt-1" role="alert">{{ message }}</p>
+            <p class="text-[11.5px] text-red-600 mt-1" role="alert">{{ message }}</p>
           }
         </div>
       </ng-template>

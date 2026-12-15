@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -16,7 +16,6 @@ import { TableAccessService } from '../../core/permissions/table-access.service'
 import { humanizeTableName, menuLabel, tableApiPath } from '../../core/permissions/permitted-tables.util';
 import { localTodayIso, validateFormFieldInput } from '../../shared/utils/field-validation.util';
 import type { ResourceRepository } from '../../core/services/data-engine.service';
-import { AttachmentOpenerService } from '../../core/services/attachment-opener.service';
 import {
   ButtonComponent,
   EmptyStateComponent,
@@ -36,6 +35,7 @@ import { FormSelectComponent } from '../../shared/components/form-controls/form-
 import { FormTextareaComponent } from '../../shared/components/form-controls/form-textarea/form-textarea.component';
 import { FormFileUploadComponent } from '../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
+import { TableSkeletonComponent } from '../../shared/components/table-skeleton/table-skeleton.component';
 import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
 import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
 import { TableMetadataService } from '../../core/permissions/table-metadata.service';
@@ -43,14 +43,11 @@ import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
 import { FIELD_TYPE_CHOICES } from '../dynamic-form-builder/form-manager.util';
 import {
-  ModuleAttachment,
   ModuleData,
   ModuleItem,
   ModuleRow,
   ModuleShape,
   entityName,
-  isAttachmentKey,
-  moduleAttachment,
   moduleColumns,
   moduleDefaults,
   moduleRecordFields,
@@ -60,7 +57,6 @@ import {
   toModuleItem
 } from './table-module.util';
 
-const METHOD_LABELS: Record<string, string> = { GET: 'View', POST: 'Add', PUT: 'Edit', DELETE: 'Delete' };
 
 type LoadState =
   | { status: 'idle' }
@@ -145,29 +141,10 @@ interface FormStepSummary {
     FormSelectComponent,
     FormTextareaComponent,
     FormFileUploadComponent,
-    FormSectionComponent
+    FormSectionComponent,
+    TableSkeletonComponent
   ],
   template: `
-    <!-- Attachment cell: a stored PDF opens through the API client, an external link in a new tab -->
-    <ng-template #attachmentCell let-item let-column="column">
-      @let a = attachmentOf(item, column.key);
-      @if (a) {
-        <button
-          appButton
-          variant="outline"
-          size="sm"
-          type="button"
-          [title]="a.kind === 'pdf' ? 'View PDF' : a.href"
-          (click)="openAttachment(a)"
-        >
-          <app-icon [name]="a.kind === 'pdf' ? 'document' : 'external-link'" size="sm" />
-          <span>{{ a.kind === 'pdf' ? 'View PDF' : 'Open Link' }}</span>
-        </button>
-      } @else {
-        <span class="text-slate-400">-</span>
-      }
-    </ng-template>
-
     @if (crudConfig(); as config) {
       <!-- One master table per module: recreated whenever config changes -->
       @for (c of [config]; track c) {
@@ -403,9 +380,8 @@ interface FormStepSummary {
             <app-empty-state title="No data found" />
           }
           @case ('loading') {
-            <app-section-card title="Records">
-              <app-table [columns]="[]" [data]="[]" [loading]="true" />
-            </app-section-card>
+            <!-- Placeholder in the shape of the table screen (filters, header row, rows) until the data arrives -->
+            <app-table-skeleton [rows]="8" [columns]="5" [filters]="2" />
           }
           @case ('ready') {
             @if (s.data.rows) {
@@ -485,10 +461,7 @@ interface FormStepSummary {
                         <app-icon name="print" size="xs" />
                         <span>Print / PDF</span>
                       </button>
-                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700">
-                        <app-icon name="shield-check" size="xs" class="text-emerald-600" />
-                        <span>Access: {{ access() || 'View' }}</span>
-                      </span>
+
                     </div>
                   </div>
 
@@ -539,7 +512,7 @@ interface FormStepSummary {
                             <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#7C0E44] text-white text-xs font-bold">
                               {{ currentFillingStepIndex() + 1 }}
                             </span>
-                            <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] m-0 leading-tight">
+                            <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] leading-tight">
                               {{ currentStep.stepTitle }}
                             </h2>
                             @if (currentStep.hasDynamicForm) {
@@ -550,7 +523,7 @@ interface FormStepSummary {
                             }
                           </div>
                           @if (currentStep.stepSubtitle) {
-                            <p class="text-xs text-slate-500 m-0 mt-1">{{ currentStep.stepSubtitle }}</p>
+                            <p class="text-xs text-slate-500 mt-1">{{ currentStep.stepSubtitle }}</p>
                           }
                         </div>
 
@@ -885,7 +858,7 @@ interface FormStepSummary {
                             </span>
                             <div>
                               <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-base font-bold text-slate-900 m-0">{{ step.stepTitle }}</h4>
+                                <h4 class="text-base font-bold text-slate-900">{{ step.stepTitle }}</h4>
                                 <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 text-slate-700 border border-slate-200" title="Step Key">
                                   {{ step.stepKey }}
                                 </span>
@@ -907,7 +880,7 @@ interface FormStepSummary {
                                 </span>
                               </div>
                               @if (step.stepSubtitle) {
-                                <p class="text-xs text-slate-500 mt-0.5 m-0">{{ step.stepSubtitle }}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ step.stepSubtitle }}</p>
                               }
                             </div>
                           </div>
@@ -1101,11 +1074,11 @@ interface FormStepSummary {
                 <!-- General Module Parameters (Fallback for non-step records) -->
                 @if (formSteps().length === 0) {
                   <app-section-card title="Details">
-                    <dl class="grid gap-3 sm:grid-cols-2 m-0 text-[13px]">
+                    <dl class="grid gap-3 sm:grid-cols-2 text-[13px]">
                       @for (f of recordFields(); track f.label) {
                         <div>
                           <dt class="text-slate-500">{{ f.label }}</dt>
-                          <dd class="m-0 mt-0.5 font-medium text-slate-900 break-words">{{ f.value || '-' }}</dd>
+                          <dd class="mt-0.5 font-medium text-slate-900 break-words">{{ f.value || '-' }}</dd>
                         </div>
                       }
                     </dl>
@@ -1117,8 +1090,6 @@ interface FormStepSummary {
             }
           }
         }
-
-        <p class="mt-6 text-xs text-slate-400">Your access: {{ access() || 'None' }}</p>
         }
       </app-page-shell>
     }
@@ -1133,8 +1104,6 @@ export class TableModulePageComponent {
   private readonly notifications = inject(NotificationService);
   private readonly popup = inject(PopupService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
-  private readonly attachments = inject(AttachmentOpenerService);
-  private readonly attachmentCell = viewChild<TemplateRef<unknown>>('attachmentCell');
 
   protected readonly tableName = toSignal(this.route.paramMap.pipe(map(p => p.get('tableName') ?? '')), { initialValue: '' });
   protected readonly table = computed(() => this.tableAccess.table(this.tableName()));
@@ -1142,7 +1111,6 @@ export class TableModulePageComponent {
     const table = this.table();
     return table ? menuLabel(table) : humanizeTableName(this.tableName());
   });
-  protected readonly access = computed(() => (this.table()?.methods ?? []).map(m => METHOD_LABELS[m] ?? m).join(', '));
 
   /** Returns true if the user has Add (POST) permission on this specific module / table */
   protected readonly canAdd = computed(() => {
@@ -1167,19 +1135,13 @@ export class TableModulePageComponent {
     return this.canAdd() || this.canUpdate();
   });
 
-  /** The API path to read: only with View access, a valid `apiEndpoint`, and not a command/non-list endpoint. */
+  /**
+   * The API path to read: the table's own `apiEndpoint` from GET /auth/permissions, whenever the role may GET it.
+   * The frontend does not second-guess which endpoints are lists: whatever the endpoint answers is shown.
+   */
   private readonly path = computed(() => {
     const table = this.table();
-    if (!table?.methods.includes('GET')) return null;
-    const p = tableApiPath(table.apiEndpoint);
-    if (
-      !p ||
-      /^\/system(\/|$)/i.test(p) ||
-      /\/(publish|submit|activate|approve|reject|verify|logout|refresh-token|resend|confirm|esign|challenge|upload|download)$/i.test(p)
-    ) {
-      return null;
-    }
-    return p;
+    return table?.methods.includes('GET') ? tableApiPath(table.apiEndpoint) : null;
   });
 
   protected readonly idleMessage = computed(() =>
@@ -1212,12 +1174,10 @@ export class TableModulePageComponent {
               : this.get(path)
             ).pipe(map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res), backendFilters })))
           ),
-          catchError((error: unknown) => {
-            if (error instanceof ApiError && [401, 403, 404, 405].includes(error.status)) {
-              return of<LoadState>({ status: 'idle' });
-            }
-            return of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' });
-          }),
+          // The backend's own answer, also for 403 / 404 / 405: never "screen not available" for an endpoint it has.
+          catchError((error: unknown) =>
+            of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' })
+          ),
           startWith<LoadState>({ status: 'loading' })
         );
       })
@@ -2021,24 +1981,6 @@ export class TableModulePageComponent {
     window.print();
   }
 
-  /** The attachment cell for every attachment column (ttachmentUrl of News: View PDF / Open Link). */
-  private attachmentTemplates(shape: ModuleShape): Record<string, TemplateRef<unknown>> {
-    const cell = this.attachmentCell();
-    return cell ? Object.fromEntries(shape.columns.filter(c => isAttachmentKey(c.key)).map(c => [c.key, cell])) : {};
-  }
-
-  protected attachmentOf(item: ModuleItem, key: string): ModuleAttachment | null {
-    return moduleAttachment(item._raw?.[key] ?? item[key], item._raw?.['attachmentType']);
-  }
-
-  /** A link opens in a new tab; a stored PDF is fetched through the API client (it adds the required headers). */
-  protected openAttachment(a: ModuleAttachment): void {
-    this.attachments.open(a).subscribe({
-      // The PDF link is valid for an hour: reload the page to get a fresh one.
-      error: () => this.notifications.error('The PDF could not be opened. Reload the page and try again.')
-    });
-  }
-
   private get(path: string): Observable<unknown> {
     return this.http.call<unknown>({ method: 'GET', url: path }, { flags: { skipErrorToast: true } });
   }
@@ -2077,7 +2019,6 @@ export class TableModulePageComponent {
       searchFields: shape.columns.map(c => c.key).filter(k => k !== 'sNo' && k !== 'status'),
       itemUnit: 'records',
       columns: shape.columns,
-      customTemplates: this.attachmentTemplates(shape),
       viewColumns: shape.fields.map(f => ({ key: f.key, label: f.label })),
       hasStatus: !!shape.activeKey,
       hideStatusToggle: !shape.activeKey,

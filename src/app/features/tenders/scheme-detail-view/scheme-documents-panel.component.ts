@@ -13,7 +13,7 @@ import { ButtonComponent, IconComponent } from '../../../shared';
     <section class="bg-white rounded-xl border border-[#EADCE2] shadow-2xs p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-[#EADCE2]">
         <div class="flex items-center gap-2">
-          <h2 class="text-sm sm:text-base font-bold text-[#7C0E44] m-0">Scheme Documents</h2>
+          <h2 class="text-sm sm:text-base font-bold text-[#7C0E44]">Scheme Documents</h2>
           <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
             {{ docs().length }}
           </span>
@@ -21,7 +21,7 @@ import { ButtonComponent, IconComponent } from '../../../shared';
       </div>
 
       @if (docs().length === 0) {
-        <p class="py-4 text-xs text-slate-500 italic m-0 text-center border border-dashed border-slate-200 rounded-lg bg-slate-50/40">
+        <p class="py-4 text-xs text-slate-500 italic text-center border border-dashed border-slate-200 rounded-lg bg-slate-50/40">
           No documents attached to this EOI.
         </p>
       } @else {

@@ -14,6 +14,7 @@ import {
   TableColumn,
   TableComponent
 } from '../../../../shared';
+import { SkeletonComponent } from '../../../../shared';
 import { OtrReviewComponent } from '../../../registration/parts/otr-review.component';
 import { OtrFormDef, OtrRecords } from '../../../registration/models/otr-api.model';
 import { documentsFrom, formSteps, initialStepValues, stepFields } from '../../../registration/otr-form.util';
@@ -50,7 +51,7 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
 @Component({
   selector: 'app-scrutiny-desk',
   standalone: true,
-  imports: [
+  imports: [SkeletonComponent, 
     NgTemplateOutlet,
     RouterLink,
     ButtonComponent,
@@ -85,10 +86,10 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
       </div>
 
       @if (loading()) {
-        <div class="bg-white rounded-xl border border-slate-200/90 p-8 text-center text-xs text-slate-500">Loading the application...</div>
+        <app-skeleton shape="detail" [sections]="3" [items]="6" label="Loading the application" />
       } @else if (loadError()) {
         <div class="bg-white rounded-xl border border-rose-200 p-6 space-y-3 text-center" role="alert">
-          <p class="m-0 text-sm text-rose-700">{{ loadError() }}</p>
+          <p class="text-sm text-rose-700">{{ loadError() }}</p>
           <button appButton variant="outline" size="sm" type="button" (click)="reload()">Try again</button>
         </div>
       } @else if (detail(); as app) {
@@ -97,7 +98,7 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
           <div class="lg:col-span-4 xl:col-span-3">
             <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 sm:p-5 sticky top-5">
               <div class="flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">Review Sections</h2>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Review Sections</h2>
                 <span class="text-[11px] font-semibold text-slate-400 tabular-nums">{{ activeStep() }} / {{ steps().length }}</span>
               </div>
               <app-stepper variant="vertical" [steps]="steps()" [currentStep]="activeStep()" (stepClick)="selectStep($event)" />
@@ -109,14 +110,14 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
 
               <div class="mb-6">
                 <div class="flex items-center gap-3 flex-wrap">
-                  <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight m-0">
+                  <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                     {{ stepKey() === 'overview' ? applicantName() : currentStep()?.label }}
                   </h2>
                   @if (stepKey() === 'overview') {
                     <app-status-badge [variant]="status().variant">{{ status().label }}</app-status-badge>
                   }
                 </div>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1 m-0">
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">
                   {{ stepKey() === 'overview' ? 'Proposal under ' + app.notice.schemeName : currentStep()?.description }}
                 </p>
               </div>
@@ -125,14 +126,14 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
                 @case ('overview') {
                   <div class="space-y-5">
                     <section class="rounded-xl border border-slate-200/90 overflow-hidden" aria-labelledby="summary-heading">
-                      <h3 id="summary-heading" class="m-0 px-4 sm:px-5 py-3 bg-slate-50/80 border-b border-slate-200/90 text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                      <h3 id="summary-heading" class="px-4 sm:px-5 py-3 bg-slate-50/80 border-b border-slate-200/90 text-xs font-semibold text-slate-700 uppercase tracking-wider">
                         Application Details
                       </h3>
-                      <dl class="m-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 p-4 sm:p-5 text-xs">
+                      <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 p-4 sm:p-5 text-xs">
                         @for (item of summary(); track item.label) {
                           <div class="min-w-0">
                             <dt class="text-[11.5px] text-slate-500 leading-tight">{{ item.label }}</dt>
-                            <dd class="m-0 mt-1 text-[13px] font-semibold text-slate-900 break-words" [class.tabular-nums]="item.numeric">{{ item.value }}</dd>
+                            <dd class="mt-1 text-[13px] font-semibold text-slate-900 break-words" [class.tabular-nums]="item.numeric">{{ item.value }}</dd>
                           </div>
                         }
                       </dl>
@@ -142,15 +143,15 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
                       @for (fee of fees(); track fee.label) {
                         <section class="rounded-xl border border-slate-200/90 p-4 sm:p-5 space-y-2">
                           <div class="flex items-center justify-between gap-3">
-                            <h3 class="m-0 text-xs font-semibold text-slate-700 uppercase tracking-wider">{{ fee.label }}</h3>
+                            <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">{{ fee.label }}</h3>
                             <app-status-badge [variant]="fee.summary.variant">{{ fee.summary.status }}</app-status-badge>
                           </div>
-                          <p class="m-0 text-xl font-bold text-slate-900 tabular-nums">{{ fee.summary.amount }}</p>
+                          <p class="text-xl font-bold text-slate-900 tabular-nums">{{ fee.summary.amount }}</p>
                           @if (fee.summary.detail) {
-                            <p class="m-0 text-xs text-slate-600">{{ fee.summary.detail }}</p>
+                            <p class="text-xs text-slate-600">{{ fee.summary.detail }}</p>
                           }
                           @if (fee.summary.reference) {
-                            <p class="m-0 text-[11px] text-slate-500 tabular-nums break-all">{{ fee.summary.reference }}</p>
+                            <p class="text-[11px] text-slate-500 tabular-nums break-all">{{ fee.summary.reference }}</p>
                           }
                         </section>
                       }
@@ -159,14 +160,14 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
                     @if (app.decision; as d) {
                       <section class="rounded-xl border border-slate-200/90 p-4 sm:p-5 space-y-2" aria-labelledby="decision-heading">
                         <div class="flex items-center justify-between gap-3 flex-wrap">
-                          <h3 id="decision-heading" class="text-sm font-bold text-slate-900 m-0">Committee Decision: {{ statusOf(d.status).label }}</h3>
+                          <h3 id="decision-heading" class="text-sm font-bold text-slate-900">Committee Decision: {{ statusOf(d.status).label }}</h3>
                           <span class="text-xs text-slate-500">{{ time(d.decidedAt) }}</span>
                         </div>
                         @if (d.grade) {
-                          <p class="m-0 text-xs text-slate-700">Grade: <span class="font-semibold">{{ d.grade }}</span></p>
+                          <p class="text-xs text-slate-700">Grade: <span class="font-semibold">{{ d.grade }}</span></p>
                         }
                         @if (d.remarks) {
-                          <p class="m-0 text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ d.remarks }}</p>
+                          <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ d.remarks }}</p>
                         }
                       </section>
                     }
@@ -174,7 +175,7 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
                     @if (app.clarification; as c) {
                       <section class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5 space-y-2" aria-labelledby="clarification-heading">
                         <div class="flex items-center justify-between gap-3 flex-wrap">
-                          <h3 id="clarification-heading" class="text-sm font-bold text-amber-900 m-0">
+                          <h3 id="clarification-heading" class="text-sm font-bold text-amber-900">
                             Clarification {{ c.isOpen ? 'requested' : 'received' }}
                           </h3>
                           <span class="text-xs text-amber-800">
@@ -190,7 +191,7 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
                           </div>
                         }
                         @if (c.comment) {
-                          <p class="m-0 text-xs text-amber-900 whitespace-pre-line">{{ c.comment }}</p>
+                          <p class="text-xs text-amber-900 whitespace-pre-line">{{ c.comment }}</p>
                         }
                         @for (up of c.uploads; track up.documentId ?? up.name) {
                           @if (up.documentId) {
@@ -218,14 +219,14 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
                   />
                   @if (answers().length) {
                     <section class="mt-5 rounded-lg border border-slate-200/90 overflow-hidden" aria-labelledby="answers-heading">
-                      <h3 id="answers-heading" class="m-0 px-4 py-2.5 bg-slate-50 border-b border-slate-200/90 text-[13px] font-semibold text-slate-700">
+                      <h3 id="answers-heading" class="px-4 py-2.5 bg-slate-50 border-b border-slate-200/90 text-[13px] font-semibold text-slate-700">
                         Details Required by this EOI
                       </h3>
-                      <dl class="m-0 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 p-4">
+                      <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 p-4">
                         @for (row of answers(); track row.key) {
                           <div class="min-w-0">
                             <dt class="text-[11.5px] font-medium text-slate-500">{{ row.label }}</dt>
-                            <dd class="m-0 text-[13px] text-slate-900 whitespace-pre-line break-words">{{ row.value }}</dd>
+                            <dd class="text-[13px] text-slate-900 whitespace-pre-line break-words">{{ row.value }}</dd>
                           </div>
                         }
                       </dl>
@@ -258,7 +259,7 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
 
                 @case ('past-performance') {
                   @if (pastApplications().length === 0) {
-                    <p class="m-0 text-xs text-slate-500">This organisation has no earlier EOI applications.</p>
+                    <p class="text-xs text-slate-500">This organisation has no earlier EOI applications.</p>
                   } @else {
                     <app-table [columns]="pastColumns" [data]="pastApplications()" [customTemplates]="{ application: pastAppTemplate, status: pastStatusTemplate }" />
 
@@ -318,9 +319,9 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
 
                 @case ('activity') {
                   @if (activity().length === 0) {
-                    <p class="m-0 text-xs text-slate-500">Nothing has been recorded on this application yet.</p>
+                    <p class="text-xs text-slate-500">Nothing has been recorded on this application yet.</p>
                   } @else {
-                    <ul class="m-0 p-0 list-none space-y-3">
+                    <ul class="p-0 list-none space-y-3">
                       @for (entry of activity(); track entry.id) {
                         <li class="border border-slate-200 rounded-lg p-3.5 text-xs">
                           <div class="flex flex-wrap items-start justify-between gap-2">
@@ -331,15 +332,15 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
                             <span class="text-[11px] text-slate-500 shrink-0">{{ entry.when }}</span>
                           </div>
                           @if (entry.grade) {
-                            <p class="m-0 mt-2 text-slate-700">Grade: <span class="font-semibold">{{ entry.grade }}</span></p>
+                            <p class="mt-2 text-slate-700">Grade: <span class="font-semibold">{{ entry.grade }}</span></p>
                           }
                           @if (entry.documents.length) {
-                            <p class="m-0 mt-2 text-slate-700">
+                            <p class="mt-2 text-slate-700">
                               Documents: {{ entry.documents.join(', ') }}@if (entry.dueDays) {<span> (respond within {{ entry.dueDays }} days)</span>}
                             </p>
                           }
                           @if (entry.remark) {
-                            <p class="m-0 mt-2 text-slate-700 leading-relaxed whitespace-pre-line">{{ entry.remark }}</p>
+                            <p class="mt-2 text-slate-700 leading-relaxed whitespace-pre-line">{{ entry.remark }}</p>
                           }
                         </li>
                       }
@@ -365,10 +366,10 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
           (viewDocument)="viewOtrDocument($event)"
         />
       } @else if (otrFormLoading()) {
-        <p class="text-xs text-slate-500 m-0">Loading the registration details...</p>
+        <app-skeleton shape="detail" [items]="6" label="Loading the registration details" />
       } @else {
         <div class="space-y-3" role="alert">
-          <p class="text-xs text-slate-500 m-0">The registration form could not be loaded, so these details cannot be shown.</p>
+          <p class="text-xs text-slate-500">The registration form could not be loaded, so these details cannot be shown.</p>
           <button appButton variant="outline" size="sm" type="button" (click)="retryOtrForm()">Try again</button>
         </div>
       }
@@ -450,7 +451,7 @@ export class ScrutinyDeskComponent {
     return [
       { label: 'Application No.', value: app.applicationNo, numeric: true },
       { label: 'Submitted On', value: reviewTime(app.submittedAt), numeric: true },
-      { label: 'One Time Registration Reference No.', value: app.otrReferenceNo || '-', numeric: true },
+      { label: 'Organization Registration Form Reference No.', value: app.otrReferenceNo || '-', numeric: true },
       { label: 'EOI Reference No.', value: app.notice.refNo, numeric: true },
       { label: 'Scheme', value: app.notice.schemeName, numeric: false },
       { label: 'Documents Uploaded', value: `${this.uploadedCount()} of ${app.documents.length}`, numeric: true }

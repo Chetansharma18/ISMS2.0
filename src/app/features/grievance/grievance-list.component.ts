@@ -1,504 +1,348 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, signal, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 import {
-  ListPageComponent,
-  SubPageComponent,
-  DetailFieldComponent,
-  ButtonComponent,
-  IconComponent,
   ActionModalComponent,
-  StatusBadgeComponent,
-  InputDirective,
+  ButtonComponent,
   DropdownComponent,
-  TableColumn
+  DropdownItem,
+  FilterTabsComponent,
+  IconComponent,
+  InputDirective,
+  PageHeaderComponent,
+  PageShellComponent,
+  StatusBadgeComponent,
+  TableColumn,
+  TableComponent
 } from '../../shared';
-import { DataEngineService } from '../../core/services/data-engine.service';
-import { DocumentViewerService } from '../../core/services/document-viewer.service';
+import { API_ENDPOINTS } from '../../core/config/api.config';
+import { ApiError } from '../../core/http/api-error';
+import { NotificationService } from '../../core/services/notification.service';
+import { OrderApi, fileBody, unwrap } from '../orders/order-api';
+import { GrievanceDetailComponent } from './grievance-detail.component';
+import {
+  GrievanceDetail,
+  GrievanceListItem,
+  GrievanceOptions,
+  GrievancePage,
+  attachmentProblem,
+  fileSizeLabel,
+  grievanceListParams,
+  grievanceStatusTabs,
+  grievanceStatusVariant
+} from './grievance.models';
 
-import { DEFAULT_GRIEVANCE_SCHEMES, Grievance, GRIEVANCE_STATUS_BADGE, grievanceStatusVariant } from './grievance.shared';
-
-export type { Grievance };
-
+/**
+ * Grievance (`/grievance`, any signed-in user): the user's own grievances, raising a new one (scheme, issue type,
+ * title, description, one attachment) and following each (`?id=`): history, adding information, reopening, closing.
+ * Backend: /api/grievances (mine, options, raise, steps).
+ */
 @Component({
   selector: 'app-grievance-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
-    RouterModule,
+    DatePipe,
     FormsModule,
-    ListPageComponent,
-    SubPageComponent,
-    DetailFieldComponent,
-    ButtonComponent,
-    IconComponent,
     ActionModalComponent,
-    StatusBadgeComponent,
+    ButtonComponent,
+    DropdownComponent,
+    FilterTabsComponent,
+    IconComponent,
     InputDirective,
-    DropdownComponent
+    PageHeaderComponent,
+    PageShellComponent,
+    StatusBadgeComponent,
+    TableComponent,
+    GrievanceDetailComponent
   ],
   template: `
-    @if (isViewModalOpen() && selectedTicket(); as ticket) {
-      <app-sub-page
-        title="Ticket Details"
-        [subtitle]="ticket.title"
-        backLabel="Back to Grievance"
-        (back)="closeViewModal()"
-      >
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-          <app-detail-field label="Status">
-            <div class="flex items-center mt-0.5">
-              <app-status-badge [variant]="statusVariant(ticket.status)" class="whitespace-nowrap min-w-fit">
-                {{ ticket.status }}
-              </app-status-badge>
-            </div>
-          </app-detail-field>
-          <app-detail-field label="Issue Type" [value]="ticket.issueType" />
-          <app-detail-field label="Scheme" [value]="ticket.schemeName || 'General / All Schemes'" />
-          <app-detail-field label="Date & Time" [value]="(ticket.submittedAt | date:'medium') || '-'" />
-          <app-detail-field label="Title" [value]="ticket.title" [span]="2" />
-          <app-detail-field label="Description" [span]="3">
-            <div class="text-sm font-normal text-slate-800 whitespace-pre-wrap leading-relaxed">{{ ticket.description }}</div>
-          </app-detail-field>
-        </div>
-
-        @if (ticket.attachment && ticket.attachment !== 'None') {
-          <app-detail-field label="Attachment">
-            <a href="#" (click)="openPreview(ticket); $event.preventDefault();" class="text-sm font-normal text-sky-600 hover:text-sky-700 hover:underline flex items-center gap-1.5 w-fit break-all">
-              <app-icon name="paperclip" [stroke]="2" class="shrink-0" />
-              {{ ticket.attachment }}
-            </a>
-          </app-detail-field>
-        }
-
-        @if (ticket.status !== 'Open' && ticket.comments) {
-          <app-detail-field label="Admin Comments">
-            <div class="text-sm font-normal text-amber-900 whitespace-pre-wrap leading-relaxed">{{ ticket.comments }}</div>
-          </app-detail-field>
-        }
-      </app-sub-page>
+    @if (selected(); as ticket) {
+      <app-grievance-detail [ticket]="ticket" [options]="options()" backLabel="Back to Grievance" (back)="closeTicket()" (changed)="onChanged($event)" />
     } @else {
-    <app-list-page
-      [title]="'Grievance'"
-      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Grievance' }]"
-      [(searchQuery)]="searchQuery"
-      searchPlaceholder="Search Scheme, Title, Description, Issue Type..."
-      [columns]="grievanceColumns"
-      [data]="filteredGrievances()"
-      [pageSize]="10"
-      itemUnit="grievances"
-      emptyMessage="No grievances match your search query or filters."
-      [customTemplates]="{
-        viewAction: viewActionTemplate,
-        schemeName: schemeTemplate,
-        submittedAt: dateTimeTemplate,
-        attachment: attachmentTemplate
-      }"
-    >
-      <button headerActions appButton size="sm" (click)="openRaiseTicket()">
-        <app-icon name="plus" size="sm" />
-        <span>Raise Ticket</span>
-      </button>
+      <app-page-shell>
+        <app-page-header
+          title="Grievance"
+          [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Grievance' }]"
+          [searchable]="true"
+          searchPlaceholder="Search ticket no., title, description, scheme..."
+          [searchQuery]="search"
+          (searchQueryChange)="onSearch($event)"
+        >
+          <button appButton size="sm" type="button" [disabled]="!options()" (click)="openRaise()">
+            <app-icon name="plus" size="sm" /><span>Raise Grievance</span>
+          </button>
+        </app-page-header>
 
-      <!-- Scheme-wise Filter Toolbar -->
-      <div beforeTable class="bg-slate-50 border border-slate-200/90 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs relative z-10">
-        <div class="flex items-center gap-2.5 sm:gap-3.5 flex-wrap">
-          <!-- Scheme Filter -->
-          <div class="flex items-center gap-1.5 min-w-[220px] max-w-[340px]">
-            <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider flex items-center gap-1">
-              <app-icon name="filter" size="xs" class="text-slate-500" />
-              <span>Scheme:</span>
-            </label>
-            <app-dropdown
-              size="sm"
-              class="flex-1"
-              [options]="schemeDropdownOptions()"
-              [value]="selectedScheme()"
-              (valueChange)="selectedScheme.set($event)"
-              placeholder="All Schemes"
-            />
+        @if (error()) { <p class="mb-3 text-sm text-rose-700" role="alert">{{ error() }}</p> }
+
+        <div class="mb-3 grid grid-cols-12 gap-3 items-end">
+          <div class="col-span-12 sm:col-span-6 lg:col-span-4">
+            <label class="block mb-1 text-xs font-semibold text-slate-700" for="g-scheme">Scheme</label>
+            <app-dropdown inputId="g-scheme" size="sm" [options]="schemeFilterOptions()" [value]="schemeFilter" [clearable]="true" [searchable]="true"
+              placeholder="All" (valueChange)="schemeFilter = $event; load(1)" />
           </div>
-
-          <!-- Issue Type Filter -->
-          <div class="flex items-center gap-1.5 min-w-[170px]">
-            <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Issue Type:</label>
-            <app-dropdown
-              size="sm"
-              class="flex-1"
-              [options]="issueTypeDropdownOptions"
-              [value]="selectedIssueType()"
-              (valueChange)="selectedIssueType.set($event)"
-              placeholder="All Issue Types"
-            />
+          <div class="col-span-12 sm:col-span-6 lg:col-span-3">
+            <label class="block mb-1 text-xs font-semibold text-slate-700" for="g-type">Issue Type</label>
+            <app-dropdown inputId="g-type" size="sm" [options]="issueTypeOptions()" [value]="issueTypeFilter" [clearable]="true" placeholder="All"
+              (valueChange)="issueTypeFilter = $event; load(1)" />
           </div>
-
-          <!-- Status Filter -->
-          <div class="flex items-center gap-1.5 min-w-[150px]">
-            <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Status:</label>
-            <app-dropdown
-              size="sm"
-              class="flex-1"
-              [options]="statusDropdownOptions"
-              [value]="selectedStatus()"
-              (valueChange)="selectedStatus.set($event)"
-              placeholder="All Status"
-            />
-          </div>
-
-          <!-- Reset Filters Button -->
-          @if (isFiltered()) {
-            <button
-              appButton
-              variant="ghost"
-              size="xs"
-              (click)="resetFilters()"
-              title="Reset all filters"
-            >
-              <app-icon name="close" size="xs" />
-              <span>Reset Filters</span>
-            </button>
-          }
         </div>
-      </div>
-    </app-list-page>
+
+        <app-filter-tabs class="mb-3" [options]="statusTabs()" [value]="status()" (valueChange)="setStatus($event)" />
+
+        <app-table [columns]="columns" [data]="page()?.items ?? []" [loading]="loading()" itemUnit="grievances" [pagination]="true"
+          [pageSize]="page()?.pageSize ?? 20" [totalItems]="page()?.totalCount ?? 0" [page]="page()?.page ?? 1" (pageChange)="load($event)"
+          emptyMessage="No grievances yet. Use Raise Grievance to send one to the department."
+          [customTemplates]="{ ticketNo: ticketTpl, createdAt: dateTpl, title: titleTpl, status: statusTpl, action: actionTpl }" />
+      </app-page-shell>
     }
 
-    <ng-template #schemeTemplate let-item>
-      <div class="max-w-[220px]" [title]="item.schemeName || 'General / All Schemes'">
-        <span class="text-[13px] font-medium text-slate-800 block leading-snug line-clamp-2">
-          {{ item.schemeName || 'General' }}
-        </span>
-      </div>
+    <ng-template #ticketTpl let-row><span class="font-medium text-slate-800 tabular-nums whitespace-nowrap">{{ row.ticketNo }}</span></ng-template>
+    <ng-template #dateTpl let-row><span class="whitespace-nowrap">{{ row.createdAt | date: 'dd/MM/yyyy hh:mm a' }}</span></ng-template>
+    <ng-template #titleTpl let-row>
+      <span class="block font-medium text-slate-800">{{ row.title }}</span>
+      <span class="block text-[11px] text-slate-500 line-clamp-2">{{ row.schemeName || 'General' }} · {{ row.description }}</span>
     </ng-template>
-
-    <ng-template #dateTimeTemplate let-item>
-      <div class="flex flex-col text-center">
-        <span class="text-slate-800 font-normal whitespace-nowrap">{{ item.submittedAt | date:'dd MMM yyyy' }}</span>
-        <span class="text-slate-500 text-[11px] whitespace-nowrap">{{ item.submittedAt | date:'hh:mm a' }}</span>
-      </div>
-    </ng-template>
-
-    <ng-template #attachmentTemplate let-item>
-      @if (item.attachment && item.attachment !== 'None') {
-        <a href="#" (click)="openPreview(item); $event.preventDefault(); $event.stopPropagation();" class="text-[13px] font-normal text-sky-600 hover:text-sky-700 hover:underline break-all max-w-37.5 inline-block">
-          {{ item.attachment }}
-        </a>
-      } @else {
-        <span class="text-slate-400">-</span>
-      }
-    </ng-template>
-
-    <ng-template #viewActionTemplate let-item>
-      <button
-        appButton
-        variant="ghost"
-        size="sm"
-        iconOnly
-        (click)="viewTicket(item)"
-        title="View Ticket"
-        aria-label="View Ticket"
-      >
+    <ng-template #statusTpl let-row><app-status-badge [variant]="statusVariant(row.status)">{{ row.statusLabel }}</app-status-badge></ng-template>
+    <ng-template #actionTpl let-row>
+      <button appButton variant="ghost" size="sm" iconOnly type="button" title="View" aria-label="View grievance" (click)="openTicket(row.id)">
         <app-icon name="eye" size="sm" />
       </button>
     </ng-template>
 
-      <!-- Raise Ticket Modal -->
-      <app-action-modal
-        [isOpen]="isModalOpen()"
-        [title]="'Raise Ticket'"
-        primaryLabel="Forward"
-        secondaryLabel=""
-        [showCloseButton]="true"
-        [showAccentBar]="false"
-        (primaryAction)="submitTicket()"
-        (secondaryAction)="closeModal()"
-        (close)="closeModal()"
-      >
-        <div class="mt-5 space-y-4 text-left">
+    <input #picker type="file" class="hidden" [attr.accept]="accept()" (change)="pick($event)" />
+    <app-action-modal
+      [isOpen]="raising()"
+      title="Raise Grievance"
+      [showCloseButton]="true"
+      [closeOnBackdrop]="false"
+      [showAccentBar]="false"
+      primaryLabel="Submit"
+      [primaryLoading]="busy()"
+      [disablePrimary]="busy()"
+      secondaryLabel="Cancel"
+      (primaryAction)="submit()"
+      (secondaryAction)="raising.set(false)"
+      (close)="raising.set(false)"
+    >
+      @if (options(); as o) {
+        <div class="mt-4 space-y-3 text-left text-[13px]">
           <div>
-            <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Scheme <span class="text-rose-500">*</span></label>
-            <app-dropdown
-              [options]="schemeOptions()"
-              [(value)]="newTicket.schemeName"
-              placeholder="Select scheme"
-              [invalid]="isFieldInvalid('schemeName')"
-            />
+            <label class="block mb-1 font-semibold text-slate-700" for="g-new-scheme">Scheme</label>
+            <app-dropdown inputId="g-new-scheme" [options]="schemeOptions()" [(value)]="form.schemeId" [clearable]="true" [searchable]="true"
+              placeholder="General (not about one scheme)" />
           </div>
           <div>
-            <div class="flex justify-between items-end mb-1.5">
-              <label class="block text-[13px] font-semibold text-slate-700">Title <span class="text-rose-500">*</span></label>
-              <span class="text-[11px]" [ngClass]="{'text-rose-500 font-medium': getWordCount(newTicket.title) > 100, 'text-slate-400': getWordCount(newTicket.title) <= 100}">
-                {{ getWordCount(newTicket.title) }}/100 words
-              </span>
+            <label class="block mb-1 font-semibold text-slate-700" for="g-new-type">Issue Type*</label>
+            <app-dropdown inputId="g-new-type" [options]="issueTypeOptions()" [(value)]="form.issueType" placeholder="Choose the issue type" />
+          </div>
+          <div>
+            <div class="flex justify-between items-end mb-1">
+              <label class="font-semibold text-slate-700" for="g-new-title">Title*</label>
+              <span class="text-[11px] text-slate-500 tabular-nums">{{ form.title.length }}/{{ o.maxTitle }}</span>
             </div>
-            <input appInput type="text" [(ngModel)]="newTicket.title" class="w-full" [invalid]="isFieldInvalid('title')" placeholder="Enter title" />
+            <input appInput id="g-new-title" class="w-full" [attr.maxlength]="o.maxTitle" [(ngModel)]="form.title" />
           </div>
           <div>
-            <div class="flex justify-between items-end mb-1.5">
-              <label class="block text-[13px] font-semibold text-slate-700">Description <span class="text-rose-500">*</span></label>
-              <span class="text-[11px]" [ngClass]="{'text-rose-500 font-medium': getWordCount(newTicket.description) > 500, 'text-slate-400': getWordCount(newTicket.description) <= 500}">
-                {{ getWordCount(newTicket.description) }}/500 words
-              </span>
+            <div class="flex justify-between items-end mb-1">
+              <label class="font-semibold text-slate-700" for="g-new-desc">Description*</label>
+              <span class="text-[11px] text-slate-500 tabular-nums">{{ form.description.length }}/{{ o.maxDescription }}</span>
             </div>
-            <textarea appInput [(ngModel)]="newTicket.description" class="w-full" [invalid]="isFieldInvalid('description')" rows="4" placeholder="Enter description"></textarea>
+            <textarea appInput id="g-new-desc" rows="5" class="w-full" [attr.maxlength]="o.maxDescription" [(ngModel)]="form.description"></textarea>
           </div>
           <div>
-            <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Issue Type <span class="text-rose-500">*</span></label>
-            <app-dropdown
-              [options]="['Enquire', 'Technical', 'accounts']"
-              [(value)]="newTicket.issueType"
-              placeholder="Select issue type"
-              [invalid]="isFieldInvalid('issueType')"
-            />
-          </div>
-          <div>
-            <div class="flex justify-between items-end mb-1.5">
-              <label class="block text-[13px] font-semibold text-slate-700">Attachment (PDF, PNG, JPG, TXT)</label>
-              <span class="text-[11px] text-slate-400">Max upload 25MB</span>
+            <span class="block mb-1 font-semibold text-slate-700">Attachment</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button appButton variant="outline" size="sm" type="button" (click)="picker.click()">
+                <app-icon name="paperclip" size="sm" /><span>{{ file() ? 'Change File' : 'Choose File' }}</span>
+              </button>
+              @if (file(); as f) {
+                <span class="text-slate-700">{{ f.name }} ({{ size(f.size) }})</span>
+                <button appButton variant="ghost" size="sm" type="button" (click)="file.set(null)">Remove</button>
+              }
             </div>
-            <input type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" (change)="onFileSelected($event)" class="w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[13px] file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 cursor-pointer" />
-            @if (attachmentError()) {
-              <p class="text-rose-500 text-[11px] font-medium mt-1.5 flex items-center gap-1">
-                <app-icon name="alert-triangle" size="sm" [stroke]="2" />
-                {{ attachmentError() }}
-              </p>
-            }
+            <p class="mt-1 text-[11px] text-slate-500">{{ o.attachment.extensions.join(', ').toUpperCase() }}, up to {{ o.attachment.maxSizeMb }} MB.</p>
           </div>
+          @if (dialogError()) { <p class="text-xs font-medium text-rose-700" role="alert">{{ dialogError() }}</p> }
         </div>
-      </app-action-modal>
+      }
+    </app-action-modal>
   `
 })
 export class GrievanceListComponent {
+  private readonly api = inject(OrderApi);
+  private readonly notifications = inject(NotificationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly e = API_ENDPOINTS.GRIEVANCES;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+
   readonly statusVariant = grievanceStatusVariant;
-  private sanitizer = inject(DomSanitizer);
-  private destroyRef = inject(DestroyRef);
+  readonly options = signal<GrievanceOptions | null>(null);
+  readonly page = signal<GrievancePage | null>(null);
+  readonly selected = signal<GrievanceDetail | null>(null);
+  readonly status = signal('All');
+  readonly loading = signal(false);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly dialogError = signal('');
+  readonly raising = signal(false);
+  readonly file = signal<File | null>(null);
+  search = '';
+  schemeFilter = '';
+  issueTypeFilter = '';
+  form = { schemeId: '', issueType: '', title: '', description: '' };
 
-  readonly isModalOpen = signal(false);
-  readonly isViewModalOpen = signal(false);
-  readonly isPreviewModalOpen = signal(false);
-  readonly isSubmitted = signal(false);
-  readonly selectedTicket = signal<Grievance | null>(null);
-  private docViewer = inject(DocumentViewerService);
-  
-  readonly previewAttachmentName = signal('');
-  readonly previewAttachmentUrl = signal<SafeResourceUrl | null>(null);
-  readonly attachmentError = signal('');
+  readonly schemeOptions = computed<DropdownItem[]>(() => (this.options()?.schemes ?? []).map(s => ({ value: String(s.id), label: s.name })));
+  readonly schemeFilterOptions = computed<DropdownItem[]>(() => [{ value: '0', label: 'General' }, ...this.schemeOptions()]);
+  readonly issueTypeOptions = computed<DropdownItem[]>(() => (this.options()?.issueTypes ?? []).map(t => ({ value: t.value, label: t.label })));
+  readonly statusTabs = computed(() => grievanceStatusTabs(this.options()?.statuses ?? [], this.page()?.byStatus));
+  readonly accept = computed(() => (this.options()?.attachment.extensions ?? []).join(','));
 
-  newTicket = {
-    schemeName: '',
-    title: '',
-    description: '',
-    issueType: '' as 'Enquire' | 'Technical' | 'accounts' | '',
-    attachment: '',
-    attachmentUrl: null as SafeResourceUrl | null
-  };
-
-  readonly searchQuery = signal<string>('');
-  readonly selectedScheme = signal<string>('ALL');
-  readonly selectedIssueType = signal<string>('ALL');
-  readonly selectedStatus = signal<string>('ALL');
-
-  readonly issueTypeOptions = ['Technical', 'accounts', 'Enquire'] as const;
-  readonly statusOptions = ['Open', 'In progress', 'Resolved', 'closed'] as const;
-
-  readonly schemeDropdownOptions = computed(() => [
-    { value: 'ALL', label: 'All Schemes' },
-    ...this.schemeOptions().map(s => ({ value: s, label: s }))
-  ]);
-
-  readonly issueTypeDropdownOptions = [
-    { value: 'ALL', label: 'All Issue Types' },
-    ...this.issueTypeOptions.map(t => ({ value: t, label: t }))
+  readonly columns: TableColumn<GrievanceListItem>[] = [
+    { key: 'ticketNo', label: 'Ticket No.', type: 'custom' },
+    { key: 'createdAt', label: 'Raised On', type: 'custom' },
+    { key: 'title', label: 'Grievance', type: 'custom', cellClass: 'min-w-[260px]' },
+    { key: 'issueType', label: 'Issue Type', align: 'center' },
+    { key: 'status', label: 'Status', type: 'custom', align: 'center' },
+    { key: 'action', label: 'View', type: 'custom', align: 'center', width: 'w-px' }
   ];
-
-  readonly statusDropdownOptions = [
-    { value: 'ALL', label: 'All Status' },
-    ...this.statusOptions.map(st => ({ value: st, label: st }))
-  ];
-
-  readonly isFiltered = computed(() =>
-    this.selectedScheme() !== 'ALL' ||
-    this.selectedIssueType() !== 'ALL' ||
-    this.selectedStatus() !== 'ALL'
-  );
-
-  readonly grievanceColumns: TableColumn<Grievance>[] = [
-    { key: 'sNo', label: 'Sr No.', type: 'number', align: 'center', width: 'w-12' },
-    { key: 'schemeName', label: 'Scheme', type: 'custom', cellClass: 'font-normal min-w-[170px]' },
-    { key: 'submittedAt', label: 'Date & Time', align: 'center', type: 'custom', width: 'w-24' },
-    { key: 'title', label: 'Title', cellClass: 'font-normal text-slate-800 min-w-[120px]' },
-    { key: 'description', label: 'Description', cellClass: 'font-normal text-slate-700 min-w-[180px]' },
-    { key: 'issueType', label: 'Issue Type', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
-    { key: 'attachment', label: 'Attachment', align: 'center', type: 'custom' },
-    { key: 'status', label: 'Status', align: 'center', type: 'status', badgeVariantMap: GRIEVANCE_STATUS_BADGE, width: 'w-28 min-w-[100px]' },
-    { key: 'viewAction', label: 'View', align: 'center', width: 'w-16', type: 'custom' }
-  ];
-
-  private readonly repo = inject(DataEngineService).for<Grievance>('GRIEVANCES');
-
-  readonly grievances = signal<Grievance[]>([]);
-
-  readonly schemeOptions = computed(() => {
-    const set = new Set<string>(DEFAULT_GRIEVANCE_SCHEMES);
-    for (const g of this.grievances()) {
-      if (g.schemeName) set.add(g.schemeName);
-    }
-    return Array.from(set);
-  });
-
-  getSchemeCount(scheme: string): number {
-    return this.grievances().filter(g => g.schemeName === scheme).length;
-  }
-
-  resetFilters(): void {
-    this.selectedScheme.set('ALL');
-    this.selectedIssueType.set('ALL');
-    this.selectedStatus.set('ALL');
-  }
-
-  readonly filteredGrievances = computed(() => {
-    const q = this.searchQuery().toLowerCase().trim();
-    const scheme = this.selectedScheme();
-    const issue = this.selectedIssueType();
-    const status = this.selectedStatus();
-
-    return this.grievances().filter(g => {
-      if (scheme !== 'ALL' && g.schemeName !== scheme) return false;
-      if (issue !== 'ALL' && g.issueType !== issue) return false;
-      if (status !== 'ALL' && g.status !== status) return false;
-      if (q) {
-        const matches =
-          (g.schemeName && g.schemeName.toLowerCase().includes(q)) ||
-          (g.title && g.title.toLowerCase().includes(q)) ||
-          (g.description && g.description.toLowerCase().includes(q)) ||
-          (g.issueType && g.issueType.toLowerCase().includes(q)) ||
-          (g.status && g.status.toLowerCase().includes(q));
-        if (!matches) return false;
-      }
-      return true;
-    });
-  });
 
   constructor() {
-    this.repo.getAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(list => this.grievances.set(this.renumber(list)));
-  }
-
-  private renumber(list: Grievance[]): Grievance[] {
-    return list.map((g, i) => ({ ...g, sNo: i + 1 }));
-  }
-
-  openRaiseTicket() {
-    this.newTicket = { schemeName: '', title: '', description: '', issueType: '', attachment: '', attachmentUrl: null };
-    this.attachmentError.set('');
-    this.isSubmitted.set(false);
-    this.isModalOpen.set(true);
-  }
-
-  closeModal() {
-    this.isModalOpen.set(false);
-  }
-
-  viewTicket(ticket: Grievance) {
-    this.selectedTicket.set(ticket);
-    this.isViewModalOpen.set(true);
-  }
-
-  closeViewModal() {
-    this.isViewModalOpen.set(false);
-    setTimeout(() => this.selectedTicket.set(null), 300);
-  }
-
-  openPreview(ticket: Grievance) {
-    if (ticket.attachment && ticket.attachment !== 'None') {
-      this.docViewer.openDocument({
-        fileName: ticket.attachment,
-        status: 'uploaded'
-      }, `Grievance Attachment - ${ticket.title}`);
-    }
-  }
-
-  closePreview() {
-    this.isPreviewModalOpen.set(false);
-  }
-
-  getWordCount(text: string): number {
-    if (!text) return 0;
-    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
-  }
-
-  isFormValid(): boolean {
-    return this.newTicket.schemeName.trim().length > 0 &&
-           this.newTicket.title.trim().length > 0 &&
-           this.getWordCount(this.newTicket.title) <= 100 &&
-           this.newTicket.description.trim().length > 0 &&
-           this.getWordCount(this.newTicket.description) <= 500 &&
-           this.newTicket.issueType !== '';
-  }
-
-  isFieldInvalid(field: 'schemeName' | 'title' | 'description' | 'issueType'): boolean {
-    if (!this.isSubmitted()) {
-      if (field === 'title') return this.getWordCount(this.newTicket.title) > 100;
-      if (field === 'description') return this.getWordCount(this.newTicket.description) > 500;
-      return false;
-    }
-    
-    if (field === 'schemeName') {
-      return this.newTicket.schemeName.trim().length === 0;
-    }
-    if (field === 'title') {
-      return this.newTicket.title.trim().length === 0 || this.getWordCount(this.newTicket.title) > 100;
-    }
-    if (field === 'description') {
-      return this.newTicket.description.trim().length === 0 || this.getWordCount(this.newTicket.description) > 500;
-    }
-    if (field === 'issueType') {
-      return this.newTicket.issueType === '';
-    }
-    return false;
-  }
-
-  onFileSelected(event: Event) {
-    this.attachmentError.set('');
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) {
-      if (file.size > 25 * 1024 * 1024) {
-        this.attachmentError.set('File size exceeds the 25MB limit.');
-        input.value = ''; // Reset input
-        this.newTicket.attachment = '';
-        this.newTicket.attachmentUrl = null;
-        return;
-      }
-      this.newTicket.attachment = file.name;
-      // Create a local blob URL for the selected file to render in an iframe
-      const objectUrl = URL.createObjectURL(file);
-      this.newTicket.attachmentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl);
-    }
-  }
-
-  submitTicket() {
-    this.isSubmitted.set(true);
-    if (!this.isFormValid()) return;
-
-    // The blob preview URL only exists in the browser, so it is kept out of the persisted record.
-    const attachmentUrl = this.newTicket.attachmentUrl || undefined;
-    const record: Partial<Grievance> = {
-      submittedAt: new Date().toISOString(),
-      schemeName: this.newTicket.schemeName,
-      title: this.newTicket.title,
-      description: this.newTicket.description,
-      issueType: this.newTicket.issueType as 'Enquire' | 'Technical' | 'accounts',
-      attachment: this.newTicket.attachment || 'None',
-      status: 'Open'
-    };
-
-    this.repo.create(record).subscribe(created => {
-      this.grievances.update(list => this.renumber([{ ...created, attachmentUrl }, ...list]));
-      this.closeModal();
+    this.api
+      .call<unknown>(this.e.OPTIONS)
+      .pipe(map(r => unwrap<GrievanceOptions>(r)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: o => this.options.set(o),
+        error: (err: unknown) => this.error.set(err instanceof ApiError ? err.message : 'The grievance options could not be loaded.')
+      });
+    this.load(1);
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(q => {
+      const id = Number(q.get('id'));
+      if (id > 0) this.fetchTicket(id);
+      else this.selected.set(null);
     });
+  }
+
+  size(bytes: number): string {
+    return fileSizeLabel(bytes);
+  }
+
+  onSearch(value: string): void {
+    this.search = value;
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.load(1), 350);
+  }
+
+  setStatus(status: string): void {
+    this.status.set(status);
+    this.load(1);
+  }
+
+  load(page: number): void {
+    this.loading.set(true);
+    this.error.set('');
+    const params = grievanceListParams({
+      status: this.status(),
+      search: this.search,
+      schemeId: this.schemeFilter === '' ? null : Number(this.schemeFilter),
+      issueType: this.issueTypeFilter,
+      page,
+      pageSize: 20
+    });
+    this.api
+      .call<unknown>(this.e.MINE, { params })
+      .pipe(map(r => unwrap<GrievancePage>(r)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: p => {
+          this.page.set(p);
+          this.loading.set(false);
+        },
+        error: (err: unknown) => {
+          this.loading.set(false);
+          this.error.set(err instanceof ApiError ? err.message : 'Your grievances could not be loaded.');
+        }
+      });
+  }
+
+  openTicket(id: number): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { id } });
+  }
+
+  closeTicket(): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    this.load(this.page()?.page ?? 1);
+  }
+
+  private fetchTicket(id: number): void {
+    this.api
+      .call<unknown>(this.e.GET, { id })
+      .pipe(map(r => unwrap<GrievanceDetail>(r)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: t => this.selected.set(t),
+        error: (err: unknown) => {
+          this.notifications.error(err instanceof ApiError ? err.message : 'The grievance could not be opened.');
+          void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+        }
+      });
+  }
+
+  onChanged(t: GrievanceDetail): void {
+    this.selected.set(t);
+  }
+
+  openRaise(): void {
+    this.form = { schemeId: '', issueType: '', title: '', description: '' };
+    this.file.set(null);
+    this.dialogError.set('');
+    this.raising.set(true);
+  }
+
+  pick(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    const problem = attachmentProblem(f, this.options()?.attachment);
+    this.dialogError.set(problem);
+    if (!problem) this.file.set(f);
+  }
+
+  submit(): void {
+    if (this.busy()) return;
+    if (!this.form.issueType) return this.dialogError.set('Choose the issue type.');
+    if (!this.form.title.trim()) return this.dialogError.set('Give the grievance a title.');
+    if (!this.form.description.trim()) return this.dialogError.set('Describe the grievance.');
+    const extra: Record<string, string> = { issueType: this.form.issueType, title: this.form.title.trim(), description: this.form.description.trim() };
+    if (this.form.schemeId) extra['schemeId'] = this.form.schemeId;
+    const f = this.file();
+    let body: FormData;
+    if (f) body = fileBody('file', f, extra);
+    else {
+      body = new FormData();
+      for (const [k, v] of Object.entries(extra)) body.append(k, v);
+    }
+    this.busy.set(true);
+    this.dialogError.set('');
+    this.api
+      .call<unknown>(this.e.RAISE, { body })
+      .pipe(map(r => unwrap<GrievanceDetail>(r)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: t => {
+          this.busy.set(false);
+          this.raising.set(false);
+          this.notifications.success(`Grievance ${t.ticketNo} is registered.`);
+          this.load(1);
+        },
+        error: (err: unknown) => {
+          this.busy.set(false);
+          this.dialogError.set(err instanceof ApiError ? err.message : 'The grievance could not be submitted.');
+        }
+      });
   }
 }

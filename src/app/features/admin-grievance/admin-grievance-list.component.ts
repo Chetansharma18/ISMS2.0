@@ -1,501 +1,246 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, signal, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { PermissionService } from '../../core/permissions/permission.service';
+import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 import {
-  ListPageComponent,
-  SubPageComponent,
-  DetailFieldComponent,
   ButtonComponent,
-  StatusBadgeComponent,
-  IconComponent,
-  InputDirective,
   DropdownComponent,
-  TableColumn
+  DropdownItem,
+  FilterTabsComponent,
+  IconComponent,
+  PageHeaderComponent,
+  PageShellComponent,
+  StatusBadgeComponent,
+  TableColumn,
+  TableComponent
 } from '../../shared';
-import { DataEngineService } from '../../core/services/data-engine.service';
-import { DocumentViewerService } from '../../core/services/document-viewer.service';
+import { API_ENDPOINTS } from '../../core/config/api.config';
+import { ApiError } from '../../core/http/api-error';
+import { NotificationService } from '../../core/services/notification.service';
+import { OrderApi, itemsOf, unwrap } from '../orders/order-api';
+import { GrievanceDetailComponent } from '../grievance/grievance-detail.component';
+import {
+  GrievanceDetail,
+  GrievanceListItem,
+  GrievanceOfficer,
+  GrievanceOptions,
+  GrievancePage,
+  grievanceListParams,
+  grievanceStatusTabs,
+  grievanceStatusVariant
+} from '../grievance/grievance.models';
 
-import { AdminGrievance, DEFAULT_GRIEVANCE_SCHEMES, GRIEVANCE_STATUS_BADGE, grievanceStatusVariant } from '../grievance/grievance.shared';
-
-export type { AdminGrievance };
-
+/**
+ * Grievance Management (`/admin/grievance`, GrievanceManagement): every grievance raised on the portal, filtered by
+ * status, scheme, issue type, priority and officer; each ticket (`?id=`) is assigned, answered, resolved or closed.
+ * Which steps show is decided by the backend (`actions` of the ticket). Backend: /api/grievances.
+ */
 @Component({
   selector: 'app-admin-grievance-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
-    RouterModule,
-    FormsModule,
-    ListPageComponent,
-    SubPageComponent,
-    DetailFieldComponent,
+    DatePipe,
     ButtonComponent,
-    StatusBadgeComponent,
+    DropdownComponent,
+    FilterTabsComponent,
     IconComponent,
-    InputDirective,
-    DropdownComponent
+    PageHeaderComponent,
+    PageShellComponent,
+    StatusBadgeComponent,
+    TableComponent,
+    GrievanceDetailComponent
   ],
   template: `
-    @if (isViewModalOpen() && selectedTicket(); as ticket) {
-      <app-sub-page
-        title="Ticket Details"
-        [subtitle]="ticket.title"
-        backLabel="Back to Grievance Management"
-        (back)="closeViewModal()"
-      >
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-          <app-detail-field label="Status">
-            <div class="flex items-center mt-0.5">
-              <app-status-badge [variant]="statusVariant(ticket.status)" class="whitespace-nowrap min-w-fit">
-                {{ ticket.status }}
-              </app-status-badge>
-            </div>
-          </app-detail-field>
-          <app-detail-field label="Issue Type" [value]="ticket.issueType" />
-          <app-detail-field label="User Name" [value]="ticket.userName" />
-          <app-detail-field label="Scheme" [value]="ticket.schemeName || 'General / All Schemes'" />
-          <app-detail-field label="Date & Time" [value]="(ticket.submittedAt | date:'medium') || '-'" />
-          <app-detail-field label="Title" [value]="ticket.title" />
-          <app-detail-field label="Description" [span]="3">
-            <div class="text-sm font-normal text-slate-800 whitespace-pre-wrap leading-relaxed">{{ ticket.description }}</div>
-          </app-detail-field>
-        </div>
-
-        @if (ticket.attachment && ticket.attachment !== 'None') {
-          <app-detail-field label="Attachment">
-            <a href="#" (click)="openPreview(ticket); $event.preventDefault();" class="text-sm font-normal text-sky-600 hover:text-sky-700 hover:underline flex items-center gap-1.5 w-fit break-all">
-              <app-icon name="paperclip" [stroke]="2" class="shrink-0" />
-              {{ ticket.attachment }}
-            </a>
-          </app-detail-field>
-        }
-
-        @if (ticket.status !== 'Open' && ticket.comments) {
-          <app-detail-field label="Admin Comments">
-            <div class="text-sm font-normal text-amber-900 whitespace-pre-wrap leading-relaxed">{{ ticket.comments }}</div>
-          </app-detail-field>
-        }
-
-        <!-- Forward Form Section -->
-        @if (isForwarding()) {
-          <div class="pt-5 border-t border-slate-200">
-            <h2 class="text-sm font-bold text-navy mb-4 flex items-center gap-2 m-0">
-              <app-icon name="forward" [stroke]="2" />
-              Forward Ticket
-            </h2>
-            <div class="space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Priority <span class="text-rose-500">*</span></label>
-                  <app-dropdown
-                    [options]="['Low', 'Medium', 'High']"
-                    [(value)]="forwardForm.priority"
-                    placeholder="Select priority"
-                  />
-                </div>
-                <div>
-                  <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Concerned User <span class="text-rose-500">*</span></label>
-                  <app-dropdown
-                    [options]="['Admin User 1', 'Admin User 2', 'Admin User 3']"
-                    [(value)]="forwardForm.concernedUser"
-                    placeholder="Select admin user"
-                  />
-                </div>
-              </div>
-              <div>
-                <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Comments <span class="text-rose-500">*</span></label>
-                <textarea appInput [(ngModel)]="forwardForm.comments" class="w-full" rows="3" placeholder="Enter comments for forwarding"></textarea>
-              </div>
-            </div>
-          </div>
-        }
-
-        <!-- Comment Form Section -->
-        @if (isCommenting()) {
-          <div class="pt-5 border-t border-slate-200">
-            <h2 class="text-sm font-bold text-navy mb-4 flex items-center gap-2 m-0">
-              <app-icon name="chat-bubble" [stroke]="2" />
-              Add Comment
-            </h2>
-            <div>
-              <label class="block text-[13px] font-semibold text-slate-700 mb-1.5">Your Comments <span class="text-rose-500">*</span></label>
-              <textarea appInput [(ngModel)]="commentForm.comments" class="w-full" rows="4" placeholder="Enter your response or remarks here"></textarea>
-            </div>
-          </div>
-        }
-
-        @if (ticket.status === 'Open') {
-          <ng-container pageFooter>
-            @if (!isForwarding() && !isCommenting() && isDeptAdmin()) {
-              <button appButton variant="outline" size="md" type="button" (click)="handleSecondaryAction()">Comment</button>
-            }
-            <button
-              appButton
-              size="md"
-              type="button"
-              [disabled]="(isForwarding() && !isForwardFormValid()) || (isCommenting() && !isCommentFormValid())"
-              (click)="handlePrimaryAction()"
-            >
-              {{ (isForwarding() || isCommenting()) ? 'Submit' : 'Forward' }}
-            </button>
-          </ng-container>
-        }
-      </app-sub-page>
+    @if (selected(); as ticket) {
+      <app-grievance-detail [ticket]="ticket" [options]="options()" [desk]="true" backLabel="Back to Grievance Management"
+        (back)="closeTicket()" (changed)="selected.set($event)" />
     } @else {
-    <app-list-page
-      [title]="'Grievance Management'"
-      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Grievance Management' }]"
-      [(searchQuery)]="searchQuery"
-      searchPlaceholder="Search User, Scheme, Title, Description, Issue Type..."
-      [columns]="grievanceColumns"
-      [data]="filteredGrievances()"
-      [pageSize]="10"
-      itemUnit="grievances"
-      emptyMessage="No grievances match your search query or filters."
-      [customTemplates]="{
-        viewAction: viewActionTemplate,
-        schemeName: schemeTemplate,
-        submittedAt: dateTimeTemplate,
-        attachment: attachmentTemplate
-      }"
-    >
-      <!-- Scheme-wise Filter Toolbar -->
-      <div beforeTable class="bg-slate-50 border border-slate-200/90 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs relative z-10">
-        <div class="flex items-center gap-2.5 sm:gap-3.5 flex-wrap">
-          <!-- Scheme Filter -->
-          <div class="flex items-center gap-1.5 min-w-[220px] max-w-[340px]">
-            <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider flex items-center gap-1">
-              <app-icon name="filter" size="xs" class="text-slate-500" />
-              <span>Scheme:</span>
-            </label>
-            <app-dropdown
-              size="sm"
-              class="flex-1"
-              [options]="schemeDropdownOptions()"
-              [value]="selectedScheme()"
-              (valueChange)="selectedScheme.set($event)"
-              placeholder="All Schemes"
-            />
-          </div>
+      <app-page-shell>
+        <app-page-header
+          title="Grievance Management"
+          [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Grievance Management' }]"
+          [searchable]="true"
+          searchPlaceholder="Search ticket no., raiser, title, description, scheme..."
+          [searchQuery]="search"
+          (searchQueryChange)="onSearch($event)"
+        />
 
-          <!-- Issue Type Filter -->
-          <div class="flex items-center gap-1.5 min-w-[170px]">
-            <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Issue Type:</label>
-            <app-dropdown
-              size="sm"
-              class="flex-1"
-              [options]="issueTypeDropdownOptions"
-              [value]="selectedIssueType()"
-              (valueChange)="selectedIssueType.set($event)"
-              placeholder="All Issue Types"
-            />
-          </div>
+        @if (error()) { <p class="mb-3 text-sm text-rose-700" role="alert">{{ error() }}</p> }
 
-          <!-- Status Filter -->
-          <div class="flex items-center gap-1.5 min-w-[150px]">
-            <label class="font-semibold text-slate-700 whitespace-nowrap text-[11px] uppercase tracking-wider">Status:</label>
-            <app-dropdown
-              size="sm"
-              class="flex-1"
-              [options]="statusDropdownOptions"
-              [value]="selectedStatus()"
-              (valueChange)="selectedStatus.set($event)"
-              placeholder="All Status"
-            />
+        <div class="mb-3 grid grid-cols-12 gap-3 items-end">
+          <div class="col-span-12 sm:col-span-6 lg:col-span-4">
+            <label class="block mb-1 text-xs font-semibold text-slate-700" for="dg-scheme">Scheme</label>
+            <app-dropdown inputId="dg-scheme" size="sm" [options]="schemeOptions()" [value]="schemeFilter" [clearable]="true" [searchable]="true"
+              placeholder="All" (valueChange)="schemeFilter = $event; load(1)" />
           </div>
-
-          <!-- Reset Filters Button -->
-          @if (isFiltered()) {
-            <button
-              appButton
-              variant="ghost"
-              size="xs"
-              (click)="resetFilters()"
-              title="Reset all filters"
-            >
-              <app-icon name="close" size="xs" />
-              <span>Reset Filters</span>
-            </button>
-          }
+          <div class="col-span-12 sm:col-span-6 lg:col-span-2">
+            <label class="block mb-1 text-xs font-semibold text-slate-700" for="dg-type">Issue Type</label>
+            <app-dropdown inputId="dg-type" size="sm" [options]="issueTypeOptions()" [value]="issueTypeFilter" [clearable]="true" placeholder="All"
+              (valueChange)="issueTypeFilter = $event; load(1)" />
+          </div>
+          <div class="col-span-12 sm:col-span-6 lg:col-span-2">
+            <label class="block mb-1 text-xs font-semibold text-slate-700" for="dg-priority">Priority</label>
+            <app-dropdown inputId="dg-priority" size="sm" [options]="priorityOptions()" [value]="priorityFilter" [clearable]="true" placeholder="All"
+              (valueChange)="priorityFilter = $event; load(1)" />
+          </div>
+          <div class="col-span-12 sm:col-span-6 lg:col-span-3">
+            <label class="block mb-1 text-xs font-semibold text-slate-700" for="dg-assigned">Assigned To</label>
+            <app-dropdown inputId="dg-assigned" size="sm" [options]="assignedOptions()" [value]="assignedFilter" [clearable]="true" [searchable]="true"
+              placeholder="Anyone" (valueChange)="assignedFilter = $event; load(1)" />
+          </div>
         </div>
-      </div>
-    </app-list-page>
+
+        <app-filter-tabs class="mb-3" [options]="statusTabs()" [value]="status()" (valueChange)="setStatus($event)" />
+
+        <app-table [columns]="columns" [data]="page()?.items ?? []" [loading]="loading()" itemUnit="grievances" [pagination]="true"
+          [pageSize]="page()?.pageSize ?? 20" [totalItems]="page()?.totalCount ?? 0" [page]="page()?.page ?? 1" (pageChange)="load($event)"
+          emptyMessage="No grievances match."
+          [customTemplates]="{ ticketNo: ticketTpl, createdAt: dateTpl, title: titleTpl, status: statusTpl, action: actionTpl }" />
+      </app-page-shell>
     }
 
-    <ng-template #schemeTemplate let-item>
-      <div class="max-w-[220px]" [title]="item.schemeName || 'General / All Schemes'">
-        <span class="text-[13px] font-medium text-slate-800 block leading-snug line-clamp-2">
-          {{ item.schemeName || 'General' }}
-        </span>
-      </div>
+    <ng-template #ticketTpl let-row><span class="font-medium text-slate-800 tabular-nums whitespace-nowrap">{{ row.ticketNo }}</span></ng-template>
+    <ng-template #dateTpl let-row><span class="whitespace-nowrap">{{ row.createdAt | date: 'dd/MM/yyyy hh:mm a' }}</span></ng-template>
+    <ng-template #titleTpl let-row>
+      <span class="block font-medium text-slate-800">{{ row.title }}</span>
+      <span class="block text-[11px] text-slate-500 line-clamp-2">{{ row.schemeName || 'General' }} · {{ row.issueType }} · {{ row.description }}</span>
     </ng-template>
-
-    <ng-template #dateTimeTemplate let-item>
-      <div class="flex flex-col text-center">
-        <span class="text-slate-800 font-normal whitespace-nowrap">{{ item.submittedAt | date:'dd MMM yyyy' }}</span>
-        <span class="text-slate-500 text-[11px] whitespace-nowrap">{{ item.submittedAt | date:'hh:mm a' }}</span>
-      </div>
-    </ng-template>
-
-    <ng-template #attachmentTemplate let-item>
-      @if (item.attachment && item.attachment !== 'None') {
-        <a href="#" (click)="openPreview(item); $event.preventDefault(); $event.stopPropagation();" class="text-[13px] font-normal text-sky-600 hover:text-sky-700 hover:underline break-all max-w-37.5 inline-block">
-          {{ item.attachment }}
-        </a>
-      } @else {
-        <span class="text-slate-400">-</span>
-      }
-    </ng-template>
-
-    <ng-template #viewActionTemplate let-item>
-      <button
-        appButton
-        variant="ghost"
-        size="sm"
-        iconOnly
-        (click)="viewTicket(item)"
-        title="View Ticket"
-        aria-label="View Ticket"
-      >
+    <ng-template #statusTpl let-row><app-status-badge [variant]="statusVariant(row.status)">{{ row.statusLabel }}</app-status-badge></ng-template>
+    <ng-template #actionTpl let-row>
+      <button appButton variant="ghost" size="sm" iconOnly type="button" title="Open" aria-label="Open grievance" (click)="openTicket(row.id)">
         <app-icon name="eye" size="sm" />
       </button>
     </ng-template>
   `
 })
 export class AdminGrievanceListComponent {
+  private readonly api = inject(OrderApi);
+  private readonly notifications = inject(NotificationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly e = API_ENDPOINTS.GRIEVANCES;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+
   readonly statusVariant = grievanceStatusVariant;
-  private sanitizer = inject(DomSanitizer);
-  private permissions = inject(PermissionService);
-  private docViewer = inject(DocumentViewerService);
-  private destroyRef = inject(DestroyRef);
+  readonly options = signal<GrievanceOptions | null>(null);
+  readonly officers = signal<GrievanceOfficer[]>([]);
+  readonly page = signal<GrievancePage | null>(null);
+  readonly selected = signal<GrievanceDetail | null>(null);
+  readonly status = signal('All');
+  readonly loading = signal(false);
+  readonly error = signal('');
+  search = '';
+  schemeFilter = '';
+  issueTypeFilter = '';
+  priorityFilter = '';
+  assignedFilter = '';
 
-  readonly isDeptAdmin = computed(() => this.permissions.hasRole('dept_admin'));
-
-  readonly isViewModalOpen = signal(false);
-  readonly isPreviewModalOpen = signal(false);
-  readonly isForwarding = signal(false);
-  readonly isCommenting = signal(false);
-  readonly selectedTicket = signal<AdminGrievance | null>(null);
-
-  readonly previewAttachmentName = signal('');
-  readonly previewAttachmentUrl = signal<SafeResourceUrl | null>(null);
-
-  forwardForm = {
-    priority: '',
-    concernedUser: '',
-    comments: ''
-  };
-
-  commentForm = {
-    comments: ''
-  };
-
-  readonly searchQuery = signal<string>('');
-  readonly selectedScheme = signal<string>('ALL');
-  readonly selectedIssueType = signal<string>('ALL');
-  readonly selectedStatus = signal<string>('ALL');
-
-  readonly issueTypeOptions = ['Technical', 'accounts', 'Enquire'] as const;
-  readonly statusOptions = ['Open', 'In progress', 'Resolved', 'closed'] as const;
-
-  readonly schemeDropdownOptions = computed(() => [
-    { value: 'ALL', label: 'All Schemes' },
-    ...this.schemeOptions().map(s => ({ value: s, label: s }))
+  readonly schemeOptions = computed<DropdownItem[]>(() => [
+    { value: '0', label: 'General' },
+    ...(this.options()?.schemes ?? []).map(s => ({ value: String(s.id), label: s.name }))
   ]);
+  readonly issueTypeOptions = computed<DropdownItem[]>(() => (this.options()?.issueTypes ?? []).map(t => ({ value: t.value, label: t.label })));
+  readonly priorityOptions = computed<DropdownItem[]>(() => (this.options()?.priorities ?? []).map(p => ({ value: p.value, label: p.label })));
+  readonly assignedOptions = computed<DropdownItem[]>(() => [
+    { value: 'me', label: 'Me' },
+    { value: 'none', label: 'Not assigned' },
+    ...this.officers().map(o => ({ value: o.ssoId, label: o.name }))
+  ]);
+  readonly statusTabs = computed(() => grievanceStatusTabs(this.options()?.statuses ?? [], this.page()?.byStatus));
 
-  readonly issueTypeDropdownOptions = [
-    { value: 'ALL', label: 'All Issue Types' },
-    ...this.issueTypeOptions.map(t => ({ value: t, label: t }))
+  readonly columns: TableColumn<GrievanceListItem>[] = [
+    { key: 'ticketNo', label: 'Ticket No.', type: 'custom' },
+    { key: 'createdAt', label: 'Raised On', type: 'custom' },
+    { key: 'raisedByName', label: 'Raised By' },
+    { key: 'title', label: 'Grievance', type: 'custom', cellClass: 'min-w-[260px]' },
+    { key: 'priority', label: 'Priority', align: 'center' },
+    { key: 'assignedToName', label: 'Assigned To' },
+    { key: 'status', label: 'Status', type: 'custom', align: 'center' },
+    { key: 'action', label: 'Open', type: 'custom', align: 'center', width: 'w-px' }
   ];
-
-  readonly statusDropdownOptions = [
-    { value: 'ALL', label: 'All Status' },
-    ...this.statusOptions.map(st => ({ value: st, label: st }))
-  ];
-
-  readonly isFiltered = computed(() =>
-    this.selectedScheme() !== 'ALL' ||
-    this.selectedIssueType() !== 'ALL' ||
-    this.selectedStatus() !== 'ALL'
-  );
-
-  readonly grievanceColumns: TableColumn<AdminGrievance>[] = [
-    { key: 'sNo', label: 'Sr No.', type: 'number', align: 'center', width: 'w-12' },
-    { key: 'userName', label: 'User Name', cellClass: 'font-normal text-sky-700 min-w-[120px]' },
-    { key: 'schemeName', label: 'Scheme', type: 'custom', cellClass: 'font-normal min-w-[170px]' },
-    { key: 'submittedAt', label: 'Date & Time', align: 'center', type: 'custom', width: 'w-24' },
-    { key: 'title', label: 'Title', cellClass: 'font-normal text-slate-800 min-w-[120px]' },
-    { key: 'description', label: 'Description', cellClass: 'font-normal text-slate-700 min-w-[180px]' },
-    { key: 'issueType', label: 'Issue Type', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
-    { key: 'attachment', label: 'Attachment', align: 'center', type: 'custom' },
-    { key: 'status', label: 'Status', align: 'center', type: 'status', badgeVariantMap: GRIEVANCE_STATUS_BADGE, width: 'w-28 min-w-[100px]' },
-    { key: 'viewAction', label: 'View', align: 'center', width: 'w-16', type: 'custom' }
-  ];
-
-  // Admin rows are keyed by their serial number in the seed data.
-  private readonly repo = inject(DataEngineService).for<AdminGrievance>('ADMIN_GRIEVANCES', { idKey: 'sNo' });
-
-  readonly grievances = signal<AdminGrievance[]>([]);
-
-  readonly schemeOptions = computed(() => {
-    const set = new Set<string>(DEFAULT_GRIEVANCE_SCHEMES);
-    for (const g of this.grievances()) {
-      if (g.schemeName) set.add(g.schemeName);
-    }
-    return Array.from(set);
-  });
-
-  getSchemeCount(scheme: string): number {
-    return this.grievances().filter(g => g.schemeName === scheme).length;
-  }
-
-  resetFilters(): void {
-    this.selectedScheme.set('ALL');
-    this.selectedIssueType.set('ALL');
-    this.selectedStatus.set('ALL');
-  }
-
-  readonly filteredGrievances = computed(() => {
-    const q = this.searchQuery().toLowerCase().trim();
-    const scheme = this.selectedScheme();
-    const issue = this.selectedIssueType();
-    const status = this.selectedStatus();
-
-    return this.grievances().filter(g => {
-      if (scheme !== 'ALL' && g.schemeName !== scheme) return false;
-      if (issue !== 'ALL' && g.issueType !== issue) return false;
-      if (status !== 'ALL' && g.status !== status) return false;
-      if (q) {
-        const matches =
-          (g.userName && g.userName.toLowerCase().includes(q)) ||
-          (g.schemeName && g.schemeName.toLowerCase().includes(q)) ||
-          (g.title && g.title.toLowerCase().includes(q)) ||
-          (g.description && g.description.toLowerCase().includes(q)) ||
-          (g.issueType && g.issueType.toLowerCase().includes(q)) ||
-          (g.status && g.status.toLowerCase().includes(q));
-        if (!matches) return false;
-      }
-      return true;
-    });
-  });
 
   constructor() {
-    this.repo.getAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(list => this.grievances.set(list));
-  }
-
-  /** Persists a change and swaps the updated row in immutably so OnPush tables re-render. */
-  private patchTicket(ticket: AdminGrievance, patch: Partial<AdminGrievance>): void {
-    this.repo.update(ticket.sNo, patch).subscribe(updated => {
-      this.grievances.update(list => list.map(g => (g.sNo === ticket.sNo ? { ...g, ...updated } : g)));
+    this.api
+      .call<unknown>(this.e.OPTIONS)
+      .pipe(map(r => unwrap<GrievanceOptions>(r)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: o => this.options.set(o),
+        error: (err: unknown) => this.error.set(err instanceof ApiError ? err.message : 'The grievance options could not be loaded.')
+      });
+    // The officer filter needs GrievanceManagement POST; without it the list only offers "Me" and "Not assigned".
+    this.api.call<unknown>(this.e.OFFICERS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => this.officers.set(itemsOf<GrievanceOfficer>(r)),
+      error: () => {}
+    });
+    this.load(1);
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(q => {
+      const id = Number(q.get('id'));
+      if (id > 0) this.fetchTicket(id);
+      else this.selected.set(null);
     });
   }
 
-  viewTicket(ticket: AdminGrievance) {
-    this.selectedTicket.set(ticket);
-    this.isForwarding.set(false);
-    this.isCommenting.set(false);
-    this.resetForms();
-    this.isViewModalOpen.set(true);
+  onSearch(value: string): void {
+    this.search = value;
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.load(1), 350);
   }
 
-  handlePrimaryAction() {
-    const ticket = this.selectedTicket();
-    if (ticket?.status === 'Open') {
-      if (this.isForwarding()) {
-        this.submitForward();
-      } else if (this.isCommenting()) {
-        this.submitComment();
-      } else {
-        this.isForwarding.set(true);
-      }
-    } else {
-      this.closeViewModal();
-    }
+  setStatus(status: string): void {
+    this.status.set(status);
+    this.load(1);
   }
 
-  handleSecondaryAction() {
-    const ticket = this.selectedTicket();
-    if (ticket?.status === 'Open') {
-      if (this.isForwarding() || this.isCommenting()) {
-        this.isForwarding.set(false);
-        this.isCommenting.set(false);
-      } else if (this.isDeptAdmin()) {
-        this.isCommenting.set(true);
-      } else {
-        this.closeViewModal();
-      }
-    }
-  }
-
-  closeViewModal() {
-    this.isViewModalOpen.set(false);
-    setTimeout(() => {
-      this.selectedTicket.set(null);
-      this.isForwarding.set(false);
-      this.isCommenting.set(false);
-      this.resetForms();
-    }, 300);
-  }
-
-  resetForms() {
-    this.forwardForm = {
-      priority: '',
-      concernedUser: '',
-      comments: ''
-    };
-    this.commentForm = {
-      comments: ''
-    };
-  }
-
-  isForwardFormValid(): boolean {
-    return this.forwardForm.priority !== '' &&
-      this.forwardForm.concernedUser !== '' &&
-      this.forwardForm.comments.trim().length > 0;
-  }
-
-  isCommentFormValid(): boolean {
-    return this.commentForm.comments.trim().length > 0;
-  }
-
-  submitForward() {
-    if (!this.isForwardFormValid()) return;
-
-    const ticket = this.selectedTicket();
-    if (ticket) {
-      this.patchTicket(ticket, {
-        status: 'In progress',
-        comments: `[Forwarded to ${this.forwardForm.concernedUser} - Priority: ${this.forwardForm.priority}]\n\n${this.forwardForm.comments}`
+  load(page: number): void {
+    this.loading.set(true);
+    this.error.set('');
+    const params = grievanceListParams({
+      status: this.status(),
+      search: this.search,
+      schemeId: this.schemeFilter === '' ? null : Number(this.schemeFilter),
+      issueType: this.issueTypeFilter,
+      priority: this.priorityFilter,
+      assigned: this.assignedFilter,
+      page,
+      pageSize: 20
+    });
+    this.api
+      .call<unknown>(this.e.DESK, { params })
+      .pipe(map(r => unwrap<GrievancePage>(r)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: p => {
+          this.page.set(p);
+          this.loading.set(false);
+        },
+        error: (err: unknown) => {
+          this.loading.set(false);
+          this.error.set(err instanceof ApiError ? err.message : 'The grievances could not be loaded.');
+        }
       });
-    }
-    this.closeViewModal();
   }
 
-  submitComment() {
-    if (!this.isCommentFormValid()) return;
-
-    const ticket = this.selectedTicket();
-    if (ticket) {
-      this.patchTicket(ticket, { comments: this.commentForm.comments });
-    }
-    this.closeViewModal();
+  openTicket(id: number): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { id } });
   }
 
-  openPreview(ticket: AdminGrievance) {
-    if (ticket.attachment && ticket.attachment !== 'None') {
-      this.docViewer.openDocument({
-        fileName: ticket.attachment,
-        status: 'uploaded'
-      }, `Grievance Attachment - ${ticket.title}`);
-    }
+  closeTicket(): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    this.load(this.page()?.page ?? 1);
   }
 
-  closePreview() {
-    this.isPreviewModalOpen.set(false);
+  private fetchTicket(id: number): void {
+    this.api
+      .call<unknown>(this.e.GET, { id })
+      .pipe(map(r => unwrap<GrievanceDetail>(r)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: t => this.selected.set(t),
+        error: (err: unknown) => {
+          this.notifications.error(err instanceof ApiError ? err.message : 'The grievance could not be opened.');
+          void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+        }
+      });
   }
 }

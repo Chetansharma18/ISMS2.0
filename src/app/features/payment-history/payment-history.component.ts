@@ -151,7 +151,7 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
       [pagination]="true"
       [pageSize]="pageSize"
       itemUnit="transactions"
-      [emptyMessage]="emptyMessage()"
+      [emptyMessage]="searchQuery().trim() || statusFilter() !== 'ALL' ? 'No payment records match your filters.' : 'No payment records found.'"
       [customTemplates]="{
         paymentRef: paymentRefTemplate,
         description: descriptionTemplate,
@@ -340,7 +340,7 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
         (close)="closeRefundModal()"
       >
         <div class="space-y-3 text-xs">
-          <p class="m-0 text-slate-600 leading-relaxed">
+          <p class="text-slate-600 leading-relaxed">
             Initiates a full refund through the Rajasthan Payment Platform (RPP) for eligible module transactions.
           </p>
           <div>
@@ -534,16 +534,6 @@ export class PaymentHistoryComponent {
     { key: 'statusText', label: 'Status' },
     { key: 'statusMessage', label: 'Details' }
   ];
-
-  /** Says why the table is empty: load failure, no match for the filters, or simply no payments yet. */
-  readonly emptyMessage = computed(() => {
-    if (this.paymentService.loading()) return 'Loading payment records...';
-    if (this.paymentService.loadFailed()) return 'Payment records could not be loaded. Please try again later.';
-    if ((this.searchQuery().trim() || this.statusFilter() !== 'ALL') && this.paymentService.transactions().length > 0) {
-      return 'No payment records match your filters.';
-    }
-    return 'No payment records found.';
-  });
 
   readonly reportColumns: TableColumn<RppReportTransactionItem>[] = [
     { key: '$index', label: '#', type: 'number', align: 'center', width: 'w-12' },

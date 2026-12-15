@@ -16,9 +16,7 @@ describe('HeaderNotificationComponent', () => {
       loading: signal(false),
       unreadCount: signal(0),
       hasNewArrivals: signal(false),
-      state: signal('ready'),
       refresh,
-      reload: refresh,
       markAsRead,
       markAllAsRead
     };

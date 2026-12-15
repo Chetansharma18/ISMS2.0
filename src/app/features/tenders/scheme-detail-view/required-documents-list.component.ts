@@ -19,7 +19,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
         [attr.aria-expanded]="isOpen()"
       >
         <div class="flex items-center gap-2">
-          <h2 class="text-sm sm:text-base font-bold text-[#7C0E44] m-0">
+          <h2 class="text-sm sm:text-base font-bold text-[#7C0E44]">
             Required Documents
           </h2>
           <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
@@ -41,7 +41,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
       @if (isOpen()) {
         <div class="p-4 sm:p-5 border-t border-slate-200 bg-white animate-in fade-in duration-150">
           @if (requiredInfo().length === 0) {
-            <p class="text-xs text-slate-500 italic m-0">No required documents configured for this EOI.</p>
+            <p class="text-xs text-slate-500 italic">No required documents configured for this EOI.</p>
           } @else {
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-2.5">
               <!-- Left Column (first half) -->

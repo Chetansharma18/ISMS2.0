@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import {
   ButtonComponent,
+  DropdownComponent,
+  DropdownItem,
   IconComponent,
   ModalComponent,
   StatusBadgeComponent,
@@ -21,13 +24,17 @@ import {
   ESignAction,
   ORDER_TITLE,
   OrderDto,
+  OrderEditorDto,
   OrderSlot,
   OrderStep,
   OrderType,
   OrdersOverviewDto,
-  PublishResultDto,
   ReadinessDto,
+  applySigner,
   eSignActions,
+  signerOptionLabel,
+  toContentRequest,
+  toDraftForm,
   generateBlockers,
   initialOrderStep,
   isOrderComplete,
@@ -43,8 +50,7 @@ import { OrderEsignModalComponent } from './order-esign-modal.component';
 const STEPS: StepperStep[] = [
   { label: 'Decisions' },
   { label: 'Draft Orders' },
-  { label: 'Sign & Verify' },
-  { label: 'Orders Released' }
+  { label: 'E-Sign & Release' }
 ];
 
 /**
@@ -62,61 +68,105 @@ const STEPS: StepperStep[] = [
   selector: 'app-generate-empanelment-order-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalComponent, ButtonComponent, IconComponent, StatusBadgeComponent, StepperComponent, TableComponent, OrderEsignModalComponent],
+  imports: [NgTemplateOutlet, DropdownComponent, ModalComponent, ButtonComponent, IconComponent, StatusBadgeComponent, StepperComponent, TableComponent, OrderEsignModalComponent],
   template: `
     <app-modal title="Generate Empanelment & Rejection Orders" [subtitle]="schemeName()" size="2xl" [showClose]="false" (close)="close.emit()">
       <div class="space-y-4 p-1 text-xs">
         <div class="pb-4 mb-1 border-b border-slate-200">
-          <app-stepper variant="line" [bare]="true" [steps]="steps" [currentStep]="step()" (stepClick)="goTo($event)" ariaLabel="Order progress" />
+          <app-stepper
+            variant="line"
+            [bare]="true"
+            [steps]="steps"
+            [currentStep]="step()"
+            [completedSteps]="completedSteps()"
+            [positionCompletes]="false"
+            (stepClick)="goTo($event)"
+            ariaLabel="Order progress"
+          />
         </div>
 
         @if (error()) {
-          <p class="m-0 p-2.5 text-xs rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-medium" role="alert">{{ error() }}</p>
+          <p class="p-2.5 text-xs rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-medium" role="alert">{{ error() }}</p>
         }
 
         @if (!overview()) {
-          <p class="m-0 py-8 text-xs text-center text-slate-500">{{ loading() ? 'Loading the decisions and orders...' : '' }}</p>
+          <p class="py-8 text-xs text-center text-slate-500">{{ loading() ? 'Loading the decisions and orders...' : '' }}</p>
         } @else {
           @switch (step()) {
             @case (1) {
-              <div class="grid grid-cols-3 gap-3">
-                <div class="rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-3">
-                  <span class="block text-xs font-medium text-slate-500">Approved</span>
-                  <span class="block mt-1 text-2xl font-bold leading-none text-slate-900 tabular-nums">{{ overview()!.approved }}</span>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Decisions recorded</h3>
+                <p class="mt-0.5 text-xs text-slate-500">
+                  Made with Approve / Reject on each response or with the evaluation Excel. The orders are generated from them.
+                </p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+                  <span class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <app-icon name="check-circle" size="sm" />
+                  </span>
+                  <div>
+                    <span class="block text-xs font-medium text-emerald-800">Approved</span>
+                    <span class="block mt-0.5 text-xl font-bold leading-none text-slate-900 tabular-nums">{{ overview()!.approved }}</span>
+                  </div>
                 </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-3">
-                  <span class="block text-xs font-medium text-slate-500">Rejected</span>
-                  <span class="block mt-1 text-2xl font-bold leading-none text-slate-900 tabular-nums">{{ overview()!.rejected }}</span>
+                <div class="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/60 px-4 py-3">
+                  <span class="w-9 h-9 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                    <app-icon name="ban" size="sm" />
+                  </span>
+                  <div>
+                    <span class="block text-xs font-medium text-rose-800">Rejected</span>
+                    <span class="block mt-0.5 text-xl font-bold leading-none text-slate-900 tabular-nums">{{ overview()!.rejected }}</span>
+                  </div>
                 </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-3">
-                  <span class="block text-xs font-medium text-slate-500">Not decided yet</span>
-                  <span class="block mt-1 text-2xl font-bold leading-none text-slate-900 tabular-nums">{{ overview()!.undecided }}</span>
+                <div
+                  class="flex items-center gap-3 rounded-xl border px-4 py-3"
+                  [class]="overview()!.undecided > 0 ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50/60'"
+                >
+                  <span
+                    class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                    [class]="overview()!.undecided > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'"
+                  >
+                    <app-icon name="clock" size="sm" />
+                  </span>
+                  <div>
+                    <span class="block text-xs font-medium" [class]="overview()!.undecided > 0 ? 'text-amber-800' : 'text-slate-600'">Not decided yet</span>
+                    <span class="block mt-0.5 text-xl font-bold leading-none text-slate-900 tabular-nums">{{ overview()!.undecided }}</span>
+                  </div>
                 </div>
               </div>
-              <p class="m-0 text-xs leading-relaxed text-slate-500">
-                These are the decisions recorded so far, whether made with Approve / Reject on each response or with the evaluation Excel.
-                The Excel downloads pre-filled with them; upload it here to change several at once.
-              </p>
+
+              @if (overview()!.undecided > 0) {
+                <div class="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                  <app-icon name="alert-triangle" size="sm" class="shrink-0 mt-0.5" />
+                  <span>
+                    {{ overview()!.undecided }} application{{ overview()!.undecided === 1 ? ' is' : 's are' }} still undecided.
+                    Decide every application before the orders are signed.
+                  </span>
+                </div>
+              }
 
               @if (overview()!.decisionsLocked) {
-                <p class="m-0 p-2.5 text-xs rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
-                  Decisions are locked: an order has been signed. Discard it to change decisions.
-                </p>
+                <div class="flex items-start gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">
+                  <app-icon name="lock" size="sm" class="shrink-0 mt-0.5" />
+                  <span>Decisions are locked because an order has been signed. Discard it to change decisions.</span>
+                </div>
               } @else {
-                <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center bg-slate-50/50 space-y-3">
-                  <div class="w-11 h-11 mx-auto rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                    <app-icon name="upload" size="md" />
-                  </div>
-                  <div>
-                    <p class="m-0 text-sm font-semibold text-slate-800">Upload Evaluated Excel (.xlsx)</p>
-                    <p class="m-0 mt-1 text-xs text-slate-500">
-                      Use the sheet from "Download Evaluation Excel": choose Approve or Reject, a Grade for approvals and a Reason for rejections.
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-4">
+                  <span class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <app-icon name="upload-cloud" size="md" />
+                  </span>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-[13px] font-semibold text-slate-800">Change several decisions at once</p>
+                    <p class="mt-0.5 text-xs text-slate-500">
+                      Fill the sheet from "Download Evaluation Excel" (Approve or Reject, a Grade for approvals, a Reason for
+                      rejections) and upload it here. Nothing changes until you apply it.
                     </p>
                   </div>
                   <input #excelInput type="file" accept=".xlsx" class="hidden" (change)="onExcelPicked($event)" />
-                  <button appButton size="sm" type="button" [disabled]="isBusy()" (click)="excelInput.click()">
-                    <app-icon name="file" size="sm" />
-                    <span>{{ busy() === 'upload' ? 'Checking...' : 'Choose Evaluated File' }}</span>
+                  <button appButton variant="outline" size="sm" type="button" class="shrink-0" [disabled]="isBusy()" (click)="excelInput.click()">
+                    <app-icon name="upload" size="sm" />
+                    <span>{{ busy() === 'upload' ? 'Checking...' : 'Upload Excel (.xlsx)' }}</span>
                   </button>
                 </div>
               }
@@ -124,7 +174,7 @@ const STEPS: StepperStep[] = [
               @if (upload(); as up) {
                 <section class="rounded-xl border border-slate-200 overflow-hidden" aria-labelledby="check-heading">
                   <div class="flex items-center justify-between gap-3 flex-wrap px-4 py-2.5 bg-slate-50 border-b border-slate-200">
-                    <h3 id="check-heading" class="m-0 text-[13px] font-semibold text-slate-800">{{ up.fileName }}</h3>
+                    <h3 id="check-heading" class="text-[13px] font-semibold text-slate-800">{{ up.fileName }}</h3>
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <app-status-badge variant="info">{{ up.changeRows }} to change</app-status-badge>
                       <app-status-badge variant="neutral">{{ up.unchangedRows }} unchanged</app-status-badge>
@@ -170,34 +220,70 @@ const STEPS: StepperStep[] = [
             }
 
             @case (2) {
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Draft orders</h3>
+                <p class="mt-0.5 text-xs text-slate-500">
+                  Generate a draft of each order from the decisions, then check its text and signing authority in the draft editor.
+                </p>
+              </div>
               @if (blockers().length) {
-                <ul class="m-0 p-2.5 pl-6 text-xs rounded-lg bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
-                  @for (b of blockers(); track b) { <li>{{ b }}</li> }
-                </ul>
+                <div class="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                  <app-icon name="alert-triangle" size="sm" class="shrink-0 mt-0.5" />
+                  <ul class="p-0 list-none space-y-1">
+                    @for (b of blockers(); track b) { <li>{{ b }}</li> }
+                  </ul>
+                </div>
               }
               @if (!isApprover()) {
-                <p class="m-0 text-xs text-slate-500">Only the committee approver can generate the orders. You can view the drafts once generated.</p>
+                <div class="flex items-start gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
+                  <app-icon name="info" size="sm" class="shrink-0 mt-0.5" />
+                  <span>Only the committee approver can generate the orders. You can view the drafts once they are generated.</span>
+                </div>
               }
               @for (slot of slots(); track slot.type) {
-                <section class="rounded-xl border border-slate-200 p-4 space-y-2">
-                  <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <div>
-                      <h3 class="m-0 text-sm font-bold text-slate-900">{{ slot.title }}</h3>
-                      <p class="m-0 text-xs text-slate-500">{{ slot.applications }} application{{ slot.applications === 1 ? '' : 's' }}</p>
-                    </div>
-                    @if (slot.order; as o) {
-                      <app-status-badge [variant]="statusBadge(o.status).variant">{{ statusBadge(o.status).label }}</app-status-badge>
-                    }
-                  </div>
+                <section class="rounded-xl border border-slate-200 p-4 space-y-3">
+                  <ng-container *ngTemplateOutlet="orderHead; context: { $implicit: slot }" />
                   @if (slot.order; as o) {
-                    <p class="m-0 text-xs text-slate-600 tabular-nums">{{ o.orderNo }} &middot; version {{ o.version }} &middot; generated {{ time(o.generatedAt) }}</p>
+                    <p class="text-xs text-slate-600 tabular-nums">{{ o.orderNo }} &middot; version {{ o.version }} &middot; generated {{ time(o.generatedAt) }}</p>
                     @if (o.isStale) {
-                      <p class="m-0 text-xs text-amber-800">A decision changed after this draft was generated. Generate a new draft before signing.</p>
+                      <div class="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                        <app-icon name="alert-triangle" size="sm" class="shrink-0 mt-0.5" />
+                        <span>A decision changed after this draft was generated. Generate a new draft before signing.</span>
+                      </div>
+                    }
+                    <!-- Who e-signs this order: chosen here once the draft exists (each order has its own). -->
+                    @if (o.status === 'Draft') {
+                      <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-3 space-y-1.5">
+                        <label class="block text-xs font-semibold text-slate-800" [attr.for]="'signer-' + slot.type">Signing authority (e-signs this order)</label>
+                        @if (isApprover()) {
+                          @if (editors()[o.id]; as ed) {
+                            <app-dropdown
+                              size="sm"
+                              searchable
+                              [inputId]="'signer-' + slot.type"
+                              ariaLabel="Signing authority"
+                              placeholder="Select the signing authority"
+                              [options]="signerItems(ed)"
+                              [value]="ed.content.signerSsoId ?? o.signer?.ssoId ?? ''"
+                              [disabled]="isBusy()"
+                              (valueChange)="chooseSigner(o, $event)"
+                            />
+                          } @else {
+                            <p class="text-xs text-slate-500">Loading the committee...</p>
+                          }
+                        } @else {
+                          <p class="text-xs text-slate-700">{{ o.signer ? authority(o.signer) : 'Not chosen yet' }}</p>
+                        }
+                        <p class="text-[11px] text-slate-500">
+                          Only this person can e-sign the {{ slot.type === 'Rejection' ? 'Rejection' : 'Empanelment' }} Order, with an OTP to
+                          their mobile. Their name and designation fill the order's signature block.
+                        </p>
+                      </div>
                     }
                   } @else {
-                    <p class="m-0 text-xs text-slate-500">No draft yet.</p>
+                    <p class="text-xs text-slate-500">No draft yet. Generate it to see the order and send it for signing.</p>
                   }
-                  <div class="flex items-center gap-2 flex-wrap pt-1">
+                  <div class="flex items-center gap-2 flex-wrap">
                     @if (slot.order) {
                       @if (slot.order.status === 'Draft') {
                         <button appButton variant="outline" size="sm" type="button" (click)="openEditor(slot.order)">
@@ -211,43 +297,60 @@ const STEPS: StepperStep[] = [
                       </button>
                     }
                     @if (canGenerate(slot)) {
-                      <button appButton size="sm" type="button" [disabled]="isBusy()" (click)="generate(slot.type)">
-                        {{ busy() === 'generate-' + slot.type ? 'Generating...' : (slot.order ? 'Generate New Draft' : 'Generate Draft') }}
+                      <button appButton [variant]="slot.order && !slot.order.isStale ? 'outline' : 'primary'" size="sm" type="button" [disabled]="isBusy()" (click)="generate(slot.type)">
+                        <app-icon name="document" size="sm" />
+                        <span>{{ busy() === 'generate-' + slot.type ? 'Generating...' : (slot.order ? 'Generate New Draft' : 'Generate Draft') }}</span>
                       </button>
                     }
                   </div>
                 </section>
               } @empty {
-                <p class="m-0 text-xs text-slate-500">No application has been approved or rejected yet, so there is no order to generate.</p>
+                <p class="py-6 text-xs text-center text-slate-500">No application has been approved or rejected yet, so there is no order to generate.</p>
               }
             }
 
             @case (3) {
+              @if (released()) {
+                <div class="flex items-start gap-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800">
+                  <app-icon name="check-circle" size="sm" class="shrink-0 mt-0.5" />
+                  <span>The orders are e-signed and released. Applicants can now see their result and download their order.</span>
+                </div>
+              } @else {
+                <div class="flex items-start gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
+                  <app-icon name="info" size="sm" class="shrink-0 mt-0.5" />
+                  <span>
+                    E-signing an order releases it: once every order below is e-signed, the results go out to the applicants.
+                  </span>
+                </div>
+              }
               @for (slot of slots(); track slot.type) {
                 <section class="rounded-xl border border-slate-200 p-4 space-y-3">
-                  <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <h3 class="m-0 text-sm font-bold text-slate-900">{{ slot.title }}</h3>
-                    @if (slot.order; as o) {
-                      <app-status-badge [variant]="statusBadge(o.status).variant">{{ statusBadge(o.status).label }}</app-status-badge>
-                    }
-                  </div>
+                  <ng-container *ngTemplateOutlet="orderHead; context: { $implicit: slot }" />
 
                   @if (!slot.order) {
-                    <p class="m-0 text-xs text-slate-500">Generate the draft first (Draft Orders).</p>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg bg-slate-50 border border-dashed border-slate-300">
+                      <span class="text-slate-600">There is no draft of this order yet, so it cannot be signed.</span>
+                      <button appButton variant="outline" size="sm" type="button" class="shrink-0" (click)="goTo(2)">
+                        <app-icon name="chevron-left" size="xs" />
+                        <span>Go to Draft Orders</span>
+                      </button>
+                    </div>
                   } @else {
-                    <p class="m-0 text-xs text-slate-600 tabular-nums">
-                      {{ slot.order.orderNo }} &middot; {{ slot.applications }} application{{ slot.applications === 1 ? '' : 's' }}
+                    <p class="text-xs text-slate-600 tabular-nums">
+                      {{ slot.order.orderNo }}
                       @if (isFinal(slot.order) && slot.order.fileNo) { &middot; File No. {{ slot.order.fileNo }} }
                       @if (slot.order.publishedAt) { &middot; released {{ time(slot.order.publishedAt) }} }
                     </p>
                     @if (slot.order.isStale) {
-                      <p class="m-0 text-xs text-amber-800">A decision changed after this draft was generated. Generate a new draft before signing.</p>
+                      <div class="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                        <app-icon name="alert-triangle" size="sm" class="shrink-0 mt-0.5" />
+                        <span>A decision changed after this draft was generated. Generate a new draft before signing.</span>
+                      </div>
                     }
                     @if (slot.order.signer; as s) {
-                      <p class="m-0 text-xs text-slate-600">
+                      <p class="text-xs text-slate-600">
                         Signing authority:
                         <span class="font-semibold text-slate-800">{{ authority(s) }}</span>
-                        @if (s.name && s.name !== s.authorityName) { <span class="text-slate-500">(e-signed by {{ s.name }})</span> }
                       </p>
                     }
                     <div class="flex items-center gap-2 flex-wrap">
@@ -272,74 +375,55 @@ const STEPS: StepperStep[] = [
                     </div>
                     @if (actionFor(slot.type); as a) {
                       @if (a.done) {
-                        <p class="m-0 text-xs font-semibold text-slate-700">{{ a.signedText }}@if (slot.order.signer?.signedAt) { <span class="font-normal text-slate-500"> &middot; {{ time(slot.order.signer!.signedAt) }}</span> }</p>
+                        <p class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                          <app-icon name="badge-check" size="sm" />
+                          <span>{{ a.signedText }}@if (slot.order.signer?.signedAt) { <span class="font-normal text-slate-500"> &middot; {{ time(slot.order.signer!.signedAt) }}</span> }</span>
+                        </p>
                       } @else if (a.note) {
-                        <p class="m-0 text-xs text-slate-500">{{ a.note }}</p>
+                        <p class="flex items-start gap-1.5 text-xs text-slate-500">
+                          <app-icon name="info" size="xs" class="shrink-0 mt-0.5" />
+                          <span>{{ a.note }}</span>
+                        </p>
                       }
                     }
                   }
                 </section>
               }
-              <p class="m-0 text-xs text-slate-500 leading-relaxed">
-                Each order is e-signed separately by its own signing authority, with an OTP to their mobile. E-signing puts the
-                e-signature on every page of that order and makes it final (decisions lock). Once every order is signed, the
-                results can be published.
-              </p>
             }
 
-            @case (4) {
-              <div class="py-4 text-center space-y-1">
-                <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center">
-                  <app-icon name="check-circle" size="lg" />
-                </div>
-                <h3 class="m-0 text-base font-bold text-slate-900">
-                  {{ released() ? 'The orders are e-signed and released' : allComplete() ? 'The orders are signed' : 'The orders are not e-signed yet' }}
-                </h3>
-                <p class="m-0 text-xs text-slate-500">
-                  {{ released() ? 'Applicants can now see their result and download their order.'
-                     : allComplete() ? 'Publish the results to release the e-signed orders to the applicants.'
-                     : 'E-sign every order in Sign & Verify first.' }}
-                </p>
-              </div>
-              @if (allComplete() && !released()) {
-                <section class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
-                  <h3 class="m-0 text-sm font-bold text-slate-900">Publish Results</h3>
-                  @if (readiness()?.missing?.length) {
-                    <ul class="m-0 p-2.5 pl-6 text-xs rounded-lg bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
-                      @for (m of readiness()!.missing; track m) { <li>{{ m }}</li> }
-                    </ul>
-                  }
-                  @if (readiness()?.canPublish) {
-                    <button appButton size="sm" type="button" [disabled]="isBusy()" (click)="showPublish.set(true)">
-                      <app-icon name="shield-check" size="sm" />
-                      <span>Publish Results</span>
-                    </button>
-                  } @else {
-                    <p class="m-0 text-xs text-slate-500">Only the committee approver (or a results publisher) can publish the results.</p>
-                  }
-                </section>
-              }
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                @for (slot of slots(); track slot.type) {
-                  <section class="rounded-xl border border-slate-200 p-4 space-y-2">
-                    <h3 class="m-0 text-sm font-bold text-slate-900">{{ slot.title }}</h3>
-                    <p class="m-0 text-xs text-slate-500">{{ slot.applications }} application{{ slot.applications === 1 ? '' : 's' }}</p>
-                    @if (slot.order; as o) {
-                      <app-status-badge [variant]="statusBadge(o.status).variant">{{ statusBadge(o.status).label }}</app-status-badge>
-                      <div>
-                        <button appButton variant="outline" size="sm" type="button" (click)="openFile(o, isFinal(o))">
-                          <app-icon name="eye" size="sm" />
-                          <span>{{ isFinal(o) ? 'View E-Signed Order' : 'View Draft PDF' }}</span>
-                        </button>
-                      </div>
-                    }
-                  </section>
-                }
-              </div>
-            }
           }
         }
+
+        @if (overview() && step() < lastStep && !canAdvance() && nextHint()) {
+          <p class="pt-1 flex items-center justify-end gap-1.5 text-xs text-slate-500">
+            <app-icon name="info" size="xs" class="shrink-0" />
+            <span>{{ nextHint() }}</span>
+          </p>
+        }
       </div>
+
+      <!-- Order card header: type icon, title, how many applications, current status. -->
+      <ng-template #orderHead let-slot>
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+          <div class="flex items-center gap-3 min-w-0">
+            <span
+              class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+              [class]="slot.type === 'Rejection' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'"
+            >
+              <app-icon name="document" size="sm" />
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-sm font-semibold text-slate-900">{{ slot.title }}</h3>
+              <p class="text-xs text-slate-500">{{ slot.applications }} application{{ slot.applications === 1 ? '' : 's' }}</p>
+            </div>
+          </div>
+          @if (slot.order; as o) {
+            <app-status-badge [variant]="statusBadge(o.status).variant">{{ statusBadge(o.status).label }}</app-status-badge>
+          } @else {
+            <app-status-badge variant="neutral">No draft</app-status-badge>
+          }
+        </div>
+      </ng-template>
 
       <ng-container modalFooter>
         @if (step() > 1) {
@@ -350,7 +434,7 @@ const STEPS: StepperStep[] = [
         } @else {
           <button appButton variant="outline" size="sm" type="button" (click)="close.emit()">Cancel</button>
         }
-        @if (step() < 4) {
+        @if (step() < lastStep) {
           <button appButton size="sm" type="button" [disabled]="!canAdvance()" (click)="goTo(step() + 1)">
             <span>{{ nextLabel() }}</span>
             <app-icon name="arrow-right" size="xs" />
@@ -363,9 +447,6 @@ const STEPS: StepperStep[] = [
 
     @if (eSignOrder(); as o) {
       <app-order-esign-modal [eoiId]="eoiId()" [order]="o" (signed)="onOrderSigned($event)" (close)="eSignOrder.set(null)" />
-    }
-    @if (showPublish()) {
-      <app-order-esign-modal [eoiId]="eoiId()" [orderNames]="orderNames()" (published)="onPublished($event)" (close)="showPublish.set(false)" />
     }
   `
 })
@@ -386,6 +467,8 @@ export class GenerateEmpanelmentOrderModalComponent implements OnInit {
   readonly decisionsChanged = output<void>();
 
   protected readonly steps = STEPS;
+  /** E-Sign & Release: e-signing an order releases it, there is no separate publish step. */
+  protected readonly lastStep = STEPS.length;
   readonly step = signal<OrderStep>(1);
   readonly overview = signal<OrdersOverviewDto | null>(null);
   readonly loading = signal(false);
@@ -398,9 +481,8 @@ export class GenerateEmpanelmentOrderModalComponent implements OnInit {
   readonly readiness = signal<ReadinessDto | null>(null);
   /** The order whose e-sign dialog is open (each order is e-signed by its own signing authority). */
   readonly eSignOrder = signal<OrderDto | null>(null);
-  readonly showPublish = signal(false);
-  /** "Final Empanelment Order and Final Rejection Order", for the publish dialog. */
-  readonly orderNames = computed(() => this.slots().map(s => s.title).join(' and ') || 'result orders');
+  /** Saved text and signer options of each draft, by order id (for the signing-authority picker). */
+  readonly editors = signal<Record<number, OrderEditorDto>>({});
 
   readonly slots = computed(() => orderSlots(this.overview()));
   /** "E-Sign Empanelment Order" / "E-Sign Rejection Order": one per order type the EOI has. */
@@ -414,12 +496,31 @@ export class GenerateEmpanelmentOrderModalComponent implements OnInit {
     switch (this.step()) {
       case 1: return !!this.overview() && slots.length > 0;
       case 2: return slots.length > 0 && slots.every(s => s.order !== null && !s.order.isStale);
-      case 3: return this.allComplete();
       default: return false;
     }
   });
 
   readonly nextLabel = computed(() => `Next: ${STEPS[this.step()]?.label ?? ''}`);
+
+  /** Steps whose work is actually done (the stepper shows these ticked, not every step before the current one). */
+  readonly completedSteps = computed<number[]>(() => {
+    const slots = this.slots();
+    const done: number[] = [];
+    if (this.overview() && slots.length > 0 && this.overview()!.undecided === 0) done.push(1);
+    if (slots.length > 0 && slots.every(s => s.order !== null && !s.order.isStale)) done.push(2);
+    // E-signing releases the orders, so the last step is done once they are released.
+    if (this.released()) done.push(3);
+    return done;
+  });
+
+  /** Why Next is disabled on this step. */
+  readonly nextHint = computed(() => {
+    switch (this.step()) {
+      case 1: return 'Approve or reject at least one application to continue.';
+      case 2: return 'Generate an up-to-date draft of every order to continue.';
+      default: return '';
+    }
+  });
 
   protected readonly rowColumns: TableColumn<BulkRowDto>[] = [
     { key: 'rowNumber', label: 'Row', align: 'center', width: 'w-12' },
@@ -433,7 +534,7 @@ export class GenerateEmpanelmentOrderModalComponent implements OnInit {
   }
 
   goTo(step: number): void {
-    if (step >= 1 && step <= 4) this.step.set(step as OrderStep);
+    if (step >= 1 && step <= this.lastStep) this.step.set(step as OrderStep);
   }
 
   protected resultBadge = rowResultBadge;
@@ -492,6 +593,47 @@ export class GenerateEmpanelmentOrderModalComponent implements OnInit {
       });
   }
 
+  // ---- Step 2: signing authority of each draft ------------------------------------------------
+
+  /** The committee as signing authorities ("Committee Member 1 (Approver, Director)"). */
+  signerItems(editor: OrderEditorDto): DropdownItem[] {
+    return (editor.signerOptions ?? []).map(o => ({ value: o.ssoId, label: signerOptionLabel(o) }));
+  }
+
+  /**
+   * Saves the chosen signing authority on the draft. The draft's saved text is sent back unchanged, except the
+   * printed signatory name / designation, which follow the new signer unless they were typed by hand.
+   */
+  chooseSigner(order: OrderDto, ssoId: string): void {
+    const editor = this.editors()[order.id];
+    if (!editor || !ssoId || ssoId === (editor.content.signerSsoId ?? order.signer?.ssoId)) return;
+    const options = editor.signerOptions ?? [];
+    const form = toDraftForm(editor);
+    const previous = options.find(o => o.ssoId === form.signerSsoId) ?? null;
+    const next = applySigner(form, options.find(o => o.ssoId === ssoId) ?? null, previous);
+    this.run(`signer-${order.id}`, this.api.saveContent(this.eoiId(), order.id, toContentRequest(next)), saved => {
+      this.editors.update(map => ({ ...map, [order.id]: saved }));
+      this.notifications.success('Signing authority saved.');
+      this.reload(false);
+    }, 'The signing authority could not be saved.');
+  }
+
+  /** Reads the committee and the saved text of each draft the approver may assign a signer to. */
+  private loadEditors(overview: OrdersOverviewDto): void {
+    if (!this.isApprover()) return;
+    for (const slot of orderSlots(overview)) {
+      const o = slot.order;
+      if (!o || o.status !== 'Draft' || this.editors()[o.id]) continue;
+      this.api
+        .content(this.eoiId(), o.id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: dto => this.editors.update(map => ({ ...map, [o.id]: dto })),
+          error: () => undefined
+        });
+    }
+  }
+
   // ---- Step 3: e-sign, step 4: publish ---------------------------------------------------------
 
   protected authority = signingAuthorityText;
@@ -500,48 +642,26 @@ export class GenerateEmpanelmentOrderModalComponent implements OnInit {
     return this.eSignActions().find(a => a.type === type) ?? null;
   }
 
-  /** One order was e-signed by its signing authority; the other one is signed separately. */
+  /**
+   * One order was e-signed by its signing authority (its signed PDF was opened in a new tab by the e-sign dialog).
+   * The backend releases the results as soon as every order is signed; the other order may still need signing.
+   */
   onOrderSigned(order: OrderDto): void {
     this.eSignOrder.set(null);
-    this.notifications.success(`The ${ORDER_TITLE[order.type as OrderType] ?? 'order'} is e-signed.`);
+    const title = ORDER_TITLE[order.type as OrderType] ?? 'order';
+    this.notifications.success(
+      order.status === 'Published'
+        ? `The ${title} is e-signed and released. Applicants can now see their result.`
+        : `The ${title} is e-signed. The results are released once every order is e-signed.`
+    );
     this.decisionsChanged.emit();
     this.reload(false);
   }
 
-  /** The publishing OTP was verified: the e-signed orders are released. */
-  onPublished(result: PublishResultDto): void {
-    this.showPublish.set(false);
-    this.notifications.success(
-      `The results are published${result.applicantsNotified ? `; ${result.applicantsNotified} applicant(s) notified` : ''}.`
-    );
-    this.decisionsChanged.emit();
-    this.reload(false, 4);
-    this.downloadPublished(result);
-  }
-
-  /**
-   * Saves the e-signed PDF of every order the publish released to the publisher's device (the same files are
-   * posted on the public News page). The orders come from the publish answer, else from the loaded overview.
-   */
-  private downloadPublished(result: PublishResultDto): void {
-    const released: { id: number; type: OrderType; orderNo: string }[] = result.orders?.length
-      ? result.orders
-      : this.slots().flatMap(s => (s.order ? [{ id: s.order.id, type: s.type, orderNo: s.order.orderNo }] : []));
-    for (const order of released) {
-      this.api
-        .saveSignedPdf(this.eoiId(), order)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          error: () =>
-            this.notifications.error(`The ${ORDER_TITLE[order.type] ?? 'order'} could not be downloaded. Use "View E-Signed Order" to open it.`)
-        });
-    }
-  }
-
   // ---- helpers ---------------------------------------------------------------------------------
 
-  /** The orders and (for Sign & Verify) whether they can be e-signed now. */
-  private reload(moveToStep: boolean, thenStep?: OrderStep): void {
+  /** The orders and whether they can be e-signed now. */
+  private reload(moveToStep: boolean): void {
     this.loading.set(true);
     this.api
       .overview(this.eoiId())
@@ -550,8 +670,9 @@ export class GenerateEmpanelmentOrderModalComponent implements OnInit {
         next: o => {
           this.overview.set(o);
           this.loading.set(false);
-          if (moveToStep) this.step.set(initialOrderStep(o));
-          if (thenStep) this.step.set(thenStep);
+          this.loadEditors(o);
+          // Signed or released orders open on E-Sign & Release (the last step).
+          if (moveToStep) this.step.set(Math.min(initialOrderStep(o), this.lastStep) as OrderStep);
         },
         error: (e: unknown) => {
           this.loading.set(false);

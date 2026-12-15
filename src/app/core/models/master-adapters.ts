@@ -156,7 +156,7 @@ export const SCHEME_CATEGORY_ADAPTER: ResourceAdapter<SchemeCategoryMasterItem> 
   toApi: patch => buildRequest(patch as Raw, {}, ['schemeName'])
 };
 
-// ---- Scheme Master: { id, schemeName, schemeCategory, schemeCategoryId, emdAmount, processFees, budget, isActive } ----
+// ---- Scheme Master: { id, schemeName, schemeCategory, schemeCategoryId, isActive } ----
 export const SCHEME_ADAPTER: ResourceAdapter<SchemeMasterItem> = {
   fromApi: (item, index) => {
     const raw = asRaw(item);
@@ -167,17 +167,11 @@ export const SCHEME_ADAPTER: ResourceAdapter<SchemeMasterItem> = {
       schemeCategory: firstText(raw, 'schemeCategory'),
       schemeCategoryId: num(raw['schemeCategoryId']) || undefined,
       categoryName: firstText(raw, 'categoryName'),
-      budget: num(raw['budget']),
-      amount: num(raw['amount'] ?? raw['emdAmount']),
-      processFees: num(raw['processFees']),
       status: statusOf(raw)
     };
   },
   toApi: patch =>
     buildRequest(patch as Raw, {
-      amount: v => ['emdAmount', num(v)],
-      budget: v => ['budget', num(v)],
-      processFees: v => ['processFees', num(v)],
       schemeCategoryId: v => ['schemeCategoryId', v != null && v !== '' ? num(v) : null]
     })
 };
@@ -202,19 +196,14 @@ export const COURSE_ADAPTER: ResourceAdapter<CourseMasterItem> = {
       practicalOjtDurationHours: firstText(raw, 'practicalOjtDurationHours', 'practicalOjtDuration'),
       itSoftSkillTrainingHours: num(raw['itSoftSkillTrainingHours'] ?? raw['itSoftSkillDurationHours']),
       totalQpHours: num(raw['totalQpHours'] ?? raw['durationHours']),
+      courseValidUpToDate:
+        raw['courseValidUpToDate'] !== undefined ? text(raw['courseValidUpToDate']) || '-' : formatShortDate(raw['validUpToDate']),
       remark: firstText(raw, 'remark'),
-      daysResidential: raw['daysResidential'] == null ? null : num(raw['daysResidential']),
-      daysNonResidential: raw['daysNonResidential'] == null ? null : num(raw['daysNonResidential']),
-      qualificationDetails: firstText(raw, 'qualificationDetails'),
       status: statusOf(raw)
     };
   },
   toApi: patch =>
     buildRequest(patch as Raw, {
-      // 0 clears a day count on the backend.
-      daysResidential: v => ['daysResidential', numOrNull(v) ?? 0],
-      daysNonResidential: v => ['daysNonResidential', numOrNull(v) ?? 0],
-      qualificationDetails: v => ['qualificationDetails', text(v)],
       sector: v => ['sectorName', text(v)],
       jobRoleName: 'qpJobRoleName',
       jobRoleCode: 'qpJobRoleCode',
@@ -222,7 +211,9 @@ export const COURSE_ADAPTER: ResourceAdapter<CourseMasterItem> = {
       theoryDurationHours: v => ['theoryDurationHours', v === 'NA' ? null : numOrNull(v)],
       practicalOjtDurationHours: 'practicalOjtDuration',
       itSoftSkillTrainingHours: v => ['itSoftSkillDurationHours', numOrNull(v)],
-      totalQpHours: v => ['totalQpHours', numOrNull(v)]
+      totalQpHours: v => ['totalQpHours', numOrNull(v)],
+      // "-" / empty mean no date: leave the stored value alone.
+      courseValidUpToDate: v => (text(v) && text(v) !== '-' ? ['validUpToDateStr', text(v)] : undefined)
     })
 };
 

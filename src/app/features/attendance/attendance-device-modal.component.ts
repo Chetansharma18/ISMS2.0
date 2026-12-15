@@ -10,7 +10,7 @@ import { ButtonComponent, FormInputComponent, IconComponent, ModalComponent } fr
   template: `
     <app-modal title="Link Biometric Device" [subtitle]="'Batch ' + batchCode()" size="md" [closeOnBackdrop]="false" (close)="closed.emit()">
       <div class="space-y-3 text-xs text-slate-700">
-        <p class="m-0">
+        <p>
           Enter the serial number printed on the DoITC biometric device (fingerprint, face recognition or IRIS) that is used in this
           batch. Once linked, the punches of the aspirants on this device are recorded as attendance of the batch.
         </p>

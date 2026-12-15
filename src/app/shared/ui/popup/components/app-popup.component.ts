@@ -109,7 +109,7 @@ function mapActionVariant(variant?: PopupActionVariant): ButtonVariant {
             [class.p-0!]="noBodyPadding()"
           >
             @if (message()) {
-              <p class="m-0 text-[14px] leading-relaxed text-[#374151] whitespace-pre-line break-words">
+              <p class="text-[14px] leading-relaxed text-[#374151] whitespace-pre-line break-words">
                 {{ message() }}
               </p>
             }

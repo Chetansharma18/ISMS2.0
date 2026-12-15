@@ -169,10 +169,7 @@ import { StorageService } from '../../../core/services/storage.service';
         [pagination]="true"
         [pageSize]="pageSize"
         itemUnit="training batches"
-        [loading]="portalService.calendarLoading()"
-        [emptyMessage]="portalService.calendarLoadFailed()
-          ? 'The training calendar could not be loaded. Please try again later.'
-          : hasActiveFilters() ? 'No training programs match your selected filters. Try adjusting your district or sector filter.' : 'No training programs available matching your search criteria.'"
+        [emptyMessage]="hasActiveFilters() ? 'No training programs match your selected filters. Try adjusting your district or sector filter.' : 'No training programs available matching your search criteria.'"
         [customTemplates]="{
           course: courseTemplate,
           batchDate: batchDateTemplate,
@@ -370,7 +367,6 @@ export class TrainingCalendarComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.portalService.loadCalendar();
     this.evaluatePromptModal();
 
     this.route.queryParams.subscribe(params => {

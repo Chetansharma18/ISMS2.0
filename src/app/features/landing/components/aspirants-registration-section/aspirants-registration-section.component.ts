@@ -55,7 +55,7 @@ export function isValidExternalPortalUrl(rawUrl: string | undefined): boolean {
         <div class="mb-5">
           <h2
             id="aspirant-registration-heading"
-            class="m-0 font-sans text-[24px] sm:text-[28px] font-bold leading-[1.2] text-[#7C0E44] tracking-tight"
+            class="font-sans text-[24px] sm:text-[28px] font-bold leading-[1.2] text-[#7C0E44] tracking-tight"
           >
             Aspirant Registration
           </h2>
@@ -76,11 +76,11 @@ export function isValidExternalPortalUrl(rawUrl: string | undefined): boolean {
           </div>
 
           <div class="aspirant-section__content">
-            <h3 class="m-0 font-sans text-[20px] sm:text-[22px] font-semibold leading-[1.3] text-[#1F2937]">
+            <h3 class="font-sans text-[20px] sm:text-[22px] font-semibold leading-[1.3] text-[#1F2937]">
               Skill Development &amp; Training
             </h3>
 
-            <p class="m-0 font-sans text-[15px] font-normal leading-[1.6] text-[#475569]">
+            <p class="font-sans text-[15px] font-normal leading-[1.6] text-[#475569]">
               Candidates seeking skill development and training under RSLDC schemes can register through the dedicated Aspirant Registration Portal.
             </p>
 
@@ -99,7 +99,7 @@ export function isValidExternalPortalUrl(rawUrl: string | undefined): boolean {
                   <app-icon name="external-link" size="xs" aria-hidden="true" />
                 </button>
 
-                <p class="m-0 flex items-center gap-1.5 font-sans text-[13px] font-normal leading-snug text-[#64748B]">
+                <p class="flex items-center gap-1.5 font-sans text-[13px] font-normal leading-snug text-[#64748B]">
                   <app-icon name="info-circle" size="xs" class="text-[#7C0E44] shrink-0" aria-hidden="true" />
                   <span>You will be redirected to the dedicated Aspirant Registration Portal.</span>
                 </p>
@@ -129,7 +129,7 @@ export function isValidExternalPortalUrl(rawUrl: string | undefined): boolean {
                     <div class="text-[14px] font-semibold text-[#1F2937] leading-snug">
                       Registration Temporarily Unavailable
                     </div>
-                    <p class="m-0 mt-1 text-[13.5px] font-normal text-[#64748B] leading-snug">
+                    <p class="mt-1 text-[13.5px] font-normal text-[#64748B] leading-snug">
                       Online registration is temporarily paused. Please check back later.
                     </p>
                   </div>
@@ -147,7 +147,7 @@ export function isValidExternalPortalUrl(rawUrl: string | undefined): boolean {
                     <div class="text-[14px] font-semibold text-[#1F2937] leading-snug">
                       Registration Opening Soon
                     </div>
-                    <p class="m-0 mt-1 text-[13.5px] font-normal text-[#64748B] leading-snug">
+                    <p class="mt-1 text-[13.5px] font-normal text-[#64748B] leading-snug">
                       Online registration is not yet open.
                     </p>
                   </div>

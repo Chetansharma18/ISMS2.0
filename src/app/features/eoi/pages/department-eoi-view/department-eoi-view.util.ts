@@ -20,8 +20,6 @@ export interface EoiReviewNotice {
   lockReason?: string | null;
   /** Approver / Member / Reviewer */
   myRoles: string[];
-  /** When the results (e-signed orders) were published; null before. */
-  resultsPublishedAt?: string | null;
 }
 
 /** A row of the EOI Responses table. */

@@ -17,7 +17,6 @@ interface RecordedCall {
 
 describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)', () => {
   let calls: RecordedCall[];
-  let prevUseMockData: boolean;
   let apiDocs: any[];
   let apiAnnexures: any[];
 
@@ -26,14 +25,10 @@ describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)',
     id: '5',
     schemeName: 'Mukhya Mantri Yuva Kaushal Yojana',
     schemeCategory: 'Rajvik, samarth',
-    amount: 50000,
-    processFees: 2000,
     status: 'Active'
   };
 
   beforeEach(() => {
-    prevUseMockData = environment.useMockData ?? false;
-    environment.useMockData = false;
     calls = [];
 
     apiDocs = [
@@ -154,7 +149,6 @@ describe('SchemeRequirementsModalComponent (Doc & Annexure Master API mapping)',
   });
 
   afterEach(() => {
-    environment.useMockData = prevUseMockData;
     TestBed.resetTestingModule();
   });
 

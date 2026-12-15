@@ -317,14 +317,18 @@ textarea::placeholder {
 /* ---------------------------------------------------------
    6. TEXT & LINKS
    --------------------------------------------------------- */
-:where(p) {
-  margin: 0;
-  font-size: 15px;
-  line-height: 24px;
-}
+/* Defaults only, in the base layer like the headings: outside a layer they beat every Tailwind utility
+   (text-xs, text-sm, leading-*), so a <p class="text-xs"> rendered at 15px, larger than its heading. */
+@layer base {
+  :where(p) {
+    margin: 0;
+    font-size: 15px;
+    line-height: 24px;
+  }
 
-:where(small) {
-  font-size: var(--font-size-small, 11.5px);
+  :where(small) {
+    font-size: var(--font-size-small, 11.5px);
+  }
 }
 
 .form-error-text {

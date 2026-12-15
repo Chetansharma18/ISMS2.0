@@ -29,7 +29,7 @@ import { canApproveSdc, canDecideSdc, canInspectSdc } from './sdc-review.util';
 
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex items-center gap-3 flex-wrap">
-          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">{{ center.sdcName }}</h1>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ center.sdcName }}</h1>
           <span class="tabular-nums text-xs font-semibold text-slate-500">{{ center.sdcCode }}</span>
           <span
             class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
@@ -90,7 +90,7 @@ import { canApproveSdc, canDecideSdc, canInspectSdc } from './sdc-review.util';
       </div>
 
       <!-- Everything else about the centre is in the cards below; only the submission date is said here. -->
-      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
         Submitted on {{ submittedOn() }}
       </p>
     </div>

@@ -51,7 +51,7 @@ export function departmentRemarks(log: ApplicationActivityLog[]): DepartmentRema
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">6</span>
-          <h2 id="remarks-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors m-0">
+          <h2 id="remarks-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors">
             Department Remarks
           </h2>
           <span class="text-xs text-slate-500 font-normal">({{ remarks().length }} Remarks)</span>
@@ -71,9 +71,9 @@ export function departmentRemarks(log: ApplicationActivityLog[]): DepartmentRema
       @if (isOpen()) {
         <div class="p-5 sm:p-6 space-y-4 animate-in fade-in duration-150">
           @if (remarks().length === 0) {
-            <p class="m-0 text-xs text-slate-500">No remarks have been recorded on this application yet.</p>
+            <p class="text-xs text-slate-500">No remarks have been recorded on this application yet.</p>
           } @else {
-            <ul class="m-0 p-0 list-none space-y-3">
+            <ul class="p-0 list-none space-y-3">
               @for (remark of remarks(); track remark.id) {
                 <li class="border border-slate-200 rounded-lg p-3.5 text-xs">
                   <div class="flex flex-wrap items-start justify-between gap-2">
@@ -83,7 +83,7 @@ export function departmentRemarks(log: ApplicationActivityLog[]): DepartmentRema
                       <span class="block text-[11px] text-slate-500 mt-1">{{ remark.timestamp }}</span>
                     </div>
                   </div>
-                  <p class="m-0 mt-2 text-slate-700 leading-relaxed whitespace-pre-line">{{ remark.text }}</p>
+                  <p class="mt-2 text-slate-700 leading-relaxed whitespace-pre-line">{{ remark.text }}</p>
                 </li>
               }
             </ul>

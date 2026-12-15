@@ -12,12 +12,15 @@ export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
   const activity = req.context.get(LOADING_ACTIVITY);
   const target = req.context.get(LOADING_TARGET);
 
+  const isRead = req.method === 'GET';
   loading.begin();
+  if (isRead) loading.beginRead();
   const opId = activity !== 'background' ? loading.start(activity, target) : null;
 
   return next(req).pipe(
     finalize(() => {
       loading.end();
+      if (isRead) loading.endRead();
       if (opId) loading.finish(opId);
     })
   );

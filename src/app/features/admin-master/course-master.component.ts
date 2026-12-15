@@ -30,18 +30,7 @@ const COLUMNS: TableColumn<CourseMasterItem>[] = [
     cellClass: 'whitespace-nowrap font-semibold text-slate-800',
     width: 'w-28',
     format: (val: number) => (val ? `${val} hrs` : '-')
-  },
-  // The IPA's Duration column and qualification box come from these (with the code and hours above).
-  {
-    key: 'daysResidential',
-    label: 'Days R / NR',
-    align: 'center',
-    cellClass: 'whitespace-nowrap tabular-nums text-slate-700',
-    width: 'w-24',
-    format: (_: unknown, row: CourseMasterItem) => `${row.daysResidential ?? '-'} / ${row.daysNonResidential ?? '-'}`
-  },
-  // Min. MC: the Model Curriculum qualification text. The IPA's Min. Qual. column prints "*As per MC" and this text goes in its qualification box.
-  { key: 'qualificationDetails', label: 'Min. MC', cellClass: 'max-w-56 truncate text-xs text-slate-600', format: (val: string) => val || '-' }
+  }
 ];
 
 const VIEW_COLUMNS: TableColumn<CourseMasterItem>[] = [
@@ -55,9 +44,7 @@ const VIEW_COLUMNS: TableColumn<CourseMasterItem>[] = [
   { key: 'practicalOjtDurationHours', label: 'Practical + Mandatory OJT Duration (In hours)' },
   { key: 'itSoftSkillTrainingHours', label: 'IT & Soft Skill Training' },
   { key: 'totalQpHours', label: 'Total QP Hours' },
-  { key: 'daysResidential', label: 'Residential (R) Days' },
-  { key: 'daysNonResidential', label: 'Non-residential (NR) Days' },
-  { key: 'qualificationDetails', label: 'Min. MC (Model Curriculum: Minimum Educational Qualification and Experience)' },
+  { key: 'courseValidUpToDate', label: 'Course Valid Up to Date' },
   { key: 'remark', label: 'Remark' }
 ];
 
@@ -93,10 +80,7 @@ const CONFIG: MasterCrudConfig<CourseMasterItem> = {
     { key: 'practicalOjtDurationHours', label: 'Practical + OJT Duration', type: 'text', placeholder: 'e.g. 180+60', colSpan: 1 },
     { key: 'itSoftSkillTrainingHours', label: 'IT & Soft Skill Training (Hours)', type: 'number', min: 0, placeholder: 'e.g. 100', colSpan: 1 },
     { key: 'totalQpHours', label: 'Total QP Hours', type: 'number', min: 0, placeholder: 'e.g. 490', colSpan: 1 },
-    // Delivery, printed on the IPA: in how many days the Total QP Hours are given (each row), and the Min. MC (qualification box).
-    { key: 'daysResidential', label: 'Residential (R) Days', type: 'number', min: 0, placeholder: 'e.g. 118', colSpan: 1 },
-    { key: 'daysNonResidential', label: 'Non-residential (NR) Days', type: 'number', min: 0, placeholder: 'e.g. 157', colSpan: 1 },
-    { key: 'qualificationDetails', label: 'Min. MC (Model Curriculum: Minimum Educational Qualification and Experience)', type: 'textarea', maxLength: 2000, rows: 5, placeholder: 'Printed in the IPA qualification box; the IPA Min. Qual. column shows *As per MC', colSpan: 3 },
+    { key: 'courseValidUpToDate', label: 'Course Valid Up to Date', type: 'text', placeholder: 'e.g. 28-Apr-25', colSpan: 1 },
     { key: 'remark', label: 'Remark', type: 'text', placeholder: 'e.g. Expired, New Version, Not Valid...', colSpan: 3 }
   ],
   createDefaults: () => ({
@@ -110,9 +94,7 @@ const CONFIG: MasterCrudConfig<CourseMasterItem> = {
     practicalOjtDurationHours: '150+60',
     itSoftSkillTrainingHours: 100,
     totalQpHours: 430,
-    daysResidential: null,
-    daysNonResidential: null,
-    qualificationDetails: '',
+    courseValidUpToDate: '',
     remark: ''
   }),
   buildPayload: (formData) => ({
@@ -126,9 +108,7 @@ const CONFIG: MasterCrudConfig<CourseMasterItem> = {
     practicalOjtDurationHours: (formData.practicalOjtDurationHours || '').trim() || '0',
     itSoftSkillTrainingHours: Number(formData.itSoftSkillTrainingHours) || 0,
     totalQpHours: Number(formData.totalQpHours) || 0,
-    daysResidential: Number(formData.daysResidential) || null,
-    daysNonResidential: Number(formData.daysNonResidential) || null,
-    qualificationDetails: (formData.qualificationDetails || '').trim(),
+    courseValidUpToDate: (formData.courseValidUpToDate || '').trim() || '-',
     remark: (formData.remark || '').trim() || 'New Version',
     status: formData.status || 'Active'
   }),

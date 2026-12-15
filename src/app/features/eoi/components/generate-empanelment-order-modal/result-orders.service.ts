@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable } from 'rxjs';
 import { API_ENDPOINTS } from '../../../../core/config/api.config';
 import { HttpService } from '../../../../core/http/http.service';
 import {
@@ -11,8 +11,7 @@ import {
   OrderType,
   OrdersOverviewDto,
   PublishResultDto,
-  ReadinessDto,
-  publishedOrderFileName
+  ReadinessDto
 } from './result-orders.util';
 
 const QUIET = { skipErrorToast: true };
@@ -85,39 +84,4 @@ export class ResultOrdersService {
   publish(eoiId: number, challengeId: number, otp: string): Observable<PublishResultDto> {
     return this.http.call<PublishResultDto>(API_ENDPOINTS.EOI_RESPONSES.RESULTS_PUBLISH, { id: eoiId, body: { challengeId, otp }, flags: QUIET });
   }
-
-  /** Saves the e-signed PDF of an order to the user's device ("Final-Empanelment-Order-<order no>.pdf"). */
-  saveSignedPdf(eoiId: number, order: { id: number; type: OrderType; orderNo: string }): Observable<void> {
-    return this.file(eoiId, order.id, true).pipe(
-      map(blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = publishedOrderFileName(order);
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      })
-    );
-  }
-
-  /** Opens the e-signed PDF of an order in a new tab. */
-  openSignedPdf(eoiId: number, orderId: number): Observable<void> {
-    return new Observable<void>(subscriber => {
-      // The browser blocks a window opened after the request finishes, so open it now (on subscribe, in the click).
-      const win = window.open('', '_blank');
-      return this.file(eoiId, orderId, true).subscribe({
-        next: blob => {
-          const url = URL.createObjectURL(blob);
-          if (win) win.location.href = url;
-          else window.open(url, '_blank', 'noopener');
-          setTimeout(() => URL.revokeObjectURL(url), 60_000);
-          subscriber.next();
-          subscriber.complete();
-        },
-        error: (e: unknown) => {
-          win?.close();
-          subscriber.error(e);
-        }
-      });
-    });
-  }}
+}

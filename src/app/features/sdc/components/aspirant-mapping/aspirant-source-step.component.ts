@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActionModalComponent, ButtonComponent, IconComponent, TableColumn, TableComponent } from '../../../../shared';
+import { SkeletonComponent } from '../../../../shared';
 import type {
   AspirantSourceProfile,
   EmploymentDeptRecord,
@@ -47,7 +48,7 @@ interface MethodOption {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
-  imports: [ActionModalComponent, ButtonComponent, IconComponent, NgTemplateOutlet, TableComponent],
+  imports: [SkeletonComponent, ActionModalComponent, ButtonComponent, IconComponent, NgTemplateOutlet, TableComponent],
   template: `
     <div class="space-y-5">
       <div role="radiogroup" aria-label="Registration method" class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -70,7 +71,7 @@ interface MethodOption {
             </span>
             <div class="min-w-0">
               <div class="text-[13px] font-bold text-slate-900 leading-snug">{{ option.title }}</div>
-              <p class="m-0 mt-0.5 text-xs text-slate-600 leading-snug">{{ option.description }}</p>
+              <p class="mt-0.5 text-xs text-slate-600 leading-snug">{{ option.description }}</p>
             </div>
           </div>
         }
@@ -79,7 +80,7 @@ interface MethodOption {
       @switch (method()) {
         @case ('EXPRESSED_INTEREST') {
           <div class="space-y-3">
-            <p class="m-0 text-xs text-slate-600">
+            <p class="text-xs text-slate-600">
               Aspirants who expressed interest in this course or sector on the portal and are not registered in this batch yet.
               Tick several to register them together, or use Select to review one aspirant's details in the form.
             </p>
@@ -97,15 +98,12 @@ interface MethodOption {
         }
         @case ('EMPLOYMENT_DEPT') {
           <div class="space-y-3">
-            <p class="m-0 text-xs text-slate-600">
+            <p class="text-xs text-slate-600">
               Records of the Employment Department that fit this batch (same sector or district), not registered in it yet.
               Tick several to register them together, or use Select to review one aspirant's details in the form.
             </p>
             @if (loading()) {
-              <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-600 flex items-center gap-2.5" role="status">
-                <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-slate-300 border-t-navy animate-spin" aria-hidden="true"></span>
-                Fetching records from the Employment Department...
-              </div>
+              <app-skeleton shape="table" [items]="6" [columns]="employmentColumns.length || 5" label="Fetching records from the Employment Department" />
             } @else {
               <ng-container *ngTemplateOutlet="bulkBar"></ng-container>
               <app-table
@@ -121,7 +119,7 @@ interface MethodOption {
           </div>
         }
         @case ('MANUAL') {
-          <p class="m-0 text-xs text-slate-600">
+          <p class="text-xs text-slate-600">
             You will enter the aspirant's details yourself in the next steps, starting with the Aadhaar number.
           </p>
         }
@@ -197,12 +195,12 @@ interface MethodOption {
       (close)="confirmOpen.set(false)"
     >
       <div class="mt-4 space-y-3 text-xs text-slate-700">
-        <p class="m-0">
+        <p>
           Register <strong class="tabular-nums">{{ selectedCount() }}</strong> {{ selectedCount() === 1 ? 'aspirant' : 'aspirants' }}
           in batch <strong class="tabular-nums">{{ batch().batchCode }}</strong> with the details received from the
           {{ sourceName() }}.
         </p>
-        <p class="m-0">The form steps are skipped. Bank details, the photograph and the documents are not part of these records.</p>
+        <p>The form steps are skipped. Bank details, the photograph and the documents are not part of these records.</p>
       </div>
     </app-action-modal>
   `

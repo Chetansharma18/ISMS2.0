@@ -41,11 +41,11 @@ describe('master adapters', () => {
     });
   });
 
-  it('scheme: EMD amount is the backend emdAmount', () => {
-    expect(SCHEME_ADAPTER.fromApi({ id: 5, schemeName: 'MMKVY', schemeCategory: 'ALL', categoryName: 'GENERAL', emdAmount: 5000, processFees: 100, budget: 1e6 }, 0)).toMatchObject({
-      schemeName: 'MMKVY', amount: 5000, processFees: 100, budget: 1e6
-    });
-    expect(SCHEME_ADAPTER.toApi({ amount: 5000, budget: 10 })).toEqual({ emdAmount: 5000, budget: 10 });
+  it('scheme: no money fields (EMD / fee are on the EOI, budget on Scheme Finance)', () => {
+    const item = SCHEME_ADAPTER.fromApi({ id: 5, schemeName: 'MMKVY', schemeCategory: 'ALL', categoryName: 'GENERAL', emdAmount: 5000 }, 0);
+    expect(item).toMatchObject({ schemeName: 'MMKVY', schemeCategory: 'ALL', categoryName: 'GENERAL' });
+    expect(item).not.toHaveProperty('amount');
+    expect(SCHEME_ADAPTER.toApi({ schemeName: 'MMKVY' })).toEqual({ schemeName: 'MMKVY' });
   });
 
   it('course: maps job role, durations and the validity date', () => {
@@ -69,17 +69,14 @@ describe('master adapters', () => {
     );
     expect(row).toMatchObject({
       sector: 'Aerospace', jobRoleName: 'Cabin Crew', jobRoleCode: 'AAS/Q0101', nsqfLevel: '4.5',
-      practicalOjtDurationHours: '150+60', itSoftSkillTrainingHours: 30, status: 'Active'
+      practicalOjtDurationHours: '150+60', itSoftSkillTrainingHours: 30, courseValidUpToDate: '28-Apr-26', status: 'Active'
     });
-    // The course validity date and the separate Min. Qual. are no longer read.
-    expect(row).not.toHaveProperty('courseValidUpToDate');
-    expect(row).not.toHaveProperty('minQualification');
     expect(COURSE_ADAPTER.fromApi({ id: 8, sector: { sectorName: 'Retail' } }, 0).sector).toBe('Retail');
 
     expect(
-      COURSE_ADAPTER.toApi({ sector: 'Aerospace', jobRoleName: 'Cabin Crew', nsqfLevel: '4', theoryDurationHours: 'NA' })
+      COURSE_ADAPTER.toApi({ sector: 'Aerospace', jobRoleName: 'Cabin Crew', nsqfLevel: '4', theoryDurationHours: 'NA', courseValidUpToDate: '-' })
     ).toEqual({ sectorName: 'Aerospace', qpJobRoleName: 'Cabin Crew', nsqfLevel: 4, theoryDurationHours: null });
-    expect(COURSE_ADAPTER.toApi({ qualificationDetails: '12th grade pass' })).toEqual({ qualificationDetails: '12th grade pass' });
+    expect(COURSE_ADAPTER.toApi({ courseValidUpToDate: '28-Apr-25' })).toEqual({ validUpToDateStr: '28-Apr-25' });
   });
 
   it('district & block: fills district names from the district list', () => {

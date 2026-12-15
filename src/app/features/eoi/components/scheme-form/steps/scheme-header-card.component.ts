@@ -11,11 +11,11 @@ import { SchemeFormState } from '../scheme-form.state';
     <section class="bg-white border border-[#EADCE2] rounded-xl shadow-2xs overflow-hidden">
       <div class="px-4 py-3 space-y-2.5">
         <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
-          <h2 class="text-[14px] sm:text-[15px] font-bold text-[#7C0E44] m-0 leading-snug">
+          <h2 class="text-[14px] sm:text-[15px] font-bold text-[#7C0E44] leading-snug">
             {{ state.schemeTitle() }}
           </h2>
           @if (state.schemeDescription()) {
-            <p class="text-xs text-slate-500 m-0 truncate max-w-xl" [title]="state.schemeDescription()">
+            <p class="text-xs text-slate-500 truncate max-w-xl" [title]="state.schemeDescription()">
               {{ state.schemeDescription() }}
             </p>
           }

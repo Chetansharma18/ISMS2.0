@@ -10,8 +10,6 @@ export interface EoiSchemeOption {
   schemeCategory: string;
   eoiCategoryId: number | null;
   eoiCategory: string | null;
-  emdFee: number;
-  processFee: number;
 }
 
 export interface EoiOption {
@@ -70,6 +68,11 @@ export interface EoiListItem {
   hasApprover: boolean;
   responseCount: number;
   createdAt: string;
+  /** Create Committee is offered once the EOI has closed. */
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
+  /** Editing (a closed EOI) needs a corrigendum uploaded first. */
+  requiresCorrigendum?: boolean;
 }
 
 export interface EoiRequiredDocument {
@@ -86,7 +89,7 @@ export interface EoiRequiredDocument {
 
 export interface EoiAttachmentDto {
   id: number;
-  /** Document | Corrigendum */
+  /** Document | Corrigendum | CommitteeOrder (the committee's office order, internal) */
   kind: string;
   title: string;
   fileName: string;
@@ -137,6 +140,9 @@ export interface EoiDetail {
   dynamicFormVersion?: number | null;
   publishFields?: unknown[] | null;
   uploadFields?: unknown[] | null;
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
+  requiresCorrigendum?: boolean;
 }
 
 export interface EoiRequiredDocumentInput {
@@ -174,6 +180,10 @@ export interface EoiCommittee {
   description: string | null;
   approver: EoiUser | null;
   members: EoiUser[];
+  /** Office order(s) constituting the committee, newest last. */
+  officeOrders?: EoiAttachmentDto[] | null;
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
 }
 
 /** An EOI open to applicants (EoiOpenNoticeDto). */
@@ -198,7 +208,7 @@ export interface EoiOpenNoticeDetail {
   notice: EoiOpenNotice;
   requiredDocuments: EoiRequiredDocument[];
   attachments: EoiAttachmentDto[];
-  /** False until the applicant's One Time Registration is submitted. */
+  /** False until the applicant's Organization Registration Form is submitted. */
   otrCompleted: boolean;
   acceptsApplications: boolean;
   /** "Publish Details" custom fields with the values the department entered: information shown with the EOI. */

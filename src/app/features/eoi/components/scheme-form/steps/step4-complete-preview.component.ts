@@ -23,8 +23,8 @@ import { otrPersonName } from '../proposal-details.util';
 
       @if (state.pendingBeforeFees().length > 0) {
         <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900" role="alert">
-          <p class="m-0 font-semibold mb-1">Complete these before paying the processing fee:</p>
-          <ul class="m-0 pl-4 list-disc space-y-0.5">
+          <p class="font-semibold mb-1">Complete these before paying the processing fee:</p>
+          <ul class="pl-4 list-disc space-y-0.5">
             @for (item of state.pendingBeforeFees(); track item) { <li>{{ item }}</li> }
           </ul>
         </div>
@@ -32,7 +32,7 @@ import { otrPersonName } from '../proposal-details.util';
 
       <!-- 1. Registration profile (from the OTR) -->
       <section class="space-y-3">
-        <h2 class="text-sm sm:text-base font-bold text-slate-900 m-0">Registration Profile</h2>
+        <h2 class="text-sm sm:text-base font-bold text-slate-900">Registration Profile</h2>
         @if (state.otrForm(); as form) {
           <app-otr-review
             [form]="form"
@@ -42,14 +42,14 @@ import { otrPersonName } from '../proposal-details.util';
             (viewDocument)="state.viewProfileDocument($event)"
           />
         } @else {
-          <p class="text-xs text-slate-500 italic m-0">The One Time Registration form could not be loaded, so the profile cannot be shown.</p>
+          <p class="text-xs text-slate-500 italic">The Organization Registration Form could not be loaded, so the profile cannot be shown.</p>
         }
       </section>
 
       <!-- 2. EOI Form: the built-in sections, then the answers to the EOI's own questions -->
       <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
         <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
-          <h2 class="text-sm sm:text-base font-bold text-slate-900 m-0">EOI Form</h2>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">EOI Form</h2>
           <button appButton variant="outline" size="sm" type="button" (click)="state.goToStep(state.stepIndexCustomFields())">
             <app-icon name="edit" size="sm" />
             <span>Edit</span>
@@ -62,13 +62,13 @@ import { otrPersonName } from '../proposal-details.util';
 
       @if (state.hasCustomFields()) {
         <app-section-card title="Details Required by this EOI">
-          <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 m-0">
+          <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
             @for (field of state.schemeCustomFields(); track field.key) {
               <div class="min-w-0" [class.md:col-span-2]="field.type === 'textarea'">
                 <dt class="text-[11.5px] font-medium text-slate-500">
                   {{ field.label }}@if (field.mandatory) { <span class="text-red-600"> *</span> }
                 </dt>
-                <dd class="m-0 mt-0.5 text-[13px] font-medium text-slate-900 break-words">{{ answer(field) }}</dd>
+                <dd class="mt-0.5 text-[13px] font-medium text-slate-900 break-words">{{ answer(field) }}</dd>
               </div>
             }
           </dl>
@@ -78,7 +78,7 @@ import { otrPersonName } from '../proposal-details.util';
       <!-- 3. Documents and annexures -->
       <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
         <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
-          <h2 class="text-sm sm:text-base font-bold text-slate-900 m-0">Documents ({{ uploadedCount() }} / {{ totalCount() }} Uploaded)</h2>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Documents ({{ uploadedCount() }} / {{ totalCount() }} Uploaded)</h2>
           <button appButton variant="outline" size="sm" type="button" (click)="state.goToStep(state.stepIndexDocuments())">
             <app-icon name="edit" size="sm" />
             <span>Edit</span>
@@ -87,7 +87,7 @@ import { otrPersonName } from '../proposal-details.util';
         <div class="p-4 sm:p-5 space-y-5">
           @if (state.applyDocuments().supporting.length > 0) {
             <div class="space-y-2">
-              <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600 m-0">Supporting Documents</h3>
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Supporting Documents</h3>
               <app-table
                 [columns]="documentColumns"
                 [data]="state.applyDocuments().supporting"
@@ -97,7 +97,7 @@ import { otrPersonName } from '../proposal-details.util';
           }
           @if (state.applyDocuments().annexures.length > 0) {
             <div class="space-y-2">
-              <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600 m-0">Prescribed Annexures</h3>
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Prescribed Annexures</h3>
               <app-table
                 [columns]="annexureColumns"
                 [data]="state.applyDocuments().annexures"
@@ -106,7 +106,7 @@ import { otrPersonName } from '../proposal-details.util';
             </div>
           }
           @if (totalCount() === 0) {
-            <p class="text-xs text-slate-500 italic m-0">No documents are required for this EOI.</p>
+            <p class="text-xs text-slate-500 italic">No documents are required for this EOI.</p>
           }
         </div>
       </section>

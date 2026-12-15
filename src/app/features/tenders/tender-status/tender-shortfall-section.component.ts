@@ -20,7 +20,7 @@ import { remainingDaysText } from './tender-appeal.util';
       <div class="pb-3.5 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">6</span>
-          <h2 id="shortfall-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Appeal Requests</h2>
+          <h2 id="shortfall-heading" class="text-base sm:text-lg font-bold text-slate-900">Appeal Requests</h2>
         </div>
         <span class="text-[11px] text-slate-500">
           {{ notices().length }} request(s) &bull; {{ openCount() }} pending
@@ -28,10 +28,10 @@ import { remainingDaysText } from './tender-appeal.util';
       </div>
 
       @if (notices().length === 0) {
-        <p class="m-0 text-xs text-slate-500">No appeal request has been raised on this application.</p>
+        <p class="text-xs text-slate-500">No appeal request has been raised on this application.</p>
       }
 
-      <ol class="m-0 p-0 list-none space-y-4">
+      <ol class="p-0 list-none space-y-4">
         @for (notice of notices(); track notice.id; let i = $index) {
           <li class="border rounded-lg overflow-hidden" [class]="notice.status === 'Open' ? 'border-amber-300' : 'border-slate-200'">
             <!-- Notice header -->
@@ -60,14 +60,14 @@ import { remainingDaysText } from './tender-appeal.util';
 
             <div class="p-4 space-y-4 text-xs">
               <!-- History of the notice -->
-              <ol class="m-0 p-0 list-none relative pl-5 space-y-3 before:absolute before:left-1.5 before:top-1.5 before:bottom-1.5 before:w-px before:bg-slate-200">
+              <ol class="p-0 list-none relative pl-5 space-y-3 before:absolute before:left-1.5 before:top-1.5 before:bottom-1.5 before:w-px before:bg-slate-200">
                 <li class="relative">
                   <span class="absolute -left-5 top-1 w-3 h-3 rounded-full bg-amber-500 ring-2 ring-white"></span>
                   <div class="flex flex-wrap items-center justify-between gap-1">
                     <span class="font-semibold text-slate-900">Appeal clarification request raised</span>
                     <span class="text-[11px] text-slate-500">{{ notice.raisedOn }} &bull; {{ notice.raisedBy }}</span>
                   </div>
-                  <p class="m-0 mt-1 text-slate-700 leading-relaxed whitespace-pre-line">{{ notice.remarks }}</p>
+                  <p class="mt-1 text-slate-700 leading-relaxed whitespace-pre-line">{{ notice.remarks }}</p>
                   <div class="mt-2 flex items-center gap-2 flex-wrap">
                     <span class="text-[11.5px]" [class]="overdue(notice) ? 'text-rose-700 font-semibold' : 'text-slate-600 font-medium'">
                       Respond by <strong>{{ notice.dueDate }}</strong> ({{ remainingDays(notice.dueDate) }})
@@ -84,7 +84,7 @@ import { remainingDaysText } from './tender-appeal.util';
                   @if (notice.sharedDocs.length > 0) {
                     <div class="mt-3">
                       <div class="text-[11px] font-semibold text-slate-600 mb-1">Supporting documents</div>
-                      <ul class="m-0 p-0 list-none border border-slate-200 rounded-md divide-y divide-slate-200 bg-white">
+                      <ul class="p-0 list-none border border-slate-200 rounded-md divide-y divide-slate-200 bg-white">
                         @for (doc of notice.sharedDocs; track doc.fileName) {
                           <li class="flex items-center justify-between gap-3 px-3 py-1.5">
                             <span class="min-w-0 truncate">
@@ -116,7 +116,7 @@ import { remainingDaysText } from './tender-appeal.util';
                       <span class="text-[11px] text-slate-500">{{ reply.respondedOn }}</span>
                     </div>
                     @if (reply.remarks) {
-                      <p class="m-0 mt-1 text-slate-700 leading-relaxed whitespace-pre-line">{{ reply.remarks }}</p>
+                      <p class="mt-1 text-slate-700 leading-relaxed whitespace-pre-line">{{ reply.remarks }}</p>
                     }
 
                     <div class="mt-2">

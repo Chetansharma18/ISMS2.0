@@ -18,7 +18,6 @@ import {
   isOrderFinal,
   orderSlots,
   orderStatusBadge,
-  publishedOrderFileName,
   rowResultBadge,
   secondsUntil
 } from './result-orders.util';
@@ -230,12 +229,5 @@ describe('result-orders.util', () => {
     expect(secondsUntil(null, now)).toBe(0);
     expect(secondsUntil('2026-11-25T05:00:30', now)).toBe(30);
     expect(secondsUntil('2026-11-25T04:59:00Z', now)).toBe(0);
-  });
-});
-
-describe('publishedOrderFileName', () => {
-  it('names the download after the order title and number', () => {
-    expect(publishedOrderFileName({ type: 'Empanelment', orderNo: 'RSLDC/EOI/2026-27/01/EMP' })).toBe('Final-Empanelment-Order-RSLDC-EOI-2026-27-01-EMP.pdf');
-    expect(publishedOrderFileName({ type: 'Rejection', orderNo: '' })).toBe('Final-Rejection-Order.pdf');
   });
 });

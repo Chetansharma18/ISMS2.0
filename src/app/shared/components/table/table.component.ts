@@ -5,22 +5,24 @@ import {
   EventEmitter,
   signal,
   computed,
+  effect,
+  inject,
+  untracked,
   TemplateRef,
   ChangeDetectionStrategy
 } from '@angular/core';
+import { LoadingService } from '../../../core/http/loading.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { TableColumn, TableAction, BadgeVariant } from './table.types';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { IconComponent } from '../icon/icon.component';
-import { LoaderComponent } from '../loader/loader.component';
-
 @Component({
   selector: 'app-table',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, IconComponent, LoaderComponent],
+  imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, IconComponent],
   template: `
     <div class="bg-white border border-[#EADCE2] rounded-[10px] overflow-hidden font-sans" style="box-shadow: 0 1px 3px rgba(37, 33, 42, 0.05);">
       
@@ -83,12 +85,23 @@ import { LoaderComponent } from '../loader/loader.component';
 
           <!-- Table Body (Pure White background, blush hover) -->
           <tbody class="divide-y divide-[#EADCE2] bg-white font-normal text-[#25212A]">
-            @if (loading) {
-              <tr class="bg-white">
-                <td [attr.colspan]="columns.length" class="py-10 text-center bg-white">
-                  <app-loader activity="fetch-records" text="Loading records" />
-                </td>
-              </tr>
+            @if (showFiller()) {
+              <!-- Filler rows in the shape of this table's own columns (width, alignment) while the records load -->
+              @for (r of skeletonRows(); track r) {
+                <tr class="h-12 bg-white animate-pulse" aria-hidden="true">
+                  @for (col of columns; track col.key; let c = $index; let last = $last) {
+                    <td class="px-3.5" [class.border-r]="!last" [class.border-[#EADCE2]]="!last">
+                      <div
+                        class="h-3 rounded bg-slate-100"
+                        [class.mx-auto]="col.align === 'center'"
+                        [class.ml-auto]="col.align === 'right'"
+                        [style.width]="skeletonWidth(col, r, c)"
+                      ></div>
+                    </td>
+                  }
+                </tr>
+              }
+              <tr class="sr-only"><td [attr.colspan]="columns.length" role="status" aria-live="polite">Loading records</td></tr>
             } @else {
               @for (item of paginatedData(); track getTrackBy(item, $index); let idx = $index) {
                 <tr
@@ -281,6 +294,37 @@ export class TableComponent {
   }
 
   @Input() loading = false;
+
+  private readonly loadingService = inject(LoadingService);
+  /**
+   * True until the API reads that were running when the table appeared have all answered. A screen that passes no
+   * `[loading]` then still shows filler rows instead of "No records" while its first data is on the way; later
+   * reads (polling, other parts of the page) never blank a table that has settled.
+   */
+  private readonly settled = signal(false);
+  private readonly settle = effect(() => {
+    if (this.loadingService.pendingReads() === 0) untracked(() => this.settled.set(true));
+  });
+
+  /** Filler rows: while `loading`, or while the table is still empty and the first reads have not answered. */
+  protected showFiller(): boolean {
+    return this.loading || (!this.settled() && this._dataSignal().length === 0);
+  }
+
+  /** Filler rows while loading: as many as a page holds (at most 8), so the table keeps its height. */
+  protected skeletonRows(): number[] {
+    const n = Math.min(8, Math.max(3, this.pageSize || 8));
+    return Array.from({ length: n }, (_, i) => i);
+  }
+
+  /** A filler bar per cell: short for numbers / S. No. / actions, text-like otherwise; stable across renders. */
+  protected skeletonWidth(col: TableColumn<any>, row: number, index: number): string {
+    const key = String(col.key).toLowerCase();
+    if (key === '$index' || key === 'sno' || col.type === 'number') return '24px';
+    if (col.type === 'status' || col.type === 'badge') return '64px';
+    if (key.includes('action')) return '56px';
+    return `${50 + ((row * 7 + index * 13) % 40)}%`;
+  }
   @Input() searchable = false;
   @Input() searchPlaceholder = 'Search records...';
   @Input() searchFields: string[] = [];

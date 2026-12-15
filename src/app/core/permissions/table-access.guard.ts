@@ -13,7 +13,6 @@ import { TableAccessService } from './table-access.service';
  * - signed in, the profile is always open, and any other screen needs GET permission on its backend table
  *   (GET /auth/permissions). Screens without a backend table are closed. A closed URL goes to the user's first
  *   menu screen, or to the profile.
- * Mock sign-in passes everything (the persona menus apply).
  */
 export const tableAccessGuard: CanActivateFn = (_route, state) => {
   const access = inject(TableAccessService);
@@ -21,7 +20,7 @@ export const tableAccessGuard: CanActivateFn = (_route, state) => {
   const router = inject(Router);
   const url = state.url;
 
-  if (access.isMock() || isPublicPath(url)) return true;
+  if (isPublicPath(url)) return true;
   if (!auth.currentUser()) return router.parseUrl('/');
   if (isSignedInPath(url)) return true;
 

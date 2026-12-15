@@ -1,12 +1,10 @@
 import { Injectable, signal, computed, inject, effect, untracked } from '@angular/core';
 import { Subscription, finalize, map } from 'rxjs';
 import { PortalNotification } from '../models/portal-notification.model';
-import { AuthService, UserRole } from '../auth/auth.service';
+import { AuthService } from '../auth/auth.service';
 import { API_ENDPOINTS } from '../config/api.config';
 import { HttpService } from '../http/http.service';
 import { toItems } from '../http/response-adapter';
-import { ROLE_NOTIFICATIONS } from '../mock/data/portal-notifications.mock';
-import { isMockEnabled } from '../mock/mock.config';
 
 function formatRelativeTime(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) return '';
@@ -47,13 +45,7 @@ export function toPortalNotification(raw: unknown): PortalNotification {
   };
 }
 
-/** What the bell panel shows besides the list. */
-export type NotificationsState = 'loading' | 'ready' | 'error';
-
-/**
- * Bell notifications of the signed-in user (resource `NOTIFICATIONS`). Mock mode shows the dummy list of the active
- * role; API mode loads the user's notifications and saves the read state to the server.
- */
+/** Bell notifications of the signed-in user, from the API; the read state is saved to the server. */
 @Injectable({
   providedIn: 'root'
 })
@@ -64,9 +56,6 @@ export class PortalNotificationService {
 
   readonly notifications = signal<PortalNotification[]>([]);
   readonly loading = signal(false);
-
-  /** 'error' when the last load failed, so the panel does not claim there are no notifications. */
-  readonly state = signal<NotificationsState>('ready');
 
   /** Total unread count */
   readonly unreadCount = computed(() => {
@@ -85,34 +74,13 @@ export class PortalNotificationService {
     // Whenever the logged-in user or active role changes, load the notifications of that user / role.
     effect(() => {
       const user = this.authService.currentUser();
-      const role: UserRole = user?.role || 'existing_user';
-      untracked(() =>
-        this.isMock()
-          ? this.loadRoleNotifications(role)
-          : user
-            ? this.loadFromApi(true)
-            : this.clearNotifications()
-      );
+      untracked(() => (user ? this.loadFromApi(true) : this.clearNotifications()));
     });
   }
 
-  /** Syncs notifications cleanly from the backend API (or mock store when mocked). */
+  /** Syncs notifications from the backend API. */
   refresh(): void {
-    const user = this.authService.currentUser();
-    if (this.isMock()) {
-      this.loadRoleNotifications(user?.role || 'existing_user');
-      return;
-    }
     this.loadFromApi(false);
-  }
-
-  /** Loads the list again (the panel's Retry after a failed load). */
-  reload(): void {
-    this.refresh();
-  }
-
-  private isMock(): boolean {
-    return isMockEnabled('NOTIFICATIONS');
   }
 
   private clearNotifications(): void {
@@ -120,20 +88,11 @@ export class PortalNotificationService {
     this.inFlight = null;
     this.loading.set(false);
     this.notifications.set([]);
-    this.state.set('ready');
-  }
-
-  private loadRoleNotifications(role: UserRole): void {
-    const list = ROLE_NOTIFICATIONS[role] || ROLE_NOTIFICATIONS['existing_user'];
-    // Deep clone to allow read state mutation
-    this.notifications.set(list.map(item => ({ ...item })));
-    this.state.set('ready');
   }
 
   private loadFromApi(clearOnError: boolean): void {
     this.inFlight?.unsubscribe();
     this.loading.set(true);
-    this.state.set('loading');
     this.inFlight = this.http
       .call<unknown>(API_ENDPOINTS.NOTIFICATIONS.LIST, { flags: { skipLoading: true, skipErrorToast: true } })
       .pipe(
@@ -141,13 +100,9 @@ export class PortalNotificationService {
         finalize(() => this.loading.set(false))
       )
       .subscribe({
-        next: list => {
-          this.notifications.set(list);
-          this.state.set('ready');
-        },
+        next: list => this.notifications.set(list),
         error: () => {
           if (clearOnError) this.notifications.set([]);
-          this.state.set('error');
         }
       });
   }
@@ -156,17 +111,13 @@ export class PortalNotificationService {
     this.notifications.update(list =>
       list.map(n => (n.id === id ? { ...n, isRead: true, isNew: false } : n))
     );
-    if (!this.isMock()) {
-      this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_READ, { id, body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
-    }
+    this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_READ, { id, body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
   }
 
   markAllAsRead(): void {
     this.notifications.update(list =>
       list.map(n => ({ ...n, isRead: true, isNew: false }))
     );
-    if (!this.isMock()) {
-      this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ, { body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
-    }
+    this.http.call(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ, { body: {}, flags: { skipLoading: true } }).subscribe({ error: () => {} });
   }
 }

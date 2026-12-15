@@ -139,18 +139,18 @@ export interface AcceptedCompanyRow {
               </p>
               
               <div class="my-3 p-3 bg-emerald-50/70 border border-emerald-200 rounded font-sans text-xs">
-                <dl class="grid grid-cols-[9rem_1fr] gap-y-2 m-0 text-left font-sans">
+                <dl class="grid grid-cols-[9rem_1fr] gap-y-2 text-left font-sans">
                   <dt class="font-semibold text-slate-700">Sanctioned Sector:</dt>
-                  <dd class="m-0 font-bold text-slate-900">{{ selectedIpaCompany()?.sector }}</dd>
+                  <dd class="font-bold text-slate-900">{{ selectedIpaCompany()?.sector }}</dd>
 
                   <dt class="font-semibold text-slate-700">Sanctioned District:</dt>
-                  <dd class="m-0 font-bold text-slate-900">{{ selectedIpaCompany()?.district }}</dd>
+                  <dd class="font-bold text-slate-900">{{ selectedIpaCompany()?.district }}</dd>
 
                   <dt class="font-semibold text-slate-700">Empanelment Grade:</dt>
-                  <dd class="m-0 font-bold text-emerald-800">Grade {{ selectedIpaCompany()?.grade }}</dd>
+                  <dd class="font-bold text-emerald-800">Grade {{ selectedIpaCompany()?.grade }}</dd>
 
                   <dt class="font-semibold text-slate-700">Sanctioned Target:</dt>
-                  <dd class="m-0 font-bold text-slate-900 text-sm">{{ selectedIpaCompany()?.target }} Candidates</dd>
+                  <dd class="font-bold text-slate-900 text-sm">{{ selectedIpaCompany()?.target }} Candidates</dd>
                 </dl>
               </div>
 

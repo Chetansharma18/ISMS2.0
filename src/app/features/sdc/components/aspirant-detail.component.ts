@@ -78,7 +78,7 @@ import {
 
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 flex-wrap min-w-0">
-              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">{{ cand.aspirantName }}</h1>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ cand.aspirantName }}</h1>
               <span class="tabular-nums text-xs font-semibold text-slate-500">{{ cand.id }}</span>
               <span class="whitespace-nowrap font-medium text-xs" [class]="statusClass(cand.trainingStatus)">{{ statusText(cand.trainingStatus) }}</span>
             </div>
@@ -91,7 +91,7 @@ import {
             }
           </div>
 
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
             Details of the aspirant as registered in batch {{ cand.batchCode }} at {{ cand.sdcName }} ({{ cand.sdcCode }}).
           </p>
         </div>
@@ -137,7 +137,7 @@ import {
             <div class="pt-2 pb-1.5 border-b border-slate-200/80 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="w-1.5 h-3.5 bg-navy rounded-xs inline-block"></span>
-                <h4 class="font-bold m-0" style="font-size: 13.5px !important; color: #7C0E44 !important;">Communication Address</h4>
+                <h4 class="font-bold" style="font-size: 13.5px !important; color: #7C0E44 !important;">Communication Address</h4>
               </div>
               <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
                 <input

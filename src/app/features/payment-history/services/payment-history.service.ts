@@ -3,8 +3,6 @@ import { Observable, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { toPaginated, unwrapData } from '../../../core/http/response-adapter';
-import { INITIAL_PAYMENT_TRANSACTIONS } from '../../../core/mock/data/payments.mock';
-import { isMockEnabled } from '../../../core/mock/mock.config';
 import {
   PaymentRefundSummaryItem,
   PaymentTransaction,
@@ -193,9 +191,7 @@ export class PaymentHistoryService {
   private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
 
-  private readonly itemsSignal = signal<PaymentTransaction[]>(
-    isMockEnabled('PAYMENTS') ? [...INITIAL_PAYMENT_TRANSACTIONS] : []
-  );
+  private readonly itemsSignal = signal<PaymentTransaction[]>([]);
   readonly transactions = this.itemsSignal.asReadonly();
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
@@ -207,18 +203,11 @@ export class PaymentHistoryService {
   readonly totalCount = computed(() => this.transactions().length);
 
   constructor() {
-    if (!isMockEnabled('PAYMENTS')) {
-      this.reload();
-    }
+    this.reload();
   }
 
   /** Reloads transactions from the backend (admin transactions list when permitted, else user's own payments). */
   reload(): void {
-    if (isMockEnabled('PAYMENTS')) {
-      this.itemsSignal.set([...INITIAL_PAYMENT_TRANSACTIONS]);
-      return;
-    }
-
     const useAdminList = this.tableAccess.can('PaymentTransactions', 'GET');
     const listEndpoint = useAdminList ? API_ENDPOINTS.PAYMENTS.LIST : API_ENDPOINTS.PAYMENTS.MY_LIST;
 
@@ -259,10 +248,6 @@ export class PaymentHistoryService {
 
   /** Fetches the latest transaction details (including refunds) and updates the local list. */
   getTransactionDetail(prn: string): Observable<PaymentTransaction> {
-    if (isMockEnabled('PAYMENTS')) {
-      const found = this.itemsSignal().find(t => t.paymentRef === prn || t.id === prn);
-      return of(found ?? toPaymentTransaction({ prn }));
-    }
     const endpoint = this.tableAccess.can('PaymentTransactions', 'GET')
       ? API_ENDPOINTS.PAYMENTS.GET
       : API_ENDPOINTS.PAYMENTS.MY_GET;
@@ -275,9 +260,6 @@ export class PaymentHistoryService {
 
   /** Calls RPP gateway verification (`GET /api/payments/verify/{prn}`) and refreshes the stored row. */
   verifyTransaction(prn: string): Observable<PaymentTransaction> {
-    if (isMockEnabled('PAYMENTS')) {
-      return this.getTransactionDetail(prn);
-    }
     return this.http.call<unknown>(API_ENDPOINTS.PAYMENTS.VERIFY, { id: prn }).pipe(
       switchMap(() => this.getTransactionDetail(prn))
     );

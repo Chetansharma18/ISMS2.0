@@ -56,7 +56,7 @@ const NO_ROLE = '__none__';
 
         @for (section of detailSections(); track section.title) {
           <section class="space-y-3">
-            <h2 class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2">{{ section.title }}</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2">{{ section.title }}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
               @for (field of section.fields; track field.label) {
                 <app-detail-field [label]="field.label" [value]="field.value || '-'" />
@@ -82,8 +82,8 @@ const NO_ROLE = '__none__';
 
     <ng-template #nameTpl let-row>
       <div class="min-w-[180px]">
-        <p class="m-0 font-semibold text-slate-800">{{ row.name || '-' }}</p>
-        <p class="m-0 text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
+        <p class="font-semibold text-slate-800">{{ row.name || '-' }}</p>
+        <p class="text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
       </div>
     </ng-template>
 

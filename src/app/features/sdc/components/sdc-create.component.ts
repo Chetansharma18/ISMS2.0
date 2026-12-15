@@ -69,14 +69,14 @@ const NO_LOCATION: DistrictInfo = { division: '', assemblyConstituencies: [], pa
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 flex-wrap min-w-0">
-            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">Register New SDC</h1>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Register New SDC</h1>
           </div>
           <span class="text-xs text-slate-500 font-medium select-none">
             Fields marked with <span class="text-rose-500 font-bold">*</span> are mandatory
           </span>
         </div>
 
-        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
           Please provide the details of the Skill Development Centre to be registered under the approved target.
         </p>
       </div>
@@ -235,16 +235,16 @@ const NO_LOCATION: DistrictInfo = { division: '', assemblyConstituencies: [], pa
         @if (ipa()) {
           <app-form-section class="block" title="Courses Set by the IPA">
             @if (ipaCourses.length > 0) {
-              <p class="text-xs text-slate-600 leading-relaxed m-0 mb-2">
+              <p class="text-xs text-slate-600 leading-relaxed mb-2">
                 The IPA sets these courses, batches and trainees for {{ formData.sector }} in {{ formData.district }}. This new SDC
                 runs all of them. It is a new SDC for this IPA, even if the building is the same as an earlier one.
               </p>
               <app-ipa-allocation-table [rows]="ipaCourses"></app-ipa-allocation-table>
             } @else {
-              <p class="text-xs text-slate-500 m-0">Select the district and sector to see the courses the IPA sets for them.</p>
+              <p class="text-xs text-slate-500">Select the district and sector to see the courses the IPA sets for them.</p>
             }
             @if (errs['allocation']) {
-              <p class="text-xs text-rose-600 m-0 mt-2" role="alert">{{ errs['allocation'] }}</p>
+              <p class="text-xs text-rose-600 mt-2" role="alert">{{ errs['allocation'] }}</p>
             }
           </app-form-section>
         }

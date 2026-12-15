@@ -5,14 +5,12 @@ import { IpaPdfService } from '../eoi/pages/ipa-editor/ipa-pdf.service';
 import { IpaAllocationService } from '../sdc/services/ipa-allocation.service';
 import type { TpIpa } from './tp-ipa.model';
 import { TpIpaService } from './tp-ipa.service';
-import { IpaApiService } from '../ipa-orders/ipa-api.service';
 import {
   ButtonComponent,
   IconComponent,
   ListPageComponent,
   MasterFilterConfig,
-  TableColumn,
-  openBlob
+  TableColumn
 } from '../../shared';
 
 /** One In-Principal Approval of the training partner. */
@@ -38,8 +36,7 @@ interface IpaRow {
 }
 
 /**
- * IPA page of the training partner: the In-Principal Approvals given to the partner, published to the partner (from the backend; dummy data in
- * mock mode).
+ * IPA page of the training partner: the In-Principal Approvals given to the partner, shown as dummy data for now.
  * The partner can view each one and register the new SDCs it needs, one for each district and sector of the IPA.
  */
 @Component({
@@ -101,7 +98,6 @@ export class IpaListComponent {
   private pdfService = inject(IpaPdfService);
   private router = inject(Router);
   private tpIpaService = inject(TpIpaService);
-  private ipaApi = inject(IpaApiService);
 
   searchQuery = signal('');
   readonly filterValues = signal<Record<string, string>>({});
@@ -246,11 +242,6 @@ export class IpaListComponent {
   /** Opens the IPA letter. The dummy IPAs are shown on the standard IPA letter with their own number and courses. */
   protected viewIpa(row: IpaRow): void {
     const { source } = row;
-    // A published IPA from the backend: its e-signed PDF, exactly as issued.
-    if (source.apiId) {
-      this.ipaApi.myPdf(source.apiId).subscribe({ next: blob => openBlob(blob), error: () => {} });
-      return;
-    }
     const base = this.eoiStateService.getDefaultIpaData(source.schemeId, 'APP-DUMMY');
     // The tab is opened while the click is being handled so the browser allows it.
     const tab = window.open('', '_blank');

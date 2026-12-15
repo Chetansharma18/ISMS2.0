@@ -7,7 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { StorageService } from '../../core/services/storage.service';
+import { MemoryStoreService } from '../../core/services/memory-store.service';
 import {
   ActionModalComponent,
   ButtonComponent,
@@ -94,7 +94,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
 };
 
 /**
- * Organization Registration (One Time Registration). The steps, fields, labels, required markers and sections
+ * Organization Registration Form. The steps, fields, labels, required markers and sections
  * come from the backend (GET /otr/form), each step is saved to its own endpoint and every check is the backend's:
  * its messages are shown under the fields they belong to. Dropdown lists and show / hide rules are display
  * settings (otr-step-layout.ts).
@@ -132,11 +132,11 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
               </button>
             }
           </div>
-          <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight m-0">
+          <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight">
             {{ form()?.title ?? 'Organization Registration' }}
           </h1>
           @if (form(); as f) {
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
               @if (isSubmittedState() && editMode()) {
                 @if (activeStepDef()?.kind === 'form' && readOnly()) {
                   This section is read-only for your role.
@@ -161,7 +161,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
         </div>
 
         @if (loading()) {
-          <app-loader activity="detail-page" text="Loading registration form..." />
+          <app-loader activity="detail-page" skeleton="form" [items]="8" text="Loading registration form..." />
         } @else if (loadError(); as message) {
           <app-empty-state title="Registration form could not be loaded" [description]="message" icon="error" />
           <div class="flex justify-center mt-4">
@@ -186,8 +186,8 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
             <div class="bg-white rounded-xl border border-[#D6E3F0] shadow-xs p-5 sm:p-7 space-y-6">
               <div class="pb-3.5 border-b border-[#E8EEF5] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
                 <div class="min-w-0">
-                  <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] m-0 leading-tight">{{ step.title }}</h2>
-                  <p class="text-xs text-slate-500 m-0 mt-0.5">{{ step.subtitle }}</p>
+                  <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] leading-tight">{{ step.title }}</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">{{ step.subtitle }}</p>
                 </div>
                 @if (step.kind === 'form' && !readOnly()) {
                   <span class="text-xs text-slate-500 font-medium shrink-0">
@@ -201,14 +201,14 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
                   <section class="space-y-4">
                     @if (view.groupTitle) {
                       <div class="pb-2 border-b border-[#E8EEF5]">
-                        <h3 class="text-[19px] font-semibold text-[#1E3A5F] tracking-tight m-0">{{ view.groupTitle }}</h3>
+                        <h3 class="text-[19px] font-semibold text-[#1E3A5F] tracking-tight">{{ view.groupTitle }}</h3>
                       </div>
-                      <h4 class="text-[15px] font-semibold text-[#1E3A5F] m-0">{{ view.section.title }}</h4>
+                      <h4 class="text-[15px] font-semibold text-[#1E3A5F]">{{ view.section.title }}</h4>
                     } @else if (view.section.group) {
-                      <h4 class="text-[15px] font-semibold text-[#1E3A5F] m-0">{{ view.section.title }}</h4>
+                      <h4 class="text-[15px] font-semibold text-[#1E3A5F]">{{ view.section.title }}</h4>
                     } @else {
                       <div class="pb-2 border-b border-[#E8EEF5]">
-                        <h3 class="text-[19px] font-semibold text-[#1E3A5F] tracking-tight m-0">{{ view.section.title }}</h3>
+                        <h3 class="text-[19px] font-semibold text-[#1E3A5F] tracking-tight">{{ view.section.title }}</h3>
                       </div>
                     }
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 sm:gap-y-4.5 pt-1">
@@ -284,7 +284,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
                       @if (!editMode() && canEditAnyStep()) {
                         <button appButton variant="outline" size="lg" type="button" (click)="enableEditMode()">
                           <app-icon name="edit" size="sm" />
-                          <span>Edit One Time Registration</span>
+                          <span>Edit Organization Registration Form</span>
                         </button>
                       }
                       <button appButton size="lg" type="button" (click)="leave()">
@@ -343,7 +343,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
             (input)="changeReason.set($any($event.target).value)"
           ></textarea>
           @if (reasonSubmitted() && !changeReason().trim()) {
-            <p class="m-0 mt-1 text-xs font-medium text-rose-700">Enter the reason for this change.</p>
+            <p class="mt-1 text-xs font-medium text-rose-700">Enter the reason for this change.</p>
           }
         </div>
       </app-action-modal>
@@ -399,7 +399,7 @@ export class RegistrationShellComponent implements OnInit {
   private readonly pdf = inject(OtrPdfService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
-  private readonly storage = inject(StorageService);
+  private readonly storage = inject(MemoryStoreService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 

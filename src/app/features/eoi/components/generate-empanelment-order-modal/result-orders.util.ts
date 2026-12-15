@@ -135,22 +135,8 @@ export interface ReadinessDto {
   ready: boolean;
   missing: string[];
   resultsPublishedAt: string | null;
-  /** The orders the round needs (EoiResultOrderStateDto). */
-  orders?: ResultOrderStateDto[];
   /** The signed-in user may e-sign (the committee approver). */
   canPublish: boolean;
-}
-
-/** One order type of a round: needed when at least one application has that result. */
-export interface ResultOrderStateDto {
-  type: OrderType;
-  required: boolean;
-  applications: number;
-  orderId: number | null;
-  version: number | null;
-  /** Draft | AwaitingSignoff | Final | Published | Superseded ... */
-  status: string | null;
-  ready: boolean;
 }
 
 /** POST /results/publish/challenge: the e-sign OTP was sent to this mobile. */
@@ -159,17 +145,11 @@ export interface ESignChallengeDto {
   mobileMasked: string;
   expiresAt: string;
   resendAvailableAt: string;
-}
-
-/** One order released by the publish (EoiPublishedOrderSummaryDto). */
-export interface PublishedOrderSummaryDto {
-  id: number;
-  type: OrderType;
-  version: number;
-  orderNo: string;
-  fileNo: string | null;
-  status: string;
-  publishedAt: string;
+  /**
+   * [TEMP TESTING] The OTP itself, sent only while no real SMS gateway is connected (backend `SmsTestOtp`). Null or
+   * absent once the gateway is live.
+   */
+  tempOtp?: string | null;
 }
 
 export interface PublishResultDto {
@@ -177,15 +157,7 @@ export interface PublishResultDto {
   round: number;
   publishedAt: string;
   publishedBy: string;
-  /** The released orders; their e-signed PDFs download to the publisher's device. */
-  orders?: PublishedOrderSummaryDto[];
   applicantsNotified: number;
-}
-
-/** Download name of a released order: "Final-Empanelment-Order-RSLDC-EMP-2026-001.pdf". */
-export function publishedOrderFileName(order: Pick<PublishedOrderSummaryDto, 'type' | 'orderNo'>): string {
-  const title = ORDER_TITLE[order.type] ?? 'Result Order';
-  return `${`${title} ${order.orderNo ?? ''}`.replace(/[^A-Za-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')}.pdf`;
 }
 
 /** Seconds until another OTP may be requested (0 when it may be requested now). */
@@ -372,7 +344,7 @@ export function eSignActionFor(o: OrderDto, type: OrderType = o.type === 'Reject
   const who = signer?.name || signer?.authorityName || 'the signing authority';
   let note = '';
   if (!done && !signer?.canESign) {
-    if (!signer?.ssoId) note = 'No signing authority is set. Choose one in the draft editor.';
+    if (!signer?.ssoId) note = 'No signing authority is set. Choose one under Draft Orders.';
     else if (!signer.isMe) note = `Only ${who} can e-sign this order.`;
     else if (o.isStale) note = 'A decision changed after this draft was generated. Generate a new draft first.';
     else if (o.status === 'Final') note = 'The signed copy is uploaded; the committee OTP sign-off completes it.';

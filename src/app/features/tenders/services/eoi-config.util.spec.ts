@@ -18,7 +18,7 @@ import {
 } from './eoi-config.util';
 
 const OPTIONS: EoiFormOptions = {
-  schemes: [{ id: 4, schemeName: 'Scheme 1', schemeCategory: 'Rajvik', eoiCategoryId: 2, eoiCategory: 'General', emdFee: 50000, processFee: 10000 }],
+  schemes: [{ id: 4, schemeName: 'Scheme 1', schemeCategory: 'Rajvik', eoiCategoryId: 2, eoiCategory: 'General' }],
   eoiCategories: [{ id: 2, name: 'General' }],
   documents: [
     { id: 11, name: 'PAN Card', category: 'Statutory', isMandatory: true, schemeIds: [4], allowedExtensions: ['.pdf'], maxFileSizeMb: 5 },

@@ -14,11 +14,8 @@ export interface CourseMasterItem {
   practicalOjtDurationHours: string;
   itSoftSkillTrainingHours: number;
   totalQpHours: number;
+  courseValidUpToDate: string;
   remark: string;
-  /** Delivery printed on the IPA: days of the Total QP Hours residential / non-residential, and the Min. MC (Model Curriculum text, printed in the qualification box). */
-  daysResidential?: number | null;
-  daysNonResidential?: number | null;
-  qualificationDetails?: string;
   status?: 'Active' | 'Inactive';
 }
 
@@ -46,6 +43,8 @@ export interface DistrictBlockMasterItem {
   districtCode: string;
   blockName: string;
   blockCode: string;
+  /** State of the block's district (State -> District -> Block); filled in from the district list. */
+  state?: string;
   status: 'Active' | 'Inactive';
 }
 
@@ -90,9 +89,6 @@ export interface SchemeMasterItem {
   schemeCategory: string;
   schemeCategoryId?: number;
   categoryName?: string;
-  budget?: number;
-  amount: number;
-  processFees: number;
   status: 'Active' | 'Inactive';
 }
 

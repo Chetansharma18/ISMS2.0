@@ -22,7 +22,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
         aria-labelledby="decision-heading"
       >
         <div class="flex items-center justify-between gap-3 flex-wrap">
-          <h2 id="decision-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">
+          <h2 id="decision-heading" class="text-base sm:text-lg font-bold text-slate-900">
             @if (applicant()?.appeal) {
               @if (applicant()?.appeal?.status === 'Accepted') {
                 Appeal Approved
@@ -76,7 +76,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
         }
 
         @if (details.remarks) {
-          <p class="m-0 text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ details.remarks }}</p>
+          <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ details.remarks }}</p>
         }
       </section>
     }

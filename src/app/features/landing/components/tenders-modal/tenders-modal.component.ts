@@ -6,9 +6,9 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { InputDirective } from '../../../../shared/components/form-controls/input/input.directive';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge.component';
 import { TenderDetailsPopupComponent } from '../tender-details-popup/tender-details-popup.component';
-import { PublicTenderService, PUBLIC_TENDERS, type PublicTenderItem } from '../../services/public-tender.service';
+import { PublicTenderService, type PublicTenderItem } from '../../services/public-tender.service';
 
-export { PUBLIC_TENDERS, type PublicTenderItem };
+export { type PublicTenderItem };
 
 @Component({
   selector: 'app-tenders-modal',
@@ -98,7 +98,7 @@ export { PUBLIC_TENDERS, type PublicTenderItem };
                     </span>
                   </div>
 
-                  <h4 class="text-[14px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors m-0 break-words">
+                  <h4 class="text-[14px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors break-words">
                     {{ item.title }}
                   </h4>
                 </div>

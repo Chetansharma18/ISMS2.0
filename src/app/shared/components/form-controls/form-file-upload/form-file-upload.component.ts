@@ -214,8 +214,6 @@ export class FormFileUploadComponent implements OnChanges {
   @Input() label: string = '';
   @Input() fileDoc: FileDoc | null = null;
   @Input() accept: string = '.pdf,.png,.jpg,.jpeg';
-  /** The file types named under the upload prompt; keep it in line with `accept`. */
-  @Input() formatsLabel: string = 'PDF, JPG, PNG';
   @Input() maxSizeMb: number = 25;
   @Input() required: boolean = false;
   @Input() disabled: boolean = false;

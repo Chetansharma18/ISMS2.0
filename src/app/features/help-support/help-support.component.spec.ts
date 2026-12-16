@@ -1,136 +1,52 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HelpSupportComponent } from './help-support.component';
 
-describe('HelpSupportComponent - Standalone FAQ Page', () => {
-  let fixture: ComponentFixture<HelpSupportComponent>;
-  let component: HelpSupportComponent;
-  let router: Router;
+describe('HelpSupportComponent', () => {
+  let http: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HelpSupportComponent],
-      providers: [
-        provideRouter([
-          { path: '', children: [] }
-        ])
-      ]
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+  });
 
-    fixture = TestBed.createComponent(HelpSupportComponent);
-    component = fixture.componentInstance;
-    router = TestBed.inject(Router);
+  afterEach(() => http.verify());
+
+  const reply = (extra: Record<string, unknown> = {}) => ({
+    sessionKey: 'a'.repeat(32), messageId: 1, language: 'en', kind: 'Faq', text: 'Answer', lines: [], links: [], suggestions: [], signedIn: false,
+    ...extra
+  });
+
+  it('lists the common questions of the knowledge base and loads an answer when one is opened', () => {
+    const fixture = TestBed.createComponent(HelpSupportComponent);
     fixture.detectChanges();
-  });
-
-  it('renders standalone header with ISMS branding and Back/Home navigation buttons', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('ISMS 2.0');
-    expect(el.textContent).toContain('Help Center');
-    expect(el.textContent).toContain('Back to Home');
-
-    const backBtn = el.querySelector('button[aria-label="Back to Previous Page"]');
-    expect(backBtn).not.toBeNull();
-
-    const homeBtn = el.querySelector('button[aria-label="Go to ISMS 2.0 Home"]');
-    expect(homeBtn).not.toBeNull();
-  });
-
-  it('navigates to home when goHome() is called', () => {
-    const spy = vi.spyOn(router, 'navigate');
-    component.goHome();
-    expect(spy).toHaveBeenCalledWith(['/']);
-  });
-
-  it('organizes FAQs into the 5 required categories', () => {
-    const categories = component.categories;
-    expect(categories).toContain('All');
-    expect(categories).toContain('Login & Registration');
-    expect(categories).toContain('User Account');
-    expect(categories).toContain('Schemes & Applications');
-    expect(categories).toContain('Documents & Verification');
-    expect(categories).toContain('Technical Issues');
-
-    // Verify all 5 categories have populated FAQ items
-    for (const cat of ['Login & Registration', 'User Account', 'Schemes & Applications', 'Documents & Verification', 'Technical Issues'] as const) {
-      expect(component.getCategoryCount(cat)).toBeGreaterThan(0);
-    }
-  });
-
-  it('allows expanding and collapsing accordion questions', () => {
-    const firstFaq = component.faqs()[0];
-    const initialOpen = firstFaq.isOpen;
-
-    component.toggleFaq(firstFaq.id);
-    expect(component.faqs()[0].isOpen).toBe(!initialOpen);
-
-    component.toggleFaq(firstFaq.id);
-    expect(component.faqs()[0].isOpen).toBe(initialOpen);
-  });
-
-  it('supports Expand All and Collapse All', () => {
-    component.collapseAll();
-    expect(component.faqs().every(f => !f.isOpen)).toBe(true);
-
-    component.expandAll();
-    expect(component.faqs().every(f => f.isOpen)).toBe(true);
-  });
-
-  it('filters questions by category when a category tab is selected', () => {
-    component.selectCategory('Documents & Verification');
+    http.expectOne(r => r.url.endsWith('/chatbot/start')).flush(reply({ suggestions: ['How do I apply for an EOI?'] }));
     fixture.detectChanges();
+    const c = fixture.componentInstance;
+    expect(c.questions().map(q => q.question)).toEqual(['How do I apply for an EOI?']);
 
-    const filtered = component.filteredFaqs();
-    expect(filtered.length).toBeGreaterThan(0);
-    expect(filtered.every(f => f.category === 'Documents & Verification')).toBe(true);
+    c.toggle(0);
+    const ask = http.expectOne(r => r.url.endsWith('/chatbot/ask'));
+    expect(ask.request.body.text).toBe('How do I apply for an EOI?');
+    ask.flush(reply({ text: 'Open EOI Applications.' }));
+    expect(c.questions()[0].reply?.text).toBe('Open EOI Applications.');
   });
 
-  it('filters questions dynamically by search keywords', () => {
-    component.onSearchInput('biometric');
+  it('shows the empty and failed states', () => {
+    const fixture = TestBed.createComponent(HelpSupportComponent);
     fixture.detectChanges();
+    http.expectOne(r => r.url.endsWith('/chatbot/start')).flush(reply());
+    expect(fixture.componentInstance.questions()).toEqual([]);
+    expect(fixture.componentInstance.loadFailed()).toBe(false);
 
-    const filtered = component.filteredFaqs();
-    expect(filtered.length).toBeGreaterThan(0);
-    expect(
-      filtered.every(f =>
-        f.question.toLowerCase().includes('biometric') ||
-        f.answer.toLowerCase().includes('biometric')
-      )
-    ).toBe(true);
-
-    component.clearSearch();
-    fixture.detectChanges();
-    expect(component.filteredFaqs().length).toBe(component.faqs().length);
-  });
-
-  it('displays official helpline and support channels', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('0141-2716091');
-    expect(el.textContent).toContain('support@isms.rajasthan.gov.in');
-  });
-
-  it('resets scroll to top on initialization and when scrollToTop is called', () => {
-    const mainEl = document.createElement('main');
-    mainEl.scrollTop = 500;
-    mainEl.appendChild(fixture.nativeElement);
-    document.body.appendChild(mainEl);
-
-    try {
-      const windowScrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-      const mainScrollSpy = vi.fn();
-      mainEl.scrollTo = mainScrollSpy;
-
-      component.scrollToTop(false);
-
-      expect(windowScrollSpy).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
-      expect(mainScrollSpy).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
-
-      component.scrollToTop(true);
-      expect(windowScrollSpy).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
-      expect(mainScrollSpy).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
-    } finally {
-      document.body.removeChild(mainEl);
-    }
+    fixture.componentInstance.start();
+    http.expectOne(r => r.url.endsWith('/chatbot/start')).flush('down', { status: 503, statusText: 'Down' });
+    expect(fixture.componentInstance.loadFailed()).toBe(true);
   });
 });

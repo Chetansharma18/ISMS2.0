@@ -343,26 +343,53 @@ export class SidebarComponent {
   readonly navGroups = computed(() => {
     const groups = this.tableAccess.navGroups();
     if (environment.production) return groups;
-    const alreadyHas = groups.some(g => g.items.some(i => i.route === '/admin/master/payment-master'));
+    let nextGroups = groups;
+
+    const alreadyHas = nextGroups.some(g => g.items.some(i => i.route === '/admin/master/payment-master'));
     const canPreviewMaster =
       this.tableAccess.can('SchemeMasters', 'GET') ||
       this.tableAccess.can('Roles', 'GET') ||
       this.tableAccess.can('Users', 'GET') ||
       this.tableAccess.can('EoiNotices', 'GET');
-    if (alreadyHas || !canPreviewMaster) return groups;
-
-    const previewItem = {
-      key: 'PaymentPolicies',
-      label: 'Payment Master',
-      route: '/admin/master/payment-master',
-      query: undefined as Record<string, string> | undefined,
-      title: 'Payment Master (Preview)'
-    };
-    const masterIdx = groups.findIndex(g => /master/i.test(g.label));
-    if (masterIdx >= 0) {
-      return groups.map((g, idx) => (idx === masterIdx ? { ...g, items: [...g.items, previewItem] } : g));
+    if (!alreadyHas && canPreviewMaster) {
+      const previewItem = {
+        key: 'PaymentPolicies',
+        label: 'Payment Master',
+        route: '/admin/master/payment-master',
+        query: undefined as Record<string, string> | undefined,
+        title: 'Payment Master (Preview)',
+        icon: 'document' as const,
+        tableNames: ['PaymentPolicies']
+      };
+      const masterIdx = nextGroups.findIndex(g => /master/i.test(g.label));
+      nextGroups = masterIdx >= 0
+        ? nextGroups.map((g, idx) => (idx === masterIdx ? { ...g, items: [...g.items, previewItem] } : g))
+        : [...nextGroups, { id: null, label: 'Master', standalone: false, items: [previewItem] }];
     }
-    return [...groups, { label: 'Master', standalone: false, items: [previewItem] }];
+
+    const hasClaimVerification = nextGroups.some(g => g.items.some(i => i.route === '/payments/claim-verification'));
+    const canPreviewVerification =
+      this.tableAccess.can('PaymentTransactions', 'GET') ||
+      this.tableAccess.can('SchemeMasters', 'GET') ||
+      this.tableAccess.can('BatchApprovals', 'GET') ||
+      this.tableAccess.can('EoiNotices', 'GET');
+    if (!hasClaimVerification && canPreviewVerification) {
+      const verificationItem = {
+        key: 'ClaimVerification',
+        label: 'Claim Verification',
+        route: '/payments/claim-verification',
+        query: undefined as Record<string, string> | undefined,
+        title: 'Claim Verification (Preview)',
+        icon: 'check' as const,
+        tableNames: ['PaymentTransactions']
+      };
+      const paymentsIdx = nextGroups.findIndex(g => /payment/i.test(g.label));
+      nextGroups = paymentsIdx >= 0
+        ? nextGroups.map((g, idx) => (idx === paymentsIdx ? { ...g, items: [...g.items, verificationItem] } : g))
+        : [...nextGroups, { id: null, label: 'Payments', standalone: false, items: [verificationItem] }];
+    }
+
+    return nextGroups;
   });
   readonly permissionsLoading = this.tableAccess.loading;
   readonly permissionsFailed = this.tableAccess.failed;

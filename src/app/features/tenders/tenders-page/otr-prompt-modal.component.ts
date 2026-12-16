@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ActionModalComponent, IconComponent } from '../../../shared';
 
-/** One-time registration (OTR) prompt shown to new users. */
+/** Organization Registration Form prompt shown to new users. */
 @Component({
   selector: 'app-otr-prompt-modal',
   standalone: true,
@@ -21,15 +21,15 @@ import { ActionModalComponent, IconComponent } from '../../../shared';
       (close)="dismiss.emit()"
     >
       <div class="flex flex-col items-center text-center pt-1 pb-2 space-y-3 font-sans">
-        <div class="w-12 h-12 rounded-full bg-[#EEF4FF] border border-[#E2E8F0] flex items-center justify-center text-[#0B3D91]">
+        <div class="w-12 h-12 rounded-full bg-primary-light border border-[#E2E8F0] flex items-center justify-center text-[#0B3D91]">
           <app-icon name="clipboard-check" size="lg" [stroke]="2" />
         </div>
         <div class="space-y-1.5">
-          <h2 class="m-0 text-lg font-extrabold text-[#0B3D91] tracking-tight">
+          <h2 class="m-0 text-lg font-extrabold text-[#7C0E44] tracking-tight">
             Complete Your Profile to Apply for EOI
           </h2>
           <p class="m-0 text-[13px] text-slate-600 leading-relaxed max-w-sm mx-auto">
-            To participate in RSLDC schemes and submit an Expression of Interest (EOI), please complete your One-Time Registration (OTR) and organization profile.
+            To participate in RSLDC schemes and submit an Expression of Interest (EOI), please complete your Organization Registration.
           </p>
         </div>
       </div>

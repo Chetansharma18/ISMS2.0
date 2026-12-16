@@ -41,6 +41,39 @@ export const tableAccessGuard: CanActivateFn = (_route, state) => {
       ) {
         return true;
       }
+      if (
+        ok &&
+        !environment.production &&
+        /^\/batches\/[^/]+\/claims\//i.test(url.split('?')[0]) &&
+        (access.canOpenUrl('/batches') ||
+          access.can('Batches', 'GET') ||
+          access.can('PaymentTransactions', 'GET'))
+      ) {
+        return true;
+      }
+      if (
+        ok &&
+        !environment.production &&
+        url.split('?')[0].toLowerCase().startsWith('/payments/claim-verification') &&
+        (access.can('PaymentTransactions', 'GET') ||
+          access.can('SchemeMasters', 'GET') ||
+          access.can('BatchApprovals', 'GET') ||
+          access.can('Roles', 'GET') ||
+          access.can('EoiNotices', 'GET'))
+      ) {
+        return true;
+      }
+      if (
+        ok &&
+        !environment.production &&
+        url.split('?')[0].toLowerCase().startsWith('/payments/claim-verification') &&
+        (access.can('PaymentTransactions', 'GET') ||
+          access.can('SchemeMasters', 'GET') ||
+          access.can('BatchApprovals', 'GET') ||
+          access.can('EoiNotices', 'GET'))
+      ) {
+        return true;
+      }
       const fallback = access.firstPermittedRoute() ?? '/profile';
       return router.parseUrl(fallback);
     })

@@ -409,6 +409,12 @@ export const API_ENDPOINTS = {
       return `/roles/${encodeURIComponent(value.slice(0, slash))}/users/${encodeURIComponent(value.slice(slash + 1))}`;
     })
   },
+  /** User role assignments (`/roles/users`): list, assign (`{ userId, roleId }`), and replace kept roles. */
+  USER_ROLE_ASSIGNMENTS: {
+    LIST: endpoint('GET', '/roles/users'),
+    ASSIGN: endpoint('POST', '/roles/users'),
+    SET_ROLES: endpoint('PUT', (userId: string | number) => `/roles/users/${encodeURIComponent(String(userId))}/roles`)
+  },
   /** Every backend table a permission can be granted on: `{ id, tableName, description, tableCategoryId }`. */
   TABLE_LIST: {
     LIST: endpoint('GET', '/tablelist')

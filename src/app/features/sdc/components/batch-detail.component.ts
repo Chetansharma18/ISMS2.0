@@ -191,7 +191,12 @@ export class BatchDetailComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const id = params.get('id') || params.get('batchId') || '';
-      if (id !== this.batchId()) this.activeTab.set('details');
+      const tab = this.route.snapshot.queryParamMap.get('tab');
+      if (id !== this.batchId()) {
+        this.activeTab.set(tab === 'payments' ? 'payments' : 'details');
+      } else if (tab === 'payments') {
+        this.activeTab.set('payments');
+      }
       this.batchId.set(id);
     });
   }

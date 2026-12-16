@@ -10,11 +10,15 @@ import {
   InputDirective,
   ListPageComponent,
   ModalComponent,
+  PageHeaderComponent,
+  PageShellComponent,
   StatusBadgeComponent,
   SubPageComponent,
   TableColumn,
   TableComponent
 } from '../../shared';
+import { FinanceSettlementPanelComponent } from '../scheme-payments/components/finance-settlement-panel.component';
+import { SchemePaymentFoundationService } from '../scheme-payments/services/scheme-payment-foundation.service';
 import { PaymentHistoryService } from './services/payment-history.service';
 import {
   PaymentTransaction,
@@ -50,13 +54,16 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
     FormsModule,
     ListPageComponent,
     SubPageComponent,
+    PageShellComponent,
+    PageHeaderComponent,
     DetailFieldComponent,
     ButtonComponent,
     IconComponent,
     InputDirective,
     ModalComponent,
     StatusBadgeComponent,
-    TableComponent
+    TableComponent,
+    FinanceSettlementPanelComponent
   ],
   host: { class: 'block' },
   template: `
@@ -138,6 +145,47 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
           </div>
         }
       </app-sub-page>
+    } @else if (activeFinanceTab() !== 'gateway') {
+      <app-page-shell>
+        <app-page-header
+          [title]="activeFinanceTab() === 'awaiting' ? 'Awaiting Settlement' : 'Scheme Payment History'"
+          [subtitle]="activeFinanceTab() === 'awaiting'
+            ? 'Approved claim installments grouped by claim reference ready for Finance settlement or reconciliation'
+            : 'Traceable scheme claim settlements linked to installment, Auditor decision, UC, and transfer reference'"
+          [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Payment History' }]"
+        >
+          <div headerActions class="flex flex-wrap items-center gap-1.5">
+            <button
+              appButton
+              variant="outline"
+              size="xs"
+              type="button"
+              (click)="activeFinanceTab.set('gateway')"
+            >
+              Gateway History
+            </button>
+            <button
+              appButton
+              [variant]="activeFinanceTab() === 'awaiting' ? 'primary' : 'outline'"
+              size="xs"
+              type="button"
+              (click)="activeFinanceTab.set('awaiting')"
+            >
+              Awaiting Settlement ({{ awaitingSettlementCount() }})
+            </button>
+            <button
+              appButton
+              [variant]="activeFinanceTab() === 'history' ? 'primary' : 'outline'"
+              size="xs"
+              type="button"
+              (click)="activeFinanceTab.set('history')"
+            >
+              Scheme History ({{ schemeSettledCount() }})
+            </button>
+          </div>
+        </app-page-header>
+        <app-finance-settlement-panel [view]="activeFinanceTab() === 'awaiting' ? 'awaiting' : 'history'" />
+      </app-page-shell>
     } @else {
     <app-list-page
       title="Payment History"
@@ -164,6 +212,24 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
     >
       <!-- Header Actions (Permission-Gated) -->
       <ng-container headerActions>
+        <button
+          appButton
+          variant="outline"
+          size="sm"
+          type="button"
+          (click)="activeFinanceTab.set('awaiting')"
+        >
+          <span>Awaiting Settlement ({{ awaitingSettlementCount() }})</span>
+        </button>
+        <button
+          appButton
+          variant="outline"
+          size="sm"
+          type="button"
+          (click)="activeFinanceTab.set('history')"
+        >
+          <span>Scheme History ({{ schemeSettledCount() }})</span>
+        </button>
         @if (canGenerateReport()) {
           <button
             appButton
@@ -221,7 +287,7 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
 
       <!-- Description + Payer + Ref -->
       <ng-template #descriptionTemplate let-tx>
-        <div class="py-0.5 min-w-[180px]">
+        <div class="py-0.5 min-w-45">
           <span class="font-medium text-slate-800 text-[13px] block leading-tight">
             {{ tx.description }}
           </span>
@@ -447,6 +513,10 @@ export class PaymentHistoryComponent {
   readonly statusFilter = signal<'ALL' | PaymentTransactionStatus>('ALL');
   readonly pageSize = 10;
   readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
+  private readonly foundation = inject(SchemePaymentFoundationService);
+  readonly activeFinanceTab = signal<'gateway' | 'awaiting' | 'history'>('gateway');
+  readonly awaitingSettlementCount = computed(() => this.foundation.getAwaitingSettlementClaims().length);
+  readonly schemeSettledCount = computed(() => this.foundation.getSchemeSettlementHistory().length);
 
   // Permission flags driven by TableAccessService (RolePermissions)
   readonly canViewDetails = computed(

@@ -1,5 +1,11 @@
 import type { RoleTablePermission, UserRoleMasterItem } from '../../core/models/admin-masters.model';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
+import { toModuleFilters, toModulePaging } from '../modules/table-module.util';
+
+export interface FilterChoice {
+  value: string;
+  label: string;
+}
 
 /** One row of the Role Permissions table: a role's grant on one backend table. */
 export interface PermissionRow extends RoleTablePermission {
@@ -61,4 +67,53 @@ export function filterPermissionRows(rows: readonly PermissionRow[], roleFilter:
     if (!q) return true;
     return [row.roleName, row.tableName, row.tableLabel, row.menuCallingName ?? ''].some(v => v.toLowerCase().includes(q));
   });
+}
+
+/** Extracts select choices for a filter key from a backend response's `availableFilters` / `filters`. */
+export function filterChoices(response: unknown, key: string): FilterChoice[] {
+  const filters = toModuleFilters(response) ?? [];
+  const match = filters.find(f => f.key === key);
+  if (!match?.choices) return [];
+  return match.choices.map(c => ({ value: String(c.value), label: String(c.label) }));
+}
+
+/** Extracts paged items and `totalPages` from a list response envelope. */
+export function pagedItems(response: unknown): { items: unknown[]; totalPages: number } {
+  const root = response && typeof response === 'object' ? (response as Record<string, unknown>) : {};
+  const dataObj = root['data'] && typeof root['data'] === 'object' && !Array.isArray(root['data'])
+    ? (root['data'] as Record<string, unknown>)
+    : null;
+  const env = dataObj ?? root;
+  const items = Array.isArray(env['items'])
+    ? (env['items'])
+    : Array.isArray(root['data'])
+      ? (root['data'])
+      : Array.isArray(response)
+        ? response
+        : [];
+  const paging = toModulePaging(response);
+  const rawTotalPages = typeof env['totalPages'] === 'number' ? env['totalPages'] : null;
+  const computedTotalPages = paging && paging.pageSize > 0
+    ? Math.max(1, Math.ceil(paging.totalCount / paging.pageSize))
+    : 1;
+  return {
+    items,
+    totalPages: rawTotalPages && rawTotalPages >= 1 ? rawTotalPages : computedTotalPages
+  };
+}
+
+/** Extracts pagination metadata (`page`, `pageSize`, `totalCount`) with safe fallbacks. */
+export function pageInfo(
+  response: unknown,
+  fallbackPage: number,
+  fallbackPageSize: number
+): { page: number; pageSize: number; totalCount: number } {
+  const paging = toModulePaging(response);
+  if (paging) return paging;
+  const { items } = pagedItems(response);
+  return {
+    page: fallbackPage,
+    pageSize: fallbackPageSize,
+    totalCount: items.length
+  };
 }

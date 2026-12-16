@@ -189,20 +189,36 @@ export interface ClaimDeduction {
   category: DeductionCategory;
   reason: string;
   amount: number;
+  mode?: 'FIXED' | 'PERCENTAGE';
+  calculationBase?: PenaltyCalculationBase;
+  rateOrAmount?: number;
+  supportingProofName?: string;
   addedByRole: string;
   addedAt: string;
+}
+
+export interface ClaimSettlementLineAllocation {
+  claimLineId: string;
+  installmentTitle: string;
+  allocatedAmount: number;
+  settledByAdjustment?: boolean;
 }
 
 export interface ClaimSettlement {
   settlementId: string;
   claimId: string;
   settlementStatus: SettlementStatus;
-  paymentMode?: 'NEFT' | 'RTGS' | 'PFMS' | 'ECS';
+  paymentMode?: 'NEFT' | 'RTGS' | 'PFMS' | 'ECS' | 'ADJUSTMENT';
   utrNumber?: string | null;
   treasuryRef?: string | null;
   settledAmount?: number | null;
   settledAt?: string | null;
   remarks?: string | null;
+  previousReleasesCredited?: number;
+  settledByAdjustment?: boolean;
+  reconciliationRequired?: boolean;
+  reconciliationNote?: string | null;
+  lineAllocations?: readonly ClaimSettlementLineAllocation[];
 }
 
 export interface ClaimAmountLineSummary {
@@ -253,8 +269,46 @@ export interface PaymentClaimRequest {
   auditorRemarks?: string | null;
   draftNote?: string;
   queryResponseDraft?: string;
+  ucType?: UcType;
+  caDetails?: ClaimCaDetails | null;
+  priorReleaseInfo?: string;
+  auditorQuery?: ClaimAuditorQuery | null;
+  revisions?: readonly ClaimRevisionSnapshot[];
   isPreview?: boolean;
   isTestData?: boolean;
+}
+
+export type UcType = 'INTERIM' | 'FINAL';
+
+export interface ClaimCaDetails {
+  firmName: string;
+  caName: string;
+  membershipNo: string;
+  udin: string;
+}
+
+export interface ClaimAuditorQuery {
+  claimLineId?: string;
+  question: string;
+  responseDeadlineAt?: string | null;
+  affectedTarget?: {
+    kind: 'document' | 'field';
+    key: string;
+    label: string;
+  } | null;
+  raisedBy?: string | null;
+  raisedAt?: string | null;
+}
+
+export interface ClaimRevisionSnapshot {
+  revisionNo: number;
+  savedAt: string;
+  note?: string;
+  ucType?: UcType;
+  caDetails?: ClaimCaDetails | null;
+  priorReleaseInfo?: string;
+  documents: readonly ClaimDocumentRef[];
+  lines: readonly PaymentClaimLine[];
 }
 
 export interface SchemePaymentPreviewScenario {

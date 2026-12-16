@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   ButtonComponent, DetailFieldComponent, InputDirective, ModalComponent, SectionCardComponent, formatInr
 } from '../../../shared';
@@ -113,6 +114,7 @@ interface ClaimDialog {
 })
 export class BatchPaymentsComponent {
   readonly batch = input.required<BatchRecord>();
+  private readonly router = inject(Router);
   private readonly foundation = inject(SchemePaymentFoundationService);
   private readonly allocations = inject(IpaAllocationService);
   protected readonly data = computed(() => this.foundation.getBatchPayments(this.batch().id, this.batch().policyVersionId));
@@ -151,15 +153,24 @@ export class BatchPaymentsComponent {
 
   protected open(milestone: BatchPaymentMilestone, title: MilestoneAction | null, claim?: PaymentClaimRequest): void {
     if (!title) return;
-    this.note.set((title === 'Respond to Query' ? claim?.queryResponseDraft : claim?.draftNote) ?? '');
-    this.dialogError.set('');
-    this.dialog.set({ title, milestones: [milestone], claim });
+    const batchId = this.batch().id;
+    if (claim && (title === 'Continue Draft' || title === 'View Claim' || title === 'Respond to Query')) {
+      this.router.navigate(['/batches', batchId, 'claims', claim.claimId], {
+        queryParams: {
+          mode: title === 'View Claim' ? 'view' : title === 'Respond to Query' ? 'query' : 'edit'
+        }
+      });
+      return;
+    }
+    this.router.navigate(['/batches', batchId, 'claims', 'new'], {
+      queryParams: { installmentId: milestone.installmentRuleId }
+    });
   }
 
   protected openCombined(): void {
-    this.note.set('');
-    this.dialogError.set('');
-    this.dialog.set({ title: 'Claim Eligible Installments', milestones: this.combined() });
+    this.router.navigate(['/batches', this.batch().id, 'claims', 'new'], {
+      queryParams: { combined: 'true' }
+    });
   }
 
   protected save(selected: ClaimDialog): void {

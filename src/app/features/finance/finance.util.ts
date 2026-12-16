@@ -20,7 +20,7 @@ export const FINANCE_TABLES: Record<FinanceTab, string> = {
 export const FINANCE_TAB_LABELS: Record<FinanceTab, string> = {
   schemes: 'Scheme Finance',
   courses: 'Course Finance',
-  approvals: 'Approvals'
+  approvals: 'Course Approvals'
 };
 
 export interface FinanceAccount {
@@ -44,18 +44,25 @@ export interface FinanceRecordBase {
   approvedAt?: string | null;
   createdAt: string;
   updatedAt?: string | null;
+  /** Course Finance only (Scheme Finance has no draft or approval). */
   pendingRevisionId?: number | null;
-  blockers: string[];
+  blockers?: string[];
   concurrencyStamp: string;
   actions: ApiLinks;
   /** Row number on screen (not from the backend). */
   sNo?: number;
 }
 
+/**
+ * Scheme Finance: in force once saved (status Current); an edit saves the next version and the earlier one stays in
+ * the history (status Previous). Actions: view, history, edit (current version only).
+ */
 export interface SchemeFinance extends FinanceRecordBase {
   schemeId: number;
   schemeName: string;
   budget: number;
+  emdAmount: number;
+  processFee: number;
   eoiRefNo?: string | null;
   account?: FinanceAccount | null;
 }
@@ -146,10 +153,12 @@ export function nameOf(record: FinanceRecord): string {
 export function statusBadge(status: string): BadgeVariant {
   switch (status) {
     case 'Approved':
+    case 'Current':
       return 'success';
     case 'Draft':
       return 'warning';
     case 'Superseded':
+    case 'Previous':
       return 'neutral';
     default:
       return 'info';
@@ -190,7 +199,12 @@ export function removeRow<T extends FinanceRecord>(rows: T[], record: FinanceRec
 
 /** The form values of a saved draft (edit), in the shape of the backend form fields. */
 export function valuesOf(record: FinanceRecord): Record<string, unknown> {
-  if (isScheme(record)) return { schemeId: String(record.schemeId), budget: record.budget, remark: record.remark ?? '' };
+  if (isScheme(record)) {
+    return {
+      schemeId: String(record.schemeId), budget: record.budget, emdAmount: record.emdAmount ?? 0, processFee: record.processFee ?? 0,
+      remark: record.remark ?? ''
+    };
+  }
   return {
     courseId: String(record.courseId),
     batchSize: record.batchSize,
@@ -204,7 +218,7 @@ export function valuesOf(record: FinanceRecord): Record<string, unknown> {
 
 export function defaultValues(type: FinanceType): Record<string, unknown> {
   return type === 'scheme'
-    ? { schemeId: '', budget: null, remark: '' }
+    ? { schemeId: '', budget: null, emdAmount: null, processFee: null, remark: '' }
     : { sectorId: '', courseId: '', batchSize: 30, allowNonResidential: true, allowResidential: false, classFeeC: null, hostels: [], remark: '' };
 }
 
@@ -221,7 +235,13 @@ const id = (v: unknown): number | null => {
 export function requestOf(type: FinanceType, values: Record<string, unknown>, editing: boolean): Record<string, unknown> {
   const remark = String(values['remark'] ?? '').trim();
   if (type === 'scheme') {
-    return { ...(editing ? {} : { schemeId: id(values['schemeId']) }), budget: num(values['budget']), remark };
+    return {
+      ...(editing ? {} : { schemeId: id(values['schemeId']) }),
+      budget: num(values['budget']),
+      emdAmount: num(values['emdAmount']),
+      processFee: num(values['processFee']),
+      remark
+    };
   }
   const residential = !!values['allowResidential'];
   const hostels = residential && Array.isArray(values['hostels'])
@@ -307,11 +327,17 @@ export function dateText(value: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+/** "14 Dec 2026 to 20 Dec 2026"; a course draft is in force from its approval. */
+export function inForceText(record: FinanceRecord): string {
+  if (record.status === 'Draft') return 'From approval';
+  return `${dateText(record.effectiveFrom)}${record.effectiveTo ? ' to ' + dateText(record.effectiveTo) : ''}`;
+}
+
 /** Label / value pairs of a record for the view dialog. */
 export function detailsOf(record: FinanceRecord): { label: string; value: string }[] {
   const common = [
     { label: 'Version', value: `${record.versionLabel} · ${record.status}` },
-    { label: 'In Force', value: record.status === 'Draft' ? 'From approval' : `${dateText(record.effectiveFrom)}${record.effectiveTo ? ' to ' + dateText(record.effectiveTo) : ''}` },
+    { label: 'In Force', value: inForceText(record) },
     { label: 'Prepared By', value: record.preparedBy || '-' },
     { label: 'Approved By', value: record.approvedBy ? `${record.approvedBy} · ${dateText(record.approvedAt)}` : '-' }
   ];
@@ -320,10 +346,14 @@ export function detailsOf(record: FinanceRecord): { label: string; value: string
     return [
       { label: 'Scheme', value: record.schemeName },
       { label: 'Budget', value: rupees(record.budget) },
+      { label: 'EMD Amount', value: rupees(record.emdAmount) },
+      { label: 'Processing Fee', value: rupees(record.processFee) },
       { label: 'Reserved / Used', value: a ? `${rupees(a.reserved)} / ${rupees(a.used)}` : '-' },
       { label: 'Available', value: a ? rupees(a.available) : '-' },
       { label: 'EOI Ref No.', value: record.eoiRefNo || '-' },
-      ...common,
+      { label: 'Version', value: `${record.versionLabel} · ${record.status}` },
+      { label: 'In Force', value: inForceText(record) },
+      { label: 'Saved By', value: `${record.preparedBy || '-'} · ${dateText(record.createdAt)}` },
       { label: 'Remark', value: record.remark || '-' }
     ];
   }

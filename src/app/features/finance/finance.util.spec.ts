@@ -19,7 +19,7 @@ const base = {
   createdAt: '2026-12-14T10:00:00Z', blockers: [], concurrencyStamp: 's1', actions: {}
 };
 const scheme = (id: number, schemeId: number, extra: Partial<SchemeFinance> = {}): SchemeFinance =>
-  ({ ...base, id, schemeId, schemeName: `Scheme ${schemeId}`, budget: 100, ...extra });
+  ({ ...base, status: 'Current', id, schemeId, schemeName: `Scheme ${schemeId}`, budget: 100, emdAmount: 0, processFee: 0, ...extra });
 const course: CourseFinance = {
   ...base, id: 5, courseId: 9, courseCode: 'AGR/Q0801', courseName: 'Course 1', hoursLabel: '120 Hrs', allowNonResidential: true,
   allowResidential: true, classFeeC: 20000, hostels: [{ residentialCategory: 'X', hostelFeeH: 5000, costPerTrainee: 25000, costPerBatch: 750000 }],
@@ -43,9 +43,16 @@ describe('finance.util', () => {
     expect(removeRow(rows, scheme(1, 10)).map(r => r.id)).toEqual([2]);
   });
 
-  it('builds the scheme body with the scheme on create only', () => {
-    expect(requestOf('scheme', { schemeId: '4', budget: '500', remark: ' a ' }, false)).toEqual({ schemeId: 4, budget: 500, remark: 'a' });
-    expect(requestOf('scheme', { schemeId: '4', budget: 600, remark: '' }, true)).toEqual({ budget: 600, remark: '' });
+  it('builds the scheme body (budget, EMD, processing fee) with the scheme on create only', () => {
+    expect(requestOf('scheme', { schemeId: '4', budget: '500', emdAmount: '50', processFee: 10, remark: ' a ' }, false))
+      .toEqual({ schemeId: 4, budget: 500, emdAmount: 50, processFee: 10, remark: 'a' });
+    expect(requestOf('scheme', { schemeId: '4', budget: 600, emdAmount: 0, processFee: '', remark: '' }, true))
+      .toEqual({ budget: 600, emdAmount: 0, processFee: null, remark: '' });
+  });
+
+  it('turns a current Scheme Finance into form values', () => {
+    expect(valuesOf(scheme(1, 7, { emdAmount: 5, processFee: 2, remark: 'r' })))
+      .toEqual({ schemeId: '7', budget: 100, emdAmount: 5, processFee: 2, remark: 'r' });
   });
 
   it('sends hostel fees only with residential pricing and drops incomplete rows', () => {

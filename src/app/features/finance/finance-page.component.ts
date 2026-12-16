@@ -69,11 +69,13 @@ interface Editor {
 
 /**
  * Finance Master (`/admin/finance?tab=schemes|courses|approvals`), on `/api/finance`:
- * - Scheme Finance / Course Finance: one row per scheme / course (the version in force, else its draft), backend paging
- *   and filters (`availableFilters`); Add from the backend form; every row button comes from the row's `actions`
- *   (edit / delete a draft and approve send its If-Match stamp, revise makes the next version's draft, `pending` opens
- *   the revision waiting for approval, history lists every version and, for a scheme, its budget ledger);
- * - Approvals: the drafts waiting for approval (both types). The preparer cannot approve his own draft.
+ * - Scheme Finance: budget, EMD and processing fee, one row per scheme (its current version). No draft or approval: a
+ *   save is in force at once; Edit (PUT, If-Match) saves the next version and the earlier values stay in the history
+ *   (with the budget ledger);
+ * - Course Finance: one row per course (the version in force, else its draft); edit / delete a draft and approve send
+ *   its If-Match stamp, revise makes the next version's draft, `pending` opens the revision waiting for approval;
+ * - Approvals: the Course Finance drafts waiting for approval. The preparer cannot approve his own draft.
+ * Lists use backend paging and filters (`availableFilters`); every row button comes from the row's `actions`.
  * A save updates the table from its answer; nothing is fetched again.
  */
 @Component({
@@ -222,7 +224,7 @@ interface Editor {
             <app-detail-field [label]="d.label" [value]="d.value" />
           }
         </div>
-        @if (v.record.blockers.length) {
+        @if (v.record.blockers?.length) {
           <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
             <p class="text-xs font-semibold text-amber-900">Cannot be approved yet</p>
             <ul class="mt-1 pl-5 list-disc text-xs text-amber-900">
@@ -254,13 +256,13 @@ interface Editor {
     <app-action-modal
       [isOpen]="editor() !== null"
       [title]="editorTitle()"
-      [description]="editor()?.record ? 'Draft ' + editor()!.record!.versionLabel + '. It is approved by another officer.' : 'A new draft. It is approved by another officer.'"
+      [description]="editorDescription()"
       [showCloseButton]="true"
       [closeOnBackdrop]="false"
       [reverseButtons]="true"
       maxWidthClass="max-w-[640px]"
       [scrollable]="true"
-      primaryLabel="Save Draft"
+      [primaryLabel]="editor()?.type === 'scheme' ? 'Save' : 'Save Draft'"
       [primaryLoading]="busy()"
       [disablePrimary]="busy()"
       secondaryLabel="Cancel"
@@ -328,7 +330,8 @@ export class FinancePageComponent {
   /** The tabs of the tables the caller may use (any method; approve = FinanceApprove). */
   readonly tabs = computed<FilterTab[]>(() =>
     TABS.filter(t => (['GET', 'POST', 'PUT'] as const).some(m => this.access.can(FINANCE_TABLES[t], m))
-      || (t !== 'approvals' && this.access.can(FINANCE_TABLES.approvals, 'POST')))
+      // An approver also sees the courses he approves.
+      || (t === 'courses' && this.access.can(FINANCE_TABLES.approvals, 'POST')))
       .map(t => ({ id: t, label: FINANCE_TAB_LABELS[t] }))
   );
   readonly tabLabel = computed(() => FINANCE_TAB_LABELS[this.tab()]);
@@ -341,7 +344,14 @@ export class FinancePageComponent {
     }
     return numbered(this.rows(), this.page(), PAGE_SIZE).map(r =>
       isScheme(r)
-        ? { ...r, budgetText: rupees(r.budget), availableText: r.account ? rupees(r.account.available) : '-', effectiveText: this.inForce(r) }
+        ? {
+            ...r,
+            budgetText: rupees(r.budget),
+            emdText: rupees(r.emdAmount),
+            processFeeText: rupees(r.processFee),
+            availableText: r.account ? rupees(r.account.available) : '-',
+            effectiveText: this.inForce(r)
+          }
         : {
             ...r,
             feeText: rupees(r.classFeeC),
@@ -364,6 +374,8 @@ export class FinancePageComponent {
           version,
           { key: 'budgetText', label: 'Budget', align: 'right', cellClass: 'whitespace-nowrap tabular-nums' },
           { key: 'availableText', label: 'Available', align: 'right', cellClass: 'whitespace-nowrap tabular-nums' },
+          { key: 'emdText', label: 'EMD', align: 'right', cellClass: 'whitespace-nowrap tabular-nums' },
+          { key: 'processFeeText', label: 'Processing Fee', align: 'right', cellClass: 'whitespace-nowrap tabular-nums' },
           { key: 'effectiveText', label: 'In Force', cellClass: 'whitespace-nowrap text-xs text-slate-600' },
           { key: 'eoiRefNo', label: 'EOI Ref No.', cellClass: 'whitespace-nowrap tabular-nums text-xs' },
           action
@@ -384,8 +396,7 @@ export class FinancePageComponent {
       default:
         return [
           sNo,
-          { key: 'typeLabel', label: 'Type', cellClass: 'whitespace-nowrap' },
-          { key: 'name', label: 'Scheme / Course', type: 'custom', cellClass: 'min-w-[200px]' },
+          { key: 'name', label: 'Course', type: 'custom', cellClass: 'min-w-[200px]' },
           { key: 'version', label: 'Version', type: 'custom' },
           { key: 'summary', label: 'Summary', cellClass: 'text-xs tabular-nums min-w-[180px]' },
           { key: 'preparedBy', label: 'Prepared By', cellClass: 'whitespace-nowrap text-xs' },
@@ -398,16 +409,24 @@ export class FinancePageComponent {
 
   readonly historyColumns = computed<TableColumn<any>[]>(() => {
     const h = this.history();
-    const main: TableColumn[] = h?.type === 'scheme'
-      ? [{ key: 'budgetText', label: 'Budget', align: 'right', cellClass: 'tabular-nums whitespace-nowrap' }]
-      : [
-          { key: 'batchSize', label: 'Batch', align: 'center' },
-          { key: 'feeText', label: 'Class Fee C', align: 'right', cellClass: 'tabular-nums whitespace-nowrap' },
-          { key: 'hostelText', label: 'Hostel Fee H', cellClass: 'text-xs tabular-nums' }
-        ];
+    const money = 'tabular-nums whitespace-nowrap';
+    if (h?.type === 'scheme') {
+      // Every saved version: the earlier values, who saved them and when.
+      return [
+        { key: 'version', label: 'Version', type: 'custom' },
+        { key: 'budgetText', label: 'Budget', align: 'right', cellClass: money },
+        { key: 'emdText', label: 'EMD', align: 'right', cellClass: money },
+        { key: 'processFeeText', label: 'Processing Fee', align: 'right', cellClass: money },
+        { key: 'effectiveText', label: 'In Force', cellClass: 'whitespace-nowrap text-xs' },
+        { key: 'savedText', label: 'Saved By', cellClass: 'text-xs' },
+        { key: 'remark', label: 'Remark', cellClass: 'text-xs' }
+      ];
+    }
     return [
       { key: 'version', label: 'Version', type: 'custom' },
-      ...main,
+      { key: 'batchSize', label: 'Batch', align: 'center' },
+      { key: 'feeText', label: 'Class Fee C', align: 'right', cellClass: money },
+      { key: 'hostelText', label: 'Hostel Fee H', cellClass: 'text-xs tabular-nums' },
       { key: 'effectiveText', label: 'In Force', cellClass: 'whitespace-nowrap text-xs' },
       { key: 'preparedBy', label: 'Prepared By', cellClass: 'text-xs' },
       { key: 'approvedBy', label: 'Approved By', cellClass: 'text-xs' },
@@ -428,6 +447,16 @@ export class FinancePageComponent {
   readonly editorFields = computed(() => {
     const e = this.editor();
     return e ? shownFields(e.type, e.fields, e.values, e.record !== null) : [];
+  });
+  readonly editorDescription = computed(() => {
+    const e = this.editor();
+    if (!e) return '';
+    if (e.type === 'scheme') {
+      return e.record
+        ? `Saving makes ${e.record.versionLabel}'s next version, in force at once. ${e.record.versionLabel} stays in the history.`
+        : 'In force once saved.';
+    }
+    return e.record ? `Draft ${e.record.versionLabel}. It is approved by another officer.` : 'A new draft. It is approved by another officer.';
   });
   readonly editorTitle = computed(() => {
     const e = this.editor();
@@ -562,7 +591,7 @@ export class FinancePageComponent {
   private patchQueue(type: FinanceType, saved: FinanceRecord): void {
     this.queue.update(list => list.map(q => q.type === type && q.id === saved.id
       // The caller saved it, so the caller is now its preparer.
-      ? { ...q, concurrencyStamp: saved.concurrencyStamp, preparedBy: saved.preparedBy, blockers: saved.blockers, selfPrepared: true,
+      ? { ...q, concurrencyStamp: saved.concurrencyStamp, preparedBy: saved.preparedBy, blockers: saved.blockers ?? [], selfPrepared: true,
           changedAt: saved.updatedAt ?? q.changedAt, actions: { view: q.actions['view'], approve: saved.actions['approve'] ?? null } }
       : q));
   }
@@ -590,7 +619,10 @@ export class FinancePageComponent {
     this.api.follow<unknown>(link).pipe(map(r => unwrap<FinanceHistory>(r)), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: h => {
         const versions = (h.versions ?? []).map(v => (isScheme(v)
-          ? { ...v, budgetText: rupees(v.budget), effectiveText: this.inForce(v) }
+          ? {
+              ...v, budgetText: rupees(v.budget), emdText: rupees(v.emdAmount), processFeeText: rupees(v.processFee),
+              effectiveText: this.inForce(v), savedText: `${v.preparedBy} · ${dateText(v.createdAt)}`
+            }
           : { ...v, feeText: rupees(v.classFeeC), hostelText: v.hostels.map(x => `${x.residentialCategory}: ${rupees(x.hostelFeeH)}`).join(', ') || '-', effectiveText: this.inForce(v) }));
         const entries = (h.entries ?? []).map(x => ({
           ...x, atText: dateText(x.at), amountText: rupees(x.amount), availableText: rupees(x.availableAfter), source: `${x.sourceType} ${x.sourceId}`
@@ -663,8 +695,15 @@ export class FinancePageComponent {
       next: saved => {
         this.busy.set(false);
         this.editor.set(null);
+        if (e.type === 'scheme') {
+          // In force at once. An edit is the scheme's next version: it takes the scheme's row, on top (newest change first).
+          if (this.tab() === 'schemes') this.rows.update(rows => [saved, ...removeRow(rows, saved)]);
+          if (!e.record) this.total.update(t => t + 1);
+          this.notifications.success(`${nameOf(saved)} ${saved.versionLabel} saved and in force.`);
+          return;
+        }
         if (e.record) {
-          // The list row is this draft (a new scheme / course) or the version in force (a revision: unchanged).
+          // The list row is this draft (a new course) or the version in force (a revision: unchanged).
           if (this.rows().some(r => r.id === saved.id)) this.putRow(e.type, saved, false);
           this.patchQueue(e.type, saved);
         } else {
@@ -674,7 +713,7 @@ export class FinancePageComponent {
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.editorError.set(this.message(err, 'The draft could not be saved.'));
+        this.editorError.set(this.message(err, e.type === 'scheme' ? 'The Scheme Finance could not be saved.' : 'The draft could not be saved.'));
       }
     });
   }

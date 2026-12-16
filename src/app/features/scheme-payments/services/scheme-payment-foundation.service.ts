@@ -298,10 +298,10 @@ export class SchemePaymentFoundationService {
     const lines = claim.lines.map(l =>
       l.claimLineId === claimLineId
         ? {
-            ...l,
-            deductionAmount: lineDeductionTotal,
-            netPayableAmount: Math.max(0, l.grossAmount - lineDeductionTotal)
-          }
+          ...l,
+          deductionAmount: lineDeductionTotal,
+          netPayableAmount: Math.max(0, l.grossAmount - lineDeductionTotal)
+        }
         : l
     );
 

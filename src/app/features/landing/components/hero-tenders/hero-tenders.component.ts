@@ -46,11 +46,18 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 
         <!-- TENDER LIST (Controlled internal vertical scrolling, no auto-scroll) -->
         <div class="flex-1 overflow-y-auto divide-y divide-[#EADCE2] bg-white tender-custom-scroll overscroll-contain">
-          @if (tenderService.loading() || tenderService.error()) {
+          @if (tenderService.loading()) {
             <div class="p-4 space-y-3" aria-busy="true" aria-label="Loading published tenders">
               @for (s of [1, 2, 3]; track s) {
                 <div class="h-20 rounded-lg bg-slate-100 animate-pulse"></div>
               }
+            </div>
+          } @else if (tenderService.error()) {
+            <div class="p-6 flex flex-col items-center gap-3 text-center" role="status">
+              <p class="text-sm text-[#64748B]">Tender information is not available right now.</p>
+              <button appButton variant="outline" size="sm" type="button" (click)="tenderService.loadPublicTenders(true)">
+                <app-icon name="refresh" size="sm" /><span>Try Again</span>
+              </button>
             </div>
           } @else if (tenderService.tenders().length === 0) {
             <div class="p-6 text-center">

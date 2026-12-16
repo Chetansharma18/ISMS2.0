@@ -304,4 +304,4 @@ if (problems.length > 0) {
 console.log('ui-guard: ok', total(current));
 if (improved.length > 0) {
   console.log(`\n${improved.length} place(s) are below the baseline. Run "npm run check:ui:update" to lock in the progress.`);
-}
+};

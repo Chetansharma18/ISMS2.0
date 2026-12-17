@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -21,6 +21,7 @@ import {
   EmptyStateComponent,
   IconComponent,
   InputDirective,
+  LoaderComponent,
   MasterCrudPageComponent,
   PageHeaderComponent,
   PageShellComponent,
@@ -30,6 +31,7 @@ import {
   SubPageComponent,
   TableComponent
 } from '../../shared';
+import { PermissionMasterComponent } from '../admin-master/permission-master.component';
 import { FormInputComponent } from '../../shared/components/form-controls/form-input/form-input.component';
 import { FormSelectComponent } from '../../shared/components/form-controls/form-select/form-select.component';
 import { FormTextareaComponent } from '../../shared/components/form-controls/form-textarea/form-textarea.component';
@@ -127,6 +129,8 @@ interface FormStepSummary {
     CommonModule,
     FormsModule,
     ButtonComponent,
+    LoaderComponent,
+    PermissionMasterComponent,
     EmptyStateComponent,
     IconComponent,
     InputDirective,
@@ -1093,9 +1097,20 @@ interface FormStepSummary {
         }
       </app-page-shell>
     }
+
+    <!-- Roles > View: the role's permissions, assigned from here too ("Save & Assign" opens this) -->
+    <ng-template #rolePermissions let-item>
+      @defer {
+        <app-permission-master [roleId]="item.id" />
+      } @loading {
+        <app-loader variant="content" text="Loading permissions" />
+      }
+    </ng-template>
   `
 })
 export class TableModulePageComponent {
+  /** The Roles screen's permissions panel (config.viewExtra). */
+  private readonly rolePermissionsTpl = viewChild<TemplateRef<{ $implicit: ModuleItem }>>('rolePermissions');
   private readonly route = inject(ActivatedRoute);
   private readonly tableAccess = inject(TableAccessService);
   private readonly tableMetadata = inject(TableMetadataService);
@@ -2040,7 +2055,20 @@ export class TableModulePageComponent {
         Object.fromEntries(shape.fields.map(f => [f.key, form[f.key]])) as Partial<ModuleItem>,
       normalizer: normalize,
       toApiPayload: (payload, current) => toModuleBody(shape, payload as Record<string, unknown>, current),
-      deleteConfirmText: () => `Are you sure you want to delete this ${entity.toLowerCase()}?`
+      deleteConfirmText: () => `Are you sure you want to delete this ${entity.toLowerCase()}?`,
+      ...this.rolePermissionsConfig(tableName)
+    };
+  }
+
+  /**
+   * Roles: "Save & Assign" on Add opens the new role's details, where its permissions are shown and assigned
+   * (the Role Permissions screen embedded for that role). Only with the RolePermissions rights it needs.
+   */
+  private rolePermissionsConfig(tableName: string): Partial<MasterCrudConfig<ModuleItem>> {
+    if (tableName.toLowerCase() !== 'roles' || !this.tableAccess.can('RolePermissions', 'GET')) return {};
+    return {
+      saveAndViewLabel: this.tableAccess.can('RolePermissions', 'POST') ? 'Save & Assign' : undefined,
+      viewExtra: () => this.rolePermissionsTpl()
     };
   }
 

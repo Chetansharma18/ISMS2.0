@@ -158,6 +158,11 @@ const ADD_FORM = '\u0000add';
                 </app-detail-field>
               }
             </div>
+            @if (viewExtraTemplate(); as extra) {
+              <div class="mt-6">
+                <ng-container *ngTemplateOutlet="extra; context: { $implicit: viewItem }" />
+              </div>
+            }
           }
         </app-sub-page>
       } @else if (useScreenForForm() && showModal()) {
@@ -197,6 +202,26 @@ const ADD_FORM = '\u0000add';
               <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
             </button>
           </span>
+          @if (saveAndViewLabel()) {
+            <span
+              pageFooter
+              class="inline-flex"
+              [class.cursor-not-allowed]="!hasFormChanges() || saving()"
+              [attr.title]="!hasFormChanges() ? 'Make changes first' : null"
+            >
+              <button
+                appButton
+                variant="outline"
+                size="md"
+                type="button"
+                [disabled]="!hasFormChanges() || saving()"
+                [loading]="saving() && savingThenView()"
+                (click)="submit(true)"
+              >
+                <span>{{ saveAndViewLabel() }}</span>
+              </button>
+            </span>
+          }
         </app-sub-page>
       } @else {
         <!-- Table List View -->
@@ -274,8 +299,11 @@ const ADD_FORM = '\u0000add';
             [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
             [disablePrimary]="!hasFormChanges()"
             [primaryTitle]="!hasFormChanges() ? 'Make changes first' : ''"
-            [primaryLoading]="saving()"
+            [primaryLoading]="saving() && !savingThenView()"
+            [extraLabel]="saveAndViewLabel()"
+            [extraLoading]="saving() && savingThenView()"
             (primaryAction)="submit()"
+            (extraAction)="submit(true)"
             (secondaryAction)="closeModal()"
             (close)="closeModal()"
           >
@@ -378,6 +406,11 @@ const ADD_FORM = '\u0000add';
                   </span>
                 </div>
               </div>
+              @if (viewExtraTemplate(); as extra) {
+                <div class="mt-4">
+                  <ng-container *ngTemplateOutlet="extra; context: { $implicit: viewItem }" />
+                </div>
+              }
             }
           </app-action-modal>
         }
@@ -815,6 +848,12 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.items.set(result.items.map((it: any, i) => ({ ...it, sNo: start + i + 1 })));
     this.serverTotal.set(result.totalCount);
     this.serverPage.set(result.page);
+    this.openPendingView();
+  }
+
+  /** `config.viewExtra`: content shown under the record's details in View. */
+  protected viewExtraTemplate(): TemplateRef<{ $implicit: T }> | null {
+    return this.config?.viewExtra?.() ?? null;
   }
 
   private fetchServerPage(page: number): void {
@@ -1044,9 +1083,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         // Row numbers follow the list order, whatever the normalizer counted before.
         this.items.set(this.config.normalizer ? list.map((it: any, i) => ({ ...it, sNo: i + 1 })) : list);
         this.loading.set(false);
+        this.openPendingView();
       },
       error: () => {
         if (seq === this.loadSeq) this.loading.set(false);
+        this.openPendingView();
       }
     });
   }
@@ -1482,8 +1523,38 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** The open form is being saved. */
   readonly saving = signal(false);
 
-  submit(): void {
+  /** The Add form's second save button (`config.saveAndViewLabel`), '' when editing or not configured. */
+  protected saveAndViewLabel(): string {
+    return this.editingId() ? '' : this.config?.saveAndViewLabel ?? '';
+  }
+
+  /** The save in progress opens the saved record's View afterwards ("Save & Assign"). */
+  readonly savingThenView = signal(false);
+
+  /** Id of the record to open in View once the list has reloaded (after "Save & Assign"). */
+  private viewAfterLoad: { id: string; fallback: T } | null = null;
+
+  /** Opens the record saved with "Save & Assign": the reloaded row (with its actions), else the saved record. */
+  private openPendingView(): void {
+    const pending = this.viewAfterLoad;
+    if (!pending) return;
+    this.viewAfterLoad = null;
+    const row = this.items().find(it => String(it.id) === pending.id) ?? pending.fallback;
+    this.openViewModal(row);
+  }
+
+  /** After a successful Add with "Save & Assign": remembers the saved record so the reload opens its View. */
+  private rememberForView(thenView: boolean, response: unknown): void {
+    if (!thenView) return;
+    const saved = this.toRow(response, null);
+    const id = saved && (saved as { id?: unknown }).id;
+    this.viewAfterLoad = id !== undefined && id !== null && String(id) !== '' ? { id: String(id), fallback: saved } : null;
+  }
+
+  submit(thenView = false): void {
     if (this.saving() || !this.hasFormChanges()) return;
+    this.savingThenView.set(thenView && !this.editingId());
+    thenView = this.savingThenView();
     this.serverErrors.set({});
     this.submitted.set(true);
     const fields = this.formFields();
@@ -1517,8 +1588,9 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         ? { ...rawEditAction, url: rawEditAction.url.replace('{id}', encodeURIComponent(String(editId))) }
         : rawEditAction;
       backendForm.submit({ ...this.formData }, editAction).pipe(finalize(stopSaving)).subscribe({
-        next: () => {
+        next: res => {
           this.closeModal();
+          this.rememberForView(thenView, res);
           this.load();
           this.cdr.markForCheck();
         },
@@ -1551,8 +1623,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       this.repo.create(this.apiBody(payload, null)).pipe(finalize(stopSaving)).subscribe({
         next: (created: T) => {
           this.showModal.set(false);
+          if (thenView && created?.id) this.viewAfterLoad = { id: String(created.id), fallback: created };
           if (this.config.reloadAfterSave) return this.load();
           this.items.update(current => [created, ...current].map((it: any, i) => ({ ...it, sNo: i + 1 })));
+          this.openPendingView();
         },
         error: onError
       });

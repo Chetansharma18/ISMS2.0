@@ -32,7 +32,9 @@ export function toRoleTablePermission(item: unknown, roleId = 0): RoleTablePermi
     put: (raw['methodAllowPut'] === null ? null : flag(raw['methodAllowPut'])) as unknown as boolean,
     delete: flag(raw['methodAllowDelete']),
     enableInMenu: flag(raw['enableInMenu']),
-    menuCallingName: menuName || null
+    menuCallingName: menuName || null,
+    // Set only when the backend says false: a feature the role has no permission row for yet (listed with a role).
+    ...(raw['granted'] === false ? { granted: false } : {})
   };
 }
 

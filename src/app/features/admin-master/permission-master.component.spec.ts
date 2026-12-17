@@ -256,7 +256,7 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     expect(comp.rows().map(r => r.tableName)).toEqual(['News', 'Users']);
     expect(comp.processHelp()?.missingTables).toEqual([]);
     expect(comp.processHelp()?.tables.map(t => t.granted)).toEqual([true, true]);
-    expect(comp.processHelp()?.nextStep).toContain('Every table of this process is granted');
+    expect(comp.processHelp()?.nextStep).toContain('Every feature of this process is granted');
   });
 
   it('hides the Role column while a role is picked in the filter', () => {

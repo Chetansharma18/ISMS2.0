@@ -202,7 +202,8 @@ export function noticeToScheme(n: EoiOpenNotice, index: number): SchemeTenderIte
     isFeeExempted: n.isFeeExempted,
     status: 'Open',
     isActive: true,
-    publishedAt: time(n.publishedDate)
+    publishedAt: time(n.publishedDate),
+    myApplicationStatus: n.myApplication?.status ?? null
   };
 }
 

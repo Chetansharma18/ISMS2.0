@@ -17,13 +17,16 @@ export interface AppEnvironment {
     timeoutMs: number;
   };
   sso: {
-    /** RajSSO login page the Login button sends the user to when AUTH is not mocked. */
+    /** RajSSO login page the Login button sends the user to. */
     loginUrl: string;
   };
+<<<<<<< HEAD
   aspirantPortal: {
     /** Enables direct redirection to the dedicated Aspirants registration portal when an approved URL is configured. */
     enabled: boolean;
     /** Approved external Aspirants portal URL (set per environment). */
     registrationUrl: string;
   };
+=======
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 }

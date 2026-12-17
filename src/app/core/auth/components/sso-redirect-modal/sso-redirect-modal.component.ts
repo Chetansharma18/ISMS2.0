@@ -6,6 +6,7 @@ import { LoaderComponent } from '../../../../shared/components/loader/loader.com
   selector: 'app-sso-redirect-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+<<<<<<< HEAD
   imports: [LoaderComponent],
   host: {
     class: 'block'
@@ -16,16 +17,22 @@ import { LoaderComponent } from '../../../../shared/components/loader/loader.com
       message="Redirecting to SSO Login Screen..."
     />
   `
+=======
+  imports: [CommonModule, LoaderComponent],
+  host: {
+    class: 'block'
+  },
+  template: `<app-loader mode="fullscreen" messageKey="signingIn" />`
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 })
 export class SsoRedirectModalComponent implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private timerRedirect: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
-    // Smooth, clean transition directly to SSO login
     this.timerRedirect = setTimeout(() => {
       this.authService.proceedToSsoLogin();
-    }, 1300);
+    }, 1000);
   }
 
   ngOnDestroy(): void {

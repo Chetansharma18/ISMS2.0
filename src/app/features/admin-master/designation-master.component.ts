@@ -81,9 +81,12 @@ export class DesignationMasterComponent {
   readonly config = CONFIG;
 
   constructor() {
+<<<<<<< HEAD
     const tableAccess = inject(TableAccessService);
     if (!inject(StorageService).getItem('isms_user')) return;
     if (tableAccess.loaded() && !tableAccess.can('Designations', 'GET')) return;
+=======
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     inject(HttpService)
       .call<unknown>(API_ENDPOINTS.DESIGNATION_DEPARTMENTS.LIST, { flags: { skipErrorToast: true } })
       .pipe(takeUntilDestroyed())

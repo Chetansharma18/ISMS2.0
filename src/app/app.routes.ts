@@ -447,6 +447,21 @@ export const routes: Routes = [
       )
   },
   {
+    // Appeal Authority (EoiAppeals): the appeals against published EOI results, and one appeal (accept / reject).
+    path: 'admin/eoi-appeals',
+    loadComponent: () =>
+      import('./features/eoi-appeals/eoi-appeals-list.component').then(
+        (m) => m.EoiAppealsListComponent
+      )
+  },
+  {
+    path: 'admin/eoi-appeals/:id',
+    loadComponent: () =>
+      import('./features/eoi-appeals/eoi-appeal-detail.component').then(
+        (m) => m.EoiAppealDetailComponent
+      )
+  },
+  {
     // A permitted backend table that has no dedicated screen yet (linked from the permission-driven sidebar).
     path: 'module/:tableName',
     loadComponent: () =>

@@ -9,10 +9,17 @@ import { formatFeeDisplay } from './scheme-detail-view.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
+<<<<<<< HEAD
     <section class="bg-white rounded-xl border border-[#EADCE2] shadow-2xs p-5 sm:p-6 space-y-5">
       <div class="pb-4 border-b border-[#EADCE2] space-y-1">
         <h2 class="text-sm sm:text-base font-bold text-[#7C0E44]">Scheme Description</h2>
         <p class="text-[13.5px] text-slate-700 leading-relaxed whitespace-pre-line">
+=======
+    <section class="bg-white rounded-xl border border-[#E4E7F1] shadow-2xs p-5 sm:p-6 space-y-5">
+      <div class="pb-4 border-b border-[#E4E7F1] space-y-1">
+        <h2 class="text-sm sm:text-base font-bold text-[#0B2A6B] m-0">Scheme Description</h2>
+        <p class="text-[13.5px] text-slate-700 leading-relaxed m-0 whitespace-pre-line">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
           {{ scheme().eoiDescription || 'No description provided.' }}
         </p>
       </div>
@@ -74,9 +81,15 @@ import { formatFeeDisplay } from './scheme-detail-view.util';
 
       <!-- Publish Details information the department added to the EOI (read-only for applicants) -->
       @if (scheme().publishedInfo?.length) {
+<<<<<<< HEAD
         <div class="pt-4 border-t border-[#EADCE2] space-y-3">
           <h2 class="text-sm sm:text-base font-bold text-[#7C0E44]">Additional EOI Information</h2>
           <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-5">
+=======
+        <div class="pt-4 border-t border-[#E4E7F1] space-y-3">
+          <h2 class="text-sm sm:text-base font-bold text-[#0B2A6B] m-0">Additional EOI Information</h2>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-5 m-0">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             @for (info of scheme().publishedInfo; track $index) {
               <div class="space-y-1 min-w-0">
                 <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ info.label }}</dt>

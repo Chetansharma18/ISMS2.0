@@ -28,7 +28,18 @@ const OTP_LENGTH = 6;
         } @else {
           <div class="space-y-2">
             <span class="block text-xs font-semibold text-slate-800">Enter OTP <span class="text-rose-600">*</span></span>
+<<<<<<< HEAD
             <p class="text-slate-600">Enter the {{ otpLength }}-digit OTP sent to your Aadhaar-registered mobile number.</p>
+=======
+            <p class="m-0 text-slate-600 leading-relaxed">A {{ otpLength }}-digit OTP was sent to {{ challenge()!.mobileMasked }}.</p>
+            @if (challenge()!.tempOtp; as code) {
+              <!-- [TEMP TESTING] Shown only while the backend has no SMS gateway, as on the sign-in OTP -->
+              <div class="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3.5 py-2 text-xs">
+                <span class="text-emerald-900"><span class="font-medium">OTP (testing):</span> <span class="font-bold tabular-nums tracking-widest">{{ code }}</span></span>
+                <button appButton variant="ghost" size="xs" type="button" (click)="otp.set(code)">Fill in</button>
+              </div>
+            }
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             <app-otp-input [length]="otpLength" [value]="otp()" (valueChange)="otp.set($event)" />
             @if (challenge()?.tempOtp; as code) {
               <p class="text-xs text-amber-700">Test system (no SMS gateway): the OTP is <strong class="tabular-nums">{{ code }}</strong>.</p>
@@ -105,7 +116,8 @@ export class OrderEsignModalComponent {
     call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: c => {
         this.busy.set(false);
-        this.otp.set('');
+        // [TEMP TESTING] The backend returns the OTP while it has no SMS gateway: fill it in for the tester.
+        this.otp.set(c.tempOtp?.trim() ?? '');
         this.challenge.set(c);
         // Test systems only: the backend returns the code when no real SMS gateway is configured (null otherwise).
         if (c.tempOtp) console.info(`[OTP] ${o ? 'E-sign' : 'Publish'} OTP for EOI ${this.eoiId()} (sent to ${c.mobileMasked}): ${c.tempOtp}`);

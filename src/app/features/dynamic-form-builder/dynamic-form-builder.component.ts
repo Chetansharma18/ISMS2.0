@@ -95,7 +95,11 @@ interface FormRow extends FormManagerForm {
           </div>
 
           <div class="flex items-baseline justify-between gap-3 flex-wrap">
+<<<<<<< HEAD
             <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight">
+=======
+            <h1 class="text-2xl sm:text-[28px] font-bold text-[#0B2A6B] tracking-tight m-0">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
               {{ form.id ? 'Edit Dynamic Form' : 'Create Dynamic Form' }}
             </h1>
             @if (form.id) {
@@ -144,7 +148,7 @@ interface FormRow extends FormManagerForm {
             </div>
 
             <!-- Step form switch -->
-            <div class="p-4 rounded-lg border border-slate-200 bg-[#FCF8FA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="p-4 rounded-lg border border-slate-200 bg-[#F8F9FD] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <span class="block text-xs font-bold text-slate-800">Step Form</span>
                 <span class="text-[11px] text-slate-500">Group the fields into steps. Each step's title is saved as the fields' section.</span>
@@ -240,7 +244,7 @@ interface FormRow extends FormManagerForm {
                       </div>
                       <div class="sm:col-span-2 sm:pt-6">
                         <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-700">
-                          <input type="checkbox" class="w-4 h-4 accent-[#7C0E44] cursor-pointer" [(ngModel)]="field.isRequired" />
+                          <input type="checkbox" class="w-4 h-4 accent-[#0B2A6B] cursor-pointer" [(ngModel)]="field.isRequired" />
                           <span>Required</span>
                         </label>
                       </div>

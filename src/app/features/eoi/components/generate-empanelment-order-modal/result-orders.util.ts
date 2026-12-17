@@ -152,6 +152,10 @@ export interface ESignChallengeDto {
   mobileMasked: string;
   expiresAt: string;
   resendAvailableAt: string;
+<<<<<<< HEAD
+=======
+  /** [TEMP TESTING] The OTP itself, sent only while the backend has no real SMS gateway (like the login OTP). */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   tempOtp?: string | null;
 }
 
@@ -402,7 +406,12 @@ export interface OrderSlot {
   order: OrderDto | null;
 }
 
-/** One slot per order type that is needed (at least one application with that result, or an order already exists). */
+/**
+ * One slot per order type that is needed: at least one application has that result, or the order of that type is
+ * already signed / final / published (it stays visible). A leftover Draft of a type that no longer has any
+ * application (for example a Rejection draft after every application was approved) is not needed: the backend
+ * cannot regenerate it (no rows) and does not require it to publish, so it must not block the dialog.
+ */
 export function orderSlots(overview: OrdersOverviewDto | null): OrderSlot[] {
   if (!overview) return [];
   const current = (type: OrderType) =>
@@ -414,7 +423,7 @@ export function orderSlots(overview: OrdersOverviewDto | null): OrderSlot[] {
       applications: type === 'Empanelment' ? overview.approved : overview.rejected,
       order: current(type)
     }))
-    .filter(slot => slot.applications > 0 || slot.order !== null);
+    .filter(slot => slot.applications > 0 || isOrderFinal(slot.order));
 }
 
 /** Signed by every committee member (or published). */

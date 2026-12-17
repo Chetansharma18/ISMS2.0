@@ -14,7 +14,7 @@ interface Mark {
 const DATA_KEY = 'ATTENDANCE_MARKS';
 const URL = buildApiUrl('/attendance/marks');
 
-describe('PersistedStore (API mode)', () => {
+describe('PersistedStore', () => {
   let backend: HttpTestingController;
   let store: PersistedStore<Mark>;
 
@@ -37,13 +37,13 @@ describe('PersistedStore (API mode)', () => {
     backend.expectOne(r => r.method === 'GET' && r.url === URL).flush(list);
   }
 
-  it('loads from the API instead of the seed and never touches storage', () => {
+  it('loads from the API and never touches storage', () => {
     expect(store.items()).toEqual([]);
     expect(store.loading()).toBe(true);
     loadWith([{ id: 'a', label: 'A' }]);
     expect(store.items()).toEqual([{ id: 'a', label: 'A' }]);
     expect(store.loading()).toBe(false);
-    expect(localStorage.getItem('test_marks')).toBeNull();
+    expect(localStorage.length).toBe(0);
   });
 
   it('sends only the records that were added, changed or removed', () => {

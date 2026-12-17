@@ -6,7 +6,7 @@ import { isPublicPath, isSignedInPath } from './open-routes.util';
 import { TableAccessService } from './table-access.service';
 
 /**
- * With real sign-in, a screen opens only when the backend permissions allow it, also when the URL is typed in the
+ * A screen opens only when the backend permissions allow it, also when the URL is typed in the
  * address bar:
  * - the landing and sign-in pages are open to everyone;
  * - signed out, every other URL goes to the landing page;

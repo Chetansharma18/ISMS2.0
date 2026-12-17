@@ -2,17 +2,30 @@ import { Injectable, inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { createPersistedStore } from '../../../../core/services/persisted-store';
+<<<<<<< HEAD
 import { MouDocument } from './mou.model';
 import { DocumentViewerService } from '../../../../core/services/document-viewer.service';
 
 /** Signed MoU documents (resource `MOU_DOCUMENTS`, from the API). */
+=======
+import type { MouDocument } from './mou.model';
+import { DocumentViewerService } from '../../../../core/services/document-viewer.service';
+
+/** Signed MoU documents (resource `MOU_DOCUMENTS`, loaded from the API). */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 @Injectable({
   providedIn: 'root'
 })
 export class MouService {
   private readonly docViewer = inject(DocumentViewerService);
 
+<<<<<<< HEAD
   private readonly store = createPersistedStore<MouDocument>({ dataKey: 'MOU_DOCUMENTS' });
+=======
+  private readonly store = createPersistedStore<MouDocument>({
+    dataKey: 'MOU_DOCUMENTS'
+  });
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
   private readonly documentsSubject = new BehaviorSubject<MouDocument[]>(this.store.items());
   readonly documents$ = this.documentsSubject.asObservable();

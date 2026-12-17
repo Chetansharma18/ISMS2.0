@@ -57,7 +57,7 @@ export interface MasterItemTarget {
       <!-- Modal Header -->
       <div class="border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-lg bg-[#F8EDF1] text-[#7C0E44] flex items-center justify-center shrink-0">
+          <span class="w-8 h-8 rounded-lg bg-[#FDEEF4] text-[#0B2A6B] flex items-center justify-center shrink-0">
             <app-icon name="clipboard-check" size="sm" />
           </span>
           <div class="min-w-0">
@@ -250,7 +250,7 @@ export interface MasterItemTarget {
             <input
               type="checkbox"
               [(ngModel)]="newMappingMandatory"
-              class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44]"
+              class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B2A6B] focus:ring-[#0B2A6B]"
             />
             <span>Mandatory</span>
           </label>
@@ -270,9 +270,9 @@ export interface MasterItemTarget {
 
         <!-- Selected Scheme Live Detail Preview Card -->
         @if (selectedSchemePreview(); as s) {
-          <div class="p-2.5 rounded-lg bg-[#FCF8FA] border border-[#EADCE2] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-in fade-in duration-100">
+          <div class="p-2.5 rounded-lg bg-[#F8F9FD] border border-[#E4E7F1] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-in fade-in duration-100">
             <div class="min-w-0">
-              <strong class="text-[#7C0E44] font-bold block truncate">{{ s.schemeName }}</strong>
+              <strong class="text-[#0B2A6B] font-bold block truncate">{{ s.schemeName }}</strong>
               <div class="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-slate-600">
                 <span>Category: <strong>{{ s.schemeCategory }}</strong></span>
                 <span>&bull;</span>
@@ -335,8 +335,13 @@ export class AssociatedSchemesModalComponent {
   }
 
   private loadAllSchemes(): void {
+<<<<<<< HEAD
     // The schemes from the Scheme Master API only.
     const masterLookup = new Map<string, SchemeMasterItem>();
+=======
+    const masterLookup = new Map<string, SchemeMasterItem>();
+    // Every scheme of the Scheme Master
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     this.dataEngine.for<SchemeMasterItem>('SCHEME_MASTERS', { idKey: 'id' }).getAll().subscribe({
       next: (dbItems) => {
         if (dbItems && dbItems.length > 0) {

@@ -21,10 +21,13 @@ export class ShortfallBridgeService {
   private readonly tenderRepo = this.dataEngine.for<SubmittedTender>('SUBMITTED_TENDERS');
   private readonly eoiState = inject(EoiStateService);
 
+<<<<<<< HEAD
   /**
    * Resets both submitted tenders and department scrutiny records back to clean initial state.
    * Clears cached browser storage and dispatches sync events.
    */
+=======
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   private findMatchingTender(list: SubmittedTender[], applicationId: string, response?: any): SubmittedTender | undefined {
     const refs = new Set([applicationId, response?.id, response?.eoiRefNo].filter((v): v is string => !!v));
     return list.find(t =>

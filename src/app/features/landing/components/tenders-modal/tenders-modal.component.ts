@@ -36,6 +36,7 @@ export { type PublicTenderItem };
       (primaryClick)="onModalClose()"
       (close)="onModalClose()"
     >
+<<<<<<< HEAD
       <div class="space-y-4">
         <!-- Search & Status Filter -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E5E7EB]">
@@ -118,6 +119,30 @@ export { type PublicTenderItem };
                     <app-icon name="chevron-right" size="xs" />
                   </button>
                 </div>
+=======
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between pb-1.5 border-b border-[#E4E7F1]">
+          <span class="text-xs font-semibold text-[#525B76]">Active Notices</span>
+          <span class="text-xs font-medium text-[#8A90A6]">Total Tenders: <strong class="text-[#1A2240] tabular-nums">{{ tenders.length }}</strong></span>
+        </div>
+
+        @for (item of tenders; track item.id) {
+          <div
+            (click)="openLoginPrompt(item)"
+            class="group relative bg-white border border-[#E4E7F1] shadow-2xs rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3.5 hover:border-[#0B2A6B]/40 hover:bg-[#FDF2F7] transition-all cursor-pointer"
+          >
+            @if (item.isNew) {
+              <img src="/new.png" alt="New Tender" class="absolute -top-1 -left-1 w-6 sm:w-7 h-6 sm:h-7 object-cover z-10 pointer-events-none drop-shadow-2xs rounded-tl-lg" />
+            }
+
+            <div class="flex-1 min-w-0" [class.pl-2]="item.isNew">
+              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
+                <span class="text-[11px] text-slate-500 font-medium">{{ item.date }}</span>
+                <span class="text-slate-300">•</span>
+                <span class="text-[11px] text-slate-500 tabular-nums truncate max-w-[190px] sm:max-w-none">{{ item.id }}</span>
+                <span class="text-slate-300">•</span>
+                <span class="text-[10px] font-semibold text-[#0B2A6B] bg-[#FDEEF4] px-2 py-0.5 rounded border border-[#E4E7F1]">{{ item.category }}</span>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
               </div>
             }
           </div>

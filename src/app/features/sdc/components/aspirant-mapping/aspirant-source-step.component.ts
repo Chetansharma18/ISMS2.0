@@ -1,8 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+<<<<<<< HEAD
 import { ActionModalComponent, ButtonComponent, IconComponent, TableColumn, TableComponent } from '../../../../shared';
 import { SkeletonComponent } from '../../../../shared';
+=======
+import { ActionModalComponent, ButtonComponent, IconComponent, SkeletonLoaderComponent, TableColumn, TableComponent } from '../../../../shared';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 import type {
   AspirantSourceProfile,
   EmploymentDeptRecord,
@@ -48,7 +52,11 @@ interface MethodOption {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
+<<<<<<< HEAD
   imports: [SkeletonComponent, ActionModalComponent, ButtonComponent, IconComponent, NgTemplateOutlet, TableComponent],
+=======
+  imports: [ActionModalComponent, ButtonComponent, IconComponent, NgTemplateOutlet, SkeletonLoaderComponent, TableComponent],
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   template: `
     <div class="space-y-5">
       <div role="radiogroup" aria-label="Registration method" class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -103,7 +111,11 @@ interface MethodOption {
               Tick several to register them together, or use Select to review one aspirant's details in the form.
             </p>
             @if (loading()) {
+<<<<<<< HEAD
               <app-skeleton shape="table" [items]="6" [columns]="employmentColumns.length || 5" label="Fetching records from the Employment Department" />
+=======
+              <app-skeleton variant="table" [count]="4" />
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             } @else {
               <ng-container *ngTemplateOutlet="bulkBar"></ng-container>
               <app-table

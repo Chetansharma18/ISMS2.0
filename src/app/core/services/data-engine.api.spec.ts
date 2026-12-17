@@ -15,7 +15,7 @@ interface Sector {
 
 const URL = buildApiUrl('/master/sectors');
 
-describe('DataEngineService (API mode)', () => {
+describe('DataEngineService', () => {
   let backend: HttpTestingController;
   let engine: DataEngineService;
 

@@ -237,6 +237,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
       color: #F59E0B;
       text-decoration: underline;
     }
+<<<<<<< HEAD
 
     .footer-link:focus-visible,
     .footer-contact:focus-visible,
@@ -247,6 +248,11 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
     .footer-pause-btn:focus-visible {
       outline: 2px solid #F59E0B;
       outline-offset: 2px;
+=======
+    .footer-social-btn {
+      color: #081F52 !important;
+      background-color: #ffffff !important;
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     }
 
     .footer-social-btn {
@@ -261,7 +267,11 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
   `],
   template: `
     <footer
+<<<<<<< HEAD
       class="portal-footer w-full font-sans text-slate-200 border-t border-[#7C0E44]/40 overflow-hidden"
+=======
+      class="relative w-full font-sans bg-[#2D0418] text-slate-200 border-t border-[#0B2A6B]/40 select-none overflow-hidden"
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
       aria-label="Portal Footer"
     >
       <div class="relative z-10 w-full">
@@ -323,6 +333,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
               </div>
             </div>
 
+<<<<<<< HEAD
             <button
               type="button"
               class="footer-carousel-nav"
@@ -352,6 +363,10 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
         </section>
 
         <div class="w-full h-px bg-[#7C0E44]/40"></div>
+=======
+        <!-- Subtle Section Divider -->
+        <div class="w-full h-px bg-[#0B2A6B]/40"></div>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
         <!-- Section B: Main Footer Information (38% / 28% / 34% on Desktop) -->
         <div class="max-w-360 mx-auto px-5 sm:px-8 xl:px-12 py-7 sm:py-9 box-border">
@@ -412,6 +427,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                   </li>
                 }
 
+<<<<<<< HEAD
                 @for (legal of legalLinks; track legal.label) {
                   <li>
                     <a
@@ -438,6 +454,21 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                   </a>
                 </li>
               </ul>
+=======
+                <!-- Dynamic Visitor Counter & Last Updated -->
+                <div class="flex flex-row flex-wrap items-center gap-4 mt-8 border-t border-[#0B2A6B]/40 pt-4 w-fit max-w-full">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[0.8125rem] text-slate-400 font-sans">Total Visitors:</span>
+                    <span class="text-[0.875rem] text-white font-bold font-sans tabular-nums">042,159</span>
+                  </div>
+                  <div class="w-1 h-1 rounded-full bg-[#D6246E]/60 hidden sm:block"></div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[0.8125rem] text-slate-400 font-sans">Last Updated:</span>
+                    <span class="text-[0.875rem] text-white font-semibold font-sans">{{ lastUpdatedDate }}</span>
+                  </div>
+                </div>
+              </div>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             </div>
 
             <!-- Column 3: Help, Support & Resources -->
@@ -511,6 +542,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
           </div>
         </div>
 
+<<<<<<< HEAD
         <!-- Section C: Dedicated Website Information Row -->
         <div class="border-t border-[#7C0E44]/40">
           <div class="max-w-360 mx-auto px-5 sm:px-8 xl:px-12 py-3 sm:py-3.5 box-border flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[13px] text-slate-300">
@@ -524,6 +556,15 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                   {{ metadata.totalVisitors() ?? 'Not Available' }}
                 }
               </span>
+=======
+        <!-- Tier 3: Bottom Copyright Bar -->
+        <div class="border-t border-[#0B2A6B]/40 bg-[#1A020E]">
+          <div class="max-w-360 mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex justify-center items-center">
+              <div class="text-[0.8125rem] text-slate-400 text-center font-sans">
+                &copy; 2026 Government of Rajasthan. All rights reserved (ISMS 2.0)
+              </div>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             </div>
 
             <div class="inline-flex items-center gap-2">

@@ -1,9 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+<<<<<<< HEAD
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { buildApiUrl } from '../../../../core/config/api.config';
 import { provideApiHttp } from '../../../../core/http/http.providers';
+=======
+import { describe, expect, it, beforeEach } from 'vitest';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 import { NewsTickerComponent } from './news-ticker.component';
+import { PublicNewsService } from '../../services/public-news.service';
+import type { PublicNewsItem } from '../../services/public-news.util';
 
 describe('NewsTickerComponent', () => {
   let fixture: ComponentFixture<NewsTickerComponent>;
@@ -13,7 +21,11 @@ describe('NewsTickerComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [NewsTickerComponent],
+<<<<<<< HEAD
       providers: [provideApiHttp(), provideHttpClientTesting()]
+=======
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     }).compileComponents();
 
     backend = TestBed.inject(HttpTestingController);
@@ -28,6 +40,7 @@ describe('NewsTickerComponent', () => {
     document.body.classList.remove('overflow-hidden');
   });
 
+<<<<<<< HEAD
   it('fetches news from /api/news and displays continuous sliding announcements', () => {
     const req = backend.expectOne(r => r.url === buildApiUrl('/news'));
     expect(req.request.method).toBe('GET');
@@ -48,6 +61,20 @@ describe('NewsTickerComponent', () => {
     });
     fixture.detectChanges();
 
+=======
+  it('shows the portal news (published result orders) before the sample announcements', () => {
+    const order: PublicNewsItem = {
+      id: 'news-1001', date: '01 Dec, 2026', title: 'Final Empanelment Order: Scheme 1 (RSLDC/EOI/01)', content: '',
+      attachmentPath: '/media/news/12_2026/a.pdf?token=t', fileName: 'a.pdf', lang: 'en', isResultOrder: true
+    };
+    TestBed.inject(PublicNewsService).items.set([order]);
+    const items = component.tickerItems();
+    expect(items[0]).toMatchObject({ id: 'news-1001', text: order.title, news: order });
+    expect(items.length).toBe(component.announcements.length + 1);
+  });
+
+  it('renders language badges and lang attributes in the ticker track', () => {
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.ticker-track')).not.toBeNull();
     expect(el.textContent).toContain('Latest News');

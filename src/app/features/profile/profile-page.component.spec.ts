@@ -97,6 +97,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
           provide: AuthService,
           useValue: {
             currentUser: signal({ role: opts.role, subLabel: opts.backendRole }),
+<<<<<<< HEAD
             loadProfile: loadProfileSpy,
             profile: signal({
               id: 1,
@@ -106,6 +107,10 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
               ...(opts.me ?? {})
             }),
             userDetails: signal(null),
+=======
+                  loadProfile: () => undefined,
+            profile: signal({ id: 1, SSOID: 'COMPANY1', displayName: 'Company 1', selectedRole: { id: 1, name: opts.backendRole }, ...(opts.me ?? {}) }),
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             profileLoading: signal(false),
             sessionRoles: signal({ roles: [], activeRoleId: null })
           }

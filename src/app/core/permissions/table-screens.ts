@@ -72,6 +72,7 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
    * Committee review of submitted EOI applications: the EOI list first (EOI Responses), then each EOI's
    * Applicant Submissions and the Scrutiny Desk of one application.
    */
+<<<<<<< HEAD
   EoiResponses: {
     route: '/admin/eoi-view',
     icon: 'clipboard',
@@ -83,6 +84,12 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   /** Result Orders register: every EOI's Empanelment / Rejection Orders (view; the signing authority e-signs). */
   EoiResultOrders: { route: '/admin/result-orders', icon: 'document' },
   /** Organization Registration Form of the organisation. */
+=======
+  EoiResponses: { route: '/admin/eoi-view', icon: 'clipboard', alsoGoverns: ['/admin/responses', '/admin/review', '/admin/result-orders'] },
+  /** Appeal Authority: applicants' appeals against published results; each one opens on /admin/eoi-appeals/:id. */
+  EoiAppeals: { route: '/admin/eoi-appeals', icon: 'clipboard' },
+  /** One Time Registration of the organisation. */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },
   OtrMeRegistrationStatus: { route: '/registration', icon: 'clipboard' },

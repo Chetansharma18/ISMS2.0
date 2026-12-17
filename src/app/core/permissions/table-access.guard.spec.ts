@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, UrlTree, provideRouter, type ActivatedRouteSnapshot, type RouterStateSnapshot } from '@angular/router';
@@ -15,7 +15,11 @@ const PERMISSIONS = {
   tables: [{ tableName: 'SectorMasters', tableCategoryId: 3, allowedMethods: ['GET'], enableInMenu: true }]
 };
 
+<<<<<<< HEAD
 describe('tableAccessGuard (real sign-in)', () => {
+=======
+describe('tableAccessGuard', () => {
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
   beforeEach(() => {
     localStorage.clear();

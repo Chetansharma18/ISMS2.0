@@ -73,8 +73,13 @@ export interface StepperStep {
       </nav>
     } @else if (variant === 'wizard') {
       <nav
+<<<<<<< HEAD
         class="@container bg-white rounded-xl border border-[#EADCE2] shadow-2xs"
         [ngClass]="steps.length >= 5 ? 'px-3 @2xl:px-5 py-2.5 @2xl:py-3' : 'px-3.5 @xl:px-6 @5xl:px-8 py-3 @2xl:py-3.5'"
+=======
+        class="bg-white rounded-xl border border-[#E4E7F1] shadow-2xs"
+        [ngClass]="steps.length >= 5 ? 'px-3 sm:px-5 py-2.5 sm:py-3' : 'px-5 sm:px-8 py-3 sm:py-3.5'"
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
         [attr.aria-label]="ariaLabel"
       >
         <ol class="list-none p-0 flex items-center justify-between w-full gap-1">
@@ -102,11 +107,13 @@ export interface StepperStep {
                 >
                   @if (isCompleted(i + 1) && !isCurrent(i + 1)) {
                     <app-icon name="check" [stroke]="3" class="text-white" />
+                  } @else if (isIncomplete(i + 1)) {
+                    <app-icon name="close" size="xs" [stroke]="3" />
                   } @else {
                     {{ i + 1 }}
                   }
                 </span>
-                <span class="sr-only">Step {{ i + 1 }}: {{ step.label }}{{ isCompleted(i + 1) ? ' (completed)' : '' }}</span>
+                <span class="sr-only">Step {{ i + 1 }}: {{ step.label }}{{ isCompleted(i + 1) ? ' (completed)' : isIncomplete(i + 1) ? ' (incomplete)' : '' }}</span>
                 <span
                   class="tracking-tight leading-tight min-w-0"
                   [ngClass]="[
@@ -194,11 +201,16 @@ export class StepperComponent {
   @Input({ required: true }) currentStep = 1;
   /** Extra steps to mark as completed regardless of position */
   @Input() completedSteps: number[] = [];
+<<<<<<< HEAD
   /**
    * True (default): every step before the current one shows as completed. False: only `completedSteps` do, for
    * wizards whose steps can be visited before they are finished (e.g. a step whose work is still pending).
    */
   @Input() positionCompletes = true;
+=======
+  /** When true, only steps listed in `completedSteps` show as completed; earlier uncompleted steps show an incomplete cross icon. */
+  @Input() strictCompletion = false;
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   @Input() variant: 'line' | 'tabs' | 'wizard' | 'vertical' = 'line';
   /** Drop the card background/border, e.g. when hosted inside a sticky page header */
   @Input() bare = false;
@@ -214,7 +226,16 @@ export class StepperComponent {
   }
 
   isCompleted(step: number): boolean {
+<<<<<<< HEAD
     return (this.positionCompletes && step < this.currentStep) || this.completedSteps.includes(step);
+=======
+    if (this.strictCompletion) return this.completedSteps.includes(step);
+    return step < this.currentStep || this.completedSteps.includes(step);
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
+  }
+
+  isIncomplete(step: number): boolean {
+    return this.strictCompletion && !this.isCurrent(step) && step < this.currentStep && !this.isCompleted(step);
   }
 
   circleClass(step: number): string {
@@ -223,11 +244,15 @@ export class StepperComponent {
     return 'bg-slate-200 text-slate-600';
   }
 
-  /** `wizard` variant: navy when active or finished, white with a grey ring when still to do. */
+  /** `wizard` variant: navy when active or finished, rose cross when skipped/incomplete, white with a grey ring when still to do. */
   wizardCircleClass(step: number): string {
-    return this.isCurrent(step) || this.isCompleted(step)
-      ? 'bg-navy text-white border-navy'
-      : 'bg-white text-slate-500 border-slate-300';
+    if (this.isCurrent(step) || this.isCompleted(step)) {
+      return 'bg-navy text-white border-navy';
+    }
+    if (this.isIncomplete(step)) {
+      return 'bg-rose-50 text-rose-600 border-rose-400';
+    }
+    return 'bg-white text-slate-500 border-slate-300';
   }
 
   wizardLabelClass(step: number): string {

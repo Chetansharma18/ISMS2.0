@@ -61,6 +61,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
       <!-- Connected Expanding Notification Popover -->
       @if (isOpen()) {
         <div
+<<<<<<< HEAD
           class="absolute right-0 top-full mt-3 w-[340px] sm:w-[420px] max-w-[calc(100vw-24px)] z-[120]"
           [class.notification-popover-expand]="!isClosing()"
           [class.notification-popover-collapse]="isClosing()"
@@ -130,6 +131,67 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                     } @else {
                       <span class="block w-2 h-2 rounded-full bg-slate-300"></span>
                     }
+=======
+          class="absolute right-0 sm:right-0 top-full mt-2 w-[320px] xs:w-[360px] sm:w-[380px] max-w-[calc(100vw-24px)] bg-white border border-[#E4E7F1] rounded-xl shadow-xl z-[120] overflow-hidden flex flex-col font-sans animate-in fade-in zoom-in-95 duration-150"
+          role="dialog"
+          aria-label="Notifications"
+        >
+          <!-- Header: Simple title and Mark all read -->
+          <div class="px-4 py-3 bg-[#F8F9FD] border-b border-[#E4E7F1] flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xs sm:text-sm font-bold text-[#0B2A6B]">Notifications</span>
+              @if (unreadCount() > 0) {
+                <span class="text-[10px] font-bold px-1.5 py-0.2 bg-[#EA580C]/15 text-[#C2410C] rounded-full">
+                  {{ unreadCount() }} New
+                </span>
+              }
+            </div>
+
+            @if (unreadCount() > 0) {
+              <button
+                appButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                (click)="markAllAsRead()"
+              >
+                Mark all read
+              </button>
+            }
+          </div>
+
+          <!-- Notification Items List -->
+          <div class="max-h-[360px] overflow-y-auto divide-y divide-[#E4E7F1] overscroll-contain">
+            @for (item of notifications(); track item.id) {
+              <div
+                (click)="onItemClick(item)"
+                class="p-3.5 transition-colors cursor-pointer flex items-start gap-3 border-l-[3px]"
+                [ngClass]="!item.isRead 
+                  ? 'bg-[#FDF2F7] hover:bg-[#FDEEF4] border-l-[#0B2A6B]' 
+                  : 'bg-white hover:bg-slate-50 border-l-transparent'"
+              >
+                <!-- Unread status dot -->
+                <div class="pt-1 shrink-0">
+                  @if (!item.isRead) {
+                    <span class="block w-2 h-2 rounded-full bg-[#EA580C]"></span>
+                  } @else {
+                    <span class="block w-2 h-2 rounded-full bg-slate-300"></span>
+                  }
+                </div>
+
+                <!-- Main Content -->
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <h4
+                      class="text-xs leading-snug m-0 truncate"
+                      [ngClass]="!item.isRead ? 'font-bold text-[#0B2A6B]' : 'font-medium text-[#1A2240]'"
+                    >
+                      {{ item.title }}
+                    </h4>
+                    <span class="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">
+                      {{ item.timeAgo }}
+                    </span>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
                   </div>
 
                   <!-- Main Content -->

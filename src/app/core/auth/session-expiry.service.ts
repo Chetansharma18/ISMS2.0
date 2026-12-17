@@ -8,7 +8,7 @@ export const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in
  * Ends the portal session once when the backend session can no longer be refreshed. Several requests usually fail
  * together, so only the first one signs the user out and shows the message; the rest are ignored for a few seconds.
  *
- * The user lands on the home page, whose Login button opens RajSSO (real sign-in) or the persona picker (mock sign-in).
+ * The user lands on the home page, whose Login button opens RajSSO.
  * AuthService is looked up only when needed: it makes HTTP calls itself, so injecting it into the interceptor chain
  * eagerly would be circular.
  */

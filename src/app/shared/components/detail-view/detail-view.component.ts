@@ -47,7 +47,11 @@ export interface DetailViewSection {
       <!-- Optional Title & Subtitle Header -->
       @if (title()) {
         <div class="border-b border-slate-200/80 pb-4 mb-5">
+<<<<<<< HEAD
           <h2 class="text-lg sm:text-xl font-bold text-[#7C0E44] tracking-tight">
+=======
+          <h2 class="m-0 text-lg sm:text-xl font-bold text-[#0B2A6B] tracking-tight">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             {{ title() }}
           </h2>
           @if (subtitle()) {
@@ -72,6 +76,7 @@ export interface DetailViewSection {
                     <span class="text-[14px] font-medium text-[#374151] leading-snug break-words">
                       {{ formatLabel(item.label) }}
                     </span>
+<<<<<<< HEAD
                     <div class="min-w-0">
                       @if (isEmpty(item.value)) {
                         <span class="text-[14px] text-[#64748B] font-normal select-none">—</span>
@@ -155,6 +160,24 @@ export interface DetailViewSection {
                   </span>
                 }
               </div>
+=======
+                  }
+                </div>
+              } @else if (item.type === 'link' && item.linkUrl) {
+                <a
+                  [href]="item.linkUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-[14px] font-semibold text-[#0B2A6B] hover:underline break-words"
+                >
+                  {{ item.value }}
+                </a>
+              } @else {
+                <span class="text-[14px] font-semibold text-slate-800 break-words leading-relaxed">
+                  {{ item.value }}
+                </span>
+              }
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             </div>
           }
         </div>

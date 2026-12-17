@@ -76,43 +76,6 @@ export const USER_ROLES: RoleConfig[] = [
 
 export const ASPIRANT_ROLE_CONFIG: RoleConfig = USER_ROLES[4];
 
-/**
- * A role granted to the signed-in user. One user can hold more than one role
- * and switch the active one without signing out. Only the role changes on a
- * switch - the user identity (name / SSO ID) stays the same.
- */
-export interface AssignedRole {
-  /** Matches the UserRole it activates */
-  id: Extract<UserRole, 'dept_admin' | 'super_admin'>;
-  /** Label shown in the switcher - role only, no person or designation */
-  label: string;
-  /** Landing route for the role */
-  defaultRoute: string;
-}
-
-/**
- * Display identity for each admin role. Used as both the name shown in the
- * header and the SSO ID placeholder - plain role identifiers, no person name.
- */
-export const ACCOUNT_LABELS: Record<Extract<UserRole, 'dept_admin' | 'super_admin'>, string> = {
-  dept_admin: 'dept_user',
-  super_admin: 'super_admin'
-};
-
-/** The two roles a dual-role departmental account can switch between. */
-export const SWITCHABLE_ROLES: AssignedRole[] = [
-  {
-    id: 'dept_admin',
-    label: 'Department User',
-    defaultRoute: '/admin/eoi-view'
-  },
-  {
-    id: 'super_admin',
-    label: 'Super Admin',
-    defaultRoute: '/admin/eoi-configuration'
-  }
-];
-
 @Injectable({
   providedIn: 'root'
 })
@@ -134,6 +97,7 @@ export class AuthService {
   /** Active logged in user persona */
   currentUser = signal<UserPersona | null>(null);
 
+<<<<<<< HEAD
   /** Roles granted to the signed-in user. Empty when the user holds a single role. */
   // The backend session is scoped to the role chosen at sign-in (token `selected_role_id`), so the role changes only
   // through the backend's switch-role (`sessionRoles`), never in the browser alone.
@@ -153,6 +117,15 @@ export class AuthService {
     const user = this.currentUser();
     if (!user) return '';
     // The backend role the session is scoped to (e.g. "Super Admin"), not a portal persona label.
+=======
+  /** Flag indicating whether the current department admin session has verified OTP */
+  isDeptAdminOtpVerified = signal<boolean>(false);
+
+  /** Label of the active role (the backend role the session is scoped to, e.g. "Super Admin"). */
+  readonly activeRoleLabel = computed<string>(() => {
+    const user = this.currentUser();
+    if (!user) return '';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     return user.subLabel || this.getRoleConfig(user.role).label;
   });
 
@@ -207,7 +180,11 @@ export class AuthService {
     if (environment.sso.loginUrl) window.location.assign(environment.sso.loginUrl);
   }
 
+<<<<<<< HEAD
   /** True when "Back to SSO" can be offered: a RajSSO user is signed in. */
+=======
+  /** True when "Back to SSO" can be offered (someone is signed in through RajSSO). */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   canGoBackToSso(): boolean {
     return !!this.currentUser();
   }
@@ -320,35 +297,6 @@ export class AuthService {
     }
   }
 
-  loginWithCredentials(
-    identifier: string,
-    role: UserRole = 'new_user',
-    redirectUrl: string | null = '/registration'
-  ): void {
-    const ssoId = identifier.trim() || 'new_user';
-    const roleConfig = this.getRoleConfig(role);
-
-    let label = ssoId;
-    // The sub label always carries the active role, never a designation or name.
-    const subLabel = roleConfig.label;
-
-    // Admin roles display a plain role identifier instead of a person name.
-    const isPlaceholderId = !identifier.trim() || identifier.trim() === role;
-    if ((role === 'dept_admin' || role === 'super_admin') && isPlaceholderId) {
-      label = ACCOUNT_LABELS[role];
-    }
-
-    const persona: UserPersona = {
-      id: ssoId,
-      ssoId: ssoId,
-      label: label,
-      subLabel: subLabel,
-      role: role,
-      isProfileComplete: role !== 'new_user' && role !== 'aspirant'
-    };
-    this.login(persona, redirectUrl);
-  }
-
   markProfileCompleted(): void {
     const user = this.currentUser();
     if (user) {
@@ -397,11 +345,8 @@ export class AuthService {
     return USER_ROLES.find(r => r.role === role) || USER_ROLES[0];
   }
 
-  /** All roles the signed-in user may switch between. */
-  getAssignedRoles(): AssignedRole[] {
-    return this.assignedRoles();
-  }
 
+<<<<<<< HEAD
   /**
    * Switches the active role of the signed-in user without signing out.
    * The identity is preserved - only the role changes, and with it the
@@ -427,4 +372,6 @@ export class AuthService {
       this.router.navigate([target.defaultRoute]);
     }
   }
+=======
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 }

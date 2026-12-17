@@ -107,10 +107,37 @@ const ADD_FORM = '\u0000add';
             </button>
           }
 
+<<<<<<< HEAD
           @if (viewLoading()) {
             <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
           } @else {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+=======
+            @if (canEdit()) {
+              <button
+                appButton
+                size="sm"
+                type="button"
+                (click)="openEditFromView()"
+                class="inline-flex items-center gap-1.5"
+              >
+                <app-icon name="edit" size="sm" />
+                <span>Edit {{ config.entityLabel }}</span>
+              </button>
+            }
+          </div>
+
+          <!-- Page Title Matching Government Theme -->
+          <div>
+            <h1 class="text-2xl sm:text-[28px] font-bold text-[#0B2A6B] tracking-tight m-0">
+              {{ config.entityLabel }} Details
+            </h1>
+          </div>
+
+          <!-- Main Container Card -->
+          <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-6 text-[13px]">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
               @for (col of viewableColumns(); track col.key) {
                 @if (isTagArray(col.key, viewItem)) {
                   <app-detail-field [label]="col.label">
@@ -196,8 +223,46 @@ const ADD_FORM = '\u0000add';
             >
               <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
             </button>
+<<<<<<< HEAD
           </span>
         </app-sub-page>
+=======
+          </div>
+
+          <!-- Page Title Matching Government Theme -->
+          <div>
+            <h1 class="text-2xl sm:text-[28px] font-bold text-[#0B2A6B] tracking-tight m-0">
+              {{ editingId() ? 'Edit' : 'Add New' }} {{ config.entityLabel }}
+            </h1>
+          </div>
+
+          <!-- Main Container Card -->
+          <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-6 text-[13px]">
+            <ng-container *ngTemplateOutlet="formFieldsTemplate" />
+
+            <!-- Form Actions -->
+            <div class="flex items-center justify-end gap-3 pt-5 border-t border-slate-200">
+              <button
+                appButton
+                variant="outline"
+                size="md"
+                type="button"
+                (click)="closeModal()"
+              >
+                Cancel
+              </button>
+              <button
+                appButton
+                size="md"
+                type="button"
+                (click)="submit()"
+              >
+                <span>{{ config.primaryActionLabel || (editingId() ? 'Update ' + config.entityLabel : 'Save ' + config.entityLabel) }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
       } @else {
         <!-- Table List View -->
         <!-- Page Header -->
@@ -680,7 +745,7 @@ const ADD_FORM = '\u0000add';
 export class MasterCrudPageComponent<T extends { id: string; status?: string } = any> implements OnInit, OnChanges, AfterViewInit {
   @Input({ required: true }) config!: MasterCrudConfig<T>;
 
-  // Table permissions from GET /auth/permissions (always true with mock sign-in).
+  // Table permissions from GET /auth/permissions.
   private readonly tableAccess = inject(TableAccessService);
   private readonly http = inject(HttpService, { optional: true });
   private readonly popup = inject(PopupService, { optional: true });
@@ -917,7 +982,17 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return list;
   });
 
-  tableColumns = signal<TableColumn<T>[]>([]);
+  private readonly configState = signal<MasterCrudConfig<T> | null>(null);
+  readonly tableColumns = computed<TableColumn<T>[]>(() => {
+    const cfg = this.configState();
+    if (!cfg) return [];
+    const cols = [...cfg.columns];
+    if (!cfg.hideViewAction || this.canEdit()) {
+      const actionWidth = cfg.actionColumnWidth || (cfg.hideViewAction ? 'w-36 min-w-[145px]' : 'w-44 min-w-[175px]');
+      cols.push({ key: 'action', label: 'Action', align: 'center', type: 'custom', width: actionWidth });
+    }
+    return cols;
+  });
   customTemplates = signal<Record<string, TemplateRef<unknown>>>({});
 
   ngOnInit(): void {
@@ -955,7 +1030,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       idKey: 'id',
       normalizer: normalize ? (raw: unknown) => normalize(raw, index++) : undefined
     });
-    this.buildColumns();
+    this.configState.set(this.config);
     this.rebuildTemplates();
     this.load();
   }
@@ -980,6 +1055,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.cdr.markForCheck();
   }
 
+<<<<<<< HEAD
   private buildColumns(items?: T[]): void {
     const sample = items && items.length > 0 ? (items[0] as Record<string, unknown>) : null;
     const baseCols = sample
@@ -999,6 +1075,13 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private apiBody(payload: Partial<T>, current: T | null): Partial<T> {
     const convert = this.config.toApiPayload;
     return convert ? (convert(payload, current) as Partial<T>) : payload;
+=======
+  /** The request body for the API: the config's converter when it has one (API mode only). */
+  private apiBody(payload: Partial<T>, current: T | null): Partial<T> {
+    const convert = this.config.toApiPayload;
+    if (!convert) return payload;
+    return convert(payload, current) as Partial<T>;
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   }
 
   load(): void {

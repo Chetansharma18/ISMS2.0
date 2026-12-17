@@ -7,6 +7,7 @@ import {
   inject,
   signal
 } from '@angular/core';
+<<<<<<< HEAD
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { timeout } from 'rxjs';
 import { PUBLIC_LOAD_TIMEOUT_MS } from '../../services/public-tender.service';
@@ -15,12 +16,20 @@ import { HttpService } from '../../../../core/http/http.service';
 import { ApiActions, actionEndpoint, listActionsOf, recordActionsOf } from '../../../../core/http/api-actions';
 import { AppPopupComponent } from '../../../../shared/ui/popup/components/app-popup.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+=======
+import { isPlatformBrowser } from '@angular/common';
+import { PressReleasesModalComponent } from '../press-releases-modal/press-releases-modal.component';
+import { ButtonComponent } from '../../../../shared/components/button/button.component';
+import { PublicNewsService } from '../../services/public-news.service';
+import type { PublicNewsItem } from '../../services/public-news.util';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
 export interface AnnouncementItem {
   id: string;
   date: string;
   title: string;
   text: string;
+<<<<<<< HEAD
   priority: number;
   publishedAtIso: string;
   pdfUrl?: string;
@@ -48,6 +57,13 @@ function extractFileName(raw: unknown): string | undefined {
   const clean = raw.trim().split('?')[0];
   const last = clean.split('/').pop();
   return last || undefined;
+=======
+  pdfUrl: string;
+  fileName: string;
+  lang: 'hi' | 'en';
+  /** A news item from the API (opened through the API client), not a sample one. */
+  news?: PublicNewsItem;
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 }
 
 @Component({
@@ -60,10 +76,16 @@ function extractFileName(raw: unknown): string | undefined {
   },
   template: `
     <div
+<<<<<<< HEAD
       class="w-full bg-[#5E0832] text-white border-b border-[#7C0E44]/40 relative z-10 overflow-hidden"
+=======
+      #tickerSection
+      class="w-full bg-[#081F52] text-white border-b border-[#0B2A6B]/40 shadow-inner relative z-10 select-none overflow-hidden"
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
       role="region"
       aria-label="Latest News Announcements"
     >
+<<<<<<< HEAD
       <div class="max-w-360 mx-auto w-full h-[44px] sm:h-[46px] px-3 sm:px-6 lg:px-8 flex items-center gap-3 sm:gap-4">
         <!-- Fixed Left Label -->
         <div class="flex items-center shrink-0 z-10 bg-[#5E0832] pr-2">
@@ -71,6 +93,23 @@ function extractFileName(raw: unknown): string | undefined {
             <span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shrink-0" aria-hidden="true"></span>
             <span>Latest News</span>
           </span>
+=======
+      <div class="w-full h-[42px] sm:h-[46px] lg:h-[50px] px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0 z-20 bg-[#081F52] pr-2 sm:pr-3">
+          <button
+            appButton
+            size="sm"
+            type="button"
+            (click)="isModalOpen.set(true)"
+            class="shrink-0"
+            aria-label="View press releases and announcements"
+            title="Click to view all press releases"
+          >
+            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white shrink-0"></span>
+            <span>NEWS</span>
+          </button>
+          <div class="w-px h-4 sm:h-5 bg-white/25 shrink-0"></div>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
         </div>
 
         <!-- Continuous Sliding Announcements -->
@@ -82,6 +121,7 @@ function extractFileName(raw: unknown): string | undefined {
             (focusin)="onFocusIn($event)"
             (focusout)="keyboardFocus.set(false)"
           >
+<<<<<<< HEAD
             <div class="ticker-track flex whitespace-nowrap items-center" [class.ticker-paused]="paused()">
               @for (isDuplicate of [false, true]; track isDuplicate) {
                 <div class="flex items-center" [attr.aria-hidden]="isDuplicate ? 'true' : null">
@@ -108,6 +148,33 @@ function extractFileName(raw: unknown): string | undefined {
                 </div>
               }
             </div>
+=======
+            @for (isDuplicate of [false, true]; track isDuplicate) {
+              <div class="flex items-center" [attr.aria-hidden]="isDuplicate ? 'true' : null">
+                @for (item of tickerItems(); track item.id) {
+                  <a
+                    [href]="item.pdfUrl"
+                    [attr.download]="item.news ? null : item.fileName"
+                    (click)="onItemClick(item, $event)"
+                    [attr.tabindex]="isDuplicate ? -1 : null"
+                    class="ticker-link inline-flex items-center gap-2 sm:gap-2.5 text-white hover:text-[#F28C28] transition-colors cursor-pointer group no-underline shrink-0 focus:outline-none focus:text-[#F28C28]"
+                    [attr.lang]="item.lang"
+                  >
+                    <span class="bg-[#3D0521] text-[#F59E0B] border border-[#D6246E]/40 font-semibold text-[11px] sm:text-[12px] px-2 py-0.5 sm:px-2.5 sm:py-0.5 rounded-[3px] whitespace-nowrap shrink-0">
+                      {{ item.date }}
+                    </span>
+                    <span class="bg-white/10 text-white/90 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-white/20 whitespace-nowrap shrink-0">
+                      {{ item.lang === 'hi' ? 'HI' : 'EN' }}
+                    </span>
+                    <span class="ticker-text font-normal text-[12.5px] sm:text-[13.5px] lg:text-[14.5px] text-white font-sans whitespace-nowrap group-hover:text-[#F28C28] group-hover:underline">
+                      {{ item.text }}
+                    </span>
+                  </a>
+                  <span class="text-white/30 mx-3 sm:mx-4 select-none shrink-0" aria-hidden="true">|</span>
+                }
+              </div>
+            }
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
           </div>
         } @else if (loading()) {
           <div class="flex-1 flex items-center gap-3" aria-busy="true" aria-label="Loading the latest news">
@@ -186,9 +253,15 @@ function extractFileName(raw: unknown): string | undefined {
     }
   `]
 })
+<<<<<<< HEAD
 export class NewsTickerComponent implements OnInit {
   private readonly http = inject(HttpService);
   private readonly destroyRef = inject(DestroyRef);
+=======
+export class NewsTickerComponent implements AfterViewInit, OnDestroy {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly news = inject(PublicNewsService);
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
   readonly announcements = signal<AnnouncementItem[]>([]);
   readonly selectedAnnouncement = signal<AnnouncementItem | null>(null);
@@ -199,10 +272,115 @@ export class NewsTickerComponent implements OnInit {
   readonly keyboardFocus = signal(false);
   readonly paused = computed(() => this.hovering() || this.keyboardFocus() || !!this.selectedAnnouncement());
 
+<<<<<<< HEAD
   /** Only keyboard focus pauses (Tab); the focus a mouse click leaves behind does not. */
   onFocusIn(event: FocusEvent): void {
     const target = event.target as HTMLElement | null;
     this.keyboardFocus.set(!!target?.matches?.(':focus-visible'));
+=======
+  readonly isModalOpen = signal(false);
+  readonly isHovered = signal(false);
+  readonly isFocused = signal(false);
+  readonly isVisible = signal(true);
+  readonly isTabActive = signal(true);
+
+  readonly announcements: AnnouncementItem[] = [
+    {
+      id: 'item-1',
+      date: '17 Aug, 2026',
+      text: 'राज्य कौशल एवं उद्यमिता समिति की प्रथम बैठक आयोजित',
+      pdfUrl: '/dummy.pdf',
+      fileName: 'news-17-aug.pdf',
+      lang: 'hi'
+    },
+    {
+      id: 'item-2',
+      date: '28 Aug, 2026',
+      text: 'Expression of Interest (EOI) invited for Empanelment of Training Partners under MMKVY Scheme',
+      pdfUrl: '/dummy.pdf',
+      fileName: 'news-28-aug.pdf',
+      lang: 'en'
+    },
+    {
+      id: 'item-3',
+      date: '15 Jul, 2026',
+      text: 'विश्व युवा कौशल दिवस पर राज्य स्तरीय कार्यक्रम आयोजित',
+      pdfUrl: '/dummy.pdf',
+      fileName: 'news-15-jul.pdf',
+      lang: 'hi'
+    },
+    {
+      id: 'item-4',
+      date: '12 Jun, 2026',
+      text: 'RSLDC signs MoU with Sector Skill Councils for industry-aligned certified skill training programs',
+      pdfUrl: '/dummy.pdf',
+      fileName: 'news-12-jun.pdf',
+      lang: 'en'
+    },
+    {
+      id: 'item-5',
+      date: '23 Apr, 2026',
+      text: 'राज्य की 2 हजार युवतियों को डिजिटल सशक्त बनाने के लिए यूनिसेफ एफडीसीआर के माध्यम से करेगा प्रशिक्षित',
+      pdfUrl: '/dummy.pdf',
+      fileName: 'news-23-apr.pdf',
+      lang: 'hi'
+    },
+    {
+      id: 'item-6',
+      date: '04 May, 2026',
+      text: 'State Level Skill Development Review Committee approves new batch allocations for FY 2026-27',
+      pdfUrl: '/dummy.pdf',
+      fileName: 'news-04-may.pdf',
+      lang: 'en'
+    }
+  ];
+
+  /**
+   * Real news first (published EOI result orders included, with their PDF), then the sample announcements, so the
+   * ticker is never empty while the API has few items or cannot be reached.
+   */
+  readonly tickerItems = computed<AnnouncementItem[]>(() => [
+    ...this.news.items().map(n => ({
+      id: n.id,
+      date: n.date,
+      text: n.title,
+      pdfUrl: '#',
+      fileName: n.fileName,
+      lang: n.lang,
+      news: n
+    })),
+    ...this.announcements
+  ]);
+
+  onItemClick(item: AnnouncementItem, event: Event): void {
+    if (!item.news) return;
+    event.preventDefault();
+    this.news.openAttachment(item.news);
+  }
+
+  readonly shouldAnimate = computed(
+    () => this.isVisible() && this.isTabActive() && !this.isHovered() && !this.isFocused()
+  );
+
+  private observer?: IntersectionObserver;
+  private visibilityHandler?: () => void;
+
+  ngAfterViewInit(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    this.news.load();
+
+    const el = this.tickerSectionRef?.nativeElement;
+    if (el && typeof IntersectionObserver !== 'undefined') {
+      this.observer = new IntersectionObserver(
+        entries => entries.forEach(entry => this.isVisible.set(entry.isIntersecting)),
+        { threshold: 0.05 }
+      );
+      this.observer.observe(el);
+    }
+
+    this.visibilityHandler = () => this.isTabActive.set(!document.hidden);
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   }
 
   ngOnInit(): void {

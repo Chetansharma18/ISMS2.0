@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { Injectable } from '@angular/core';
+=======
+import { Injectable, inject } from '@angular/core';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 import { createPersistedStore, PersistedStore } from '../../../core/services/persisted-store';
 import type {
   ApplicantResponse,
@@ -6,6 +10,10 @@ import type {
   SanctionOrderDocumentData
 } from './eoi-state.models';
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 /** API record of resource SANCTION_DOCUMENTS: the sanction order of one scheme. */
 export interface SanctionDocumentRecord {
   /** The scheme id. */
@@ -32,29 +40,55 @@ const ipaRecordId = (schemeId: string, appId: string): string => `${schemeId}__$
 const byLatest = <T extends { updatedAt: string }>(a: T, b: T): number => b.updatedAt.localeCompare(a.updatedAt);
 
 /**
+<<<<<<< HEAD
  * Persistence for EoiStateService: resources EOI_RESPONSES, SANCTION_DOCUMENTS and IPA_DOCUMENTS, loaded from the API
  * once and kept in memory so the document editors can read synchronously; every save is sent to the API. Nothing is
  * kept in the browser's storage.
+=======
+ * Persistence for EoiStateService: resources EOI_RESPONSES, SANCTION_DOCUMENTS and IPA_DOCUMENTS, loaded once and
+ * kept in memory so the document editors can keep reading synchronously; every save is sent to the API.
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
  */
 @Injectable({
   providedIn: 'root'
 })
 export class EoiStorage {
+<<<<<<< HEAD
   readonly remoteResponses: PersistedStore<ApplicantResponse> = createPersistedStore<ApplicantResponse>({
     dataKey: 'EOI_RESPONSES'
   });
+=======
+  private readonly storage = inject(StorageService);
+
+  readonly remoteResponses: PersistedStore<ApplicantResponse> = createPersistedStore<ApplicantResponse>({ dataKey: 'EOI_RESPONSES' });
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   private readonly sanctionDocs = createPersistedStore<SanctionDocumentRecord>({ dataKey: 'SANCTION_DOCUMENTS' });
   private readonly ipaDocs = createPersistedStore<IpaDocumentRecord>({ dataKey: 'IPA_DOCUMENTS' });
 
   // ---- Applicant responses -------------------------------------------------------------------
 
+<<<<<<< HEAD
   loadResponses(): ApplicantResponse[] {
+=======
+  loadResponses(): ApplicantResponse[] | null {
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     return this.remoteResponses.items();
   }
 
   saveResponses(responses: ApplicantResponse[]): void {
     this.remoteResponses.items.set(responses);
     this.remoteResponses.persist(responses);
+<<<<<<< HEAD
+=======
+  }
+
+  getString(key: string): string | null {
+    return this.storage.getString(key);
+  }
+
+  setString(key: string, value: string): void {
+    this.storage.setString(key, value);
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   }
 
   // ---- Sanction orders -----------------------------------------------------------------------
@@ -63,7 +97,11 @@ export class EoiStorage {
     this.upsertSanction(schemeId, rec => ({ ...rec, released: true }));
   }
 
+<<<<<<< HEAD
   isSanctionSubmitted(_schemeId: string): boolean {
+=======
+  isSanctionSubmitted(schemeId: string): boolean {
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     return this.sanctionDocs.items().some(rec => rec.released);
   }
 
@@ -127,7 +165,11 @@ export class EoiStorage {
     this.upsertIpa(schemeId, appId, rec => ({ ...rec, data }));
   }
 
+<<<<<<< HEAD
   // ---- Records -------------------------------------------------------------------------------
+=======
+  // ---- Records ----------------------------------------------------------------------
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
   private sanctionRecord(schemeId: string): SanctionDocumentRecord | undefined {
     return this.sanctionDocs.items().find(rec => rec.id === schemeId);

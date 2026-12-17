@@ -16,9 +16,17 @@ export class AspirantService {
   private batchService = inject(BatchService);
   private sdcService = inject(SdcService);
 
+<<<<<<< HEAD
   private readonly store = createPersistedStore<AspirantRecord>({ dataKey: 'ASPIRANTS' });
 
   /** Reactive list of aspirants, from the API */
+=======
+  private readonly store = createPersistedStore<AspirantRecord>({
+    dataKey: 'ASPIRANTS'
+  });
+
+  /** Reactive list of aspirants, loaded from the API */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   private readonly _aspirants = this.store.items;
 
   readonly aspirants = this._aspirants.asReadonly();

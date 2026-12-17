@@ -162,6 +162,80 @@ export class AdminGrievanceListComponent {
     { key: 'action', label: 'Open', type: 'custom', align: 'center', width: 'w-px' }
   ];
 
+<<<<<<< HEAD
+=======
+  readonly statusDropdownOptions = [
+    { value: 'ALL', label: 'All Status' },
+    ...this.statusOptions.map(st => ({ value: st, label: st }))
+  ];
+
+  readonly isFiltered = computed(() =>
+    this.selectedScheme() !== 'ALL' ||
+    this.selectedIssueType() !== 'ALL' ||
+    this.selectedStatus() !== 'ALL'
+  );
+
+  readonly grievanceColumns: TableColumn<AdminGrievance>[] = [
+    { key: 'sNo', label: 'Sr No.', type: 'number', align: 'center', width: 'w-12' },
+    { key: 'userName', label: 'User Name', cellClass: 'font-normal text-sky-700 min-w-[120px]' },
+    { key: 'schemeName', label: 'Scheme', type: 'custom', cellClass: 'font-normal min-w-[170px]' },
+    { key: 'submittedAt', label: 'Date & Time', align: 'center', type: 'custom', width: 'w-24' },
+    { key: 'title', label: 'Title', cellClass: 'font-normal text-slate-800 min-w-[120px]' },
+    { key: 'description', label: 'Description', cellClass: 'font-normal text-slate-700 min-w-[180px]' },
+    { key: 'issueType', label: 'Issue Type', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
+    { key: 'attachment', label: 'Attachment', align: 'center', type: 'custom' },
+    { key: 'status', label: 'Status', align: 'center', type: 'status', badgeVariantMap: GRIEVANCE_STATUS_BADGE, width: 'w-28 min-w-[100px]' },
+    { key: 'viewAction', label: 'View', align: 'center', width: 'w-16', type: 'custom' }
+  ];
+
+  // Admin rows are keyed by their serial number.
+  private readonly repo = inject(DataEngineService).for<AdminGrievance>('ADMIN_GRIEVANCES', { idKey: 'sNo' });
+
+  readonly grievances = signal<AdminGrievance[]>([]);
+
+  readonly schemeOptions = computed(() => {
+    const set = new Set<string>(DEFAULT_GRIEVANCE_SCHEMES);
+    for (const g of this.grievances()) {
+      if (g.schemeName) set.add(g.schemeName);
+    }
+    return Array.from(set);
+  });
+
+  getSchemeCount(scheme: string): number {
+    return this.grievances().filter(g => g.schemeName === scheme).length;
+  }
+
+  resetFilters(): void {
+    this.selectedScheme.set('ALL');
+    this.selectedIssueType.set('ALL');
+    this.selectedStatus.set('ALL');
+  }
+
+  readonly filteredGrievances = computed(() => {
+    const q = this.searchQuery().toLowerCase().trim();
+    const scheme = this.selectedScheme();
+    const issue = this.selectedIssueType();
+    const status = this.selectedStatus();
+
+    return this.grievances().filter(g => {
+      if (scheme !== 'ALL' && g.schemeName !== scheme) return false;
+      if (issue !== 'ALL' && g.issueType !== issue) return false;
+      if (status !== 'ALL' && g.status !== status) return false;
+      if (q) {
+        const matches =
+          (g.userName && g.userName.toLowerCase().includes(q)) ||
+          (g.schemeName && g.schemeName.toLowerCase().includes(q)) ||
+          (g.title && g.title.toLowerCase().includes(q)) ||
+          (g.description && g.description.toLowerCase().includes(q)) ||
+          (g.issueType && g.issueType.toLowerCase().includes(q)) ||
+          (g.status && g.status.toLowerCase().includes(q));
+        if (!matches) return false;
+      }
+      return true;
+    });
+  });
+
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   constructor() {
     this.api
       .call<unknown>(this.e.OPTIONS)

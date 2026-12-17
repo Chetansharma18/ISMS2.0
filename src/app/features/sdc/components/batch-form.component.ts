@@ -8,6 +8,7 @@ import {
   FormSectionComponent,
   FormSelectComponent,
   IconComponent,
+  LoaderComponent,
   PageShellComponent,
   PaymentSuccessModalComponent,
   type PaymentReceiptRow,
@@ -96,6 +97,7 @@ function sumHours(text: string): number {
   imports: [
     PaymentSuccessModalComponent,
     ButtonComponent,
+    LoaderComponent,
     FormInputComponent,
     FormSectionComponent,
     FormSelectComponent,
@@ -456,6 +458,7 @@ function sumHours(text: string): number {
            ===================================================================== -->
       <app-payment-success-modal
         [isOpen]="showSuccessModal()"
+<<<<<<< HEAD
         title="Payment Successful"
         statusBadge="Payment Verified"
         [amount]="psdAmountText"
@@ -467,6 +470,48 @@ function sumHours(text: string): number {
         (downloadReceipt)="downloadPaymentReceipt()"
         (closed)="closePsdSuccessModal()"
       />
+=======
+        accentBarClass="bg-navy"
+        [showCloseButton]="false"
+        [closeOnBackdrop]="false"
+        maxWidthClass="max-w-md"
+        primaryLabel=""
+        secondaryLabel=""
+        (close)="keepOpen()"
+      >
+        <div class="text-center space-y-5">
+          <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 text-navy flex items-center justify-center shadow-inner ring-4 ring-slate-50">
+            <app-icon name="check" size="2xl" [stroke]="3" />
+          </div>
+
+          <div class="space-y-1.5">
+            <h3 class="text-xl sm:text-2xl font-black text-slate-900 m-0">Payment Successful</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+              Performance Security Deposit of <strong class="text-slate-900">{{ psdAmountText }}</strong> has been paid.
+            </p>
+          </div>
+
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs space-y-2.5">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+              <span class="text-slate-500 text-[11px] font-medium">Transaction ID</span>
+              <span class="tabular-nums font-semibold text-slate-800 text-xs">{{ transactionId() }}</span>
+            </div>
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+              <span class="text-slate-500 text-[11px] font-medium">Paid On</span>
+              <span class="font-semibold text-slate-800 text-xs">{{ paymentTimestamp() }}</span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="font-bold text-slate-700 text-xs">Amount Paid</span>
+              <span class="font-black text-navy text-sm">{{ psdAmountText }}</span>
+            </div>
+          </div>
+
+          <div class="flex justify-center">
+            <app-loader mode="inline" size="sm" text="Taking you to Step 2..." />
+          </div>
+        </div>
+      </app-action-modal>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     </app-page-shell>
   `
 })

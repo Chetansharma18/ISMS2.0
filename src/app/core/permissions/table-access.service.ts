@@ -73,6 +73,7 @@ export class TableAccessService {
 
   private readonly routeTables = tablesByRoute(TABLE_SCREENS);
 
+<<<<<<< HEAD
   constructor() {
     // Every API call goes to the endpoint this response gives its table (HttpService).
     inject(PermittedEndpointsRegistry).connect(() => this.tables());
@@ -81,6 +82,10 @@ export class TableAccessService {
   /** Loads the permissions from the API (parallel callers share one request). */
   load(): Observable<void> {
     if (!this.storage.getItem('isms_user')) return of(undefined);
+=======
+  /** Loads the permissions from the API (parallel callers share one request). */
+  load(): Observable<void> {
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     this.inFlight$ ??= this.http
       .call<unknown>(API_ENDPOINTS.AUTH.PERMISSIONS, { flags: { skipErrorToast: true } })
       .pipe(

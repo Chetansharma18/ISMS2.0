@@ -71,6 +71,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
   template: `
     @switch (flow.step()) {
       @case ('verifying') {
+<<<<<<< HEAD
         <app-loader activity="session-initialization" message="Verifying your SSO sign-in..." />
       }
       @case ('switching') {
@@ -78,6 +79,21 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
       }
       @case ('finishing') {
         <app-loader activity="login-initialization" message="Loading your account..." />
+=======
+        <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
+          <app-loader mode="modal" messageKey="verifyingSession" />
+        </app-modal>
+      }
+      @case ('switching') {
+        <app-modal title="Switching role" [showClose]="false" [closeOnBackdrop]="false" size="sm">
+          <app-loader mode="modal" [text]="switchingText()" />
+        </app-modal>
+      }
+      @case ('finishing') {
+        <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
+          <app-loader mode="modal" messageKey="signingIn" />
+        </app-modal>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
       }
       @case ('select-role') {
         <app-modal
@@ -125,8 +141,8 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
             <p class="mt-3 text-xs font-semibold text-rose-700" role="alert">{{ flow.error() }}</p>
           }
           @if (flow.roles().length > 1) {
-            <p class="mt-3.5 mb-0 flex items-center gap-2 border-t border-[#F0E4EA] pt-3 text-xs whitespace-nowrap text-[#625663]">
-              <app-icon name="switch-horizontal" size="xs" class="shrink-0 text-[#7C0E44]" />
+            <p class="mt-3.5 mb-0 flex items-center gap-2 border-t border-[#F0E4EA] pt-3 text-xs whitespace-nowrap text-[#525B76]">
+              <app-icon name="switch-horizontal" size="xs" class="shrink-0 text-[#0B2A6B]" />
               <span class="truncate">Switch roles anytime from your profile menu.</span>
             </p>
           }
@@ -143,13 +159,18 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
         >
           <div class="flex flex-col gap-4 font-sans">
             <!-- Theme Header Card -->
-            <div class="flex items-center gap-3 rounded-xl border border-[#EADCE2] bg-[#FAF5F7] px-3.5 py-2.5">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-[#EADCE2] text-[#7C0E44]">
+            <div class="flex items-center gap-3 rounded-xl border border-[#E4E7F1] bg-[#FAF5F7] px-3.5 py-2.5">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-[#E4E7F1] text-[#0B2A6B]">
                 <app-icon name="shield-check" size="md" [stroke]="2" />
               </div>
               <div class="min-w-0">
+<<<<<<< HEAD
                 <p class="text-[13px] font-semibold text-[#7C0E44]">Security Verification</p>
                 <p class="text-xs text-slate-600">
+=======
+                <p class="m-0 text-[13px] font-semibold text-[#0B2A6B]">Security Verification</p>
+                <p class="m-0 text-xs text-slate-600">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
                   Verify your identity to access the ISMS 2.0 portal.
                 </p>
               </div>
@@ -163,15 +184,15 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
                   @for (option of methodTabs(); track option.id) {
                     <label
                       class="flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px] transition-colors"
-                      [class.border-[#7C0E44]]="method() === option.id"
-                      [class.bg-[#FCF0F2]]="method() === option.id"
+                      [class.border-[#0B2A6B]]="method() === option.id"
+                      [class.bg-[#FEF1F6]]="method() === option.id"
                       [class.border-slate-200]="method() !== option.id"
                       [class.hover:border-slate-300]="method() !== option.id"
                     >
                       <input
                         type="radio"
                         name="sso-two-step-method"
-                        class="h-4 w-4 shrink-0 cursor-pointer accent-[#7C0E44]"
+                        class="h-4 w-4 shrink-0 cursor-pointer accent-[#0B2A6B]"
                         [value]="option.id"
                         [checked]="method() === option.id"
                         (change)="method.set(option.id)"

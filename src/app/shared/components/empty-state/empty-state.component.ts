@@ -14,12 +14,16 @@ import { IconName } from '../icon/icons';
         <app-icon [name]="icon" size="xl" [stroke]="1.5" />
       </div>
 
+<<<<<<< HEAD
       <h3 class="text-[16px] leading-[24px] font-semibold text-[#25212A]">
+=======
+      <h3 class="text-[16px] leading-[24px] font-semibold text-[#1A2240] m-0">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
         {{ title }}
       </h3>
 
       @if (description) {
-        <p class="text-[13px] leading-[20px] text-[#625663] mt-1.5 mb-4">
+        <p class="text-[13px] leading-[20px] text-[#525B76] mt-1.5 mb-4">
           {{ description }}
         </p>
       }

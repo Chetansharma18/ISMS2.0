@@ -7,7 +7,8 @@ import {
   inject,
   input,
   output,
-  signal
+  signal,
+  untracked
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +25,11 @@ import {
   SchemeRequirementMapping,
   SchemeCustomField
 } from '../../core/models/scheme-requirements.model';
+<<<<<<< HEAD
 import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem, SchemeLinkedMasterFields } from '../../core/models/admin-masters.model';
+=======
+import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem } from '../../core/models/admin-masters.model';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 import { DataEngineService } from '../../core/services/data-engine.service';
 import { NotificationService } from '../../core/services/notification.service';
 
@@ -73,6 +78,7 @@ import { NotificationService } from '../../core/services/notification.service';
       <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-7 space-y-6">
         <!-- Header -->
         <div class="border-b border-slate-200 pb-4">
+<<<<<<< HEAD
           <div>
             <h1 class="text-xl sm:text-2xl font-bold text-[#7C0E44] tracking-tight leading-tight">
               Scheme Documents, Annexures &amp; Field Configuration
@@ -92,6 +98,34 @@ import { NotificationService } from '../../core/services/notification.service';
                   EOI Category: {{ scheme()?.categoryName }}
                 </span>
               }
+=======
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-lg bg-[#FDEEF4] text-[#0B2A6B] flex items-center justify-center shrink-0">
+                <app-icon name="clipboard-check" size="lg" />
+              </span>
+              <div class="min-w-0">
+                <h1 class="m-0 text-xl sm:text-2xl font-bold text-[#0B2A6B] tracking-tight leading-tight">
+                  Scheme Documents, Annexures &amp; Field Configuration
+                </h1>
+                <div class="flex items-center gap-2.5 mt-1.5 flex-wrap">
+                  <span class="text-xs text-slate-500 font-medium">Scheme:</span>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-[#FDEEF4] text-[#0B2A6B] border border-[#E4E7F1]">
+                    {{ scheme()?.schemeName }}
+                  </span>
+                  @if (scheme()?.schemeCategory) {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">
+                      Category: {{ scheme()?.schemeCategory }}
+                    </span>
+                  }
+                  @if (scheme()?.categoryName) {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">
+                      EOI Category: {{ scheme()?.categoryName }}
+                    </span>
+                  }
+                </div>
+              </div>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             </div>
           </div>
 
@@ -208,6 +242,7 @@ import { NotificationService } from '../../core/services/notification.service';
               </span>
               <div class="flex flex-wrap items-center gap-2">
                 <input
+<<<<<<< HEAD
                   appInput
                   size="sm"
                   type="text"
@@ -215,6 +250,11 @@ import { NotificationService } from '../../core/services/notification.service';
                   (ngModelChange)="docSearch.set($event)"
                   placeholder="Search documents..."
                   class="w-full sm:w-52 text-xs"
+=======
+                  type="checkbox"
+                  [(ngModel)]="newDocMandatory"
+                  class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B2A6B] focus:ring-[#0B2A6B]"
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
                 />
                 @if (filteredUnselectedDocs().length > 0) {
                   <button
@@ -340,6 +380,7 @@ import { NotificationService } from '../../core/services/notification.service';
               </span>
               <div class="flex flex-wrap items-center gap-2">
                 <input
+<<<<<<< HEAD
                   appInput
                   size="sm"
                   type="text"
@@ -347,6 +388,11 @@ import { NotificationService } from '../../core/services/notification.service';
                   (ngModelChange)="annexSearch.set($event)"
                   placeholder="Search annexures..."
                   class="w-full sm:w-52 text-xs"
+=======
+                  type="checkbox"
+                  [(ngModel)]="newAnnexMandatory"
+                  class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B2A6B] focus:ring-[#0B2A6B]"
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
                 />
                 @if (filteredUnselectedAnnexures().length > 0) {
                   <button
@@ -528,7 +574,7 @@ import { NotificationService } from '../../core/services/notification.service';
                   <input
                     type="checkbox"
                     [(ngModel)]="newFieldMandatory"
-                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44]"
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B2A6B] focus:ring-[#0B2A6B]"
                   />
                   <span class="font-medium text-slate-700">Mandatory (Applicant must complete)</span>
                 </label>
@@ -588,11 +634,14 @@ import { NotificationService } from '../../core/services/notification.service';
 export class SchemeRequirementsModalComponent {
   private schemeReqService = inject(SchemeRequirementsService);
   private dataEngine = inject(DataEngineService);
+<<<<<<< HEAD
   private notificationService = inject(NotificationService);
   private destroyRef = inject(DestroyRef);
 
   private docRepo = this.dataEngine.for<DocMasterItem>('DOC_MASTERS', { idKey: 'id' });
   private annexureRepo = this.dataEngine.for<AnnexureMasterItem>('ANNEXURE_MASTERS', { idKey: 'id' });
+=======
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
   readonly isOpen = input<boolean>(false);
   readonly scheme = input<SchemeMasterItem | null>(null);
@@ -606,6 +655,7 @@ export class SchemeRequirementsModalComponent {
   readonly annexures = signal<SchemeRequirementMapping[]>([]);
   readonly customFields = signal<SchemeCustomField[]>([]);
 
+<<<<<<< HEAD
   // Baseline master libraries & initial scheme mappings loaded from API/store
   private readonly allDocsLibrary = signal<DocMasterItem[]>([]);
   private initialDocMandatory = new Map<string, boolean>();
@@ -641,6 +691,16 @@ export class SchemeRequirementsModalComponent {
   );
   readonly annexSearch = signal('');
   readonly selectedAnnexNames = signal<string[]>([]);
+=======
+  // Add Document State: the Doc Master (loaded when the dialog opens)
+  readonly availableDocsLibrary = signal<DocMasterItem[]>([]);
+  selectedDocToAdd = '';
+  newDocMandatory = true;
+
+  // Add Annexure State: the Annexure Master (loaded when the dialog opens)
+  readonly availableAnnexuresLibrary = signal<AnnexureMasterItem[]>([]);
+  selectedAnnexToAdd = '';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   newAnnexMandatory = true;
 
   readonly unselectedAnnexures = computed(() => {
@@ -677,6 +737,20 @@ export class SchemeRequirementsModalComponent {
       if (open && s) {
         this.loadSchemeRequirements(s);
       }
+    });
+    effect(() => {
+      if (this.isOpen()) untracked(() => this.loadLibraries());
+    });
+  }
+
+  private loadLibraries(): void {
+    this.dataEngine.for<DocMasterItem>('DOC_MASTERS').getAll().subscribe({
+      next: items => this.availableDocsLibrary.set(items),
+      error: () => this.availableDocsLibrary.set([])
+    });
+    this.dataEngine.for<AnnexureMasterItem>('ANNEXURE_MASTERS').getAll().subscribe({
+      next: items => this.availableAnnexuresLibrary.set(items),
+      error: () => this.availableAnnexuresLibrary.set([])
     });
   }
 

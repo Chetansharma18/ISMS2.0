@@ -81,10 +81,14 @@ export function toPersona(user: BackendUser, role: UserRole, backendRoleName?: s
   };
 }
 
+<<<<<<< HEAD
 /**
  * @deprecated Real sign-in never uses this: the portal opens the first screen of the user's permitted menu
  * (AuthService). Kept only for old callers; do not use it for new navigation.
  */
+=======
+/** Where each role lands after signing in. */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 export function landingRouteFor(role: UserRole): { path: string; queryParams?: Record<string, string> } {
   switch (role) {
     case 'super_admin':

@@ -48,7 +48,7 @@ export class HttpService {
     return buildApiUrl(rebaseOnPermittedEndpoint(path, this.permittedEndpoints.tables()));
   }
 
-  /** Resolved on first use, so services that only call the API in API mode work without HttpClient in mock mode. */
+  /** Resolved on first use. */
   private get http(): HttpClient {
     return this.injector.get(HttpClient);
   }

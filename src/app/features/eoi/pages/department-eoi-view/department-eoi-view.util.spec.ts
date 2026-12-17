@@ -37,6 +37,18 @@ describe('department-eoi-view.util', () => {
     expect(row).toMatchObject({ isLocked: true, responseCount: 4, lockReason: "Only the EOI's committee members and approver can open submissions" });
   });
 
+  it('shows "Published" once the results are published, the backend status otherwise', () => {
+    const [published, closed] = responsesRowsFrom({
+      items: [
+        { ...page.items[0], status: 'Closed', resultsPublishedAt: '2026-11-30T18:00:00' },
+        { ...page.items[1], status: 'Closed', resultsPublishedAt: null }
+      ]
+    });
+    expect(published.status).toBe('Published');
+    expect(closed.status).toBe('Closed');
+    expect(filterResponsesRows([published, closed], 'published').map(r => r.id)).toEqual([1]);
+  });
+
   it('reads an empty or unexpected answer as no rows', () => {
     expect(responsesRowsFrom(null)).toEqual([]);
   });

@@ -17,17 +17,24 @@ export interface TrainingCalendarItem {
   expressedDate?: string;
 }
 
+<<<<<<< HEAD
 /**
  * The aspirant portal: the training calendar (resource `TRAINING_CALENDAR`, read-only, from the API) and the aspirant's
  * profile and expressed interests for this session. There is no backend API for the profile or the interests yet, so
  * they live in memory only: nothing is kept in the browser's storage.
  */
+=======
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 @Injectable({
   providedIn: 'root'
 })
 export class AspirantPortalService {
   private readonly calendarStore = createPersistedStore<TrainingCalendarItem>({
+<<<<<<< HEAD
     dataKey: environment.aspirantPortal.enabled ? 'TRAINING_CALENDAR' : undefined,
+=======
+    dataKey: 'TRAINING_CALENDAR',
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
     writable: false
   });
 

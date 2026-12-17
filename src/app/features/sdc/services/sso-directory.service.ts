@@ -10,8 +10,13 @@ import type { SsoProfile } from '../models/sso-profile.model';
 const normalize = (ssoId: string): string => ssoId.trim().toLowerCase();
 
 /**
+<<<<<<< HEAD
  * Looks up a person in the SSO by SSO ID through `SSO_DIRECTORY.GET`. Every profile found is kept in memory, so
  * lists can show the details of many people at once with `find()`.
+=======
+ * Looks up a person in the SSO by SSO ID (resource `SSO_DIRECTORY`). It calls `SSO_DIRECTORY.GET`. Every profile found is cached, so lists can show the details of many people
+ * at once with `find()`.
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
  */
 @Injectable({ providedIn: 'root' })
 export class SsoDirectoryService {
@@ -19,7 +24,11 @@ export class SsoDirectoryService {
   private readonly notifications = inject(NotificationService);
   private readonly cache = signal<ReadonlyMap<string, SsoProfile>>(new Map());
 
+<<<<<<< HEAD
   /** A profile already looked up (kept in memory for this session). Reads a signal, so it works in a computed. */
+=======
+  /** A profile already known (looked up before). Reads a signal, so it works in a computed. */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   find(ssoId: string): SsoProfile | undefined {
     return this.cache().get(normalize(ssoId));
   }

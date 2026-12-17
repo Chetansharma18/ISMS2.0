@@ -6,6 +6,7 @@ import { API_ENDPOINTS } from '../config/api.config';
 import { HttpService } from '../http/http.service';
 import { toItems } from '../http/response-adapter';
 
+<<<<<<< HEAD
 function formatRelativeTime(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) return '';
   const date = new Date(value);
@@ -46,6 +47,12 @@ export function toPortalNotification(raw: unknown): PortalNotification {
 }
 
 /** Bell notifications of the signed-in user, from the API; the read state is saved to the server. */
+=======
+/**
+ * Bell notifications of the signed-in user (resource `NOTIFICATIONS`). Loads the user's notifications and saves the
+ * read state to the server.
+ */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 @Injectable({
   providedIn: 'root'
 })
@@ -71,9 +78,10 @@ export class PortalNotificationService {
   });
 
   constructor() {
-    // Whenever the logged-in user or active role changes, load the notifications of that user / role.
+    // Whenever the signed-in user changes, load that user's notifications.
     effect(() => {
       const user = this.authService.currentUser();
+<<<<<<< HEAD
       untracked(() => (user ? this.loadFromApi(true) : this.clearNotifications()));
     });
   }
@@ -94,6 +102,14 @@ export class PortalNotificationService {
     this.inFlight?.unsubscribe();
     this.loading.set(true);
     this.inFlight = this.http
+=======
+      untracked(() => (user ? this.loadFromApi() : this.notifications.set([])));
+    });
+  }
+
+  private loadFromApi(): void {
+    this.http
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
       .call<unknown>(API_ENDPOINTS.NOTIFICATIONS.LIST, { flags: { skipLoading: true, skipErrorToast: true } })
       .pipe(
         map(res => toItems(res, toPortalNotification)),

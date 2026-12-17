@@ -184,7 +184,7 @@ let nextDropdownId = 0;
               [class.opacity-50]="row.disabled"
               [class.hover:bg-surface-muted]="!row.disabled && !isRowSelected(row)"
               [class.bg-[#FAF5F7]]="isRowSelected(row)"
-              [class.text-[#7C0E44]]="isRowSelected(row)"
+              [class.text-[#0B2A6B]]="isRowSelected(row)"
               [class.font-semibold]="isRowSelected(row) || row.kind === 'all'"
               [class.bg-surface-muted]="$index === activeIndex() && !isRowSelected(row)"
               [class.text-navy]="row.kind === 'other'"
@@ -470,7 +470,7 @@ export class DropdownComponent implements OnDestroy {
           this.overlayRef = this.overlayService.attachConnectedOverlay(
             this.trigger().nativeElement,
             this.dropdownPanel()!.nativeElement,
-            { preferredMaxHeight: 280, gap: 4 },
+            { preferredMaxHeight: 360, gap: 4 },
             () => this.close()
           );
         }

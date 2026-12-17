@@ -61,7 +61,7 @@ export class DistrictBlockMasterComponent {
   /** Active State Master names: the District form's State dropdown and the District tab's State filter. */
   readonly states = signal<string[]>([]);
 
-  /** The tabs the user may read (both when neither table is known, e.g. mock sign-in). */
+  /** The tabs the user may read (both when neither table is known). */
   private readonly allowedTabs = computed<DistrictBlockTab[]>(() => {
     const allowed: DistrictBlockTab[] = [];
     if (this.tableAccess.can(DISTRICT_TABLE, 'GET')) allowed.push('district');

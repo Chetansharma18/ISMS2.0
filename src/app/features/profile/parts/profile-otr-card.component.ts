@@ -29,6 +29,7 @@ import {
   host: { class: 'flex flex-col gap-5' },
   template: `
     @let f = form();
+<<<<<<< HEAD
     @let status = regStatus();
 
     <!-- Single OTR Profile Completion Card -->
@@ -38,6 +39,15 @@ import {
         <div class="flex-1 min-w-0 space-y-1.5">
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
             <h2 class="text-base sm:text-[17px] font-bold text-[#25212A]">Organization Registration Form</h2>
+=======
+    <!-- Progress and the main action -->
+    <div class="w-full bg-white border border-[#E4E7F1] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
+      <div class="flex flex-col sm:flex-row items-center sm:items-start md:items-center text-center sm:text-left gap-4 sm:gap-6 flex-1 min-w-0">
+        <app-progress-ring [value]="completion()" [complete]="submitted()" class="w-20 h-20 sm:w-24 sm:h-24" />
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <h2 class="text-base sm:text-[17px] font-bold text-[#1A2240] m-0">{{ f?.title || 'Organization Registration' }}</h2>
+          <p class="text-xs sm:text-[13px] text-[#525B76] leading-relaxed m-0 max-w-3xl">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             @if (submitted()) {
               <app-status-badge variant="success">Submitted</app-status-badge>
             } @else if (isSubmissionDue()) {
@@ -103,6 +113,7 @@ import {
       </div>
     </div>
 
+<<<<<<< HEAD
     <!-- Full Details View opened directly inside the /profile page -->
     @if (detailsOpen()) {
       <div class="bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs space-y-5">
@@ -139,6 +150,50 @@ import {
               </button>
             }
           </div>
+=======
+    @if (f) {
+      <!-- Steps of the backend form -->
+      <div class="space-y-3 pt-1">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 m-0">Registration Steps</h3>
+        <div class="space-y-3">
+          @for (step of steps(); track step.number) {
+            <div class="bg-white rounded-[10px] border border-[#E4E7F1] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <span
+                  class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0"
+                  [class.bg-navy]="step.completed || step.current"
+                  [class.text-white]="step.completed || step.current"
+                  [class.bg-slate-100]="!step.completed && !step.current"
+                  [class.text-slate-400]="!step.completed && !step.current"
+                >{{ step.number }}</span>
+                <div class="min-w-0">
+                  <h4 class="text-[15px] font-bold text-slate-800 m-0 leading-snug">{{ step.title }}</h4>
+                  <p class="text-xs text-slate-500 m-0 mt-0.5">{{ step.subtitle }}</p>
+                </div>
+              </div>
+              <div class="flex items-center justify-between md:justify-end gap-3 shrink-0">
+                @if (step.completed) {
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#ECFDF5] text-green-700 border border-[#A7F3D0]">
+                    <app-icon name="check" size="sm" [stroke]="2.5" />
+                    <span>Completed</span>
+                  </span>
+                  <button appButton variant="outline" size="sm" type="button" (click)="openStep.emit(step.number)">View Details</button>
+                } @else {
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                    <app-icon name="clock-circle" size="sm" [stroke]="2" />
+                    <span>Pending</span>
+                  </span>
+                  @if (step.current) {
+                    <button appButton size="sm" type="button" (click)="openStep.emit(step.number)">
+                      <span>Continue Step</span>
+                      <app-icon name="forward" size="sm" />
+                    </button>
+                  }
+                }
+              </div>
+            </div>
+          }
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
         </div>
 
         @if (detailsLoading()) {

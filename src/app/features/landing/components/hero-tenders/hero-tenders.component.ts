@@ -18,6 +18,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   imports: [TendersModalComponent, TenderDetailsPopupComponent, ButtonComponent, IconComponent],
   template: `
     <div class="w-full max-w-135 lg:max-w-145 xl:max-w-150 mx-auto lg:ml-auto">
+<<<<<<< HEAD
       <div class="w-full h-102.5 sm:h-106.25 lg:h-107.5 bg-white rounded-xl shadow-[0_10px_25px_rgba(124,14,68,0.08)] border border-[#EADCE2] flex flex-col overflow-hidden relative">
 
         <!-- PANEL HEADER -->
@@ -27,8 +28,19 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
             <h2 class="text-[16px] sm:text-[17px] font-bold text-[#7C0E44] tracking-tight truncate">
               Latest Tenders / EOI
             </h2>
+=======
+      <div class="w-full h-102.5 sm:h-106.25 lg:h-107.5 bg-white rounded-xl shadow-[0_10px_25px_rgba(11, 42, 107,0.08)] border border-[#E4E7F1] flex flex-col overflow-hidden relative">
+        
+        <!-- PANEL HEADER (Height 58–66px, clean white background, primary burgundy text with orange accent) -->
+        <div class="h-15 px-5 sm:px-6 bg-white border-b border-[#E4E7F1] flex items-center justify-between shrink-0 z-10">
+          <div class="flex items-center gap-2.5">
+            <!-- Small Orange Accent Bar -->
+            <span class="w-1 h-4.5 bg-[#EA580C] rounded-full inline-block" aria-hidden="true"></span>
+            <h2 class="text-[17px] font-bold text-[#0B2A6B] tracking-wide m-0">TENDER</h2>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
           </div>
 
+<<<<<<< HEAD
           @if (!tenderService.loading() && !tenderService.error() && tenderService.tenders().length >= 3) {
             <button
               appButton
@@ -41,6 +53,58 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
               <span>View All</span>
               <app-icon name="chevron-right" size="sm" />
             </button>
+=======
+        <!-- TENDER LIST: Clean readable rows, subtle dividers, internally scrollable -->
+        <div 
+          #scrollList
+          class="flex-1 overflow-y-auto divide-y divide-[#E4E7F1] bg-white tender-custom-scroll overscroll-contain" 
+          (mouseenter)="pauseScroll()" 
+          (mouseleave)="resumeScrollWithDelay()"
+          (touchstart)="pauseScroll()"
+          (touchend)="resumeScrollWithDelay()">
+          
+          @for (item of tenders; track item.id) {
+            <div 
+              (click)="openLoginPrompt(item)" 
+              class="p-3.5 sm:p-4 hover:bg-[#FDF2F7] transition-colors duration-150 cursor-pointer group flex flex-col gap-1.5 text-left focus:outline-none focus:bg-[#FDF2F7]"
+              tabindex="0"
+              (keydown.enter)="openLoginPrompt(item)"
+              (keydown.space)="openLoginPrompt(item)"
+              role="button"
+              [attr.aria-label]="'Tender: ' + item.title">
+              
+              <!-- Top Row: Date & Category Badge -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-[12px] sm:text-[12.5px] text-[#556987] font-medium">{{ item.date }}</span>
+                  @if (item.isNew) {
+                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.2 rounded font-sans tracking-wide">
+                      NEW
+                    </span>
+                  }
+                </div>
+                <span class="text-[11px] font-semibold text-[#0B2A6B] bg-primary-light border border-border rounded px-2 py-0.5 shrink-0">
+                  {{ item.category }}
+                </span>
+              </div>
+
+              <!-- Middle Row: Tender Title -->
+              <h4 class="text-[13px] sm:text-[13.5px] font-semibold text-[#1A2240] leading-snug group-hover:text-[#0B2A6B] transition-colors line-clamp-2 m-0">
+                {{ item.title }}
+              </h4>
+
+              <!-- Bottom Row: Reference Number & Login Required Indicator -->
+              <div class="flex items-center justify-between gap-3 pt-0.5">
+                <p class="text-[11.5px] tabular-nums text-slate-500 truncate max-w-[62%]" [title]="item.id">
+                  {{ item.id }}
+                </p>
+                <span class="text-[11.5px] sm:text-[12px] font-semibold text-[#F28C28] group-hover:text-[#d9771e] shrink-0">
+                  <span>Login Required</span>
+                </span>
+              </div>
+
+            </div>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
           }
         </div>
 

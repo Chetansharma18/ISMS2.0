@@ -43,7 +43,13 @@ export class IpaAllocationService {
   private readonly batchService = inject(BatchService);
   private readonly tpIpas = inject(TpIpaService);
 
+<<<<<<< HEAD
   private readonly store = createPersistedStore<IpaAllocation>({ dataKey: 'IPA_ALLOCATIONS' });
+=======
+  private readonly store = createPersistedStore<IpaAllocation>({
+    dataKey: 'IPA_ALLOCATIONS'
+  });
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
   readonly allocations = this.store.items.asReadonly();
 

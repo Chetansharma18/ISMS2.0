@@ -14,6 +14,7 @@ import { DepartmentOfficer, departmentOfficer } from '../utils/department-office
 
 
 
+<<<<<<< HEAD
 const REAL_CENTER_PHOTOS = [
   { id: 'p1', name: 'Center_Front_Building.jpg', url: '/center-photos/center-building.jpg', size: '2.4 MB', tag: 'Photo 1' },
   { id: 'p2', name: 'IT_Computer_Lab.jpg', url: '/center-photos/computer-lab.jpg', size: '2.8 MB', tag: 'Photo 2' },
@@ -21,6 +22,8 @@ const REAL_CENTER_PHOTOS = [
 ];
 
 
+=======
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 /** The activity log of an SDC with one more entry (the log is kept oldest first). */
 function withEntry(
   sdc: SdcRecord,
@@ -46,9 +49,17 @@ function withEntry(
   providedIn: 'root'
 })
 export class SdcService {
+<<<<<<< HEAD
   private readonly store = createPersistedStore<SdcRecord>({ dataKey: 'SDC' });
 
   /** Reactive list of all SDC records, from the API */
+=======
+  private readonly store = createPersistedStore<SdcRecord>({
+    dataKey: 'SDC'
+  });
+
+  /** Reactive list of all SDC records, loaded from the API */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   private readonly _sdcs = this.store.items;
 
   readonly sdcs = this._sdcs.asReadonly();

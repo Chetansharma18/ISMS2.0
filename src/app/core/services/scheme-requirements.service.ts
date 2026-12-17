@@ -7,7 +7,18 @@ import {
   MappedSchemeDetail,
   RequirementType
 } from '../models/scheme-requirements.model';
+<<<<<<< HEAD
 import { DocMasterItem, AnnexureMasterItem } from '../models/admin-masters.model';
+=======
+import {
+  DocMasterItem,
+  AnnexureMasterItem
+} from '../models/admin-masters.model';
+
+const STORAGE_KEY_REQUIREMENTS = 'ISMS_SCHEME_REQUIREMENT_MAPPINGS';
+const STORAGE_KEY_CUSTOM_FIELDS = 'ISMS_SCHEME_CUSTOM_FIELDS';
+const STORAGE_KEY_SNAPSHOTS = 'ISMS_EOI_REQUIREMENT_SNAPSHOTS';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
 /**
  * Scheme requirement mappings (documents / annexures per scheme), scheme custom fields and EOI requirement snapshots.
@@ -24,7 +35,28 @@ export class SchemeRequirementsService {
   readonly customFields = signal<SchemeCustomField[]>([]);
   readonly snapshots = signal<EoiRequirementSnapshot[]>([]);
 
+<<<<<<< HEAD
   /** Retrieves all documents, annexures, and custom dynamic fields mapped to a given scheme. */
+=======
+  constructor() {
+    this.initializeStore();
+  }
+
+  /** Restores the scheme requirement mappings, custom fields and snapshots saved in this browser. */
+  private initializeStore(): void {
+    this.mappings.set(this.storage.getItem<SchemeRequirementMapping[]>(STORAGE_KEY_REQUIREMENTS) ?? []);
+    this.customFields.set(this.storage.getItem<SchemeCustomField[]>(STORAGE_KEY_CUSTOM_FIELDS) ?? []);
+    this.snapshots.set(this.storage.getItem<EoiRequirementSnapshot[]>(STORAGE_KEY_SNAPSHOTS) ?? []);
+  }
+
+  // =========================================================================
+  // SCHEME REQUIREMENTS QUERY & MUTATION
+  // =========================================================================
+
+  /**
+   * Retrieves all documents, annexures, and custom dynamic fields mapped to a given scheme.
+   */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   getRequirementsForScheme(schemeIdOrName: string): {
     documents: SchemeRequirementMapping[];
     annexures: SchemeRequirementMapping[];
@@ -71,10 +103,14 @@ export class SchemeRequirementsService {
         mappingId: m.id,
         schemeId: m.schemeId,
         schemeName: m.schemeName,
+<<<<<<< HEAD
         schemeCode: m.schemeCode || '',
         schemeCategory: '',
         categoryName: '',
         description: '',
+=======
+        schemeCode: m.schemeCode,
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
         isMandatory: m.isMandatory,
         status: m.status
       }));

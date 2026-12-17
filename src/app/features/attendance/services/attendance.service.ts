@@ -15,9 +15,22 @@ export class AttendanceService {
   private readonly aspirantService = inject(AspirantService);
   private readonly batchService = inject(BatchService);
 
+<<<<<<< HEAD
   private readonly markStore = createPersistedStore<AttendanceMark>({ dataKey: 'ATTENDANCE_MARKS' });
   private readonly deviceStore = createPersistedStore<BiometricDevice>({ dataKey: 'ATTENDANCE_DEVICES', idKey: 'serialNo' });
   private readonly noticeStore = createPersistedStore<AttendanceNotice>({ dataKey: 'ATTENDANCE_NOTICES' });
+=======
+  private readonly markStore = createPersistedStore<AttendanceMark>({
+    dataKey: 'ATTENDANCE_MARKS'
+  });
+  private readonly deviceStore = createPersistedStore<BiometricDevice>({
+    dataKey: 'ATTENDANCE_DEVICES',
+    idKey: 'serialNo'
+  });
+  private readonly noticeStore = createPersistedStore<AttendanceNotice>({
+    dataKey: 'ATTENDANCE_NOTICES'
+  });
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   /** DoITC device registry (read-only), checked when a device is linked. */
   private readonly registryStore = createPersistedStore<DoitcDevice>({
     dataKey: 'DOITC_DEVICES',

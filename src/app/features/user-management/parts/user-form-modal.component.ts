@@ -13,6 +13,7 @@ import { DistrictBlockMasterItem } from '../../../core/models/admin-masters.mode
   standalone: true,
   imports: [FormsModule, ButtonComponent, DropdownComponent, InputDirective, SubPageComponent],
   template: `
+<<<<<<< HEAD
     @if (isOpen()) {
       @let f = formData();
       @let isSubmitted = submitted();
@@ -23,6 +24,29 @@ import { DistrictBlockMasterItem } from '../../../core/models/admin-masters.mode
         (back)="cancelled.emit()"
       >
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+=======
+    @let f = formData();
+    @let isSubmitted = submitted();
+    <app-action-modal
+      [isOpen]="isOpen()"
+      [showCloseButton]="true"
+      [closeOnBackdrop]="false"
+      [reverseButtons]="true"
+      [showAccentBar]="false"
+      [primaryLabel]="editing() ? 'Save Changes' : 'Submit'"
+      secondaryLabel=""
+      size="xl"
+      (primaryAction)="save.emit()"
+      (secondaryAction)="cancelled.emit()"
+      (close)="cancelled.emit()"
+    >
+      <h2 class="m-0 text-[#0B2A6B] text-[18px] font-semibold leading-6 tracking-tight">
+        {{ editing() ? 'Edit User' : 'Add New User' }}
+      </h2>
+
+      <div class="mt-4 font-sans text-[13px]">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
           <!-- ROW 1 (Col 1: SSO ID*, Col 2: Role Type*) -->
           <div>

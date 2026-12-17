@@ -116,7 +116,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
     OtrUpdateHistoryComponent
   ],
   template: `
-    <div class="min-h-screen bg-white flex flex-col justify-between selection:bg-[#7C0E44] selection:text-white">
+    <div class="min-h-screen bg-white flex flex-col justify-between selection:bg-[#0B2A6B] selection:text-white">
       <main class="flex-1 w-full px-4 sm:px-5 lg:px-6 py-4 sm:py-5">
 
         <div class="mb-5 space-y-3">
@@ -132,7 +132,11 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
               </button>
             }
           </div>
+<<<<<<< HEAD
           <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight">
+=======
+          <h1 class="text-2xl sm:text-[28px] font-bold text-[#0B2A6B] tracking-tight m-0">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             {{ form()?.title ?? 'Organization Registration' }}
           </h1>
           @if (form(); as f) {
@@ -186,8 +190,13 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
             <div class="bg-white rounded-xl border border-[#D6E3F0] shadow-xs p-5 sm:p-7 space-y-6">
               <div class="pb-3.5 border-b border-[#E8EEF5] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
                 <div class="min-w-0">
+<<<<<<< HEAD
                   <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] leading-tight">{{ step.title }}</h2>
                   <p class="text-xs text-slate-500 mt-0.5">{{ step.subtitle }}</p>
+=======
+                  <h2 class="text-lg sm:text-[19px] font-bold text-[#0B2A6B] m-0 leading-tight">{{ step.title }}</h2>
+                  <p class="text-xs text-slate-500 m-0 mt-0.5">{{ step.subtitle }}</p>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
                 </div>
                 @if (step.kind === 'form' && !readOnly()) {
                   <span class="text-xs text-slate-500 font-medium shrink-0">

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
@@ -183,6 +184,12 @@ export function toPaymentTransaction(input: unknown): PaymentTransaction {
     refunds: toRefundList(raw)
   };
 }
+=======
+import { Injectable, inject, computed } from '@angular/core';
+import { PaymentTransaction } from '../../../core/models/payment-transaction.model';
+import { DocumentViewerService } from '../../../core/services/document-viewer.service';
+import { createPersistedStore } from '../../../core/services/persisted-store';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
 @Injectable({
   providedIn: 'root'
@@ -191,10 +198,19 @@ export class PaymentHistoryService {
   private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
 
+<<<<<<< HEAD
   private readonly itemsSignal = signal<PaymentTransaction[]>([]);
   readonly transactions = this.itemsSignal.asReadonly();
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
+=======
+  /** Resource `PAYMENTS`, loaded from the API. */
+  private readonly store = createPersistedStore<PaymentTransaction>({
+    dataKey: 'PAYMENTS'
+  });
+
+  readonly transactions = this.store.items.asReadonly();
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
   readonly totalAmount = computed(() =>
     this.transactions().reduce((sum, item) => sum + item.amount, 0)

@@ -43,15 +43,20 @@ import { TableAccessService } from '../../permissions/table-access.service';
   template: `
     <!-- Premium Sidebar -->
     <aside
+<<<<<<< HEAD
       class="app-sidebar relative shrink-0 text-white border-r border-[#4A0626] h-full flex flex-col select-none overflow-hidden font-sans w-full md:w-57"
       style="background: linear-gradient(180deg, #5E0832 0%, #7C0E44 50%, #4A0626 100%);"
+=======
+      class="app-sidebar relative shrink-0 text-white border-r border-[#061843] h-full min-h-0 flex flex-col select-none overflow-hidden font-sans w-[252px] max-w-full"
+      style="background: linear-gradient(180deg, #0F3283 0%, #0B2A6B 45%, #081F52 100%);"
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
       (click)="onNavClick($event)"
       aria-label="Portal Navigation Sidebar"
     >
       <!-- Mobile Sidebar Close Header (Visible only < md) -->
       <div class="md:hidden shrink-0 flex items-center justify-between px-3.5 py-3 border-b border-white/10 bg-black/10 z-20">
         <div class="flex items-center gap-2">
-          <span class="font-bold text-sm text-white">ISMS <span class="text-[#F2DACE]">2.0</span></span>
+          <span class="font-bold text-sm text-white">ISMS <span class="text-[#FF6FA8]">2.0</span></span>
           <span class="text-[11px] text-white/70 font-medium">Menu</span>
         </div>
         <button
@@ -69,10 +74,17 @@ import { TableAccessService } from '../../permissions/table-access.service';
         </button>
       </div>
 
+<<<<<<< HEAD
       <!-- Independently Scrollable Navigation Region -->
       <div class="sidebar-navigation flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
         <!-- Navigation Links -->
         <nav class="flex flex-col gap-1 px-2.5 pt-3 pb-10 md:pb-28" aria-label="Main Navigation">
+=======
+      <!-- Scrollable Nav Container: independently bounded above the bottom fort illustration -->
+      <div class="sidebar-navigation flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col">
+        <!-- Navigation Links -->
+        <nav class="flex flex-col gap-0.5 px-2.5 py-2.5" aria-label="Main Navigation">
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
           @if (activeContextItem(); as contextItem) {
             <!-- Help & Support / legal pages: the sidebar shows only that page's link -->
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: contextItem }" />
@@ -86,14 +98,14 @@ import { TableAccessService } from '../../permissions/table-access.service';
                     [routerLink]="item.commands"
                     [queryParams]="item.query"
                     [title]="item.title"
-                    routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                    routerLinkActive="!bg-[#D6246E] !text-white font-bold shadow-xs active-link"
                     #ownRla="routerLinkActive"
                     [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
-                    [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'"
-                    class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+                    [style.color]="ownRla.isActive ? '#FFFFFF' : '#FFFFFF'"
+                    class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
                   >
-                    <app-icon [name]="parentIcon" [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'" />
-                    <span class="tracking-tight truncate" [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ item.label }}</span>
+                    <app-icon [name]="parentIcon" [style.color]="ownRla.isActive ? '#FFFFFF' : '#FFFFFF'" />
+                    <span class="tracking-tight truncate" [style.color]="ownRla.isActive ? '#FFFFFF' : '#FFFFFF'">{{ item.label }}</span>
                   </a>
                 }
               } @else {
@@ -106,36 +118,37 @@ import { TableAccessService } from '../../permissions/table-access.service';
                   type="button"
                   (click)="toggleGroup(group.label)"
                   [attr.aria-expanded]="isGroupOpen(group.label)"
-                  class="justify-between h-auto px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white group"
+                  [class.bg-white/10]="isGroupOpen(group.label)"
+                  class="justify-between min-h-[40px] h-auto px-3.5 py-2 rounded-lg text-[13.5px] leading-5 text-white/95 hover:bg-white/10 hover:text-white transition-colors duration-150 group"
                 >
                   <div class="flex items-center gap-2.5 min-w-0">
                     <app-icon [name]="parentIcon" class="text-white/80 group-hover:text-white transition-colors" />
-                    <span class="tracking-tight font-medium text-white truncate">{{ group.label }}</span>
+                    <span class="tracking-tight font-semibold text-white truncate">{{ group.label }}</span>
                   </div>
                   <app-icon
                     name="chevron-down"
                     size="sm"
                     [stroke]="2"
-                    class="text-white/60 group-hover:text-white transition-transform duration-200"
+                    class="text-white/70 group-hover:text-white transition-transform duration-200 shrink-0"
                     [ngClass]="{ 'transform rotate-180': isGroupOpen(group.label) }"
                   />
                 </button>
 
                 @if (isGroupOpen(group.label)) {
-                  <div class="flex flex-col gap-0.5 pl-6 pr-1 pt-1 pb-1">
+                  <div class="flex flex-col gap-0.5 pl-3.5 pr-1 pt-1 pb-1">
                     @for (item of group.items; track item.key) {
                       <a
                         [routerLink]="item.commands"
                         [queryParams]="item.query"
                         [title]="item.title"
-                        routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                        routerLinkActive="!bg-[#D6246E] !text-white font-semibold active-link"
                         #permRla="routerLinkActive"
                         [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
-                        [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'"
-                        class="px-2.5 py-1.5 rounded-md text-[12px] text-white/80 hover:bg-white/10 hover:text-white transition-colors flex items-center gap-2"
+                        [style.color]="permRla.isActive ? '#FFFFFF' : '#FFFFFF'"
+                        class="px-3 py-1.5 min-h-[36px] rounded-[7px] text-[13px] leading-snug text-white/85 hover:bg-white/10 hover:text-white transition-colors duration-150 flex items-center gap-2.5"
                       >
-                        <app-icon [name]="childIcon" size="sm" [stroke]="4" [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'" />
-                        <span class="truncate" [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ item.label }}</span>
+                        <app-icon [name]="childIcon" size="sm" [stroke]="4" [style.color]="permRla.isActive ? '#FFFFFF' : '#FFFFFF'" />
+                        <span class="truncate" [style.color]="permRla.isActive ? '#FFFFFF' : '#FFFFFF'">{{ item.label }}</span>
                       </a>
                     }
                   </div>
@@ -159,11 +172,63 @@ import { TableAccessService } from '../../permissions/table-access.service';
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: grievanceNav }" />
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: messageSettingsNav }" />
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: profileNav }" />
+<<<<<<< HEAD
+=======
+          } @else if (isAspirant()) {
+            @for (item of aspirantNav; track item.key) {
+              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isAspirantProfilePending() }" />
+            }
+          } @else if (isSuperAdmin()) {
+            <ng-container *ngTemplateOutlet="navLink; context: { $implicit: eoiConfigurationNav }" />
+
+            @for (item of adminToolNav; track item.link) {
+              <a
+                [routerLink]="item.link"
+                routerLinkActive="!bg-[#D6246E] !text-white font-bold shadow-xs active-link"
+                #adminRla="routerLinkActive"
+                [routerLinkActiveOptions]="defaultMatch"
+                [style.color]="adminRla.isActive ? '#FFFFFF' : '#FFFFFF'"
+                class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+              >
+                <app-icon
+                  [name]="item.icon"
+                  [class.!text-white]="adminRla.isActive"
+                  [class.text-white/80]="!adminRla.isActive"
+                  [class.group-hover:text-white]="!adminRla.isActive"
+                  [style.color]="adminRla.isActive ? '#FFFFFF' : '#FFFFFF'"
+                />
+                <span
+                  class="tracking-tight"
+                  [class.!text-white]="adminRla.isActive"
+                  [style.color]="adminRla.isActive ? '#FFFFFF' : '#FFFFFF'"
+                >{{ item.label }}</span>
+              </a>
+            }
+
+            <ng-container *ngTemplateOutlet="navSection; context: { $implicit: masterSection }" />
+            <ng-container *ngTemplateOutlet="navSection; context: { $implicit: userManagementSection }" />
+          } @else if (isDeptAdmin()) {
+            @for (item of deptAdminNav; track item.key) {
+              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }" />
+            }
+          } @else if (isExistingUser()) {
+            @for (item of existingUserNav; track item.key) {
+              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isProfilePending() }" />
+            }
+          } @else {
+            @for (item of newUserNav; track item.key) {
+              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isProfilePending() }" />
+            }
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
           }
         </nav>
       </div>
 
+<<<<<<< HEAD
       <!-- Bottom: Non-overlapping Rajasthan Fort Heritage Illustration Region -->
+=======
+      <!-- Bottom: Separate non-overlapping Rajasthan Fort Heritage Illustration -->
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
       <div class="sidebar-decoration" aria-hidden="true"></div>
 
     </aside>
@@ -175,7 +240,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
           [href]="item.link"
           target="_blank"
           rel="noopener noreferrer"
-          class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+          class="flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
           [attr.aria-label]="item.label + ' (opens in a new tab)'"
         >
           <div class="flex items-center gap-2.5 min-w-0">
@@ -194,29 +259,29 @@ import { TableAccessService } from '../../permissions/table-access.service';
       } @else {
         <a
           [routerLink]="item.link"
-          [class.!bg-[#F2DACE]]="isActive(item.key)"
-          [class.!text-[#7C0E44]]="isActive(item.key)"
+          [class.!bg-[#D6246E]]="isActive(item.key)"
+          [class.!text-white]="isActive(item.key)"
           [class.font-bold]="isActive(item.key)"
           [class.shadow-xs]="isActive(item.key)"
           [class.active-link]="isActive(item.key)"
-          [style.color]="isActive(item.key) ? '#7C0E44' : '#FFFFFF'"
-          class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+          [style.color]="isActive(item.key) ? '#FFFFFF' : '#FFFFFF'"
+          class="flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
         >
           <div class="flex items-center gap-2.5 min-w-0">
             <app-icon
               [name]="item.icon"
               [stroke]="item.stroke ?? 1.75"
               class="transition-colors"
-              [class.!text-[#7C0E44]]="isActive(item.key)"
+              [class.!text-white]="isActive(item.key)"
               [class.text-white/80]="!isActive(item.key)"
               [class.group-hover:text-white]="!isActive(item.key)"
-              [style.color]="isActive(item.key) ? '#7C0E44' : '#FFFFFF'"
+              [style.color]="isActive(item.key) ? '#FFFFFF' : '#FFFFFF'"
             />
             <span
               class="tracking-tight min-w-0"
               [class.font-medium]="item.bold"
-              [class.!text-[#7C0E44]]="isActive(item.key)"
-              [style.color]="isActive(item.key) ? '#7C0E44' : '#FFFFFF'"
+              [class.!text-white]="isActive(item.key)"
+              [style.color]="isActive(item.key) ? '#FFFFFF' : '#FFFFFF'"
             >{{ item.label }}</span>
           </div>
           @if (pending) {
@@ -248,11 +313,11 @@ import { TableAccessService } from '../../permissions/table-access.service';
           block
           type="button"
           (click)="section.toggle()"
-          class="justify-between h-auto px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white group"
+          class="justify-between h-auto px-3 py-2.5 rounded-xl text-[13px] leading-5 font-medium text-white/90 hover:bg-white/10 hover:text-white group"
         >
           <div class="flex items-center gap-2.5">
             <app-icon [name]="section.icon" class="text-white/80 group-hover:text-white transition-colors" />
-            <span class="tracking-tight font-medium text-white">{{ section.label }}</span>
+            <span class="tracking-tight font-semibold text-white">{{ section.label }}</span>
           </div>
           <app-icon
             name="chevron-down"
@@ -269,14 +334,14 @@ import { TableAccessService } from '../../permissions/table-access.service';
               <a
                 [routerLink]="sub.link"
                 [queryParams]="sub.query"
-                routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                routerLinkActive="!bg-[#D6246E] !text-white font-bold shadow-xs active-link"
                 #subRla="routerLinkActive"
                 [routerLinkActiveOptions]="sub.query ? exactMatch : defaultMatch"
-                [style.color]="subRla.isActive ? '#7C0E44' : '#FFFFFF'"
+                [style.color]="subRla.isActive ? '#FFFFFF' : '#FFFFFF'"
                 class="px-2.5 py-1.5 rounded-md text-[12px] text-white/80 hover:bg-white/10 hover:text-white transition-colors flex items-center gap-2"
               >
-                <span class="w-1.5 h-1.5 rounded-full shrink-0" [ngClass]="subRla.isActive ? 'bg-[#7C0E44]' : 'bg-white/50'"></span>
-                <span class="truncate" [class.!text-[#7C0E44]]="subRla.isActive" [style.color]="subRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ sub.label }}</span>
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" [ngClass]="subRla.isActive ? 'bg-white' : 'bg-[#FF6FA8]'"></span>
+                <span class="truncate" [class.!text-white]="subRla.isActive" [style.color]="subRla.isActive ? '#FFFFFF' : '#FFFFFF'">{{ sub.label }}</span>
               </a>
             }
           </div>
@@ -296,7 +361,11 @@ export class SidebarComponent {
 
   // ---- Permission-driven navigation (real sign-in) ----
   private readonly tableAccess = inject(TableAccessService);
+<<<<<<< HEAD
   /** The sidebar shows only what GET /auth/permissions allows. */
+=======
+  /** With real (RajSSO) sign-in the sidebar shows only what GET /auth/permissions allows. */
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   readonly permissionDriven = computed(() => !!this.currentUser());
   readonly navGroups = this.tableAccess.navGroups;
   readonly permissionsLoading = this.tableAccess.loading;
@@ -614,6 +683,22 @@ export class SidebarComponent {
 
   toggleUserManagement(): void {
     this.isUserManagementOpen.update((v: boolean) => !v);
+  }
+
+  groupIcon(label: string): IconName {
+    const key = label.toLowerCase();
+    if (key.includes('master')) return 'squares-grid';
+    if (key.includes('eoi')) return 'document';
+    if (key.includes('sanction') || key.includes('ipa') || key.includes('approval')) return 'clipboard-check';
+    if (key.includes('sdc') || key.includes('center') || key.includes('centre')) return 'building';
+    if (key.includes('batch')) return 'users-group';
+    if (key.includes('attendance')) return 'calendar';
+    if (key.includes('user') || key.includes('role')) return 'users';
+    if (key.includes('report')) return 'trending-up';
+    if (key.includes('grievance')) return 'chat-bubble';
+    if (key.includes('payment') || key.includes('fee')) return 'bank';
+    if (key.includes('camera')) return 'camera';
+    return 'list';
   }
 
   onNavClick(event: MouseEvent): void {

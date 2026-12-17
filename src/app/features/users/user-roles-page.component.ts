@@ -65,8 +65,37 @@ const MAX_LOOKUP_PAGES = 50;
     TableComponent
   ],
   template: `
+<<<<<<< HEAD
     <app-page-shell>
       <app-page-header title="User Roles" [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'User Roles' }]">
+=======
+    <app-list-page
+      title="User Roles"
+      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'User Roles' }]"
+      searchPlaceholder="Search user, SSO ID, email or role..."
+      [(searchQuery)]="searchQuery"
+      [columns]="columns()"
+      [data]="rows()"
+      itemUnit="users"
+      [emptyMessage]="loading() ? 'Loading...' : 'No users found.'"
+      [customTemplates]="{ user: userTpl, role: roleTpl, action: actionTpl }"
+    >
+      <ng-container headerActions>
+        <select
+          appInput
+          size="sm"
+          aria-label="Filter by role"
+          class="w-auto whitespace-nowrap shrink-0"
+          [ngModel]="roleFilter()"
+          (ngModelChange)="roleFilter.set($event)"
+        >
+          <option value="all">All roles</option>
+          @for (role of roles(); track role.id) {
+            <option [value]="role.roleTypeName">{{ roleLabel(role.roleTypeName) }}</option>
+          }
+          <option [value]="noRole">No role</option>
+        </select>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
         @if (canAssign()) {
           <button appButton size="sm" type="button" class="shrink-0" (click)="openAssign()">
             <app-icon name="plus" size="sm" />
@@ -125,6 +154,7 @@ const MAX_LOOKUP_PAGES = 50;
       <div class="flex min-w-[200px] flex-wrap items-center gap-1.5 py-0.5">
         @for (role of row.roles; track role.id) {
           <span
+<<<<<<< HEAD
             class="inline-flex items-center gap-0.5 rounded-full border py-0.5 pl-2.5 text-[11px] font-semibold"
             [class.border-[#EADCE2]]="role.isActive"
             [class.bg-[#FCF0F2]]="role.isActive"
@@ -132,6 +162,9 @@ const MAX_LOOKUP_PAGES = 50;
             [class.border-slate-200]="!role.isActive"
             [class.bg-slate-100]="!role.isActive"
             [class.text-slate-500]="!role.isActive"
+=======
+            class="inline-flex items-center gap-0.5 rounded-full border border-[#E4E7F1] bg-[#FEF1F6] py-0.5 pl-2.5 text-[11px] font-semibold text-[#0B2A6B]"
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
             [class.pr-2.5]="!canRevoke()"
             [class.pr-0.5]="canRevoke()"
             [title]="role.isActive ? roleLabel(role.name) : roleLabel(role.name) + ' (role is inactive)'"
@@ -272,6 +305,7 @@ export class UserRolesPageComponent {
   readonly canAssign = computed(() => this.tableAccess.can('UserRoles', 'POST'));
   readonly canRevoke = computed(() => this.tableAccess.can('UserRoles', 'PUT'));
 
+<<<<<<< HEAD
   readonly columns = computed<TableColumn<UserRoleListRow>[]>(() => [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
     { key: 'user', label: 'User / SSO ID', type: 'custom' },
@@ -279,6 +313,35 @@ export class UserRolesPageComponent {
     { key: 'role', label: 'Roles', type: 'custom' },
     ...(this.canAssign() ? [{ key: 'action', label: 'Action', type: 'custom' as const, align: 'center' as const, width: 'min-w-[120px]' }] : [])
   ]);
+=======
+  readonly rows = computed<UserRoleRow[]>(() => {
+    const filter = this.roleFilter();
+    const q = this.searchQuery();
+    return toUserRoleRows(this.users())
+      .filter(r => (filter === 'all' ? true : filter === NO_ROLE ? r.roles.length === 0 : r.roles.some(x => x.name === filter)))
+      .filter(r => userMatches(r.user, q))
+      .map((r, i) => ({ ...r, sNo: i + 1 }));
+  });
+
+  readonly userOptions = computed<DropdownItem[]>(() =>
+    [...this.users()]
+      .sort((a, b) => (a.name || a.ssoId).localeCompare(b.name || b.ssoId))
+      .map(u => ({ value: String(u.id), label: `${u.name || u.ssoId} (${u.ssoId}${u.email ? ', ' + u.email : ''})`, disabled: !u.email }))
+  );
+
+  readonly columns = computed<TableColumn<UserRoleRow>[]>(() => {
+    const cols: TableColumn<UserRoleRow>[] = [
+      { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
+      { key: 'user', label: 'User / SSO ID', type: 'custom' },
+      { key: 'email', label: 'Email', cellClass: 'whitespace-nowrap text-slate-700', format: (_v, row) => row.user.email || '-' },
+      { key: 'role', label: 'Roles', type: 'custom' }
+    ];
+    if (this.canAssign()) {
+      cols.push({ key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[120px]' });
+    }
+    return cols;
+  });
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
   constructor() {
     this.loadPage(1);

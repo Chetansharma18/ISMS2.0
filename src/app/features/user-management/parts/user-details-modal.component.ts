@@ -10,6 +10,7 @@ import { roleTypeLabel } from '../user-management.util';
   imports: [NgClass, DetailFieldComponent, SubPageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+<<<<<<< HEAD
     @if (isOpen() && user(); as u) {
       <app-sub-page
         [wrapped]="false"
@@ -31,6 +32,63 @@ import { roleTypeLabel } from '../user-management.util';
           <app-detail-field label="Block Name" [value]="u.blockName || 'All Blocks'" />
           <app-detail-field label="Status">
             <span class="mt-0.5 inline-flex items-center w-fit px-2.5 py-0.5 rounded-full text-xs font-medium"
+=======
+    <app-action-modal
+      [isOpen]="isOpen()"
+      [showCloseButton]="true"
+      [closeOnBackdrop]="true"
+      [showAccentBar]="false"
+      primaryLabel=""
+      secondaryLabel=""
+      size="md"
+      (secondaryAction)="closed.emit()"
+      (close)="closed.emit()"
+    >
+      <h2 class="m-0 text-[#0B2A6B] text-[18px] font-semibold leading-6 tracking-tight">
+        User Details - {{ user()?.username }}
+      </h2>
+      @if (user(); as u) {
+        <div class="mt-4 font-sans text-[13px] grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">User ID</span>
+            <span class="tabular-nums font-semibold text-slate-800">{{ u.userId }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">Username</span>
+            <span class="font-semibold text-slate-800">{{ u.username }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">SSO ID</span>
+            <span class="tabular-nums text-slate-800">{{ u.ssoId }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">User Type</span>
+            <span class="font-medium text-slate-800">{{ u.userType }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">Role Type</span>
+            <span class="font-semibold text-brand">{{ roleTypeLabel(u.roleType) }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">Designation</span>
+            <span class="text-slate-800">{{ u.designation || 'N/A' }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">Scheme Name</span>
+            <span class="text-slate-800">{{ u.schemeName || u.schemeDepartment || 'N/A' }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">District</span>
+            <span class="text-slate-800">{{ u.districtName }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">Block Name</span>
+            <span class="text-slate-800">{{ u.blockName || 'All Blocks' }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 font-medium block text-xs">Status</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
               [ngClass]="u.schemeStatus === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'">
               {{ u.schemeStatus }}
             </span>

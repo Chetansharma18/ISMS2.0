@@ -39,6 +39,7 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
     class: 'block w-full bg-white'
   },
   template: `
+<<<<<<< HEAD
     <section
       class="about-isms border-b border-[#E2E5E9]"
       aria-labelledby="about-isms-heading"
@@ -51,6 +52,16 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
           </h2>
           <div class="w-10 h-[3px] bg-[#D66B20] rounded-xs mt-2" aria-hidden="true"></div>
         </div>
+=======
+    <section #sectionRef class="w-full bg-white py-9 sm:py-12 md:py-16 xl:py-20 border-b border-[#E4E7F1]" aria-labelledby="about-isms-heading">
+      <div class="w-full max-w-360 mx-auto px-5 sm:px-8 xl:px-12 box-border">
+        <div class="flex flex-col lg:grid lg:grid-cols-[55fr_45fr] items-center gap-6 md:gap-8 lg:gap-12 w-full">
+          <!-- Left Column: About Content (~55% width) -->
+          <div class="w-full flex flex-col justify-center text-left">
+            <h2 id="about-isms-heading" class="font-sans text-[28px] sm:text-[32px] xl:text-[36px] font-bold leading-[1.2] text-[#0B2A6B] m-0 tracking-tight">
+              About ISMS <span class="text-[#EA580C]">2.0</span>
+            </h2>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
         <!-- Balanced Two-Column Layout (Desktop) / Logical Reading Order (Mobile) -->
         <div class="about-isms__layout">
@@ -73,6 +84,7 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
             </p>
           </div>
 
+<<<<<<< HEAD
           <!-- Meaningful Skill Development Photograph (Unobstructed) -->
           <figure class="about-isms__media">
             <img
@@ -95,6 +107,37 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
             <h3 class="mb-3 font-sans text-[15px] font-semibold leading-snug text-[#1F2937]">
               Integrated Stakeholders
             </h3>
+=======
+          <!-- Right Column: Auto-Playing Video Panel (~45% width, 16:9 Aspect Ratio, no overlay buttons) -->
+          <div class="w-full flex items-center justify-center">
+            <div class="w-full rounded-xl overflow-hidden bg-[#081F52] border border-[#E4E7F1] shadow-[0_4px_16px_rgba(11, 42, 107,0.08)] relative transform-[translateZ(0)] will-change-transform">
+              <div class="relative w-full aspect-video bg-[#081F52] overflow-hidden flex items-center justify-center">
+                <video
+                  #videoRef
+                  src="/video.mp4"
+                  class="w-full h-full object-cover object-center transition-opacity duration-300 transform-[translateZ(0)]"
+                  [class.opacity-0]="!isVideoLoaded()"
+                  [class.opacity-100]="isVideoLoaded()"
+                  [muted]="true"
+                  playsinline
+                  loop
+                  muted
+                  autoplay
+                  preload="auto"
+                  (loadeddata)="onVideoReady()"
+                  (canplay)="onVideoReady()"
+                  aria-label="ISMS 2.0 Skill Development Overview Video"
+                ></video>
+
+                @if (!isVideoLoaded()) {
+                  <div class="absolute inset-0 bg-linear-to-br from-[#081F52] to-[#0B2A6B] flex flex-col items-center justify-center p-5 text-center z-5">
+                    <div class="w-11 h-11 rounded-full bg-white/12 flex items-center justify-center mb-2.5 text-white">
+                      <app-icon name="play-circle" size="lg" [stroke]="2" class="animate-pulse" />
+                    </div>
+                    <p class="text-[12px] font-semibold text-slate-100 uppercase tracking-wider m-0">RSLDC Skill Training in Action</p>
+                  </div>
+                }
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 
             <ul class="about-isms__stakeholders p-0 list-none" aria-label="Integrated Stakeholders">
               @for (stakeholder of stakeholders; track stakeholder.id) {

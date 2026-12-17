@@ -13,14 +13,20 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-section-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block bg-white border border-[#EADCE2] rounded-[10px] shadow-2xs overflow-hidden' },
+  host: { class: 'block bg-white border border-[#E4E7F1] rounded-[10px] shadow-2xs overflow-visible' },
   template: `
     @if (title()) {
-      <div class="px-4 sm:px-5 py-3 border-b border-[#EADCE2] bg-[#F8E9EE] flex items-center justify-between gap-3">
+      <div class="px-4 sm:px-5 py-3 border-b border-[#E4E7F1] bg-[#EEF1FA] rounded-t-[9px] flex items-center justify-between gap-3">
         <div class="min-w-0">
+<<<<<<< HEAD
           <h3 class="text-sm font-semibold text-[#7C0E44]">{{ title() }}</h3>
           @if (subtitle()) {
             <p class="text-xs text-[#625663] mt-0.5">{{ subtitle() }}</p>
+=======
+          <h3 class="text-sm font-semibold text-[#0B2A6B] m-0">{{ title() }}</h3>
+          @if (subtitle()) {
+            <p class="text-xs text-[#525B76] m-0 mt-0.5">{{ subtitle() }}</p>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
           }
         </div>
         <div class="flex items-center gap-2 shrink-0 empty:hidden">

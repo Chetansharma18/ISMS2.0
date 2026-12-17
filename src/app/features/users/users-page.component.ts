@@ -90,7 +90,7 @@ const NO_ROLE = '__none__';
     <ng-template #rolesTpl let-row>
       <div class="flex flex-wrap gap-1">
         @for (role of row.roles; track role.name) {
-          <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-[#FCF0F2] px-2 py-0.5 text-[11px] font-semibold text-[#7C0E44]">
+          <span class="inline-flex items-center rounded-full border border-[#E4E7F1] bg-[#FEF1F6] px-2 py-0.5 text-[11px] font-semibold text-[#0B2A6B]">
             {{ roleLabel(role.name) }}
           </span>
         } @empty {
@@ -105,6 +105,41 @@ const NO_ROLE = '__none__';
         <span>View</span>
       </button>
     </ng-template>
+<<<<<<< HEAD
+=======
+
+    @if (selected(); as user) {
+      <app-modal [title]="user.name || user.ssoId" [subtitle]="user.ssoId" size="lg" [showClose]="false" (close)="selected.set(null)">
+        <div class="space-y-5 text-[13px]">
+          <div class="flex flex-wrap gap-1.5">
+            @for (role of user.roles; track role.name) {
+              <span class="inline-flex items-center rounded-full border border-[#E4E7F1] bg-[#FEF1F6] px-2.5 py-0.5 text-xs font-semibold text-[#0B2A6B]">
+                {{ roleLabel(role.name) }}
+              </span>
+            } @empty {
+              <span class="text-xs text-slate-500">This user has no role yet.</span>
+            }
+          </div>
+          @for (section of detailSections(); track section.title) {
+            <section>
+              <h3 class="m-0 mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{{ section.title }}</h3>
+              <dl class="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                @for (field of section.fields; track field.label) {
+                  <div>
+                    <dt class="text-xs text-slate-500">{{ field.label }}</dt>
+                    <dd class="m-0 mt-0.5 font-medium text-slate-900 break-words">{{ field.value || '-' }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        </div>
+        <ng-container modalFooter>
+          <button appButton variant="outline" type="button" (click)="selected.set(null)">Close</button>
+        </ng-container>
+      </app-modal>
+    }
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   `
 })
 export class UsersPageComponent {

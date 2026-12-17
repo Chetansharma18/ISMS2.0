@@ -147,6 +147,7 @@ const LIST_PAGE_SIZE = 10;
           </div>
         }
 
+<<<<<<< HEAD
         <!-- Department users -->
         <div class="mt-6">
           @if (serverFilters().length > 0) {
@@ -182,6 +183,39 @@ const LIST_PAGE_SIZE = 10;
               emptyMessage="No department users."
               [customTemplates]="{ user: userTpl, charge: chargeTpl, status: statusTpl, action: actionTpl }"
             />
+=======
+    <ng-template #userTpl let-row>
+      <div class="min-w-[170px]">
+        <p class="m-0 font-semibold text-slate-800 tabular-nums">{{ row.ssoId }}</p>
+        <p class="m-0 text-xs text-slate-500">{{ designationOf(row) || 'No designation' }}</p>
+      </div>
+    </ng-template>
+
+    <ng-template #roleTpl let-row>
+      <span class="inline-flex items-center rounded-full border border-[#E4E7F1] bg-[#FEF1F6] px-2 py-0.5 text-[11px] font-semibold text-[#0B2A6B]">
+        {{ roleLabel(roleNameOf(row)) }}
+      </span>
+    </ng-template>
+
+    <ng-template #coverageTpl let-row>
+      <div class="min-w-[220px] space-y-0.5 text-xs text-slate-700">
+        <p class="m-0"><span class="text-slate-500">Schemes:</span> {{ summary(schemeNames(row)) }}</p>
+        <p class="m-0"><span class="text-slate-500">Districts:</span> {{ summary(districtNames(row)) }}</p>
+        <p class="m-0"><span class="text-slate-500">Blocks:</span> {{ summary(blockNames(row)) }}</p>
+      </div>
+    </ng-template>
+
+    <ng-template #statusTpl let-row>
+      @if (row.active) {
+        <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Active</span>
+      } @else {
+        <div class="flex flex-col items-center gap-0.5">
+          <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Not activated</span>
+          @if (row.existsInPortal === false) {
+            <span class="text-[11px] text-slate-500">Not signed in yet</span>
+          } @else if (row.existsInPortal === true) {
+            <span class="text-[11px] text-emerald-700">Signed in, ready to verify</span>
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
           }
         </div>
       </app-section-card>

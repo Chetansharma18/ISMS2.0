@@ -1,13 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed, OnInit, HostListener } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+<<<<<<< HEAD
 import { RouterModule } from '@angular/router';
 import { AuthService, AssignedRole, UserRole } from '../../../../core/auth/auth.service';
+=======
+import { Router, RouterModule } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 import { HttpService } from '../../../../core/http/http.service';
 import { API_ENDPOINTS } from '../../../../core/config/api.config';
 import { ApiError } from '../../../../core/http/api-error';
 import { EoiResponsesRow, filterResponsesRows, responsesRowsFrom } from './department-eoi-view.util';
-import { PermissionService } from '../../../../core/permissions/permission.service';
 import {
   ButtonComponent,
   IconComponent,
@@ -104,7 +108,11 @@ import {
 export class DepartmentEoiViewComponent implements OnInit {
   private http = inject(HttpService);
   private authService = inject(AuthService);
+<<<<<<< HEAD
   private permissions = inject(PermissionService);
+=======
+  private router = inject(Router);
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
   private destroyRef = inject(DestroyRef);
 
   /** EOIs the signed-in user may review (committee seat or EoiResponses permission), from GET /api/eoi/responses. */
@@ -149,6 +157,7 @@ export class DepartmentEoiViewComponent implements OnInit {
       });
   }
 
+<<<<<<< HEAD
   roleDropdownOpen = signal<boolean>(false);
   readonly assignedRoles = this.authService.assignedRoles;
   readonly canSwitchRole = this.authService.canSwitchRole;
@@ -174,4 +183,17 @@ export class DepartmentEoiViewComponent implements OnInit {
       this.roleDropdownOpen.set(false);
     }
   }
+=======
+  onOtpVerified(_otp: string): void {
+    this.authService.setDeptAdminOtpVerified(true);
+    this.showOtpModal.set(false);
+  }
+
+  onOtpCancelled(): void {
+    this.showOtpModal.set(false);
+    // Back to the home page; its Login button opens RajSSO.
+    this.router.navigate(['/']);
+  }
+
+>>>>>>> 7361847bb06e2217f3bc2291503a975844fc6978
 }

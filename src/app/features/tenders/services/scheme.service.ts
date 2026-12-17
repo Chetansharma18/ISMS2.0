@@ -169,7 +169,22 @@ export class SchemeService {
       .pipe(
         tap(c => {
           const count = (c.approver ? 1 : 0) + (c.members?.length ?? 0);
-          this.schemes.update(list => list.map(s => (s.id === String(id) ? { ...s, committeeCount: count } : s)));
+          this.schemes.update(list =>
+            list.map(s =>
+              s.id === String(id)
+                ? {
+                    ...s,
+                    committeeCount: count,
+                    ...(count > 0
+                      ? {
+                          isEditable: false,
+                          editDisabledReason: 'A committee has already been created for this EOI, so it can no longer be edited.'
+                        }
+                      : {})
+                  }
+                : s
+            )
+          );
         })
       );
   }

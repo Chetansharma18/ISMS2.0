@@ -169,17 +169,23 @@ const LIST_PAGE_SIZE = 10;
                 (toggled)="setUserStatus(d, $event)"
               />
             }
-            @if (canAdd()) {
-              <button appButton size="sm" type="button" (click)="openOic(d)">
-                <app-icon name="plus" size="sm" />
-                <span>Add Scheme & District Map</span>
-              </button>
-            }
+            <button appButton size="sm" type="button" [disabled]="!canAdd()" [title]="canAdd() ? '' : noMapRight" (click)="openOic(d)">
+              <app-icon name="plus" size="sm" />
+              <span>Map Scheme & District</span>
+            </button>
           </div>
           @if (detailLoading()) {
             <p class="text-sm text-slate-500">Loading...</p>
           } @else if (d.oicDetails.length === 0) {
-            <app-empty-state icon="clipboard" title="Not mapped yet" description="Add a scheme & district map: the scheme and the state, district or block this officer handles." />
+            <app-empty-state icon="clipboard" title="Not mapped yet" description="Map the scheme and the state, district or block this officer handles.">
+              <button appButton size="sm" type="button" class="mt-3" [disabled]="!canAdd()" (click)="openOic(d)">
+                <app-icon name="plus" size="sm" />
+                <span>Map</span>
+              </button>
+              @if (!canAdd()) {
+                <p class="mt-2 text-xs text-amber-800">{{ noMapRight }}</p>
+              }
+            </app-empty-state>
           } @else {
             <app-table
               [columns]="oicColumns()"
@@ -455,6 +461,9 @@ export class DepartmentUsersPageComponent {
 
   readonly canAdd = computed(() => this.tableAccess.can(TABLE, 'POST'));
   readonly canEdit = computed(() => this.tableAccess.can(TABLE, 'PUT'));
+  /** Why the Map buttons are off. */
+  protected readonly noMapRight =
+    'Your role cannot add maps: it needs the Add right on Department User Management (Role And Table Permissions).';
   readonly busy = signal(false);
 
   // ---------------------------------------------------------------- section 1: lookup

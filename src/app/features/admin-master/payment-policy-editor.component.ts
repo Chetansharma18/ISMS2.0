@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -10,24 +9,24 @@ import {
   DropdownComponent,
   DropdownOption,
   FormInputComponent,
-  FormSectionComponent,
   IconComponent,
+  ModalComponent,
+  PageHeaderComponent,
+  PageShellComponent,
   StatusBadgeComponent,
   StepperComponent,
   StepperStep,
-  SubPageComponent,
-  SwitchComponent
+  SwitchComponent,
+  TableColumn,
+  TableComponent,
+  formatInr
 } from '../../shared';
 import { NotificationService } from '../../core/services/notification.service';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { formatDate } from '../../shared/utils/date.util';
 import {
-  AttendanceBasis,
-  MissedClaimTreatment,
-  PayoutBasis,
-  PenaltyCalculationBase,
-  PolicyFinancialComponents,
-  RequiredPaymentDocumentRule,
+  MappedFinancialComponentRow,
+  MappedSchemeDetails,
   SchemeInstallmentRule,
   SchemePaymentPolicyVersion
 } from '../scheme-payments/models/scheme-payment.model';
@@ -40,19 +39,15 @@ export interface PolicyValidationIssue {
   message: string;
 }
 
+interface ComponentDisplayRow extends MappedFinancialComponentRow {
+  rateDisplay: string;
+}
+
 const EDITOR_STEPS: StepperStep[] = [
-  { label: 'Scheme & Payout Basis', description: 'Scheme, categories & components' },
-  { label: 'Installments & Eligibility', description: 'Ordered split & thresholds' },
-  { label: 'Claim Rules & Evidence', description: 'Deadlines, UC & penalties' },
-  { label: 'Review & Preview', description: 'Schedule & TP milestone preview' }
-];
-
-const CATEGORY_OPTIONS = ['Rajvik', 'Samarth', 'Saksham', 'Women', 'SC/ST', 'OBC', 'General'];
-
-const PAYOUT_BASIS_OPTIONS: DropdownOption[] = [
-  { value: 'FIXED_TRANCHE', label: 'Fixed Tranche (% of Sanctioned Cost)' },
-  { value: 'PER_TRAINEE_HOUR', label: 'Per Trainee Hour' },
-  { value: 'OUTCOME_LINKED', label: 'Outcome Linked (Placement / Certification)' }
+  { label: 'Scheme & Policy Details', description: 'Scheme, dates & mapped rules' },
+  { label: 'Installments & Eligibility', description: 'Ordered split & criteria' },
+  { label: 'Claim Rules & Evidence', description: 'Deadlines, UC & evidence' },
+  { label: 'Review & Publish', description: 'Schedule & batch preview' }
 ];
 
 const ATTENDANCE_OPTIONS: DropdownOption[] = [
@@ -73,23 +68,6 @@ const PENALTY_BASE_OPTIONS: DropdownOption[] = [
   { value: 'PER_DAY_DELAY', label: 'Fixed Rate Per Day of Delay' }
 ];
 
-const DEFAULT_DOC_RULE: RequiredPaymentDocumentRule = {
-  docTypeCode: 'TP_INVOICE',
-  label: 'Signed Tax Invoice & Utilization Certificate',
-  mandatory: true,
-  acceptedExtensions: ['.pdf'],
-  maxSizeMb: 5
-};
-
-function defaultFinancialComponents(): PolicyFinancialComponents {
-  return {
-    trainingCost: { enabled: true, rate: 45 },
-    hostelCost: { enabled: false, rate: 0 },
-    toolkitCost: { enabled: false, rate: 0 },
-    incentiveCost: { enabled: false, rate: 0 }
-  };
-}
-
 function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: number): SchemeInstallmentRule {
   return {
     installmentRuleId: `${policyVersionId}-INST-${seq}`,
@@ -97,16 +75,22 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
     schemeId,
     sequence: seq,
     code: `INST_${seq}`,
-    title: seq === 1 ? '1st Installment (Commencement)' : seq === 2 ? '2nd Installment (Mid-Term)' : `${seq}th Installment`,
-    percentage: seq === 1 ? 30 : seq === 2 ? 70 : 0,
+    title: `Installment ${seq}`,
+    percentage: seq === 1 ? 50 : seq === 2 ? 50 : 0,
     eligibleTrigger: '',
     claimDeadlineDays: 30,
     thresholdPercent: 75,
     attendanceBasis: 'BIOMETRIC',
-    outcomeRequirements: '',
-    exemptions: '',
     dependsOnPrevious: seq > 1,
-    requiredDocuments: [DEFAULT_DOC_RULE]
+    requiredDocuments: [
+      {
+        docTypeCode: 'TP_INVOICE',
+        label: 'Signed Tax Invoice & Utilization Certificate',
+        mandatory: true,
+        acceptedExtensions: ['.pdf'],
+        maxSizeMb: 5
+      }
+    ]
   };
 }
 
@@ -116,57 +100,55 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
-    FormsModule,
-    SubPageComponent,
+    PageShellComponent,
+    PageHeaderComponent,
     StepperComponent,
-    FormSectionComponent,
     FormInputComponent,
     DropdownComponent,
+    SwitchComponent,
     ButtonComponent,
     IconComponent,
-    SwitchComponent,
-    PaymentMilestoneCardComponent,
     StatusBadgeComponent,
-    DetailFieldComponent
+    DetailFieldComponent,
+    TableComponent,
+    ModalComponent,
+    PaymentMilestoneCardComponent
   ],
   template: `
-    <app-sub-page
-      [title]="pageTitle()"
-      [subtitle]="pageSubtitle()"
-      backLabel="Back to Payment Master"
-      (back)="goBack()"
-    >
-      <div headerActions class="flex items-center gap-2 flex-wrap">
-        <app-status-badge [variant]="statusVariant(draft().status)">
-          {{ statusLabel(draft().status) }}
-        </app-status-badge>
-        @if (isReadOnly()) {
-          @if (canCreate()) {
-            <button appButton size="sm" type="button" (click)="createNewVersionFromCurrent()">
-              <app-icon name="plus" size="sm" />
+    <app-page-shell>
+      <app-page-header
+        [title]="pageTitle()"
+        [subtitle]="pageSubtitle()"
+        [showBack]="true"
+        backUrl="/admin/master/payment-master"
+        [breadcrumbs]="[
+          { label: 'Home', url: '/' },
+          { label: 'Admin Master', url: '/admin/master/scheme' },
+          { label: 'Payment Master', url: '/admin/master/payment-master' },
+          { label: pageTitle() }
+        ]"
+      >
+        <div headerActions class="flex items-center gap-2 flex-wrap">
+          <app-status-badge [variant]="statusVariant(draft().status)">
+            v{{ draft().versionNumber }} · {{ statusLabel(draft().status) }}
+          </app-status-badge>
+          @if (isReadOnly() && canCreate()) {
+            <button appButton variant="primary" size="sm" type="button" (click)="createNewVersionFromCurrent()">
+              <app-icon name="plus" size="xs" />
               <span>Create New Version</span>
             </button>
           }
-        } @else {
-          <button appButton variant="outline" size="sm" type="button" (click)="saveDraft()">
-            <app-icon name="document" size="sm" />
-            <span>Save Draft</span>
-          </button>
-          @if (currentStep() === 4) {
-            <button appButton size="sm" type="button" (click)="publish()">
-              <app-icon name="check" size="sm" />
-              <span>Publish Policy</span>
-            </button>
-          }
-        }
-      </div>
+        </div>
+      </app-page-header>
 
       <div class="space-y-5 font-sans">
         @if (foundation.isPreviewMode()) {
           <div class="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#EADCE2] bg-[#FCF8FA] px-4 py-2.5 text-xs text-[#625663]" role="status">
             <span>
               <strong class="font-semibold text-[#7C0E44]">Preview Mode:</strong>
-              {{ isReadOnly() ? 'Published policy versions are read-only. Use Create New Version to make changes.' : 'Changes are stored in the frontend preview session until backend policy endpoints are connected.' }}
+              {{ isReadOnly()
+                ? 'Published policy versions are read-only. Use Create New Version to make changes.'
+                : 'Changes are saved in the frontend preview session until backend policy endpoints are connected.' }}
             </span>
             @if (draft().isTestData) {
               <span class="rounded border border-[#EADCE2] bg-[#F8EDF1] px-2 py-0.5 text-[10px] font-bold uppercase text-[#7C0E44]">
@@ -176,130 +158,152 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
           </div>
         }
 
-        <app-stepper
-          variant="wizard"
-          [steps]="steps"
-          [currentStep]="currentStep()"
-          (stepClick)="goToStep($event)"
-        />
+        <!-- Desktop Horizontal Stepper -->
+        <div class="hidden md:block">
+          <app-stepper
+            variant="wizard"
+            [steps]="steps"
+            [currentStep]="currentStep()"
+            (stepClick)="goToStep($event)"
+          />
+        </div>
 
-        <!-- STEP 1: Scheme & Payout Basis -->
+        <!-- Mobile Compact Stepper -->
+        <div class="md:hidden rounded-[10px] border border-[#EADCE2] bg-white p-3.5 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-[#7C0E44]">Step {{ currentStep() }} of {{ steps.length }}</span>
+            <span class="font-medium text-[#25212A]">{{ steps[currentStep() - 1].label }}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            @for (step of steps; track step.label; let idx = $index) {
+              <!-- ui-guard-allow: raw-button - compact mobile step progress pill -->
+              <button
+                type="button"
+                (click)="goToStep(idx + 1)"
+                class="h-2 rounded-full border-0 cursor-pointer transition-colors"
+                [class.bg-[#7C0E44]]="currentStep() === idx + 1"
+                [class.bg-[#D49A9A]]="currentStep() > idx + 1"
+                [class.bg-[#F6E7EA]]="currentStep() < idx + 1"
+                [attr.aria-label]="'Go to ' + step.label"
+              ></button>
+            }
+          </div>
+        </div>
+
+        <!-- STEP 1: Scheme & Policy Details (Exactly 3 editable fields + Mapped Scheme Details) -->
         @if (currentStep() === 1) {
-          <div class="rounded-xl border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-6">
-            <app-form-section title="1. Scheme & Policy Scope">
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div>
+          <div class="rounded-[10px] border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-6">
+            <div>
+              <h2 class="m-0 text-[18px] font-semibold text-[#7C0E44]">Scheme &amp; Policy Details</h2>
+              <p class="m-0 mt-1 text-xs text-[#625663]">
+                Select the scheme and effective period. Category, beneficiary groups, and financial component rates are read from verified scheme and IPA mappings.
+              </p>
+
+              <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <div class="md:col-span-6">
                   <label class="block text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] mb-1">
                     Scheme <span class="text-rose-600 font-bold">*</span>
                   </label>
                   <app-dropdown
-                    class="w-full"
+                    [searchable]="true"
                     [disabled]="isReadOnly() || mode() === 'edit-draft'"
                     [options]="schemeSelectOptions()"
                     [value]="draft().schemeId"
-                    (valueChange)="onSchemeChange($event)"
+                    (valueChange)="requestSchemeChange($event)"
                   />
                 </div>
-                <app-form-input
-                  label="Effective From"
-                  type="date"
-                  [required]="true"
-                  [disabled]="isReadOnly()"
-                  [value]="'' + (draft().effectiveFrom)"
-                  (valueChange)="patchDraft({ effectiveFrom: $event })"
-                />
-                <app-form-input
-                  label="Effective To (Optional)"
-                  type="date"
-                  [disabled]="isReadOnly()"
-                  [error]="dateRangeError()"
-                  [value]="'' + (draft().effectiveTo || '')"
-                  (valueChange)="patchDraft({ effectiveTo: $event || null })"
-                />
-                <div>
-                  <label class="block text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] mb-1">
-                    Payout Basis <span class="text-rose-600 font-bold">*</span>
-                  </label>
-                  <app-dropdown
-                    class="w-full"
+                <div class="md:col-span-3">
+                  <app-form-input
+                    label="Effective From"
+                    type="date"
+                    [required]="true"
                     [disabled]="isReadOnly()"
-                    [options]="payoutBasisOptions"
-                    [value]="draft().payoutBasis || 'FIXED_TRANCHE'"
-                    (valueChange)="patchDraft({ payoutBasis: $any($event) })"
+                    [value]="'' + (draft().effectiveFrom)"
+                    (valueChange)="patchDraft({ effectiveFrom: $event })"
+                  />
+                </div>
+                <div class="md:col-span-3">
+                  <app-form-input
+                    label="Effective To (Optional)"
+                    type="date"
+                    [disabled]="isReadOnly()"
+                    [error]="dateRangeError()"
+                    [value]="'' + (draft().effectiveTo || '')"
+                    (valueChange)="patchDraft({ effectiveTo: $event || null })"
                   />
                 </div>
               </div>
+            </div>
 
-              <div class="mt-4">
-                <label class="block text-xs font-semibold text-[#25212A] mb-2">Eligible Categories</label>
-                <div class="flex flex-wrap gap-2">
-                  @for (cat of categoryOptions; track cat) {
-                    <button
-                      type="button"
-                      [disabled]="isReadOnly()"
-                      (click)="toggleCategory(cat)"
-                      class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer disabled:cursor-default"
-                      [class.bg-[#7C0E44]]="hasCategory(cat)"
-                      [class.text-white]="hasCategory(cat)"
-                      [class.border-[#7C0E44]]="hasCategory(cat)"
-                      [class.bg-white]="!hasCategory(cat)"
-                      [class.text-[#625663]]="!hasCategory(cat)"
-                      [class.border-[#EADCE2]]="!hasCategory(cat)"
-                    >
-                      {{ cat }}
-                    </button>
-                  }
-                </div>
-              </div>
-            </app-form-section>
-
-            <app-form-section title="Separate Financial Components">
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                @for (comp of componentKeys; track comp.key) {
-                  @let rule = componentsState()[comp.key];
-                  <div class="rounded-lg border border-[#EADCE2] bg-[#FCF8FA] p-3.5 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-bold text-[#25212A]">{{ comp.label }}</span>
-                      <app-switch
-                        [checked]="rule.enabled"
-                        [disabled]="isReadOnly()"
-                        [label]="rule.enabled ? 'On' : 'Off'"
-                        (toggled)="toggleComponent(comp.key)"
-                      />
-                    </div>
-                    <app-form-input
-                      [label]="comp.rateLabel"
-                      type="number"
-                      [disabled]="isReadOnly() || !rule.enabled"
-                      [value]="'' + (rule.rate)"
-                      (valueChange)="setComponentRate(comp.key, $event)"
+            <!-- Read-only Mapped Scheme Details -->
+            <div class="border-t border-[#EADCE2] pt-5 space-y-5">
+              <div>
+                <h2 class="m-0 text-[18px] font-semibold text-[#7C0E44]">Mapped Scheme Details</h2>
+                @if (mappedDetails(); as details) {
+                  <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-[10px] border border-[#EADCE2] bg-[#FCF8FA] p-4">
+                    <app-detail-field label="Scheme Category" [value]="details.schemeCategory || 'Mapping unavailable'" />
+                    <app-detail-field
+                      label="Beneficiary Groups"
+                      [value]="details.beneficiaryGroups.length ? details.beneficiaryGroups.join(', ') : 'Mapping unavailable'"
                     />
+                    <app-detail-field
+                      label="Approved Basis"
+                      [value]="draft().payoutBasis ? payoutBasisText(draft().payoutBasis!) : (details.payoutBasisLabel || 'Resolved from scheme policy')"
+                    />
+                  </div>
+                } @else {
+                  <div class="mt-3 rounded-[10px] border border-[#EADCE2] bg-[#FCF8FA] p-4 text-xs text-[#625663]">
+                    Select a scheme to load mapped categories, beneficiary groups, and financial components.
                   </div>
                 }
               </div>
-            </app-form-section>
+
+              <div>
+                <h3 class="m-0 mb-2.5 text-[15px] font-semibold text-[#7C0E44]">Financial Components</h3>
+                <app-table
+                  [columns]="componentTableColumns()"
+                  [data]="componentTableRows()"
+                  [pagination]="false"
+                  emptyMessage="No financial component mappings found for the selected scheme."
+                  [customTemplates]="{ rateDisplay: rateDisplayTpl }"
+                />
+                <ng-template #rateDisplayTpl let-row>
+                  <div class="text-right tabular-nums">
+                    @if (row.state === 'RESOLVED_FROM_IPA') {
+                      <span class="text-xs text-[#625663] italic">Resolved from the batch’s approved IPA</span>
+                    } @else if (row.state === 'NOT_APPLICABLE') {
+                      <span class="text-xs text-[#89818A]">Not applicable</span>
+                    } @else if (row.state === 'MAPPING_UNAVAILABLE') {
+                      <span class="text-xs text-[#B85B18]">Mapping unavailable</span>
+                    } @else {
+                      <span class="text-[#25212A]">{{ formatRate(row.rateOrCap) }}</span>
+                    }
+                  </div>
+                </ng-template>
+              </div>
+            </div>
           </div>
         }
 
-        <!-- STEP 2: Installments & Eligibility -->
+        <!-- STEP 2: Installments & Eligibility (Ordered compact list, click to expand) -->
         @if (currentStep() === 2) {
-          <div class="rounded-xl border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-5">
+          <div class="rounded-[10px] border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EADCE2] pb-3.5">
               <div>
-                <h2 class="m-0 text-[18px] font-bold text-[#7C0E44]">Installments &amp; Eligibility Rules</h2>
+                <h2 class="m-0 text-[18px] font-semibold text-[#7C0E44]">Installments &amp; Eligibility</h2>
                 <p class="m-0 mt-0.5 text-xs text-[#625663]">
-                  Configure two, three, or more ordered installments. Total training split must equal 100% to publish.
+                  Select an installment row to edit its criteria. Training split must total 100% to publish.
                 </p>
               </div>
               <div class="flex items-center gap-3">
                 <span
-                  class="rounded-full px-3 py-1 text-xs font-bold tabular-nums border"
-                  [class.bg-emerald-50]="totalSplit() === 100"
-                  [class.text-emerald-800]="totalSplit() === 100"
-                  [class.border-emerald-200]="totalSplit() === 100"
-                  [class.bg-rose-50]="totalSplit() !== 100"
-                  [class.text-rose-700]="totalSplit() !== 100"
-                  [class.border-rose-200]="totalSplit() !== 100"
+                  class="rounded-full px-3 py-1 text-xs font-semibold tabular-nums border"
+                  [class.bg-[#E4F4E8]]="totalSplit() === 100"
+                  [class.text-[#18733B]]="totalSplit() === 100"
+                  [class.border-[#C3E8CC]]="totalSplit() === 100"
+                  [class.bg-[#FCE8E8]]="totalSplit() !== 100"
+                  [class.text-[#C62828]]="totalSplit() !== 100"
+                  [class.border-[#F9C5C5]]="totalSplit() !== 100"
                 >
                   Total Split: {{ totalSplit() }}%
                 </span>
@@ -312,26 +316,35 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
               </div>
             </div>
 
-            <div class="space-y-4">
+            <div class="space-y-3">
               @for (row of draft().installmentRules; track row.installmentRuleId; let idx = $index) {
                 @let rowErr = rowError(row, idx);
+                @let isExpanded = expandedInstallmentIndex() === idx;
                 <div
-                  class="rounded-xl border p-4 space-y-3"
-                  [class.border-rose-300]="!!rowErr"
-                  [class.bg-rose-50/30]="!!rowErr"
-                  [class.border-[#EADCE2]]="!rowErr"
-                  [class.bg-[#FCF8FA]]="!rowErr"
+                  class="rounded-[10px] border transition-colors"
+                  [class.border-[#C62828]]="!!rowErr"
+                  [class.border-[#AA5E7A]]="!rowErr && isExpanded"
+                  [class.border-[#EADCE2]]="!rowErr && !isExpanded"
                 >
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                      <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7C0E44] text-xs font-bold text-white tabular-nums">
+                  <!-- Collapsed Header Row (Peach when selected) -->
+                  <div
+                    (click)="toggleExpandInstallment(idx)"
+                    class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 cursor-pointer rounded-t-[10px]"
+                    [class.rounded-b-[10px]]="!isExpanded"
+                    [class.bg-[#F2DACE]]="isExpanded"
+                    [class.bg-[#FCF8FA]]="!isExpanded"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7C0E44] text-xs font-semibold text-white shrink-0">
                         {{ idx + 1 }}
                       </span>
-                      <span class="text-sm font-bold text-[#25212A]">{{ row.title || 'Installment ' + (idx + 1) }}</span>
+                      <span class="text-sm text-[#25212A] truncate">
+                        {{ row.title || ('Installment ' + (idx + 1)) }} · {{ row.percentage }}% · {{ row.eligibleTrigger || 'Milestone not set' }}
+                      </span>
                     </div>
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 shrink-0">
                       @if (rowErr) {
-                        <span class="text-xs font-semibold text-rose-700" role="alert">{{ rowErr }}</span>
+                        <span class="text-xs font-medium text-[#C62828]" role="alert">{{ rowErr }}</span>
                       }
                       @if (!isReadOnly() && draft().installmentRules.length > 2) {
                         <button
@@ -339,98 +352,110 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
                           variant="ghost"
                           size="xs"
                           type="button"
-                          (click)="removeInstallment(idx)"
+                          (click)="$event.stopPropagation(); removeInstallment(idx)"
                           title="Remove installment"
                         >
-                          <app-icon name="trash" size="xs" class="text-rose-600" />
-                          <span class="text-rose-600">Remove</span>
+                          <app-icon name="trash" size="xs" class="text-[#C62828]" />
                         </button>
                       }
+                      <app-icon [name]="isExpanded ? 'chevron-up' : 'chevron-down'" size="sm" class="text-[#7C0E44]" />
                     </div>
                   </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                    <app-form-input
-                      label="Installment Label"
-                      [required]="true"
-                      [disabled]="isReadOnly()"
-                      [value]="'' + (row.title)"
-                      (valueChange)="updateInstallment(idx, { title: $event })"
-                    />
-                    <app-form-input
-                      label="Share (%)"
-                      type="number"
-                      [required]="true"
-                      [disabled]="isReadOnly()"
-                      [value]="'' + (row.percentage)"
-                      (valueChange)="updateInstallment(idx, { percentage: +$event })"
-                    />
-                    <app-form-input
-                      label="Milestone / Trigger"
-                      [required]="true"
-                      [disabled]="isReadOnly()"
-                      [value]="'' + (row.eligibleTrigger)"
-                      (valueChange)="updateInstallment(idx, { eligibleTrigger: $event })"
-                    />
-                    <app-form-input
-                      label="Threshold (%)"
-                      type="number"
-                      [disabled]="isReadOnly()"
-                      [value]="'' + (row.thresholdPercent ?? 75)"
-                      (valueChange)="updateInstallment(idx, { thresholdPercent: +$event })"
-                    />
-                    <div>
-                      <label class="block text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] mb-1">Attendance Basis</label>
-                      <app-dropdown
-                        class="w-full"
-                        [disabled]="isReadOnly()"
-                        [options]="attendanceOptions"
-                        [value]="row.attendanceBasis || 'BIOMETRIC'"
-                        (valueChange)="updateInstallment(idx, { attendanceBasis: $any($event) })"
-                      />
-                    </div>
-                    <app-form-input
-                      label="Claim Deadline (Days)"
-                      type="number"
-                      [disabled]="isReadOnly()"
-                      [value]="'' + (row.claimDeadlineDays)"
-                      (valueChange)="updateInstallment(idx, { claimDeadlineDays: +$event })"
-                    />
-                    <app-form-input
-                      label="Outcome Requirements"
-                      [disabled]="isReadOnly()"
-                      placeholder="e.g. 70% placement verification"
-                      [value]="'' + (row.outcomeRequirements || '')"
-                      (valueChange)="updateInstallment(idx, { outcomeRequirements: $event })"
-                    />
-                    <app-form-input
-                      label="Exemptions"
-                      [disabled]="isReadOnly()"
-                      placeholder="Optional exemption rule"
-                      [value]="'' + (row.exemptions || '')"
-                      (valueChange)="updateInstallment(idx, { exemptions: $event })"
-                    />
-                  </div>
+                  <!-- Expanded Criteria Editor -->
+                  @if (isExpanded) {
+                    <div class="p-4 border-t border-[#EADCE2] bg-white space-y-4 rounded-b-[10px]">
+                      <div class="rounded-lg border border-[#EADCE2] bg-[#FCF8FA] px-3.5 py-2.5 text-xs text-[#625663]">
+                        <span class="font-semibold text-[#7C0E44]">Calculation Basis:</span>
+                        {{ calculationBasisText(row) }}
+                      </div>
 
-                  <div class="flex items-center gap-2 pt-1">
-                    <app-switch
-                      [checked]="row.dependsOnPrevious ?? idx > 0"
-                      [disabled]="isReadOnly() || idx === 0"
-                      label="Requires previous installment completion"
-                      (toggled)="updateInstallment(idx, { dependsOnPrevious: !(row.dependsOnPrevious ?? idx > 0) })"
-                    />
-                  </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                        <app-form-input
+                          label="Installment Label"
+                          [required]="true"
+                          [disabled]="isReadOnly()"
+                          [value]="'' + (row.title)"
+                          (valueChange)="updateInstallment(idx, { title: $event })"
+                        />
+                        <app-form-input
+                          label="Share (%)"
+                          type="number"
+                          [required]="true"
+                          [disabled]="isReadOnly()"
+                          [value]="'' + (row.percentage)"
+                          (valueChange)="updateInstallment(idx, { percentage: +$event })"
+                        />
+                        <app-form-input
+                          label="Milestone / Trigger"
+                          [required]="true"
+                          [disabled]="isReadOnly()"
+                          [value]="'' + (row.eligibleTrigger)"
+                          (valueChange)="updateInstallment(idx, { eligibleTrigger: $event })"
+                        />
+                        <app-form-input
+                          label="Threshold (%)"
+                          type="number"
+                          [disabled]="isReadOnly()"
+                          [value]="'' + (row.thresholdPercent ?? 75)"
+                          (valueChange)="updateInstallment(idx, { thresholdPercent: +$event })"
+                        />
+                        <app-dropdown
+                          label="Attendance Basis"
+                          [disabled]="isReadOnly()"
+                          [options]="attendanceOptions"
+                          [value]="row.attendanceBasis || 'BIOMETRIC'"
+                          (valueChange)="updateInstallment(idx, { attendanceBasis: $any($event) })"
+                        />
+                        <app-form-input
+                          label="Claim Deadline (Days)"
+                          type="number"
+                          [disabled]="isReadOnly()"
+                          [value]="'' + (row.claimDeadlineDays)"
+                          (valueChange)="updateInstallment(idx, { claimDeadlineDays: +$event })"
+                        />
+                        <app-form-input
+                          label="Outcome Requirements"
+                          [disabled]="isReadOnly()"
+                          placeholder="e.g. 70% placement verification"
+                          [value]="'' + (row.outcomeRequirements || '')"
+                          (valueChange)="updateInstallment(idx, { outcomeRequirements: $event })"
+                        />
+                        <app-form-input
+                          label="Exemptions"
+                          [disabled]="isReadOnly()"
+                          placeholder="Optional exemption rule"
+                          [value]="'' + (row.exemptions || '')"
+                          (valueChange)="updateInstallment(idx, { exemptions: $event })"
+                        />
+                      </div>
+
+                      <div class="pt-1">
+                        <app-switch
+                          [checked]="row.dependsOnPrevious ?? idx > 0"
+                          [disabled]="isReadOnly() || idx === 0"
+                          label="Requires previous installment completion"
+                          (toggled)="updateInstallment(idx, { dependsOnPrevious: !(row.dependsOnPrevious ?? idx > 0) })"
+                        />
+                      </div>
+                    </div>
+                  }
                 </div>
               }
             </div>
           </div>
         }
 
-        <!-- STEP 3: Claim Rules & Evidence -->
+        <!-- STEP 3: Claim Rules & Evidence (Organized by installment + UC link validity) -->
         @if (currentStep() === 3) {
-          <div class="rounded-xl border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-6">
-            <app-form-section title="3. Claim Deadlines &amp; Query Limits">
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="rounded-[10px] border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-6">
+            <div>
+              <h2 class="m-0 text-[18px] font-semibold text-[#7C0E44]">Claim Rules &amp; Evidence</h2>
+              <p class="m-0 mt-1 text-xs text-[#625663]">
+                Configure scheme claim deadlines, UC template, independent UC link validity, and per-installment supporting documents.
+              </p>
+
+              <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <app-form-input
                   label="Scheme Claim Window (Days)"
                   type="number"
@@ -439,23 +464,22 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
                   [value]="'' + (draft().maxClaimWindowDays)"
                   (valueChange)="patchDraft({ maxClaimWindowDays: +$event })"
                 />
-                <app-form-input
-                  label="Late Cutoff Grace (Days)"
-                  type="number"
+                <app-dropdown
+                  label="Missed-Claim Treatment"
                   [disabled]="isReadOnly()"
-                  [value]="'' + (draft().lateCutoffDays ?? 15)"
-                  (valueChange)="patchDraft({ lateCutoffDays: +$event })"
+                  [options]="missedClaimOptions"
+                  [value]="draft().missedClaimTreatment || 'ALLOW_WITH_LATE_FEE'"
+                  (valueChange)="patchDraft({ missedClaimTreatment: $any($event) })"
                 />
-                <div>
-                  <label class="block text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] mb-1">Missed-Claim Treatment</label>
-                  <app-dropdown
-                    class="w-full"
+                @if ((draft().missedClaimTreatment || 'ALLOW_WITH_LATE_FEE') === 'ALLOW_WITH_LATE_FEE') {
+                  <app-form-input
+                    label="Late Cutoff Grace (Days)"
+                    type="number"
                     [disabled]="isReadOnly()"
-                    [options]="missedClaimOptions"
-                    [value]="draft().missedClaimTreatment || 'ALLOW_WITH_LATE_FEE'"
-                    (valueChange)="patchDraft({ missedClaimTreatment: $any($event) })"
+                    [value]="'' + (draft().lateCutoffDays ?? 15)"
+                    (valueChange)="patchDraft({ lateCutoffDays: +$event })"
                   />
-                </div>
+                }
                 <app-form-input
                   label="Max Auditor Query Rounds"
                   type="number"
@@ -463,37 +487,25 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
                   [value]="'' + (draft().maxQueryCount ?? 2)"
                   (valueChange)="patchDraft({ maxQueryCount: +$event })"
                 />
-                <app-form-input
-                  label="Query Response Window (Days)"
-                  type="number"
-                  [disabled]="isReadOnly()"
-                  [value]="'' + (draft().queryResponseDays ?? 10)"
-                  (valueChange)="patchDraft({ queryResponseDays: +$event })"
-                />
-                <div>
-                  <label class="block text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] mb-1">Penalty Calculation Base</label>
-                  <app-dropdown
-                    class="w-full"
+                @if ((draft().maxQueryCount ?? 2) > 0) {
+                  <app-form-input
+                    label="Query Response Window (Days)"
+                    type="number"
                     [disabled]="isReadOnly()"
-                    [options]="penaltyBaseOptions"
-                    [value]="draft().penaltyCalculationBase || 'GROSS_INSTALLMENT'"
-                    (valueChange)="patchDraft({ penaltyCalculationBase: $any($event) })"
+                    [value]="'' + (draft().queryResponseDays ?? 10)"
+                    (valueChange)="patchDraft({ queryResponseDays: +$event })"
                   />
-                </div>
-              </div>
-
-              <div class="mt-4 flex flex-wrap items-center gap-4">
-                <app-switch
-                  [checked]="draft().allowCombinedClaims"
+                }
+                <app-dropdown
+                  label="Penalty Calculation Base"
                   [disabled]="isReadOnly()"
-                  label="Permit Combined Claims (bundle multiple eligible installments into one request)"
-                  (toggled)="patchDraft({ allowCombinedClaims: !draft().allowCombinedClaims })"
+                  [options]="penaltyBaseOptions"
+                  [value]="draft().penaltyCalculationBase || 'GROSS_INSTALLMENT'"
+                  (valueChange)="patchDraft({ penaltyCalculationBase: $any($event) })"
                 />
               </div>
-            </app-form-section>
 
-            <app-form-section title="UC Template &amp; Independent Document-Link Validity">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <app-form-input
                   label="Utilization Certificate (UC) Template"
                   [required]="true"
@@ -510,22 +522,52 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
                   (valueChange)="patchDraft({ ucLinkValidityDays: +$event })"
                 />
               </div>
-            </app-form-section>
+
+              <div class="mt-4">
+                <app-switch
+                  [checked]="draft().allowCombinedClaims"
+                  [disabled]="isReadOnly()"
+                  label="Permit Combined Claims (bundle multiple eligible installments into one request)"
+                  (toggled)="patchDraft({ allowCombinedClaims: !draft().allowCombinedClaims })"
+                />
+              </div>
+            </div>
+
+            <!-- Per-Installment Requirements Summary -->
+            <div class="border-t border-[#EADCE2] pt-5 space-y-3">
+              <h3 class="m-0 text-[15px] font-semibold text-[#7C0E44]">Requirements by Installment</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                @for (rule of draft().installmentRules; track rule.installmentRuleId) {
+                  <div class="rounded-[10px] border border-[#EADCE2] bg-[#FCF8FA] p-4 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-[#7C0E44]">{{ rule.sequence }}. {{ rule.title }} ({{ rule.percentage }}%)</span>
+                      <span class="text-[#625663]">Deadline: {{ rule.claimDeadlineDays }} days</span>
+                    </div>
+                    <p class="m-0 text-[#25212A]">Milestone: {{ rule.eligibleTrigger || 'Not configured' }}</p>
+                    <p class="m-0 text-[#625663]">UC Format: {{ draft().ucTemplateName || 'GFR-12A' }}</p>
+                    <p class="m-0 text-[#625663]">
+                      Supporting Docs: {{ docLabels(rule) }}
+                    </p>
+                  </div>
+                }
+              </div>
+            </div>
           </div>
         }
 
-        <!-- STEP 4: Review & Preview -->
+        <!-- STEP 4: Review & Publish -->
         @if (currentStep() === 4) {
           <div class="space-y-5">
             @if (validationIssues().length > 0) {
-              <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 space-y-2" role="alert">
-                <h3 class="m-0 text-sm font-bold text-rose-800">Unresolved Rules Required Before Publishing</h3>
-                <ul class="m-0 pl-4 space-y-1 text-xs text-rose-700">
+              <div class="rounded-[10px] border border-[#F9C5C5] bg-[#FCE8E8] p-4 space-y-2" role="alert">
+                <h3 class="m-0 text-sm font-semibold text-[#C62828]">Publication Blockers</h3>
+                <ul class="m-0 pl-4 space-y-1 text-xs text-[#C62828]">
                   @for (issue of validationIssues(); track $index) {
                     <li>
+                      <!-- ui-guard-allow: raw-button - inline step jump link inside alert -->
                       <button
                         type="button"
-                        class="underline font-semibold cursor-pointer bg-transparent border-0 p-0 text-rose-800"
+                        class="underline font-semibold cursor-pointer bg-transparent border-0 p-0 text-[#C62828]"
                         (click)="goToStep(issue.step)"
                       >
                         Step {{ issue.step }} ({{ issue.field }}):
@@ -537,59 +579,80 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
               </div>
             }
 
-            <div class="rounded-xl border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-4">
-              <h2 class="m-0 text-[18px] font-bold text-[#7C0E44]">Payment Schedule Summary</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-lg border border-[#EADCE2] bg-[#FCF8FA] p-4">
+            <div class="rounded-[10px] border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="m-0 text-[18px] font-semibold text-[#7C0E44]">Scheme &amp; Effective Dates</h2>
+                @if (!isReadOnly()) {
+                  <button appButton variant="outline" size="xs" type="button" (click)="goToStep(1)">Edit</button>
+                }
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-[10px] border border-[#EADCE2] bg-[#FCF8FA] p-4">
                 <app-detail-field label="Scheme" [value]="draft().schemeName" />
-                <app-detail-field label="Version &amp; Status" [value]="'v' + draft().versionNumber + ' · ' + statusLabel(draft().status)" />
                 <app-detail-field label="Effective From" [value]="formatDay(draft().effectiveFrom)" />
+                <app-detail-field label="Effective To" [value]="draft().effectiveTo ? formatDay(draft().effectiveTo!) : 'Open-ended'" />
                 <app-detail-field label="Combined Claims" [value]="draft().allowCombinedClaims ? 'Permitted' : 'Not Permitted'" />
-                <app-detail-field label="Claim Window / Late Cutoff" [value]="draft().maxClaimWindowDays + 'd / +' + (draft().lateCutoffDays ?? 15) + 'd'" />
+                <app-detail-field label="Claim Window" [value]="draft().maxClaimWindowDays + ' days'" />
                 <app-detail-field label="UC Link Validity (Independent)" [value]="(draft().ucLinkValidityDays ?? 30) + ' days'" />
               </div>
 
+              <div class="flex items-center justify-between gap-2 pt-2">
+                <h3 class="m-0 text-[15px] font-semibold text-[#7C0E44]">Installment Schedule</h3>
+                @if (!isReadOnly()) {
+                  <div class="flex items-center gap-2">
+                    <button appButton variant="outline" size="xs" type="button" (click)="goToStep(2)">Edit Split</button>
+                    <button appButton variant="outline" size="xs" type="button" (click)="goToStep(3)">Edit Rules</button>
+                  </div>
+                }
+              </div>
+
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                @for (rule of draft().installmentRules; track rule.installmentRuleId) {
-                  <div class="rounded-lg border border-[#EADCE2] p-3.5 bg-white">
+                @for (rule of draft().installmentRules; track rule.installmentRuleId; let idx = $index) {
+                  @let err = rowError(rule, idx);
+                  <div class="rounded-[10px] border p-3.5 bg-white space-y-1.5" [class.border-[#C62828]]="!!err" [class.border-[#EADCE2]]="!err">
                     <div class="flex items-center justify-between gap-2">
                       <span class="font-semibold text-xs text-[#25212A]">{{ rule.sequence }}. {{ rule.title }}</span>
-                      <span class="rounded-full bg-[#F8EDF1] px-2 py-0.5 text-xs font-bold text-[#7C0E44] tabular-nums">
+                      <span class="rounded-full bg-[#F8EDF1] px-2 py-0.5 text-xs font-semibold text-[#7C0E44] tabular-nums">
                         {{ rule.percentage }}%
                       </span>
                     </div>
-                    <p class="m-0 mt-1 text-[11px] text-[#625663]">{{ rule.eligibleTrigger || 'Missing trigger' }}</p>
-                    <p class="m-0 mt-1 text-[11px] text-[#625663]">Deadline: {{ rule.claimDeadlineDays }} days</p>
+                    <p class="m-0 text-[11px] text-[#625663]">Trigger: {{ rule.eligibleTrigger || 'Missing trigger' }}</p>
+                    <p class="m-0 text-[11px] text-[#625663]">Window: {{ rule.claimDeadlineDays }}d · UC: {{ draft().ucTemplateName || 'Standard UC' }}</p>
+                    <p class="m-0 text-[11px] text-[#625663]">Basis: {{ calculationBasisText(rule) }}</p>
+                    @if (err) {
+                      <p class="m-0 text-[11px] font-semibold text-[#C62828]">{{ err }}</p>
+                    }
                   </div>
                 }
               </div>
             </div>
 
-            <div class="rounded-xl border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-4">
+            <!-- Batch / TP Milestone Preview -->
+            <div class="rounded-[10px] border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 class="m-0 text-[18px] font-bold text-[#7C0E44]">TP Milestone Preview</h2>
-                  <p class="m-0 mt-0.5 text-xs text-[#625663]">
-                    Preview how a Training Partner sees installment eligibility and payouts under a sample batch scenario.
-                  </p>
+                  <h2 class="m-0 text-[18px] font-semibold text-[#7C0E44]">TP Milestone Preview</h2>
+                  @if (previewScenario(); as sc) {
+                    <p class="m-0 mt-0.5 text-xs text-[#625663]">
+                      @if (sc.assignment?.sanctionReference) {
+                        Sanction Ref: <strong class="text-[#25212A]">{{ sc.assignment!.sanctionReference }}</strong> ·
+                      }
+                      Batch: <strong class="text-[#25212A]">{{ sc.milestones[0]?.batchCode || sc.assignment?.batchId || 'Preview' }}</strong>
+                    </p>
+                  }
                 </div>
                 <div class="w-full sm:w-80">
-                  <label class="block text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] mb-1">Batch Scenario</label>
                   <app-dropdown
-                    class="w-full"
                     [options]="scenarioSelectOptions()"
                     [value]="selectedScenarioId()"
-                    (valueChange)="selectedScenarioId.set($event)"
+                    (valueChange)="selectedScenarioId.set($any($event))"
                   />
                 </div>
               </div>
 
-              @if (previewScenario(); as scenario) {
-                <div class="space-y-2.5">
-                  @if (scenario.milestones[0]; as first) {
-                    <p class="m-0 text-xs font-semibold text-slate-700">{{ first.batchCode }}</p>
-                  }
-                  @for (m of scenario.milestones; track m.installmentRuleId) {
-                    <app-payment-milestone-card [milestone]="m" />
+              @if (previewScenario(); as sc) {
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  @for (milestone of sc.milestones; track milestone.installmentRuleId) {
+                    <app-payment-milestone-card [milestone]="milestone" />
                   }
                 </div>
               }
@@ -597,30 +660,65 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
           </div>
         }
 
-        <!-- Step Navigation Footer -->
-        <div class="flex items-center justify-between gap-3 pt-2">
-          <button
-            appButton
-            variant="outline"
-            type="button"
-            [disabled]="currentStep() === 1"
-            (click)="goToStep(currentStep() - 1)"
-          >
-            <app-icon name="chevron-left" size="xs" />
-            <span>Previous</span>
-          </button>
-
+        <!-- Footer Navigation -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 pb-4">
           <div class="flex items-center gap-2">
+            @if (currentStep() > 1) {
+              <button appButton variant="outline" size="md" type="button" (click)="goToStep(currentStep() - 1)">
+                Back
+              </button>
+            } @else {
+              <button appButton variant="outline" size="md" type="button" (click)="goBack()">
+                Back to Master
+              </button>
+            }
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            @if (!isReadOnly()) {
+              <button appButton variant="outline" size="md" type="button" (click)="saveDraft()">
+                Save Draft
+              </button>
+            }
             @if (currentStep() < 4) {
-              <button appButton type="button" (click)="goToStep(currentStep() + 1)">
-                <span>Next Step</span>
-                <app-icon name="chevron-right" size="xs" />
+              <button appButton variant="primary" size="md" type="button" (click)="goToStep(currentStep() + 1)">
+                Continue
+              </button>
+            } @else if (!isReadOnly()) {
+              <button
+                appButton
+                variant="primary"
+                size="md"
+                type="button"
+                [disabled]="validationIssues().length > 0"
+                (click)="publish()"
+              >
+                Publish Policy
               </button>
             }
           </div>
         </div>
       </div>
-    </app-sub-page>
+
+      <!-- Modal: Confirm Scheme Switch when Installments were edited -->
+      @if (pendingSchemeSwitch(); as nextSchemeId) {
+        <app-modal
+          title="Change Selected Scheme?"
+          subtitle="Switching the scheme will refresh mapped details and replace unpersisted installment rules."
+          size="sm"
+          (close)="cancelSchemeSwitch()"
+        >
+          <p class="m-0 text-xs text-[#625663]">
+            You have edited installment rules for <strong class="text-[#25212A]">{{ draft().schemeName }}</strong>.
+            Do you want to discard those edits and switch to the newly selected scheme?
+          </p>
+          <ng-container modalFooter>
+            <button appButton variant="outline" type="button" (click)="cancelSchemeSwitch()">Keep Current Scheme</button>
+            <button appButton variant="primary" type="button" (click)="confirmSchemeSwitch(nextSchemeId)">Discard &amp; Switch</button>
+          </ng-container>
+        </app-modal>
+      }
+    </app-page-shell>
   `
 })
 export class PaymentPolicyEditorComponent {
@@ -632,23 +730,22 @@ export class PaymentPolicyEditorComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly steps = EDITOR_STEPS;
-  readonly categoryOptions = CATEGORY_OPTIONS;
-  readonly payoutBasisOptions = PAYOUT_BASIS_OPTIONS;
   readonly attendanceOptions = ATTENDANCE_OPTIONS;
   readonly missedClaimOptions = MISSED_CLAIM_OPTIONS;
   readonly penaltyBaseOptions = PENALTY_BASE_OPTIONS;
-  readonly componentKeys: ReadonlyArray<{ key: keyof PolicyFinancialComponents; label: string; rateLabel: string }> = [
-    { key: 'trainingCost', label: 'Training Cost', rateLabel: 'Base Rate / Hour (INR)' },
-    { key: 'hostelCost', label: 'Hostel Cost', rateLabel: 'Per Day Cap (INR)' },
-    { key: 'toolkitCost', label: 'Toolkit Cost', rateLabel: 'Per Trainee Cap (INR)' },
-    { key: 'incentiveCost', label: 'Incentive Cost', rateLabel: 'Placement Bonus (INR)' }
-  ];
 
   readonly mode = signal<'create' | 'edit-draft' | 'view-published'>('create');
   readonly currentStep = signal<number>(1);
+  readonly expandedInstallmentIndex = signal<number>(0);
   readonly selectedScenarioId = signal<string>('samarth-halfway');
+  readonly installmentRulesDirty = signal<boolean>(false);
+  readonly pendingSchemeSwitch = signal<string | null>(null);
+  private schemeLoadSeq = 0;
 
   readonly draft = signal<SchemePaymentPolicyVersion>(this.buildBlankPolicy('SCH-SAMARTH-01'));
+  readonly mappedDetails = signal<MappedSchemeDetails | null>(
+    this.foundation.getMappedSchemeDetails('SCH-SAMARTH-01')
+  );
 
   readonly isReadOnly = computed(() => this.mode() === 'view-published' || this.draft().status !== 'DRAFT');
   readonly canCreate = computed(
@@ -659,18 +756,39 @@ export class PaymentPolicyEditorComponent {
   );
 
   readonly pageTitle = computed(() => {
-    if (this.mode() === 'view-published') return `View Policy · ${this.draft().schemeName}`;
-    if (this.mode() === 'edit-draft') return `Edit Draft Policy · ${this.draft().schemeName}`;
+    if (this.mode() === 'view-published') return 'View Payment Policy';
+    if (this.mode() === 'edit-draft') return 'Edit Payment Policy';
     return 'Create Payment Policy';
   });
 
   readonly pageSubtitle = computed(
-    () => `Version v${this.draft().versionNumber} · ${this.statusLabel(this.draft().status)}`
+    () => `${this.draft().schemeName} · v${this.draft().versionNumber} · ${this.statusLabel(this.draft().status)}`
   );
 
-  readonly componentsState = computed<PolicyFinancialComponents>(
-    () => this.draft().financialComponents ?? defaultFinancialComponents()
-  );
+  readonly componentTableColumns = computed<TableColumn<ComponentDisplayRow>[]>(() => {
+    const hasCategories = this.mappedDetails()?.hasCategorySpecificRates ?? false;
+    const cols: TableColumn<ComponentDisplayRow>[] = [
+      { key: 'component', label: 'Component', width: 'min-w-[180px]' }
+    ];
+    if (hasCategories) {
+      cols.push({ key: 'applicability', label: 'Applicability', width: 'min-w-[140px]' });
+    }
+    cols.push(
+      { key: 'rateDisplay', label: 'Approved Rate or Cap', type: 'custom', align: 'right', width: 'min-w-[200px]' },
+      { key: 'unit', label: 'Unit', width: 'min-w-[140px]' },
+      { key: 'source', label: 'Source', width: 'min-w-[220px]' }
+    );
+    return cols;
+  });
+
+  readonly componentTableRows = computed<ComponentDisplayRow[]>(() => {
+    const details = this.mappedDetails();
+    if (!details) return [];
+    return details.components.map(c => ({
+      ...c,
+      rateDisplay: this.rateDisplayText(c)
+    }));
+  });
 
   readonly schemeSelectOptions = computed<DropdownOption[]>(() => {
     const map = new Map<string, string>();
@@ -733,30 +851,30 @@ export class PaymentPolicyEditorComponent {
         if (found) {
           this.draft.set(structuredClone(found));
           this.mode.set(found.status === 'DRAFT' && isEdit ? 'edit-draft' : 'view-published');
+          this.refreshMappedDetails(found.schemeId);
           return;
         }
       }
       const schemeId = this.route.snapshot.queryParamMap.get('schemeId') || 'SCH-SAMARTH-01';
       this.draft.set(this.buildBlankPolicy(schemeId));
       this.mode.set('create');
+      this.refreshMappedDetails(schemeId);
     });
   }
 
   private buildBlankPolicy(schemeId: string): SchemePaymentPolicyVersion {
     const ref = this.foundation.policies().find(p => p.schemeId === schemeId);
     const id = `POL-DRAFT-${Date.now().toString().slice(-5)}`;
+    // Do not invent payoutBasis or ₹45/hr financialComponents defaults on new drafts.
     return {
       policyVersionId: id,
       schemeId,
       schemeCode: ref?.schemeCode || 'SCHEME',
       schemeName: ref?.schemeName || 'Selected Scheme',
-      schemeCategory: ref?.schemeCategory || 'General',
+      schemeCategory: ref?.schemeCategory || '',
       versionNumber: (ref?.versionNumber ?? 0) + 1,
       effectiveFrom: new Date().toISOString().slice(0, 10),
       effectiveTo: null,
-      eligibleCategories: ref?.eligibleCategories ?? [ref?.schemeCategory || 'General'],
-      payoutBasis: 'FIXED_TRANCHE',
-      financialComponents: defaultFinancialComponents(),
       allowCombinedClaims: false,
       maxClaimWindowDays: 45,
       lateCutoffDays: 15,
@@ -783,56 +901,70 @@ export class PaymentPolicyEditorComponent {
     this.draft.update(d => ({ ...d, ...patch }));
   }
 
-  onSchemeChange(schemeId: string): void {
+  requestSchemeChange(schemeId: string): void {
+    if (!schemeId || schemeId === this.draft().schemeId) return;
+    if (this.installmentRulesDirty()) {
+      this.pendingSchemeSwitch.set(schemeId);
+      return;
+    }
+    this.applySchemeChange(schemeId);
+  }
+
+  confirmSchemeSwitch(schemeId: string): void {
+    this.pendingSchemeSwitch.set(null);
+    this.installmentRulesDirty.set(false);
+    this.applySchemeChange(schemeId);
+  }
+
+  cancelSchemeSwitch(): void {
+    this.pendingSchemeSwitch.set(null);
+  }
+
+  private applySchemeChange(schemeId: string): void {
+    // Clear previous scheme details immediately so stale values never linger.
+    this.mappedDetails.set(null);
     const ref = this.foundation.policies().find(p => p.schemeId === schemeId);
     this.patchDraft({
       schemeId,
       schemeCode: ref?.schemeCode || 'SCHEME',
       schemeName: ref?.schemeName || schemeId,
-      schemeCategory: ref?.schemeCategory || 'General'
+      schemeCategory: ref?.schemeCategory || ''
     });
+    this.refreshMappedDetails(schemeId);
   }
 
-  hasCategory(cat: string): boolean {
-    return (this.draft().eligibleCategories ?? []).includes(cat);
+  private refreshMappedDetails(schemeId: string): void {
+    const seq = ++this.schemeLoadSeq;
+    const resolved = this.foundation.getMappedSchemeDetails(schemeId);
+    if (seq !== this.schemeLoadSeq) return;
+    this.mappedDetails.set(resolved);
   }
 
-  toggleCategory(cat: string): void {
-    const current = this.draft().eligibleCategories ?? [];
-    const next = current.includes(cat) ? current.filter(c => c !== cat) : [...current, cat];
-    this.patchDraft({ eligibleCategories: next });
-  }
-
-  toggleComponent(key: keyof PolicyFinancialComponents): void {
-    const comp = this.componentsState();
-    this.patchDraft({
-      financialComponents: { ...comp, [key]: { ...comp[key], enabled: !comp[key].enabled } }
-    });
-  }
-
-  setComponentRate(key: keyof PolicyFinancialComponents, value: unknown): void {
-    const comp = this.componentsState();
-    this.patchDraft({
-      financialComponents: { ...comp, [key]: { ...comp[key], rate: Math.max(0, Number(value) || 0) } }
-    });
+  toggleExpandInstallment(index: number): void {
+    this.expandedInstallmentIndex.set(this.expandedInstallmentIndex() === index ? -1 : index);
   }
 
   addInstallment(): void {
     const d = this.draft();
     const seq = d.installmentRules.length + 1;
+    this.installmentRulesDirty.set(true);
     this.patchDraft({
       installmentRules: [...d.installmentRules, createEmptyInstallment(d.policyVersionId, d.schemeId, seq)]
     });
+    this.expandedInstallmentIndex.set(seq - 1);
   }
 
   removeInstallment(index: number): void {
+    this.installmentRulesDirty.set(true);
     const rules = this.draft().installmentRules
       .filter((_, i) => i !== index)
       .map((r, i) => ({ ...r, sequence: i + 1, code: `INST_${i + 1}` }));
     this.patchDraft({ installmentRules: rules });
+    this.expandedInstallmentIndex.set(Math.max(0, index - 1));
   }
 
   updateInstallment(index: number, patch: Partial<SchemeInstallmentRule>): void {
+    this.installmentRulesDirty.set(true);
     const rules = this.draft().installmentRules.map((r, i) => (i === index ? { ...r, ...patch } : r));
     this.patchDraft({ installmentRules: rules });
   }
@@ -849,10 +981,39 @@ export class PaymentPolicyEditorComponent {
     return '';
   }
 
+  calculationBasisText(rule: SchemeInstallmentRule): string {
+    const details = this.mappedDetails();
+    const basis = details?.payoutBasisLabel || 'approved scheme training cost';
+    return `${rule.percentage}% of ${basis}`;
+  }
+
+  docLabels(rule: SchemeInstallmentRule): string {
+    if (!rule.requiredDocuments.length) return 'None specified';
+    return rule.requiredDocuments.map(d => d.label).join(', ');
+  }
+
+  rateDisplayText(row: MappedFinancialComponentRow): string {
+    if (row.state === 'RESOLVED_FROM_IPA') return 'Resolved from the batch’s approved IPA';
+    if (row.state === 'NOT_APPLICABLE') return 'Not applicable';
+    if (row.state === 'MAPPING_UNAVAILABLE') return 'Mapping unavailable';
+    return this.formatRate(row.rateOrCap);
+  }
+
+  formatRate(value: number | null): string {
+    return value === null ? '—' : formatInr(value);
+  }
+
+  payoutBasisText(basis: string): string {
+    if (basis === 'PER_TRAINEE_HOUR') return 'Per Trainee Hour';
+    if (basis === 'OUTCOME_LINKED') return 'Outcome Linked';
+    return 'Fixed Tranche (% of Sanctioned Cost)';
+  }
+
   saveDraft(): void {
     const saved = this.foundation.saveDraftPolicy(this.draft());
     this.draft.set(structuredClone(saved));
     this.mode.set('edit-draft');
+    this.installmentRulesDirty.set(false);
     this.notifications.show({
       type: 'info',
       message: `Draft policy v${saved.versionNumber} saved in preview mode.`
@@ -870,6 +1031,7 @@ export class PaymentPolicyEditorComponent {
     const published = this.foundation.publishPolicy(this.draft());
     this.draft.set(structuredClone(published));
     this.mode.set('view-published');
+    this.installmentRulesDirty.set(false);
     this.notifications.show({
       type: 'info',
       message: `Policy v${published.versionNumber} published in preview mode (live publish activates when backend API is connected).`

@@ -9,6 +9,8 @@ import {
   ClaimRevisionSnapshot,
   ClaimSettlementLineAllocation,
   DeductionCategory,
+  MappedFinancialComponentRow,
+  MappedSchemeDetails,
   PaymentClaimRequest,
   PaymentClaimLine,
   PenaltyCalculationBase,
@@ -63,6 +65,155 @@ export class SchemePaymentFoundationService {
 
   getPolicyById(policyVersionId: string): SchemePaymentPolicyVersion | undefined {
     return this.policies().find(p => p.policyVersionId === policyVersionId);
+  }
+
+  /**
+   * Resolves read-only scheme category, beneficiary groups, and financial component mappings
+   * from verified scheme/IPA configuration. Never falls back to invented rates (e.g. ₹45/hr)
+   * and never turns missing mappings into ₹0.
+   */
+  getMappedSchemeDetails(schemeId: string, previewScenarioId?: string | null): MappedSchemeDetails | null {
+    if (!schemeId) return null;
+    const scenario = previewScenarioId
+      ? this.scenarios().find(s => s.scenarioId === previewScenarioId)
+      : this.scenarios().find(s => s.policy.schemeId === schemeId);
+    const refPolicy = this.policies().find(p => p.schemeId === schemeId);
+    if (!refPolicy) return null;
+
+    const code = refPolicy.schemeCode.toUpperCase();
+    const assignment = scenario?.policy.schemeId === schemeId ? scenario.assignment : undefined;
+    const sanctionReference = assignment?.sanctionReference ?? null;
+
+    if (code === 'SAMARTH') {
+      const components: MappedFinancialComponentRow[] = [
+        {
+          component: 'Training Cost',
+          state: 'RESOLVED_FROM_IPA',
+          rateOrCap: null,
+          unit: 'per trainee-hour',
+          source: 'Resolved from the batch’s approved IPA'
+        },
+        {
+          component: 'Hostel / Boarding Cost',
+          state: 'NOT_APPLICABLE',
+          rateOrCap: null,
+          unit: 'per trainee-day',
+          source: 'Scheme Guidelines (Non-Residential)'
+        },
+        {
+          component: 'Toolkit Cost',
+          state: 'MAPPING_UNAVAILABLE',
+          rateOrCap: null,
+          unit: 'per trainee',
+          source: 'Scheme Component Mapping Pending'
+        },
+        {
+          component: 'Placement Incentive',
+          state: 'NOT_APPLICABLE',
+          rateOrCap: null,
+          unit: 'per placed candidate',
+          source: 'Scheme Guidelines'
+        }
+      ];
+      return {
+        schemeId: refPolicy.schemeId,
+        schemeCode: refPolicy.schemeCode,
+        schemeName: refPolicy.schemeName,
+        schemeCategory: refPolicy.schemeCategory,
+        beneficiaryGroups: refPolicy.eligibleCategories ?? ['SC/ST', 'Women', 'General (Youth)'],
+        payoutBasisLabel: 'Tranche % of IPA-approved training cost',
+        components,
+        hasCategorySpecificRates: false,
+        ipaReference: assignment ? `IPA-${assignment.batchId}` : null,
+        sanctionReference
+      };
+    }
+
+    if (code === 'NARI_SHAKTI') {
+      const components: MappedFinancialComponentRow[] = [
+        {
+          component: 'Training Cost (Category A)',
+          state: 'CATEGORY_RATE',
+          rateOrCap: 46.5,
+          unit: 'per trainee-hour',
+          source: 'Approved Scheme Category Norm',
+          applicability: 'Category A Trades'
+        },
+        {
+          component: 'Training Cost (Category B)',
+          state: 'CATEGORY_RATE',
+          rateOrCap: 42,
+          unit: 'per trainee-hour',
+          source: 'Approved Scheme Category Norm',
+          applicability: 'Category B Trades'
+        },
+        {
+          component: 'Hostel / Boarding Cost',
+          state: 'NOT_APPLICABLE',
+          rateOrCap: null,
+          unit: 'per trainee-day',
+          source: 'Scheme Guidelines (Non-Residential)',
+          applicability: 'All Categories'
+        },
+        {
+          component: 'Toolkit Cost',
+          state: 'SCHEME_RATE',
+          rateOrCap: 1500,
+          unit: 'per trainee',
+          source: 'Scheme Master Component Cap',
+          applicability: 'Eligible Certified Trainees'
+        }
+      ];
+      return {
+        schemeId: refPolicy.schemeId,
+        schemeCode: refPolicy.schemeCode,
+        schemeName: refPolicy.schemeName,
+        schemeCategory: refPolicy.schemeCategory,
+        beneficiaryGroups: refPolicy.eligibleCategories ?? ['Women', 'SHG Members'],
+        payoutBasisLabel: 'Category-wise approved rate & outcome milestones',
+        components,
+        hasCategorySpecificRates: true,
+        ipaReference: assignment ? `IPA-${assignment.batchId}` : null,
+        sanctionReference
+      };
+    }
+
+    // Other schemes (e.g. illustrative test scheme or unmapped backend scheme): never invent ₹45 or ₹0
+    const components: MappedFinancialComponentRow[] = [
+      {
+        component: 'Training Cost',
+        state: 'RESOLVED_FROM_IPA',
+        rateOrCap: null,
+        unit: 'per trainee-hour',
+        source: 'Resolved from the batch’s approved IPA'
+      },
+      {
+        component: 'Hostel / Boarding Cost',
+        state: 'MAPPING_UNAVAILABLE',
+        rateOrCap: null,
+        unit: 'per trainee-day',
+        source: 'Scheme Component Mapping Unavailable'
+      },
+      {
+        component: 'Toolkit Cost',
+        state: 'MAPPING_UNAVAILABLE',
+        rateOrCap: null,
+        unit: 'per trainee',
+        source: 'Scheme Component Mapping Unavailable'
+      }
+    ];
+    return {
+      schemeId: refPolicy.schemeId,
+      schemeCode: refPolicy.schemeCode,
+      schemeName: refPolicy.schemeName,
+      schemeCategory: refPolicy.schemeCategory,
+      beneficiaryGroups: refPolicy.eligibleCategories ?? [refPolicy.schemeCategory || 'General'],
+      payoutBasisLabel: 'Configured installment split on verified sanction',
+      components,
+      hasCategorySpecificRates: false,
+      ipaReference: assignment ? `IPA-${assignment.batchId}` : null,
+      sanctionReference
+    };
   }
 
   getBatchPayments(batchId: string, assignedVersionId?: string | null) {

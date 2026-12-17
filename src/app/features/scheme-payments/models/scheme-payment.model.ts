@@ -321,3 +321,33 @@ export interface SchemePaymentPreviewScenario {
   milestones: readonly BatchPaymentMilestone[];
   claims: readonly PaymentClaimRequest[];
 }
+
+export type FinancialComponentMappingState =
+  | 'SCHEME_RATE'
+  | 'CATEGORY_RATE'
+  | 'RESOLVED_FROM_IPA'
+  | 'NOT_APPLICABLE'
+  | 'MAPPING_UNAVAILABLE';
+
+export interface MappedFinancialComponentRow {
+  component: string;
+  state: FinancialComponentMappingState;
+  /** Verified numeric rate/cap (including verified ₹0), or null when batch/IPA-resolved, N/A, or unavailable. */
+  rateOrCap: number | null;
+  unit: string;
+  source: string;
+  applicability?: string;
+}
+
+export interface MappedSchemeDetails {
+  schemeId: string;
+  schemeCode: string;
+  schemeName: string;
+  schemeCategory: string;
+  beneficiaryGroups: readonly string[];
+  payoutBasisLabel?: string;
+  components: readonly MappedFinancialComponentRow[];
+  hasCategorySpecificRates: boolean;
+  ipaReference?: string | null;
+  sanctionReference?: string | null;
+}

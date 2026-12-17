@@ -45,6 +45,7 @@ import {
   emptyOicForm,
   locationText,
   lookupAction,
+  ssoView,
   statusVariant,
   toCreateRequest,
   oicFormErrors,
@@ -186,7 +187,7 @@ const LIST_PAGE_SIZE = 10;
     @if (addOpen()) {
       <app-modal
         title="Add Department User"
-        subtitle="Enter the person's Rajasthan SSO ID and search. If they have never signed in to ISMS, you can still add them with a role: they become active when they first sign in."
+        subtitle="Enter the person's Rajasthan SSO ID and search. A person already in ISMS shows their ISMS details. A new user (never signed in to ISMS) is looked up in Rajasthan SSO with your SSO session: add them with a role and they become active when they first sign in."
         size="lg"
         [closeOnBackdrop]="false"
         (close)="closeAdd()"
@@ -219,6 +220,10 @@ const LIST_PAGE_SIZE = 10;
         @if (found(); as user) {
           <div class="mt-4 rounded-lg border border-slate-200 p-4">
             @if (user.exists) {
+              <div class="mb-3 flex flex-wrap items-center gap-2">
+                <app-status-badge variant="success">Already in ISMS</app-status-badge>
+                <span class="text-xs text-slate-500">This person has signed in to ISMS before. Details are from their ISMS account.</span>
+              </div>
               <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <app-detail-field label="Name" [value]="user.name" />
                 <app-detail-field label="SSO ID" [value]="user.ssoId" [tabular]="true" />
@@ -228,21 +233,55 @@ const LIST_PAGE_SIZE = 10;
                 <app-detail-field label="SSO designation / department" [value]="joined([user.designation, user.department], ' / ')" />
               </div>
             } @else {
-              <div class="flex items-start gap-3">
-                <app-icon name="clock" size="sm" class="mt-0.5 text-amber-700" />
-                <div class="text-[13px]">
-                  <p class="font-semibold text-slate-800"><span class="tabular-nums">{{ user.ssoId }}</span> has never signed in to ISMS.</p>
-                  <p class="text-slate-600">
-                    @if (user.departmentUserId) {
-                      Already added{{ user.departmentUserRole ? ' with the role ' + roleName(user.departmentUserRole.name) : '' }}. They become active when they first sign in.
-                    } @else {
-                      Choose a role and add them. When they first sign in, they become active with this role. You can map their schemes now.
-                    }
-                  </p>
-                </div>
+              <div class="mb-3 flex flex-wrap items-center gap-2">
+                <app-status-badge variant="info">New user</app-status-badge>
+                <span class="text-xs text-slate-500">
+                  <span class="tabular-nums">{{ user.ssoId }}</span> has never signed in to ISMS.
+                  @if (user.departmentUserId) {
+                    Already added{{ user.departmentUserRole ? ' with the role ' + roleName(user.departmentUserRole.name) : '' }}: they become active when they first sign in.
+                  } @else if (user.canAdd) {
+                    Choose a role and add them: they become active with this role when they first sign in. You can map their schemes now.
+                  }
+                </span>
               </div>
-            }
 
+              @switch (ssoView(user)) {
+                @case ('details') {
+                  <p class="mb-2 text-xs font-semibold text-slate-700">Details from Rajasthan SSO (view only)</p>
+                  @if (user.ssoProfile; as p) {
+                    <div class="grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
+                      <app-detail-field label="Name" [value]="p.name || '-'" />
+                      <app-detail-field label="SSO ID" [value]="p.ssoId || user.ssoId" [tabular]="true" />
+                      <app-detail-field label="User type" [value]="p.userType || '-'" />
+                      <app-detail-field label="Designation" [value]="p.designation || '-'" />
+                      <app-detail-field label="Department" [value]="p.department || '-'" />
+                      <app-detail-field label="Employee number" [value]="p.employeeNumber || '-'" [tabular]="true" />
+                      <app-detail-field label="Official email" [value]="p.officialEmail || '-'" />
+                      <app-detail-field label="Personal email" [value]="p.personalEmail || '-'" />
+                      <app-detail-field label="Mobile" [value]="p.mobile || '-'" [tabular]="true" />
+                      <app-detail-field label="Gender" [value]="p.gender || '-'" />
+                      <app-detail-field label="City / State" [value]="joined([p.city, p.state], ' / ')" />
+                    </div>
+                  }
+                }
+                @case ('not-found') {
+                  <div class="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-[13px] text-rose-800" role="alert">
+                    <app-icon name="close" size="sm" class="mt-0.5" />
+                    <p>{{ user.ssoMessage || 'Rajasthan SSO has no account with this SSO ID.' }} The person cannot be added until the SSO ID is correct.</p>
+                  </div>
+                }
+                @case ('warning') {
+                  <div class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900" role="status">
+                    <app-icon name="clock" size="sm" class="mt-0.5" />
+                    <div>
+                      <p class="font-semibold">Details could not be fetched from Rajasthan SSO.</p>
+                      <p>{{ user.ssoMessage }}</p>
+                      <p class="mt-1 text-xs">You can still add them; check that the SSO ID is correct.</p>
+                    </div>
+                  </div>
+                }
+              }
+            }
             <div class="mt-4 flex flex-wrap items-end justify-end gap-2">
               @switch (action(user)) {
                 @case ('open') {
@@ -254,6 +293,7 @@ const LIST_PAGE_SIZE = 10;
                     <span>Open Scheme & District Map</span>
                   </button>
                 }
+                @case ('none') {}
                 @default {
                   @if (canAdd()) {
                     <div class="w-full sm:w-72">
@@ -541,6 +581,10 @@ export class DepartmentUsersPageComponent {
 
   protected action(user: UserLookup) {
     return lookupAction(user);
+  }
+
+  protected ssoView(user: UserLookup) {
+    return ssoView(user);
   }
 
   protected badge(status: DepartmentUserStatus) {

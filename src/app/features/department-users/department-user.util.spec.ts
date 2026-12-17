@@ -12,10 +12,41 @@ import {
   toOicFormOptions,
   toOicRequest,
   lookupAction,
+  ssoView,
   toCreateRequest,
   toUserLookup,
   upsertOic
 } from './department-user.util';
+
+describe('department user: Rajasthan SSO details of a new user', () => {
+  it('shows the SSO details (view only) and allows the add', () => {
+    const u = toUserLookup({
+      exists: false, ssoid: 'NEW.ONE', ssoStatus: 'Found', ssoMessage: 'Details fetched from Rajasthan SSO.', canAdd: true,
+      ssoProfile: { ssoid: 'NEW.ONE', name: 'Officer 1', designation: 'Scheme OIC', officialEmail: 'o1@example.org', city: 'Jaipur' }
+    });
+    expect(ssoView(u)).toBe('details');
+    expect(u.ssoProfile?.name).toBe('Officer 1');
+    expect(lookupAction(u)).toBe('add-pending');
+  });
+
+  it('stops the add when SSO has no such SSO ID', () => {
+    const u = toUserLookup({ exists: false, ssoid: 'TYPO.ONE', ssoStatus: 'NotFound', ssoMessage: 'No account.', canAdd: false });
+    expect(ssoView(u)).toBe('not-found');
+    expect(lookupAction(u)).toBe('none');
+  });
+
+  it('warns but still allows the add when SSO could not be asked', () => {
+    for (const ssoStatus of ['SessionExpired', 'NoSession', 'Unavailable', 'NotConfigured']) {
+      const u = toUserLookup({ exists: false, ssoid: 'NEW.ONE', ssoStatus, ssoMessage: 'x', canAdd: true });
+      expect(ssoView(u)).toBe('warning');
+      expect(lookupAction(u)).toBe('add-pending');
+    }
+  });
+
+  it('does not show an SSO block for a person already in ISMS', () => {
+    expect(ssoView(toUserLookup({ exists: true, userId: 5, ssoid: 'A.B' }))).toBeNull();
+  });
+});
 
 describe('department user: add by SSO ID', () => {
   const roles = [{ id: 1001, name: 'admin' }];

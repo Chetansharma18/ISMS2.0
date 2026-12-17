@@ -9,6 +9,25 @@ export interface RefItem {
   name: string;
 }
 
+/** What Rajasthan SSO said about a person not in ISMS yet (looked up with the admin's own SSO session). */
+export type SsoStatus = 'Found' | 'NotFound' | 'NoSession' | 'SessionExpired' | 'NotConfigured' | 'Unavailable';
+
+/** The view-only Rajasthan SSO details of a person. */
+export interface SsoProfile {
+  ssoId: string;
+  name: string;
+  designation: string;
+  department: string;
+  employeeNumber: string;
+  userType: string;
+  officialEmail: string;
+  personalEmail: string;
+  mobile: string;
+  gender: string;
+  city: string;
+  state: string;
+}
+
 /** Active | Inactive | Pending (added before the person's first sign-in; becomes active then). */
 export type DepartmentUserStatus = 'Active' | 'Inactive' | 'Pending';
 
@@ -31,6 +50,12 @@ export interface UserLookup {
   departmentUserStatus: DepartmentUserStatus | null;
   departmentUserRole: RefItem | null;
   assignableRoles: RefItem[];
+  /** Not in ISMS yet: what Rajasthan SSO said, its message, and the details it gave. */
+  ssoStatus: SsoStatus | null;
+  ssoMessage: string;
+  ssoProfile: SsoProfile | null;
+  /** False when Rajasthan SSO says the SSO ID does not exist. */
+  canAdd: boolean;
 }
 
 /** A row of the department users list. */
@@ -154,8 +179,11 @@ export function statusVariant(status: DepartmentUserStatus): 'success' | 'warnin
 
 /** What section 1 offers for a looked-up SSO ID. */
 export type LookupAction = 'open' | 'add-existing' | 'add-pending';
-export function lookupAction(u: UserLookup): LookupAction {
-  return u.departmentUserId ? 'open' : u.exists ? 'add-existing' : 'add-pending';
+export type LookupActionOrNone = LookupAction | 'none';
+export function lookupAction(u: UserLookup): LookupActionOrNone {
+  if (u.departmentUserId) return 'open';
+  if (!u.canAdd) return 'none';
+  return u.exists ? 'add-existing' : 'add-pending';
 }
 
 /** The POST body: a role is required for a person not in ISMS yet, optional otherwise. */
@@ -185,8 +213,44 @@ export function toUserLookup(res: unknown): UserLookup {
     departmentUserActive: active,
     departmentUserStatus: hasDept ? toStatus(r['departmentUserStatus'], userId, active ?? false) : null,
     departmentUserRole: toRef(r['departmentUserRole']),
-    assignableRoles: refs(r['assignableRoles'])
+    assignableRoles: refs(r['assignableRoles']),
+    ssoStatus: toSsoStatus(r['ssoStatus']),
+    ssoMessage: text(r['ssoMessage']),
+    ssoProfile: toSsoProfile(r['ssoProfile']),
+    canAdd: r['canAdd'] !== false
   };
+}
+
+const SSO_STATUSES: SsoStatus[] = ['Found', 'NotFound', 'NoSession', 'SessionExpired', 'NotConfigured', 'Unavailable'];
+function toSsoStatus(v: unknown): SsoStatus | null {
+  const s = text(v).toLowerCase();
+  return SSO_STATUSES.find(x => x.toLowerCase() === s) ?? null;
+}
+
+export function toSsoProfile(v: unknown): SsoProfile | null {
+  if (!v || typeof v !== 'object') return null;
+  const r = rec(v);
+  return {
+    ssoId: text(r['ssoid'] ?? r['ssoId'] ?? r['SSOID']),
+    name: text(r['name']),
+    designation: text(r['designation']),
+    department: text(r['department']),
+    employeeNumber: text(r['employeeNumber']),
+    userType: text(r['userType']),
+    officialEmail: text(r['officialEmail']),
+    personalEmail: text(r['personalEmail']),
+    mobile: text(r['mobile']),
+    gender: text(r['gender']),
+    city: text(r['city']),
+    state: text(r['state'])
+  };
+}
+
+/** How the screen shows the SSO answer: details, a stop (no such SSO ID) or a warning (could not check). */
+export function ssoView(u: UserLookup): 'details' | 'not-found' | 'warning' | null {
+  if (u.exists || !u.ssoStatus) return null;
+  if (u.ssoStatus === 'Found') return 'details';
+  return u.ssoStatus === 'NotFound' ? 'not-found' : 'warning';
 }
 
 export function toDepartmentUserRow(raw: unknown, index: number): DepartmentUserRow {

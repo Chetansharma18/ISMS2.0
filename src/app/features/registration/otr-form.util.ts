@@ -689,7 +689,7 @@ export function referenceNumber(records: OtrRecords): string | null {
 
 // ---------------------------------------------------------------- documents
 
-function documentBase(fieldKey: string): string {
+export function documentBase(fieldKey: string): string {
   return fieldKey.endsWith('Doc') ? fieldKey.slice(0, -3) : fieldKey;
 }
 

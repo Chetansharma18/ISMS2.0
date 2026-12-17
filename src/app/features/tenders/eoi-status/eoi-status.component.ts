@@ -17,11 +17,10 @@ import {
 import type { StatusFilterOption } from '../../../shared/components/master-filter-bar/master-filter-bar.component';
 import type { MasterFilterConfig } from '../../../shared/components/master-crud/master-crud.types';
 import { NotificationService } from '../../../core/services/notification.service';
-import { MemoryStoreService } from '../../../core/services/memory-store.service';
 import { isBeforeClosingDate } from '../tender-status/tender-status.util';
 import { OtrReviewComponent } from '../../registration/parts/otr-review.component';
 import { OtrFormDef, OtrRecords } from '../../registration/models/otr-api.model';
-import { documentsFrom, formSteps, initialStepValues, stepFields } from '../../registration/otr-form.util';
+import { documentBase, documentsFrom, formSteps, initialStepValues, stepFields, stepOfField } from '../../registration/otr-form.util';
 import { OtrRegistrationService } from '../../registration/services/otr-registration.service';
 import type { EoiApplyDocument } from '../../eoi/components/scheme-form/eoi-apply.model';
 import { answerText, errorText, formatBytes } from '../../eoi/components/scheme-form/eoi-apply.util';
@@ -62,7 +61,6 @@ const DETAIL_TABS: FilterTab<DetailTab>[] = [
 
 const MAX_APPEAL_FILES = 5;
 const MAX_EOI_EDITS = 3;
-const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
 
 /**
  * EOI Status: the training partner's EOI applications on the backend, with each one's real-time status:
@@ -140,7 +138,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
             @if (app.status !== 'Draft' && !app.decision) {
               @if (canEditSubmitted(app)) {
                 <span class="text-xs font-medium text-slate-600 bg-white px-2.5 py-1 rounded-md border border-[#EADCE2]">
-                  {{ remainingEdits(app) }} of {{ maxEoiEdits }} edits left (till {{ day(app.notice.closingDate) }})
+                  {{ remainingEdits(app) }} of {{ maxEditsFor(app) }} edits left (till {{ day(app.notice.closingDate) }})
                 </span>
                 <button appButton variant="primary" size="sm" type="button" (click)="editSubmittedApplication(app)">
                   <app-icon name="edit" size="sm" />
@@ -152,7 +150,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                 </span>
               } @else if (remainingEdits(app) === 0) {
                 <span class="inline-flex items-center px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
-                  All {{ maxEoiEdits }} edits used
+                  All {{ maxEditsFor(app) }} edits used
                 </span>
               }
             }
@@ -162,6 +160,32 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
             </button>
           </div>
         </div>
+
+        @if (app.status !== 'Draft' && !app.decision && isBeforeDeadline(app)) {
+          <div
+            class="flex items-start gap-2.5 px-4 py-3 rounded-xl border text-xs leading-relaxed"
+            [class.bg-amber-50]="remainingEdits(app) > 0"
+            [class.border-amber-200]="remainingEdits(app) > 0"
+            [class.text-amber-950]="remainingEdits(app) > 0"
+            [class.bg-slate-100]="remainingEdits(app) === 0"
+            [class.border-slate-200]="remainingEdits(app) === 0"
+            [class.text-slate-700]="remainingEdits(app) === 0"
+            role="alert"
+          >
+            <app-icon name="info-circle" size="sm" class="shrink-0 mt-0.5" [class.text-amber-700]="remainingEdits(app) > 0" [class.text-slate-500]="remainingEdits(app) === 0" />
+            <p class="m-0">
+              @if (remainingEdits(app) > 0) {
+                <strong class="font-semibold">Application Editing Notice:</strong>
+                This submitted application can be edited a maximum of <strong>{{ maxEditsFor(app) }} times</strong> before the closing date ({{ day(app.notice.closingDate) }}).
+                <strong>Only documents can be replaced</strong> — registration profile and EOI form details are read-only.
+                You have <strong>{{ remainingEdits(app) }} of {{ maxEditsFor(app) }}</strong> edit attempt{{ remainingEdits(app) === 1 ? '' : 's' }} remaining.
+              } @else {
+                <strong class="font-semibold">Edit Limit Reached:</strong>
+                All <strong>{{ maxEditsFor(app) }} of {{ maxEditsFor(app) }}</strong> allowed edit attempts have been used for this application. No further document replacements are permitted.
+              }
+            </p>
+          </div>
+        }
 
         <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
@@ -439,7 +463,6 @@ export class EoiStatusComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
-  private readonly storage = inject(MemoryStoreService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly applications = signal<EoiStatusApplication[]>([]);
@@ -470,7 +493,6 @@ export class EoiStatusComponent implements OnInit {
   protected readonly detailTabs = DETAIL_TABS;
   protected readonly maxAppealFiles = MAX_APPEAL_FILES;
   protected readonly maxEoiEdits = MAX_EOI_EDITS;
-  private readonly editCounts = signal<Record<string, number>>(this.readEditCounts());
 
   readonly rows = computed(() => this.applications().map(toStatusRow));
   readonly statusFilterOptions = computed<StatusFilterOption[]>(() => {
@@ -593,13 +615,15 @@ export class EoiStatusComponent implements OnInit {
   }
 
   usedEdits(app: EoiStatusApplication): number {
-    const serverCount = (app as unknown as { editCount?: number }).editCount ?? 0;
-    const localCount = this.editCounts()[String(app.id)] ?? 0;
-    return Math.max(serverCount, localCount);
+    return app.editCount ?? 0;
+  }
+
+  maxEditsFor(app: EoiStatusApplication): number {
+    return app.maxEdits ?? MAX_EOI_EDITS;
   }
 
   remainingEdits(app: EoiStatusApplication): number {
-    return Math.max(0, MAX_EOI_EDITS - this.usedEdits(app));
+    return Math.max(0, this.maxEditsFor(app) - this.usedEdits(app));
   }
 
   canEditSubmitted(app: EoiStatusApplication): boolean {
@@ -608,24 +632,14 @@ export class EoiStatusComponent implements OnInit {
 
   editSubmittedApplication(app: EoiStatusApplication): void {
     if (!this.canEditSubmitted(app)) return;
-    const nextUsed = this.usedEdits(app) + 1;
-    const updated = { ...this.editCounts(), [String(app.id)]: nextUsed };
-    this.editCounts.set(updated);
-    this.storage.setItem(EOI_EDIT_COUNTS_KEY, updated);
-    const left = Math.max(0, MAX_EOI_EDITS - nextUsed);
-    this.notifications.info(`Editing application (edit ${nextUsed} of ${MAX_EOI_EDITS}${left > 0 ? `, ${left} remaining` : ', last edit'}).`);
     void this.router.navigate(['/scheme-form'], {
       queryParams: {
         eoiId: app.notice.id,
         refNo: app.notice.refNo,
         edit: '1',
-        returnUrl: `/eoi-status?applicationId=${app.id}`
+        returnUrl: this.router.url
       }
     });
-  }
-
-  private readEditCounts(): Record<string, number> {
-    return this.storage.getItem<Record<string, number>>(EOI_EDIT_COUNTS_KEY) ?? {};
   }
 
   refresh(): void {
@@ -682,6 +696,16 @@ export class EoiStatusComponent implements OnInit {
   viewOtrDocument(fieldKey: string): void {
     const form = this.otrForm();
     const field = form ? formSteps(form).flatMap(stepFields).find(f => f.key === fieldKey) : undefined;
+    const step = form ? stepOfField(form, fieldKey) : undefined;
+    const app = this.selected();
+    if (app && step) {
+      const record = (app.profile as OtrRecords | undefined)?.[step.key];
+      const replacedDocId = Number(record?.[`${documentBase(fieldKey)}DocumentId`]);
+      if (Number.isInteger(replacedDocId) && replacedDocId > 0) {
+        this.openBlob(this.api.document(app.id, replacedDocId));
+        return;
+      }
+    }
     if (!field?.documentType) return;
     const doc = this.profileDocuments()[field.key];
     this.otrApi

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -15,7 +15,7 @@ const doc = (id: number, name: string, category: string | null, uploaded: boolea
   allowedExtensions: ['.pdf'], maxFileSizeMb: 5
 });
 
-function application(uploadedAll: boolean): EoiApplication {
+function application(uploadedAll: boolean, overrides: Partial<EoiApplication> = {}): EoiApplication {
   return {
     id: 3, applicationNo: 'APP-2026-000003', status: 'Draft', isEditable: true,
     notice: {
@@ -35,21 +35,43 @@ function application(uploadedAll: boolean): EoiApplication {
     emd: { amount: 100000, required: true, done: false, prn: null, paidAt: null, mode: 'None', exemptionEligible: false, udyamNumber: null },
     documents: [doc(1, 'Income Proof', null, true), doc(6, 'Annexure-1: Covering Letter', 'Annexure', uploadedAll)],
     missingForSubmit: [], declarationAccepted: false, createdAt: '2026-11-24T10:00:00Z', updatedAt: null, submittedAt: null,
-    dynamicAnswers: null, customFields: []
+    dynamicAnswers: null, customFields: [],
+    editCount: 0, maxEdits: 3,
+    ...overrides
   };
 }
 
 describe('Step4CompletePreviewComponent', () => {
   let fixture: ComponentFixture<Step4CompletePreviewComponent>;
   let state: SchemeFormState;
+  let uploadDocumentSpy: ReturnType<typeof vi.fn>;
+  let completeEditSpy: ReturnType<typeof vi.fn>;
 
-  function setup(uploadedAll: boolean): void {
+  function setup(uploadedAll: boolean, options: { editMode?: boolean; editCount?: number } = {}): void {
+    const app = application(
+      uploadedAll,
+      options.editMode
+        ? { status: 'UnderReview', isEditable: false, editCount: options.editCount ?? 0, maxEdits: 3 }
+        : {}
+    );
+    uploadDocumentSpy = vi.fn(() => of(app));
+    completeEditSpy = vi.fn(() => of({ ...app, editCount: (app.editCount ?? 0) + 1 }));
+    const queryParams = options.editMode ? { eoiId: '1', edit: '1' } : { eoiId: '1' };
+    const queryMap = new Map<string, string>(Object.entries(queryParams));
+
     TestBed.configureTestingModule({
       imports: [Step4CompletePreviewComponent],
       providers: [
         SchemeFormState,
-        { provide: ActivatedRoute, useValue: { queryParams: of({ eoiId: '1' }), snapshot: { queryParamMap: new Map() } } },
-        { provide: EoiApplyService, useValue: { start: () => of(application(uploadedAll)) } },
+        { provide: ActivatedRoute, useValue: { queryParams: of(queryParams), snapshot: { queryParamMap: queryMap } } },
+        {
+          provide: EoiApplyService,
+          useValue: {
+            start: () => of(app),
+            uploadDocument: uploadDocumentSpy,
+            completeEdit: completeEditSpy
+          }
+        },
         { provide: OtrRegistrationService, useValue: { load: () => throwError(() => new Error('no OTR form')) } }
       ]
     });
@@ -90,5 +112,29 @@ describe('Step4CompletePreviewComponent', () => {
     state.declarationAgreed.set(true);
     fixture.detectChanges();
     expect(proceed().disabled).toBe(false);
+  });
+
+  it('shows Replace buttons, hides wizard fee button, and records 1 edit attempt when saving in submitted edit mode', () => {
+    setup(true, { editMode: true, editCount: 0 });
+    const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(state.isSubmittedEditMode()).toBe(true);
+    expect(text()).toContain('Replace');
+    expect(text()).toContain('1 edit attempt will be over');
+    expect(text()).not.toContain('Proceed to Processing Fee');
+
+    const file = new File(['updated'], 'updated-income.pdf', { type: 'application/pdf' });
+    state.stageDocumentReplacement(state.application()!.documents[0], file);
+    state.declarationAgreed.set(true);
+    fixture.detectChanges();
+    expect(state.pendingReplacementCount()).toBe(1);
+    expect(text()).toContain('Statutory Self-Declaration & Undertaking');
+
+    state.saveSubmittedEdit();
+    fixture.detectChanges();
+    expect(uploadDocumentSpy).toHaveBeenCalledWith(3, 1, file);
+    expect(completeEditSpy).toHaveBeenCalledWith(3);
+    expect(state.editCount()).toBe(1);
+    expect(state.remainingEdits()).toBe(2);
+    expect(text()).toContain('1 edit attempt is over');
   });
 });

@@ -778,6 +778,13 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/blacklists',
+    loadComponent: () =>
+      import('./features/blacklist/blacklist-page.component').then(
+        (m) => m.BlacklistPageComponent
+      )
+  },
+  {
     path: 'admin/finance',
     loadComponent: () =>
       import('./features/finance/finance-page.component').then(

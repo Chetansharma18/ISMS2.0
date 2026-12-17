@@ -154,6 +154,8 @@ export const API_ENDPOINTS = {
     SAVE_ANSWERS: endpoint('PUT', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/dynamic-answers`),
     /** Body = the EOI Form's proposal details; `?complete=true` when leaving the step (required fields checked). */
     PROPOSAL_DETAILS: endpoint('PUT', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/proposal-details`),
+    /** multipart: `file`, `label`; answers `{ documentId, fileName, sizeBytes, url }` (the id goes into the EOI Form). */
+    PROPOSAL_FILE: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/proposal-files`),
     /** id = "<applicationId>/<requiredDocumentId>"; multipart: file, comment */
     UPLOAD_DOCUMENT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${String(id).split('/').map(encodeURIComponent).join('/documents/')}`),
     /** id = "<applicationId>/<requiredDocumentId>"; body `{ comment }` */
@@ -417,13 +419,11 @@ export const API_ENDPOINTS = {
    */
   FINANCE: {
     TYPES: endpoint('GET', '/finance/types'),
-    /** GET `?type=scheme|course&search&page&pageSize`: the drafts waiting for approval. */
-    APPROVALS: endpoint('GET', '/finance/approvals'),
-    /** GET `?search&schemeId&status&page&pageSize`. */
+    /** GET `?search&financialYear&schemeId&page&pageSize`: one row per scheme and financial year. */
     SCHEMES: endpoint('GET', '/finance/schemes'),
     SCHEME_FORM: endpoint('GET', '/finance/schemes/form'),
     SCHEME_ADD: endpoint('POST', '/finance/schemes'),
-    /** GET `?search&sectorId&category&status&page&pageSize`. */
+    /** GET `?search&sectorId&category&page&pageSize`. */
     COURSES: endpoint('GET', '/finance/courses'),
     /** GET `?courseId=`: with the chosen course's Course Master delivery. */
     COURSE_FORM: endpoint('GET', '/finance/courses/form'),

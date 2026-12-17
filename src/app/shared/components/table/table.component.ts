@@ -9,7 +9,10 @@ import {
   inject,
   untracked,
   TemplateRef,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  DestroyRef,
+  ElementRef,
+  afterNextRender
 } from '@angular/core';
 import { LoadingService } from '../../../core/http/loading.service';
 import { CommonModule } from '@angular/common';
@@ -18,6 +21,192 @@ import { RouterModule } from '@angular/router';
 import { TableColumn, TableAction, BadgeVariant } from './table.types';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { IconComponent } from '../icon/icon.component';
+export interface ActionLegendEntry {
+  key: string;
+  /** The icon name, or undefined for the Active / Inactive switch. */
+  icon?: string;
+  label: string;
+}
+
+/** What a row icon means when its button carries no name of its own. */
+const DEFAULT_ACTION_LABELS: Record<string, string> = {
+  eye: 'View',
+  edit: 'Edit',
+  trash: 'Delete',
+  download: 'Download',
+  'document-download': 'Download PDF',
+  'users-committee': 'Committee',
+  'arrow-right': 'Continue',
+  refresh: 'Refresh',
+  check: 'Approve',
+  close: 'Reject',
+  send: 'Send',
+  print: 'Print',
+  upload: 'Upload',
+  history: 'History',
+  clock: 'History'
+};
+
+/**
+ * The legend of a table's icon-only buttons, in the order they first appear: one entry per icon, named by
+ * `labels` (screen override), else the button's aria-label, else a short title, else the default for the icon.
+ * Buttons with words need no legend and are skipped; an `app-switch` adds "Active / Inactive".
+ * Icon buttons without a name get the label as their tooltip and screen-reader name.
+ */
+export function collectActionLegend(body: Element, labels: Record<string, string> = {}): ActionLegendEntry[] {
+  const entries: ActionLegendEntry[] = [];
+  const seen = new Set<string>();
+  for (const icon of Array.from(body.querySelectorAll('app-icon[data-icon]'))) {
+    const control = icon.closest<HTMLElement>('button, a');
+    const name = icon.getAttribute('data-icon') ?? '';
+    if (!control || !name || seen.has(name)) continue;
+    // Icon only: no words on the button (a count badge such as "2" is fine).
+    if ((control.textContent ?? '').replace(/\d+/g, '').trim() !== '') continue;
+    const title = (control.getAttribute('title') ?? '').trim();
+    const label =
+      labels[name] ||
+      (control.getAttribute('aria-label') ?? '').trim() ||
+      (title.length <= 24 ? title : '') ||
+      DEFAULT_ACTION_LABELS[name];
+    if (!label) continue;
+    if (!control.getAttribute('title') && !control.getAttribute('aria-label')) {
+      control.setAttribute('title', label);
+      control.setAttribute('aria-label', label);
+    }
+    seen.add(name);
+    entries.push({ key: name, icon: name, label });
+  }
+  if (body.querySelector('app-switch')) entries.push({ key: '$switch', label: labels['$switch'] || 'Active / Inactive' });
+  return entries;
+}
+
+export interface TablePins {
+  /** Columns pinned on the left (0, 1 or 2). */
+  left: number;
+  /** The last (Action) column is pinned on the right. */
+  right: boolean;
+  /** Left offset of the second pinned column: the first column's width. */
+  offset: number;
+  /** Columns are scrolled under the left / right pinned area (shows its edge shadow). */
+  shadowLeft: boolean;
+  shadowRight: boolean;
+}
+
+export const NO_PINS: TablePins = { left: 0, right: false, offset: 0, shadowLeft: false, shadowRight: false };
+
+/** A second column wider than this is not pinned (it would take too much of the scrolling area). */
+const MAX_PINNED_SECOND_PX = 300;
+/** Below this viewport width only the left columns are pinned. */
+const MIN_RIGHT_PIN_VIEWPORT_PX = 640;
+
+/** The last column holds the row buttons: an action column, or one keyed / labelled "action(s)". */
+export function isActionColumn(col: TableColumn | undefined): boolean {
+  if (!col) return false;
+  return col.type === 'action' || /action/i.test(col.key) || /^actions?$/i.test((col.label ?? '').trim());
+}
+
+/**
+ * Which columns to pin while a table is wider than its frame: S. No. and the second column (the record's reference)
+ * on the left, the Action column on the right, so the record and its buttons stay in view. Nothing is pinned when the
+ * table fits, has three columns or fewer, or `enabled` is false.
+ */
+export function tablePins(m: {
+  enabled: boolean;
+  columns: TableColumn[];
+  widths: number[];
+  scrollLeft: number;
+  scrollWidth: number;
+  clientWidth: number;
+  viewportWidth: number;
+}): TablePins {
+  const overflowing = m.scrollWidth > m.clientWidth + 1;
+  if (!m.enabled || !overflowing || m.columns.length <= 3 || m.widths.length !== m.columns.length) return NO_PINS;
+  const left = (m.widths[1] ?? Infinity) <= MAX_PINNED_SECOND_PX ? 2 : 1;
+  const right = isActionColumn(m.columns[m.columns.length - 1]) && m.viewportWidth >= MIN_RIGHT_PIN_VIEWPORT_PX;
+  return {
+    left,
+    right,
+    // Floored so the second pinned cell overlaps the first by a fraction of a pixel instead of leaving a gap.
+    offset: Math.floor(m.widths[0] ?? 0),
+    shadowLeft: m.scrollLeft > 0,
+    shadowRight: right && m.scrollLeft + m.clientWidth < m.scrollWidth - 1
+  };
+}
+
+export interface ColumnFit {
+  /** Every value is one short token (code, number, date, single word): keep it on one line. */
+  nowrap: boolean;
+  /**
+   * Minimum width in px (0: none) for columns of longer text: wide enough to show a value of up to ~50 characters
+   * (a scheme name with its NEW tag) on one line, capped at 360px so long descriptions wrap instead of stretching.
+   */
+  minWidth: number;
+  /** The values are all shorter than the header: let the header wrap so the column does not stay wide for nothing. */
+  headerWraps: boolean;
+}
+
+const MAX_TOKEN = 32;
+/** Average width of a 13px Inter character, plus the cell's 28px side padding. */
+const CHAR_PX = 7.5;
+const CELL_PADDING_PX = 28;
+const MAX_MIN_WIDTH_PX = 360;
+const SHORT_TEXT = 24;
+
+/** The text of each body cell by column key, from rendered rows (filler rows and the empty row are skipped). */
+export function readCellTexts(body: Element, columns: TableColumn[]): Record<string, string[]> {
+  const texts: Record<string, string[]> = Object.fromEntries(columns.map(c => [c.key, [] as string[]]));
+  for (const row of Array.from(body.querySelectorAll(':scope > tr'))) {
+    if (row.getAttribute('aria-hidden') === 'true') continue;
+    const cells = Array.from(row.children).filter(c => c.tagName === 'TD');
+    if (cells.length !== columns.length) continue;
+    cells.forEach((cell, i) => texts[columns[i].key].push((cell.textContent ?? '').replace(/\s+/g, ' ').trim()));
+  }
+  return texts;
+}
+
+/**
+ * Sizes the columns from what they hold on the current page. Without it the browser gives short values
+ * ("5", "Yes") the full width of a long header and squeezes long text (names, descriptions) into a few words per line.
+ * Columns the screen sized itself (`width`) keep their size.
+ */
+export function fitColumns(
+  columns: TableColumn[],
+  rows: unknown[],
+  textOf: (row: any, col: TableColumn) => string
+): Record<string, ColumnFit> {
+  return fitColumnTexts(columns, Object.fromEntries(columns.map(col => [col.key, rows.map(r => textOf(r, col) ?? '')])));
+}
+
+/** fitColumns on the text each column's cells show (by column key). */
+export function fitColumnTexts(columns: TableColumn[], textsByKey: Record<string, string[]>): Record<string, ColumnFit> {
+  const fit: Record<string, ColumnFit> = {};
+  for (const col of columns) {
+    const texts = (textsByKey[col.key] ?? []).map(t => t.replace(/\s+/g, ' ').trim()).filter(t => t !== '' && t !== '-');
+    const longest = texts.reduce((n, t) => Math.max(n, t.length), 0);
+    // One line when every value is a short phrase ("v2 Current", "12/12/2026", "Yes") or one token (a code);
+    // cells with no text (icon buttons, switches) too. Longer text wraps.
+    const nowrap = texts.every(t => t.length <= SHORT_TEXT || (!/\s/.test(t) && t.length <= MAX_TOKEN));
+    const minWidth = col.width || nowrap || longest <= SHORT_TEXT
+      ? 0
+      : Math.min(MAX_MIN_WIDTH_PX, Math.round(longest * CHAR_PX + CELL_PADDING_PX));
+    const label = (col.label ?? '').trim();
+    const headerWraps = /\s/.test(label) && label.length > 10 && longest < label.length && col.type !== 'action';
+    fit[col.key] = { nowrap, minWidth, headerWraps };
+  }
+  return fit;
+}
+
+/** The row's View control (the eye button) outside the given cell, or null when the row has none. */
+export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
+  const row = cell.closest('tr');
+  if (!row) return null;
+  for (const icon of Array.from(row.querySelectorAll('app-icon[data-icon="eye"]'))) {
+    const control = icon.closest<HTMLElement>('button, a');
+    if (control && !cell.contains(control) && !(control as HTMLButtonElement).disabled) return control;
+  }
+  return null;
+}
+
 @Component({
   selector: 'app-table',
   standalone: true,
@@ -47,16 +236,21 @@ import { IconComponent } from '../icon/icon.component';
       }
 
       <!-- Main Responsive Table Container -->
-      <div class="overflow-x-auto bg-white">
+      <div class="overflow-x-auto bg-white" data-table-scroller>
         <table class="table table-auto w-full text-left border-collapse text-[13px] bg-white">
           <!-- Themed Table Header -->
           <thead>
             <tr class="bg-[#F6E7EC] text-[#7C0E44] text-[13.5px] font-semibold select-none border-b border-[#EADCE2]">
-              @for (col of columns; track col.key; let last = $last) {
+              @for (col of columns; track col.key; let last = $last; let ci = $index) {
                 <th
-                  class="h-12 px-3.5 select-none whitespace-nowrap"
+                  class="h-12 px-3.5 select-none"
+                  [style.min-width.px]="columnFit()[col.key]?.minWidth || null"
+                  [class]="pinClass(ci, last)"
+                  [style.left.px]="pinLeft(ci)"
+                  [style.right.px]="pinRight(last)"
                   [ngClass]="[
                     col.width || '',
+                    columnFit()[col.key]?.headerWraps ? 'whitespace-normal leading-tight' : 'whitespace-nowrap',
                     (col.headerAlign || col.align) === 'center' ? 'text-center' : (col.headerAlign || col.align) === 'right' ? 'text-right' : 'text-left',
                     !last ? 'border-r border-[#EADCE2]' : '',
                     col.headerClass || ''
@@ -90,7 +284,14 @@ import { IconComponent } from '../icon/icon.component';
               @for (r of skeletonRows(); track r) {
                 <tr class="h-12 bg-white animate-pulse" aria-hidden="true">
                   @for (col of columns; track col.key; let c = $index; let last = $last) {
-                    <td class="px-3.5" [class.border-r]="!last" [class.border-[#EADCE2]]="!last">
+                    <td
+                      class="px-3.5"
+                      [class.border-r]="!last"
+                      [class.border-[#EADCE2]]="!last"
+                      [class]="pinClass(c, last)"
+                      [style.left.px]="pinLeft(c)"
+                      [style.right.px]="pinRight(last)"
+                    >
                       <div
                         class="h-3 rounded bg-slate-100"
                         [class.mx-auto]="col.align === 'center'"
@@ -109,12 +310,18 @@ import { IconComponent } from '../icon/icon.component';
                   [ngClass]="rowClass ? rowClass(item, idx) : ''"
                   (click)="rowClick.emit(item)"
                 >
-                  @for (col of columns; track col.key; let last = $last) {
+                  @for (col of columns; track col.key; let last = $last; let ci = $index) {
                     <td
                       class="px-3.5 text-[13px]"
+                      [class]="pinClass(ci, last)"
+                      [style.left.px]="pinLeft(ci)"
+                      [style.right.px]="pinRight(last)"
+                      [class.app-table-view-cell]="ci === 1 && columns.length > 2"
+                      (click)="ci === 1 && columns.length > 2 && openRowView($event)"
                       [ngClass]="[
                         col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left',
                         !last ? 'border-r border-[#EADCE2]' : '',
+                        columnFit()[col.key]?.nowrap ? 'whitespace-nowrap app-cell-oneline' : '',
                         getCellClass(col, item)
                       ]"
                     >
@@ -223,6 +430,26 @@ import { IconComponent } from '../icon/icon.component';
         </table>
       </div>
 
+      <!-- Legend of the icon-only row buttons, built from the buttons the rows actually show -->
+      @if (actionLegend && legend().length > 0 && !showFiller()) {
+        <div class="px-4 py-2 bg-white border-t border-[#EADCE2] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-slate-500 select-none" aria-label="What the action buttons do">
+          <span class="font-semibold text-slate-600">Actions:</span>
+          @for (entry of legend(); track entry.key) {
+            <span class="inline-flex items-center gap-1.5">
+              @if (entry.icon) {
+                <app-icon [name]="$any(entry.icon)" size="sm" class="text-[#7C0E44]" />
+              } @else {
+                <!-- drawn like app-switch's default (on) look -->
+                <span class="relative inline-block w-6 h-3.5 rounded-full bg-emerald-600" aria-hidden="true">
+                  <span class="absolute right-0.5 top-0.5 w-2.5 h-2.5 rounded-full bg-white"></span>
+                </span>
+              }
+              <span>{{ entry.label }}</span>
+            </span>
+          }
+        </div>
+      }
+
       <!-- Table Pagination Bar (shown only when entries exceed pageSize, i.e. > 10) -->
       @if (pagination && totalCount() > pageSize) {
         <div class="px-4 py-2.5 bg-white border-t border-[#EADCE2] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#625663] select-none font-sans">
@@ -279,7 +506,32 @@ import { IconComponent } from '../icon/icon.component';
 export class TableComponent {
   readonly Math = Math;
 
-  @Input({ required: true }) columns: TableColumn[] = [];
+  private readonly _columns = signal<TableColumn[]>([]);
+  @Input({ required: true }) set columns(value: TableColumn[]) {
+    this._columns.set(value || []);
+  }
+  get columns(): TableColumn[] {
+    return this._columns();
+  }
+
+  /** Per column: one-line codes, a minimum width for long text, wrapping headers over short values (see fitColumns). */
+  protected readonly columnFit = computed(() => {
+    const measured = this.measuredText();
+    // The rendered cell text when read (covers custom templates: "v2 Current"), else the data before the first render.
+    return measured
+      ? fitColumnTexts(this._columns(), measured)
+      : fitColumns(this._columns(), this.paginatedData(), (row, col) => this.cellText(row, col));
+  });
+  /** Text of each rendered cell by column key, read from the DOM after each render of the rows. */
+  private readonly measuredText = signal<Record<string, string[]> | null>(null);
+
+  /** The text a cell shows, for measuring: the formatted value, or the raw value under a custom template. */
+  private cellText(item: any, col: TableColumn): string {
+    if (col.type === 'action' || col.type === 'status' || col.type === 'badge') return '';
+    const raw = this.getRawValue(item, col.key);
+    if (col.format) return col.format(raw, item, 0);
+    return raw == null || typeof raw === 'object' ? '' : String(raw);
+  }
 
   // Use a setter to update an internal signal so computed properties re-evaluate when data changes
   private _dataSignal = signal<any[]>([]);
@@ -349,6 +601,114 @@ export class TableComponent {
     if (typeof value === 'number' && value >= 1) this.currentPage.set(value);
   }
   @Output() pageChange = new EventEmitter<number>();
+
+  /** Show the "Actions:" legend under the table (on by default; it only appears when rows have icon-only buttons). */
+  @Input() actionLegend = true;
+  /** Rename a legend entry by icon name, when an icon means something specific here: `{ 'users-committee': 'Manage Committee' }`. */
+  @Input() actionLabels: Record<string, string> = {};
+
+  /** The legend entries, read from the rendered rows (see collectActionLegend). */
+  protected readonly legend = signal<ActionLegendEntry[]>([]);
+  private readonly host = inject(ElementRef<HTMLElement>);
+
+  /** Pin S. No. + the second column on the left and the Action column on the right while the table scrolls sideways. */
+  @Input() pinColumns = true;
+
+  /** What is pinned now (only while the table is wider than its frame), measured from the rendered table. */
+  protected readonly pins = signal<TablePins>(NO_PINS);
+
+  /** Classes of a pinned header / body cell: sticky, plus a shadow on the inner edge while columns scroll under it. */
+  protected pinClass(index: number, last: boolean): string {
+    const p = this.pins();
+    if (index < p.left) {
+      const edge = index === p.left - 1;
+      return `app-pin${edge ? ' app-pin-edge-left' : ''}${edge && p.shadowLeft ? ' app-pin-shadow' : ''}`;
+    }
+    if (last && p.right) return `app-pin app-pin-edge-right${p.shadowRight ? ' app-pin-shadow' : ''}`;
+    return '';
+  }
+
+  protected pinLeft(index: number): number | null {
+    const p = this.pins();
+    return index < p.left ? (index === 0 ? 0 : p.offset) : null;
+  }
+
+  protected pinRight(last: boolean): number | null {
+    return last && this.pins().right ? 0 : null;
+  }
+
+  private measurePins(scroller: HTMLElement): void {
+    const firstRow = scroller.querySelector('thead tr');
+    const widths = firstRow ? Array.from(firstRow.children).map(th => (th as HTMLElement).getBoundingClientRect().width) : [];
+    const next = tablePins({
+      enabled: this.pinColumns,
+      columns: this._columns(),
+      widths,
+      scrollLeft: scroller.scrollLeft,
+      scrollWidth: scroller.scrollWidth,
+      clientWidth: scroller.clientWidth,
+      viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1024
+    });
+    const p = this.pins();
+    if (next.left !== p.left || next.right !== p.right || next.offset !== p.offset || next.shadowLeft !== p.shadowLeft || next.shadowRight !== p.shadowRight) {
+      this.pins.set(next);
+    }
+  }
+
+  constructor() {
+    let observer: MutationObserver | null = null;
+    let resize: ResizeObserver | null = null;
+    let scroller: HTMLElement | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onScroll = () => scroller && this.measurePins(scroller);
+    const refresh = () => {
+      timer = null;
+      if (scroller) this.measurePins(scroller);
+      const body = this.host.nativeElement.querySelector('tbody');
+      if (!body) return;
+      const texts = readCellTexts(body, this._columns());
+      const hasRows = Object.values(texts).some(list => list.length > 0);
+      const previous = this.measuredText();
+      if (!hasRows) {
+        if (previous !== null) this.measuredText.set(null);
+      } else if (!previous || JSON.stringify(previous) !== JSON.stringify(texts)) {
+        this.measuredText.set(texts);
+      }
+      const next = collectActionLegend(body, this.actionLabels);
+      const current = this.legend();
+      if (next.length !== current.length || next.some((e, i) => e.key !== current[i].key || e.label !== current[i].label)) {
+        this.legend.set(next);
+      }
+    };
+    const schedule = () => {
+      if (timer === null) timer = setTimeout(refresh, 50);
+    };
+    afterNextRender(() => {
+      scroller = this.host.nativeElement.querySelector('[data-table-scroller]');
+      if (scroller) {
+        scroller.addEventListener('scroll', onScroll, { passive: true });
+        if (typeof ResizeObserver !== 'undefined') {
+          resize = new ResizeObserver(schedule);
+          resize.observe(scroller);
+          const table = scroller.querySelector('table');
+          if (table) resize.observe(table);
+        }
+      }
+      const body = this.host.nativeElement.querySelector('tbody');
+      if (!body || typeof MutationObserver === 'undefined') return;
+      observer = new MutationObserver(schedule);
+      observer.observe(body, {
+        childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'data-icon']
+      });
+      schedule();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      observer?.disconnect();
+      resize?.disconnect();
+      scroller?.removeEventListener('scroll', onScroll);
+      if (timer !== null) clearTimeout(timer);
+    });
+  }
 
   @Output() rowClick = new EventEmitter<any>();
   @Output() actionClick = new EventEmitter<{ action: string; row: any }>();
@@ -537,6 +897,21 @@ export class TableComponent {
 
   getTrackBy(item: any, index: number): any {
     return item?.id ?? item?.referenceNo ?? item?.eoiRefNo ?? index;
+  }
+
+  /**
+   * Second column click: does what the row's View (eye) button does, so every table opens a record from its
+   * second column too. Rows without a View button, and clicks on a link or button already in the cell, are left alone.
+   * The look (pointer, underline on hover) is in styles.css, shown only on rows that have a View button.
+   */
+  openRowView(event: MouseEvent): void {
+    const cell = event.currentTarget as HTMLElement | null;
+    const target = event.target as HTMLElement | null;
+    if (!cell || target?.closest('a, button, input, select, textarea, label')) return;
+    const control = findRowViewControl(cell);
+    if (!control) return;
+    event.stopPropagation();
+    control.click();
   }
 
   onLinkClick(col: TableColumn, item: any, event: MouseEvent): void {

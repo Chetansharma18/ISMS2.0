@@ -47,6 +47,17 @@ export interface EoiFormOptions {
   dynamicForms?: EoiOption[] | null;
   /** Active Scheme Category Master entries. */
   schemeCategories?: EoiOption[] | null;
+  /** The Financial Year dropdown ("2026-27"), oldest first. */
+  financialYears?: string[] | null;
+  /** The EMD and processing fee of each Scheme Finance (Finance Master), per scheme and financial year. */
+  schemeFinances?: EoiSchemeFinanceOption[] | null;
+}
+
+export interface EoiSchemeFinanceOption {
+  schemeId: number;
+  financialYear: string;
+  emdAmount: number;
+  processFee: number;
 }
 
 export interface EoiListItem {
@@ -118,6 +129,8 @@ export interface EoiDetail {
   publishedDate: string | null;
   closingDate: string | null;
   durationYears: number | null;
+  /** "2026-27": its Scheme Finance gives the EMD and processing fee. Null on an older EOI or an early draft. */
+  financialYear?: string | null;
   emdFee: number;
   processFee: number;
   isFeeExempted: boolean;
@@ -164,8 +177,8 @@ export interface EoiSaveRequest {
   publishedDate: string | null;
   closingDate: string | null;
   durationYears: number | null;
-  emdFee: number | null;
-  processFee: number | null;
+  /** The EMD and processing fee are taken by the backend from this year's Scheme Finance. */
+  financialYear: string | null;
   isFeeExempted: boolean;
   saveAsDraft: boolean;
   requiredDocuments: EoiRequiredDocumentInput[];

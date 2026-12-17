@@ -5,6 +5,7 @@ import {
   acceptOf,
   answerErrors,
   answerText,
+  completedApplySteps,
   formatsOf,
   initialAnswers,
   noticeHeader,
@@ -114,5 +115,28 @@ describe('eoi-apply.util', () => {
       documents: [doc(1, 'Income Proof', null, true, false), doc(2, 'PAN', null, false, false)]
     } as unknown as EoiApplication;
     expect(pendingBeforeFees(app)).toEqual(['Complete: Bank Details.', 'Upload the mandatory document: Income Proof.']);
+  });
+
+  it('marks only the steps the backend reports as done', () => {
+    const app = (done: Record<string, boolean>, extra: Partial<EoiApplication> = {}) => ({
+      status: 'Draft',
+      declarationAccepted: false,
+      documents: [],
+      processFee: { required: true, done: false },
+      emd: { required: true, done: false },
+      steps: ['organisation', 'authorized-person', 'bank-details', 'proposal-details', 'documents']
+        .map(key => ({ key, title: key, completed: !!done[key] })),
+      ...extra
+    }) as unknown as EoiApplication;
+    const profile = { organisation: true, 'authorized-person': true, 'bank-details': true };
+
+    expect(completedApplySteps(null)).toEqual([]);
+    // The EOI Form not finished: steps after it are not shown as done just because they come later.
+    expect(completedApplySteps(app({ ...profile, documents: true }))).toEqual([1, 3]);
+    expect(completedApplySteps(app({ ...profile, 'proposal-details': true, documents: true }))).toEqual([1, 2, 3]);
+    const all = { ...profile, 'proposal-details': true, documents: true };
+    expect(completedApplySteps(app(all, { processFee: { required: true, done: true } as EoiApplication['processFee'] })))
+      .toEqual([1, 2, 3, 4, 5]);
+    expect(completedApplySteps(app(all, { status: 'Submitted' }))).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 });

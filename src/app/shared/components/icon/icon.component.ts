@@ -28,7 +28,8 @@ const SIZE_CLASS: Record<IconSize, string> = {
   selector: 'app-icon',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'inline-flex shrink-0' },
+  // data-icon: lets the table find a row's View (eye) button even when the icon name is bound.
+  host: { class: 'inline-flex shrink-0', '[attr.data-icon]': 'name()' },
   template: `
     @if (solid()) {
       <svg [class]="sizeClass()" [attr.viewBox]="solidDef().viewBox" fill="currentColor" aria-hidden="true">

@@ -6,6 +6,7 @@ import { SchemeFormState } from '../scheme-form.state';
 import {
   BUSINESS_ACTIVITIES,
   ID_PROOF_TYPES,
+  MAX_RESIDENTIAL_CAPACITY,
   MAX_ROWS,
   ProposalRowList,
   ProposalSection,
@@ -63,6 +64,11 @@ const YES_NO = ['Yes', 'No'];
               (valueChange)="org('isBlacklisted', toFlag($event))"
               [invalid]="!!err('organisation.isBlacklisted')"
             />
+          </app-form-field>
+          <app-form-field label="Net Worth (₹)" id="pd-org-networth" [required]="true" hint="As per the latest audited balance sheet." [error]="err('organisation.netWorth')">
+            <input appInput size="sm" id="pd-org-networth" type="number" step="0.01" inputmode="decimal" class="w-full tabular-nums"
+              [ngModel]="p.organisation.netWorth" (ngModelChange)="org('netWorth', $event)"
+              [invalid]="!!err('organisation.netWorth')" />
           </app-form-field>
           @if (p.organisation.isBlacklisted === true) {
             <div class="md:col-span-2">
@@ -210,11 +216,39 @@ const YES_NO = ['Yes', 'No'];
                   <app-dropdown size="sm" [inputId]="'pd-tc-' + i + '-lab'" [options]="yesNo" [value]="flagText(row.labAvailable)"
                     (valueChange)="rowField('trainingCentres', i, 'labAvailable', toFlag($event))" [invalid]="!!err('trainingCentres[' + i + '].labAvailable')" />
                 </app-form-field>
-                <div class="md:col-span-2 lg:col-span-4">
-                  <app-form-field label="Address" [id]="'pd-tc-' + i + '-address'" [required]="true" [error]="err('trainingCentres[' + i + '].address')">
-                    <input appInput size="sm" maxlength="500" class="w-full" [id]="'pd-tc-' + i + '-address'"
-                      [ngModel]="row.address" (ngModelChange)="rowField('trainingCentres', i, 'address', $event)" [invalid]="!!err('trainingCentres[' + i + '].address')" />
+                <div class="md:col-span-2">
+                  <app-form-field label="Full Address" [id]="'pd-tc-' + i + '-address'" [required]="true" [error]="err('trainingCentres[' + i + '].address')">
+                    <textarea appInput rows="2" maxlength="500" class="w-full" [id]="'pd-tc-' + i + '-address'"
+                      [ngModel]="row.address" (ngModelChange)="rowField('trainingCentres', i, 'address', $event)" [invalid]="!!err('trainingCentres[' + i + '].address')"></textarea>
                   </app-form-field>
+                </div>
+                <div class="md:col-span-2">
+                  <app-form-field label="Nearest Landmark" [id]="'pd-tc-' + i + '-landmark'" [required]="true" [error]="err('trainingCentres[' + i + '].nearestLandmark')">
+                    <input appInput size="sm" maxlength="200" class="w-full" [id]="'pd-tc-' + i + '-landmark'"
+                      [ngModel]="row.nearestLandmark" (ngModelChange)="rowField('trainingCentres', i, 'nearestLandmark', $event)" [invalid]="!!err('trainingCentres[' + i + '].nearestLandmark')" />
+                  </app-form-field>
+                </div>
+                <div class="md:col-span-2 lg:col-span-4 pt-1">
+                  <p class="mb-2 text-[11.5px] font-semibold text-slate-600">Residential Facility (if applicable)</p>
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-4">
+                    <div class="md:col-span-2">
+                      <app-form-field label="Address of Residential Facility" [id]="'pd-tc-' + i + '-resaddr'" [error]="err('trainingCentres[' + i + '].residentialAddress')">
+                        <textarea appInput rows="2" maxlength="500" class="w-full" [id]="'pd-tc-' + i + '-resaddr'"
+                          [ngModel]="row.residentialAddress" (ngModelChange)="rowField('trainingCentres', i, 'residentialAddress', $event)"
+                          [invalid]="!!err('trainingCentres[' + i + '].residentialAddress')"></textarea>
+                      </app-form-field>
+                    </div>
+                    <app-form-field label="Capacity (Boys)" [id]="'pd-tc-' + i + '-resboys'" [error]="err('trainingCentres[' + i + '].residentialCapacityBoys')">
+                      <input appInput size="sm" type="number" min="0" [max]="maxResidential" step="1" class="w-full tabular-nums" [id]="'pd-tc-' + i + '-resboys'"
+                        [ngModel]="row.residentialCapacityBoys" (ngModelChange)="rowField('trainingCentres', i, 'residentialCapacityBoys', $event)"
+                        [invalid]="!!err('trainingCentres[' + i + '].residentialCapacityBoys')" />
+                    </app-form-field>
+                    <app-form-field label="Capacity (Girls)" [id]="'pd-tc-' + i + '-resgirls'" [error]="err('trainingCentres[' + i + '].residentialCapacityGirls')">
+                      <input appInput size="sm" type="number" min="0" [max]="maxResidential" step="1" class="w-full tabular-nums" [id]="'pd-tc-' + i + '-resgirls'"
+                        [ngModel]="row.residentialCapacityGirls" (ngModelChange)="rowField('trainingCentres', i, 'residentialCapacityGirls', $event)"
+                        [invalid]="!!err('trainingCentres[' + i + '].residentialCapacityGirls')" />
+                    </app-form-field>
+                  </div>
                 </div>
               </div>
             </div>
@@ -263,10 +297,25 @@ const YES_NO = ['Yes', 'No'];
                   <input appInput size="sm" type="number" min="0" step="1" class="w-full tabular-nums" [id]="'pd-tp-' + i + '-placed'"
                     [ngModel]="row.placed" (ngModelChange)="rowField('trainingPlacements', i, 'placed', $event)" [invalid]="!!err('trainingPlacements[' + i + '].placed')" />
                 </app-form-field>
-                <app-form-field label="Placement Proofs" [id]="'pd-tp-' + i + '-proof'" [required]="true" [error]="err('trainingPlacements[' + i + '].proofCount')">
-                  <input appInput size="sm" type="number" min="0" step="1" class="w-full tabular-nums" [id]="'pd-tp-' + i + '-proof'"
-                    [ngModel]="row.proofCount" (ngModelChange)="rowField('trainingPlacements', i, 'proofCount', $event)" [invalid]="!!err('trainingPlacements[' + i + '].proofCount')" />
-                </app-form-field>
+                <div class="md:col-span-2 lg:col-span-5">
+                  <app-form-field label="Supporting Proof of Placement (PDF, JPG or PNG, up to 25 MB)" [required]="true" [error]="err('trainingPlacements[' + i + '].proofDocumentId')">
+                    <input #proofPicker type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png" (change)="pickProof(i, $event)" />
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button appButton variant="outline" size="sm" type="button" [loading]="state.uploadingProof() === i"
+                        [disabled]="state.uploadingProof() !== null" (click)="proofPicker.click()">
+                        <app-icon name="paperclip" size="sm" /><span>{{ row.proofDocumentId ? 'Replace File' : 'Attach File' }}</span>
+                      </button>
+                      @if (row.proofDocumentId) {
+                        <button appButton variant="ghost" size="sm" type="button" (click)="state.viewPlacementProof(i)">
+                          <app-icon name="eye" size="sm" /><span class="truncate max-w-[220px]">{{ row.proofFileName || 'View file' }}</span>
+                        </button>
+                        <button appButton variant="ghost" size="sm" iconOnly type="button" title="Remove file" aria-label="Remove file" (click)="state.removePlacementProof(i)">
+                          <app-icon name="trash" size="sm" />
+                        </button>
+                      }
+                    </div>
+                  </app-form-field>
+                </div>
               </div>
             </div>
           } @empty {
@@ -297,8 +346,14 @@ const YES_NO = ['Yes', 'No'];
                   <app-dropdown size="sm" [inputId]="'pd-ap-' + i + '-year'" [options]="planYears()" [value]="row.year ?? ''"
                     (valueChange)="rowField('actionPlan', i, 'year', $event)" [invalid]="!!err('actionPlan[' + i + '].year')" />
                 </app-form-field>
-                <app-form-field label="District" [id]="'pd-ap-' + i + '-district'" [required]="true" [error]="err('actionPlan[' + i + '].district')">
-                  <ng-container *ngTemplateOutlet="district; context: { list: 'actionPlan', i: i, value: row.district, id: 'pd-ap-' + i + '-district' }" />
+                <app-form-field label="Proposed Districts" [id]="'pd-ap-' + i + '-district'" [required]="true" [error]="err('actionPlan[' + i + '].district')">
+                  @if (state.districtOptions().length) {
+                    <app-dropdown size="sm" multiple searchable [inputId]="'pd-ap-' + i + '-district'" [options]="state.districtOptions()" [values]="splitList(row.district)"
+                      (valuesChange)="rowField('actionPlan', i, 'district', $event.join(', '))" [invalid]="!!err('actionPlan[' + i + '].district')" />
+                  } @else {
+                    <input appInput size="sm" maxlength="1000" class="w-full" [id]="'pd-ap-' + i + '-district'" placeholder="Jaipur, Ajmer"
+                      [ngModel]="row.district" (ngModelChange)="rowField('actionPlan', i, 'district', $event)" [invalid]="!!err('actionPlan[' + i + '].district')" />
+                  }
                 </app-form-field>
                 <app-form-field label="No. of SDCs" [id]="'pd-ap-' + i + '-sdc'" [required]="true" [error]="err('actionPlan[' + i + '].sdcCount')">
                   <input appInput size="sm" type="number" min="1" max="100" step="1" class="w-full tabular-nums" [id]="'pd-ap-' + i + '-sdc'"
@@ -329,9 +384,13 @@ const YES_NO = ['Yes', 'No'];
                   <app-dropdown size="sm" [inputId]="'pd-ap-' + i + '-res'" [options]="residentialTypes" [value]="row.residentialType ?? ''"
                     (valueChange)="rowField('actionPlan', i, 'residentialType', $event)" [invalid]="!!err('actionPlan[' + i + '].residentialType')" />
                 </app-form-field>
-                <app-form-field label="No. of Batches" [id]="'pd-ap-' + i + '-batches'" [required]="true" [error]="err('actionPlan[' + i + '].batches')">
+                <app-form-field label="Total No. of Batches" [id]="'pd-ap-' + i + '-batches'" [required]="true" [error]="err('actionPlan[' + i + '].batches')">
                   <input appInput size="sm" type="number" min="1" max="1000" step="1" class="w-full tabular-nums" [id]="'pd-ap-' + i + '-batches'"
                     [ngModel]="row.batches" (ngModelChange)="rowField('actionPlan', i, 'batches', $event)" [invalid]="!!err('actionPlan[' + i + '].batches')" />
+                </app-form-field>
+                <app-form-field label="Candidates to be Trained in the Year" [id]="'pd-ap-' + i + '-cand'" [required]="true" [error]="err('actionPlan[' + i + '].candidatesPerYear')">
+                  <input appInput size="sm" type="number" min="1" step="1" class="w-full tabular-nums" [id]="'pd-ap-' + i + '-cand'"
+                    [ngModel]="row.candidatesPerYear" (ngModelChange)="rowField('actionPlan', i, 'candidatesPerYear', $event)" [invalid]="!!err('actionPlan[' + i + '].candidatesPerYear')" />
                 </app-form-field>
               </div>
             </div>
@@ -362,6 +421,21 @@ export class StepProposalDetailsComponent {
   protected readonly residentialTypes: string[] = [...RESIDENTIAL_TYPES];
   protected readonly yesNo = YES_NO;
   protected readonly maxRows = MAX_ROWS;
+  protected readonly maxResidential = MAX_RESIDENTIAL_CAPACITY;
+
+  /** A placement proof picked in the file dialog: checked here (type, 25 MB), then uploaded. */
+  protected pickProof(index: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const ok = /\.(pdf|jpe?g|png)$/i.test(file.name) && file.size <= 25 * 1024 * 1024;
+    if (!ok) {
+      this.state.proposalErrors.update(e => ({ ...e, [`trainingPlacements[${index}].proofDocumentId`]: 'Attach a PDF, JPG or PNG file of up to 25 MB.' }));
+      return;
+    }
+    this.state.uploadPlacementProof(index, file);
+  }
   /** The organisation-level authorized person from the OTR copy in the application. */
   protected readonly otrPerson = computed(() =>
     otrPersonDetails(this.state.profileRecords() as Parameters<typeof otrPersonDetails>[0])

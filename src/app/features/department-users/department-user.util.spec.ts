@@ -29,10 +29,10 @@ describe('department user: Rajasthan SSO details of a new user', () => {
     expect(lookupAction(u)).toBe('add-pending');
   });
 
-  it('stops the add when SSO has no such SSO ID', () => {
-    const u = toUserLookup({ exists: false, ssoid: 'TYPO.ONE', ssoStatus: 'NotFound', ssoMessage: 'No account.', canAdd: false });
+  it('still allows the add when SSO has no such SSO ID', () => {
+    const u = toUserLookup({ exists: false, ssoid: 'TYPO.ONE', ssoStatus: 'NotFound', ssoMessage: 'No account.', canAdd: true });
     expect(ssoView(u)).toBe('not-found');
-    expect(lookupAction(u)).toBe('none');
+    expect(lookupAction(u)).toBe('add-pending');
   });
 
   it('warns but still allows the add when SSO could not be asked', () => {

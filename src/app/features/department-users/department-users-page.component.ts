@@ -258,7 +258,7 @@ const LIST_PAGE_SIZE = 10;
                   <span class="tabular-nums">{{ user.ssoId }}</span> has never signed in to ISMS.
                   @if (user.departmentUserId) {
                     Already added{{ user.departmentUserRole ? ' with the role ' + roleName(user.departmentUserRole.name) : '' }}: they become active when they first sign in.
-                  } @else if (user.canAdd) {
+                  } @else {
                     Choose a role and add them: they become active with this role when they first sign in. You can map their schemes now.
                   }
                 </span>
@@ -284,9 +284,13 @@ const LIST_PAGE_SIZE = 10;
                   }
                 }
                 @case ('not-found') {
-                  <div class="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-[13px] text-rose-800" role="alert">
-                    <app-icon name="close" size="sm" class="mt-0.5" />
-                    <p>{{ user.ssoMessage || 'Rajasthan SSO has no account with this SSO ID.' }} The person cannot be added until the SSO ID is correct.</p>
+                  <div class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900" role="status">
+                    <app-icon name="clock" size="sm" class="mt-0.5" />
+                    <div>
+                      <p class="font-semibold">Rajasthan SSO did not find this SSO ID.</p>
+                      <p>{{ user.ssoMessage }}</p>
+                      <p class="mt-1 text-xs">You can still add it with a role. Check the spelling: the role is given only when someone signs in with exactly this SSO ID (capital or small letters do not matter).</p>
+                    </div>
                   </div>
                 }
                 @case ('warning') {
@@ -295,7 +299,7 @@ const LIST_PAGE_SIZE = 10;
                     <div>
                       <p class="font-semibold">Details could not be fetched from Rajasthan SSO.</p>
                       <p>{{ user.ssoMessage }}</p>
-                      <p class="mt-1 text-xs">You can still add them; check that the SSO ID is correct.</p>
+                      <p class="mt-1 text-xs">You can still add the SSO ID with a role: their details appear and the role is given when they first sign in.</p>
                     </div>
                   </div>
                 }

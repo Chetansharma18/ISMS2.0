@@ -158,6 +158,8 @@ export const API_ENDPOINTS = {
     PROPOSAL_FILE: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/proposal-files`),
     /** id = "<applicationId>/<requiredDocumentId>"; multipart: file, comment */
     UPLOAD_DOCUMENT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${String(id).split('/').map(encodeURIComponent).join('/documents/')}`),
+    /** multipart: stepKey, fieldBase, label, file (post-submission profile document replacement) */
+    UPLOAD_PROFILE_DOCUMENT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/profile-documents`),
     /** id = "<applicationId>/<requiredDocumentId>"; body `{ comment }` */
     DOCUMENT_COMMENT: endpoint('PUT', (id: string | number) => `/eoi/apply/applications/${String(id).split('/').map(encodeURIComponent).join('/documents/')}/comment`),
     /** id = "<applicationId>/<requiredDocumentId>" */
@@ -175,6 +177,8 @@ export const API_ENDPOINTS = {
     SET_EMD: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/emd`),
     /** Body `{ declarationAccepted }` */
     SUBMIT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/submit`),
+    /** Records a completed post-submission document edit attempt (counts 1 of 3 allowed edits before closing date). */
+    COMPLETE_EDIT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/complete-edit`),
     /** My applications (EOI Status): `?status=&page=&pageSize=`. Decisions show only once the results are published. */
     MY_APPLICATIONS: endpoint('GET', '/eoi/apply/applications'),
     /** The published Empanelment / Rejection Order that lists my application (PDF). */

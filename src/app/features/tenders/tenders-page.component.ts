@@ -428,6 +428,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
       <app-action-modal
         [isOpen]="showConfirmSubmitEoiModal()"
         [showCloseButton]="false"
+        [primaryLoading]="isSubmitting()"
         title="Confirm Submission"
         description="Are you sure you want to submit this EOI configuration?"
         primaryLabel="Submit EOI"
@@ -564,6 +565,7 @@ export class TendersPageComponent {
   readonly keptDates = signal<{ publishedDate: string; submissionDate: string } | null>(null);
   /** Edit confirmed, waiting for the corrigendum (optional, or required once closed) before it is saved. */
   private pendingEditSave = false;
+  private closingAfterSave = false;
   private pendingApplyAfterOtrDismiss = false;
 
   pageSize = 10;
@@ -788,6 +790,7 @@ export class TendersPageComponent {
     this.loadMasterOptions();
 
     this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (this.closingAfterSave) return;
       const action = params['action'];
       const configure = params['configure'] === 'true' || action === 'create' || action === 'configure';
       if (configure) {
@@ -815,6 +818,7 @@ export class TendersPageComponent {
 
     effect(() => {
       const list = this.schemes();
+      if (this.closingAfterSave) return;
       const action = this.route.snapshot.queryParams['action'];
       const refNo = this.route.snapshot.queryParams['refNo'];
       if (action === 'edit' && refNo && list.length > 0 && !this.showConfigureScreen()) {
@@ -1465,8 +1469,9 @@ export class TendersPageComponent {
   }
 
   confirmSubmitNewEoi(): void {
-    this.showConfirmSubmitEoiModal.set(false);
+    if (this.isSubmitting()) return;
     if (this.editingDetail) {
+      this.showConfirmSubmitEoiModal.set(false);
       // Edit: ask for the corrigendum first (required for a closed EOI); the edit is saved when that dialog is submitted.
       this.pendingEditSave = true;
       this.corrigendumRequired.set(!!this.editingDetail.requiresCorrigendum);
@@ -1478,6 +1483,7 @@ export class TendersPageComponent {
   }
 
   closeConfirmSubmitEoiModal(): void {
+    if (this.isSubmitting()) return;
     this.showConfirmSubmitEoiModal.set(false);
   }
 
@@ -1493,12 +1499,21 @@ export class TendersPageComponent {
     save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: saved => {
         const finish = (showSuccess = true) => {
+          this.closingAfterSave = true;
           this.isSubmitting.set(false);
+          this.showConfirmSubmitEoiModal.set(false);
           this.showConfigureScreen.set(false);
+          this.selectedScheme.set(null);
           this.editingSchemeRefNo.set(null);
           this.editingDetail = null;
           this.keptDates.set(null);
-          this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+          this.newEoiSubmitted.set(false);
+          this.eoiCurrentStep.set(1);
+          void this.router.navigate(['/admin/eoi-configuration'], { queryParams: {}, replaceUrl: true }).finally(() => {
+            this.closingAfterSave = false;
+            scrollPageToTop();
+          });
+          this.schemeService.loadSchemes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
           if (showSuccess) {
             const ref = saved.refNo || this.newEoiData.refNo;
             if (saveAsDraft) {
@@ -1528,8 +1543,11 @@ export class TendersPageComponent {
       },
       error: (error: unknown) => {
         this.isSubmitting.set(false);
+        this.showConfirmSubmitEoiModal.set(false);
         this.showConfigureScreen.set(true);
-        this.fileError.set(this.errorText(error));
+        const msg = this.errorText(error);
+        this.fileError.set(msg);
+        this.notifications.error(msg);
         if (error instanceof ApiError && error.fieldErrors.length > 0) {
           const first = Object.keys(mapSaveErrors(error.fieldErrors))[0];
           if (first) this.focusField(first);

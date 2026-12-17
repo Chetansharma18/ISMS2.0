@@ -889,13 +889,15 @@ export class TendersPageComponent {
     },
     {
       key: 'datePublished',
-      label: 'EOI Publication Date',
+      label: this.isSuperAdmin() ? 'EOI Publication Date' : 'Date of Opening',
+      subLabel: '(dd/mm/yyyy)',
       align: 'center',
       cellClass: 'whitespace-nowrap text-[12.5px] font-normal text-slate-700'
     },
     {
       key: 'closingDate',
       label: 'Date of Closing',
+      subLabel: '(dd/mm/yyyy)',
       align: 'center',
       type: 'custom',
       cellClass: 'whitespace-nowrap text-[12.5px] font-normal text-slate-700'

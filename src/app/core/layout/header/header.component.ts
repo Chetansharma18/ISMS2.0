@@ -15,7 +15,8 @@ import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService, AssignedRole, UserRole } from '../../auth/auth.service';
 import { SsoLoginFlowService } from '../../auth/sso-login-flow.service';
-import { humanizeRoleName, landingRouteFor } from '../../auth/sso-session.util';
+import { humanizeRoleName } from '../../auth/sso-session.util';
+import { TableAccessService } from '../../permissions/table-access.service';
 import { PermissionService } from '../../permissions/permission.service';
 import { ClickOutsideDirective } from '../../../shared/directives/click-outside.directive';
 import { HeaderNotificationComponent } from './header-notification.component';
@@ -378,11 +379,13 @@ export class HeaderComponent {
   readonly canSwitchRole = this.authService.canSwitchRole;
   readonly activeRoleLabel = this.authService.activeRoleLabel;
 
-  /** Emblem logo link: the signed-in role's landing page (same as after sign-in), the portal home otherwise. */
-  readonly homeRoute = computed(() => {
-    const user = this.currentUser();
-    return user ? landingRouteFor(user.role).path : '/';
-  });
+  private readonly tableAccess = inject(TableAccessService);
+
+  /**
+   * Logo, "Go to Portal" and "Back to Portal": the first screen of the signed-in user's permitted menu (the same as
+   * after sign-in; the profile when the role has no menu item), the portal home otherwise. No role has a fixed screen.
+   */
+  readonly homeRoute = computed(() => (this.currentUser() ? this.tableAccess.firstPermittedRoute() ?? '/profile' : '/'));
 
   readonly displayName = computed(() => {
     const u = this.currentUser();

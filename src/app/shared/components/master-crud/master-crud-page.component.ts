@@ -516,6 +516,18 @@ const ADD_FORM = '\u0000add';
                     <span class="text-slate-600">{{ booleanLabel(field) }}</span>
                   </div>
                 }
+                @case ('date') {
+                  <input
+                    appInput
+                    type="date"
+                    [attr.min]="field.minDate || null"
+                    [attr.max]="field.maxDate || null"
+                    [(ngModel)]="formData[field.key]"
+                    [invalid]="fieldInvalid(field)"
+                    [class.is-edited]="isFieldEdited(field)"
+                    class="w-full tabular-nums"
+                  />
+                }
                 @case ('url') {
                   <input
                     appInput

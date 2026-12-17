@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../../core/http/api-error';
 import { EoiDetail, EoiFormOptions, EoiListItem } from './eoi-config.model';
 import {
+  isDocumentMandatory,
+  schemeCategoriesOf,
+  setDocumentMandatory,
+  labelText,
   attachmentChanges,
   committeeErrorText,
   mergeCommitteePeople,
@@ -79,12 +83,17 @@ describe('eoi-config.util', () => {
     expect(form.publishedDate).toBe('2026-12-01');
     expect(form.eoiDurationValue).toBe('3');
     expect(form.attachments.map(a => a.id)).toEqual(['srv-301']);
+    expect(form.optionalDocuments).toEqual([]);
+    const optional = detailToForm({ ...DETAIL, requiredDocuments: [{ ...DETAIL.requiredDocuments[0], isMandatory: false }] });
+    expect(optional.optionalDocuments).toEqual(['pan card']);
   });
 
   it('builds the save request: ids, ISO dates, numeric fees, master links, custom fields', () => {
     const form = detailToForm(DETAIL);
     form.documents = ['PAN Card', 'Audited Balance Sheet'];
     form.emdFee = '₹75,000';
+    // The admin unticked "Mandatory" on one document.
+    form.optionalDocuments = ['audited balance sheet'];
     const body = formToRequest(form, OPTIONS, false, DETAIL);
     expect(body.schemeCategories).toEqual(['Rajvik']);
     expect(body).toMatchObject({
@@ -92,9 +101,9 @@ describe('eoi-config.util', () => {
       durationYears: 3, emdFee: 75000, processFee: 10000, saveAsDraft: false
     });
     expect(body.requiredDocuments).toEqual([
-      { id: 101, docMasterId: 11 },
-      { id: null, docMasterId: 12 },
-      { id: 102, annexureMasterId: 21 }
+      { id: 101, docMasterId: 11, isMandatory: true },
+      { id: null, docMasterId: 12, isMandatory: false },
+      { id: 102, annexureMasterId: 21, isMandatory: true }
     ]);
     expect(body.publishFields).toEqual(DETAIL.publishFields);
   });
@@ -107,7 +116,7 @@ describe('eoi-config.util', () => {
     expect(body.emdFee).toBe(0);
     expect(body.processFee).toBe(0);
     expect(body.saveAsDraft).toBe(true);
-    expect(body.requiredDocuments[0]).toEqual({ id: null, name: 'Custom Proof', category: null });
+    expect(body.requiredDocuments[0]).toEqual({ id: null, name: 'Custom Proof', category: null, isMandatory: true });
   });
 
   it('works out which attachments to delete and which files to upload', () => {
@@ -177,5 +186,38 @@ describe('committee helpers', () => {
     expect(committeeErrorText(fields)).toBe('Please select the approver. Please select at least one committee member.');
     expect(committeeErrorText(new ApiError(409, 'Discard the signed order first.'))).toBe('Discard the signed order first.');
     expect(committeeErrorText(new Error('x'))).toContain('could not be saved');
+  });
+});
+
+describe('labelText', () => {
+  it('shows a category name, never "[object Object]"', () => {
+    expect(labelText('General')).toBe('General');
+    expect(labelText({ code: 'EOI-GEN' })).toBe('EOI-GEN');
+    expect(labelText({ name: 'General', code: 'EOI-GEN' })).toBe('General');
+    expect(labelText([{ name: 'Rajvik' }, 'samarth'])).toBe('Rajvik, samarth');
+    expect(labelText(null)).toBe('');
+    expect(labelText({})).toBe('');
+  });
+});
+
+describe('scheme categories and mandatory documents of the EOI form', () => {
+  const schemes = [{ schemeName: 'Scheme 1', schemeCategory: 'Rajvik, samarth, Old Category' }, { schemeName: 'Scheme 2', schemeCategory: '' }];
+
+  it('offers only the chosen scheme\'s categories (the active ones when that list is known)', () => {
+    expect(schemeCategoriesOf(schemes, 'scheme 1')).toEqual(['Rajvik', 'samarth', 'Old Category']);
+    expect(schemeCategoriesOf(schemes, 'Scheme 1', ['RAJVIK', 'samarth', 'saksham'])).toEqual(['Rajvik', 'samarth']);
+    expect(schemeCategoriesOf(schemes, 'Scheme 2')).toEqual([]);
+    expect(schemeCategoriesOf(schemes, '')).toEqual([]);
+  });
+
+  it('keeps every document mandatory until the admin unticks it', () => {
+    const form: { optionalDocuments?: string[] } = {};
+    expect(isDocumentMandatory(form, 'PAN Card')).toBe(true);
+    setDocumentMandatory(form, 'PAN Card ', false);
+    expect(form.optionalDocuments).toEqual(['pan card']);
+    expect(isDocumentMandatory(form, 'pan card')).toBe(false);
+    setDocumentMandatory(form, 'PAN Card', true);
+    expect(isDocumentMandatory(form, 'PAN Card')).toBe(true);
+    expect(form.optionalDocuments).toEqual([]);
   });
 });

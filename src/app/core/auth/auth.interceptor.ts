@@ -8,6 +8,10 @@ import { AuthApiService } from './auth-api.service';
 import { SessionExpiryService } from './session-expiry.service';
 import { accessTokenExpired, needsSessionRefresh } from './session-expiry.util';
 import { TokenService } from './token.service';
+import { StorageService } from '../services/storage.service';
+
+/** The signed-in portal user, kept by AuthService (its STORAGE_KEY). */
+const SIGNED_IN_USER_KEY = 'isms_user';
 
 /**
  * Authentication for API requests:
@@ -31,6 +35,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authApi = inject(AuthApiService);
   const sessionExpiry = inject(SessionExpiryService);
   const doc = inject(DOCUMENT, { optional: true });
+  const storage = inject(StorageService);
 
   const withToken = (request: HttpRequest<unknown>): HttpRequest<unknown> => {
     const token = tokens.getAccessToken();
@@ -79,8 +84,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // Decided when the request is about to go out: while a refresh is under way (or the access token is known to be
   // expired) it waits for the one shared refresh and is sent after its answer. After the refresh it is sent directly:
   // the refresh is still marked "under way" at the moment it answers, so checking again there would loop.
+  // Only a signed-in portal user waits for the refresh up front: a visitor with a left-over expiry cookie (signed out,
+  // session ended elsewhere) sends public calls (news, open EOIs) straight away instead of waiting on a refresh that
+  // can only fail. A 401 still refreshes once below.
   return defer(() => {
-    if (!authApi.sessionPaused && (authApi.refreshing || accessTokenExpired(doc?.cookie, Date.now()))) {
+    const signedIn = !!storage.getItem<unknown>(SIGNED_IN_USER_KEY);
+    if (!authApi.sessionPaused && (authApi.refreshing || (signedIn && accessTokenExpired(doc?.cookie, Date.now())))) {
       return refreshThen(sessionExpiredError(), send);
     }
     return send();

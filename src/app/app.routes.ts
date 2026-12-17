@@ -431,7 +431,7 @@ export const routes: Routes = [
       )
   },
   {
-    // Department users (backend /api/department-users): SSO ID -> role, designation, schemes, districts, blocks.
+    // Department users (backend /api/department-users): find a portal user by SSO ID, then map them as OIC.
     path: 'admin/department-users',
     loadComponent: () =>
       import('./features/department-users/department-users-page.component').then(
@@ -767,6 +767,20 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/sdc/components/tp-user-list.component').then(
         (m) => m.TpUserListComponent
+      )
+  },
+  {
+    path: 'admin/holidays',
+    loadComponent: () =>
+      import('./features/admin-master/holiday-master.component').then(
+        (m) => m.HolidayMasterComponent
+      )
+  },
+  {
+    path: 'admin/finance',
+    loadComponent: () =>
+      import('./features/finance/finance-page.component').then(
+        (m) => m.FinancePageComponent
       )
   },
   {

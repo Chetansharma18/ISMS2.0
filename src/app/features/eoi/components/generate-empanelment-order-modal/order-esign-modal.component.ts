@@ -29,15 +29,10 @@ const OTP_LENGTH = 6;
           <div class="space-y-2">
             <span class="block text-xs font-semibold text-slate-800">Enter OTP <span class="text-rose-600">*</span></span>
             <p class="text-slate-600">Enter the {{ otpLength }}-digit OTP sent to your Aadhaar-registered mobile number.</p>
-            <!-- [TEMP TESTING] Shown only while the backend returns the OTP (no SMS gateway connected yet). -->
-            @if (challenge()!.tempOtp; as testOtp) {
-              <div class="flex items-center gap-2 p-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-900">
-                <span class="font-medium">Test OTP (no SMS gateway):</span>
-                <span class="tabular-nums font-bold tracking-widest select-all">{{ testOtp }}</span>
-                <button appButton variant="outline" size="sm" type="button" (click)="otp.set(testOtp)">Fill OTP</button>
-              </div>
-            }
             <app-otp-input [length]="otpLength" [value]="otp()" (valueChange)="otp.set($event)" />
+            @if (challenge()?.tempOtp; as code) {
+              <p class="text-xs text-amber-700">Test system (no SMS gateway): the OTP is <strong class="tabular-nums">{{ code }}</strong>.</p>
+            }
             <div class="flex items-center justify-between text-[11px]">
               <button appButton variant="ghost" size="sm" type="button" [disabled]="busy() || wait() > 0" (click)="sendOtp()">
                 {{ wait() > 0 ? 'Resend OTP in ' + wait() + ' s' : 'Resend OTP' }}
@@ -112,6 +107,8 @@ export class OrderEsignModalComponent {
         this.busy.set(false);
         this.otp.set('');
         this.challenge.set(c);
+        // Test systems only: the backend returns the code when no real SMS gateway is configured (null otherwise).
+        if (c.tempOtp) console.info(`[OTP] ${o ? 'E-sign' : 'Publish'} OTP for EOI ${this.eoiId()} (sent to ${c.mobileMasked}): ${c.tempOtp}`);
       },
       error: (e: unknown) => {
         this.busy.set(false);
@@ -167,7 +164,7 @@ export class OrderEsignModalComponent {
       return;
     }
     this.api
-      .publish(this.eoiId(), c.challengeId, this.otp())
+      .publish(this.eoiId(), this.otp())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: result => {

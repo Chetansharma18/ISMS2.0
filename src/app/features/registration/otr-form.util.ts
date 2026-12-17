@@ -66,9 +66,14 @@ function sectorOptions(lookups: OtrLookups): OtrOption[] {
   return lookups.sectors.map(s => ({ value: String(s.id), label: s.name }));
 }
 
-/** The states that have districts in GET /otr/lookups (District Master). */
+/**
+ * The State / UT choices: the State Master's active states from GET /otr/lookups. Without that list (older backend)
+ * the states named by the districts. The value is the state's name, which the backend stores and the districts use.
+ */
 export function stateOptions(lookups: OtrLookups): OtrOption[] {
-  const names = Array.from(new Set(lookups.districts.map(d => d.state?.trim()).filter((s): s is string => !!s)));
+  const fromMaster = (lookups.states ?? []).map(s => s.name.trim()).filter(Boolean);
+  const source = fromMaster.length > 0 ? fromMaster : lookups.districts.map(d => d.state?.trim()).filter((s): s is string => !!s);
+  const names = Array.from(new Map(source.map(n => [n.toLowerCase(), n])).values());
   return names.sort((a, b) => a.localeCompare(b)).map(s => ({ value: s, label: s }));
 }
 

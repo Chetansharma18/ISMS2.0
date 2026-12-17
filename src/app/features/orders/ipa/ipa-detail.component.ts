@@ -83,7 +83,7 @@ import { IPA_STATUS_BADGE, IpaDetail, formToLine, lineToForm } from './ipa.model
               <app-detail-field label="Own Target Remaining" [value]="num(d.ownRemaining)" />
               <app-detail-field label="Free Pool" [value]="num(d.poolAvailable)" />
               <app-detail-field label="Budget (this IPA)" [value]="'₹ ' + num(d.totals.budget)" />
-              @if (d.budget?.schemeFinanceReady) {
+              @if (d.budget.schemeFinanceReady) {
                 <app-detail-field label="Scheme Budget Left" [value]="'₹ ' + num(d.budget.schemeAvailable ?? 0)" />
                 <app-detail-field label="Left After This IPA" [value]="'₹ ' + num(d.budget.afterThisIpa ?? 0)" />
               }
@@ -94,7 +94,7 @@ import { IPA_STATUS_BADGE, IpaDetail, formToLine, lineToForm } from './ipa.model
                 <app-detail-field label="Published" [value]="(d.ipa.publishedAt | date: 'dd/MM/yyyy') || '-'" />
               }
             </div>
-            @if (d.budget?.held) {
+            @if (d.budget.held) {
               <p class="mt-3 text-xs font-medium text-amber-700">The scheme budget left does not cover this IPA, so it is held from signing.</p>
             }
             @if (d.blockers.length > 0) {

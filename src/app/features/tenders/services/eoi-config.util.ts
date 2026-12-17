@@ -24,6 +24,25 @@ import {
  */
 
 /** Category the backend gives annexures linked from Annexure Master. */
+
+/**
+ * A category as text. The backend sends a name ("General"); an object ({ name / title / code }) or a list is turned
+ * into its name(s) instead of showing "[object Object]" in a table.
+ */
+export function labelText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(labelText).filter(Boolean).join(', ');
+  if (typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    for (const key of ['name', 'title', 'categoryName', 'label', 'code']) {
+      if (typeof o[key] === 'string' && (o[key] as string).trim()) return (o[key] as string).trim();
+    }
+  }
+  return '';
+}
+
 export const ANNEXURE_CATEGORY = 'Annexure';
 
 /** yyyy-MM-dd (or ISO date-time) -> dd/MM/yyyy, the list's date format. */
@@ -57,8 +76,8 @@ export function listItemToScheme(item: EoiListItem): SchemeTenderItem {
     sNo: item.sNo,
     refNo: item.refNo,
     schemeName: item.schemeName,
-    schemeCategory: item.schemeCategory,
-    eoiCategory: item.eoiCategory ?? '',
+    schemeCategory: labelText(item.schemeCategory),
+    eoiCategory: labelText(item.eoiCategory),
     eoiDescription: '',
     datePublished: toDisplayDay(item.publishedDate),
     closingDate: toDisplayDay(item.closingDate),
@@ -128,8 +147,8 @@ export function detailToScheme(detail: EoiDetail): SchemeTenderItem {
     sNo: 0,
     refNo: detail.refNo,
     schemeName: detail.schemeName,
-    schemeCategory: detail.schemeCategory,
-    eoiCategory: detail.eoiCategory ?? '',
+    schemeCategory: labelText(detail.schemeCategory),
+    eoiCategory: labelText(detail.eoiCategory),
     eoiDescription: detail.description ?? '',
     datePublished: toDisplayDay(detail.publishedDate),
     closingDate: toDisplayDay(detail.closingDate),
@@ -170,8 +189,8 @@ export function noticeToScheme(n: EoiOpenNotice, index: number): SchemeTenderIte
     sNo: index + 1,
     refNo: n.refNo,
     schemeName: n.schemeName,
-    schemeCategory: n.schemeCategory,
-    eoiCategory: n.eoiCategory ?? '',
+    schemeCategory: labelText(n.schemeCategory),
+    eoiCategory: labelText(n.eoiCategory),
     eoiDescription: n.description ?? '',
     datePublished: toDisplayDay(n.publishedDate),
     closingDate: toDisplayDay(n.closingDate),
@@ -199,12 +218,12 @@ export function detailToForm(detail: EoiDetail): EoiFormData {
   return {
     refNo: detail.refNo,
     scheme: detail.schemeName,
-    schemeCategory: detail.schemeCategory,
+    schemeCategory: labelText(detail.schemeCategory),
     publishedDate: detail.publishedDate ?? '',
     submissionDate: detail.closingDate ?? '',
     eoiDurationValue: detail.durationYears ? String(detail.durationYears) : '',
     eoiDurationUnit: 'Years',
-    eoiCategory: detail.eoiCategory ?? '',
+    eoiCategory: labelText(detail.eoiCategory),
     description: detail.description ?? '',
     emdFee: formatInr(detail.emdFee),
     processFee: formatInr(detail.processFee),
@@ -220,6 +239,7 @@ export function detailToForm(detail: EoiDetail): EoiFormData {
       })),
     documents: [...(scheme.requiredDocs ?? [])],
     annexures: [...(scheme.annexures ?? [])],
+    optionalDocuments: (detail.requiredDocuments ?? []).filter(d => !d.isMandatory).map(d => d.name.trim().toLowerCase()),
     publishFields: JSON.parse(JSON.stringify(detail.publishFields ?? [])),
     uploadFields: JSON.parse(JSON.stringify(detail.uploadFields ?? [])),
     documentFiles: {},
@@ -238,7 +258,8 @@ function documentInputs(
   names: string[],
   masters: EoiDocumentOption[],
   link: 'docMasterId' | 'annexureMasterId',
-  existing: EoiDetail | null
+  existing: EoiDetail | null,
+  form: Pick<EoiFormData, 'optionalDocuments'>
 ): EoiRequiredDocumentInput[] {
   return names
     .map(n => n.trim())
@@ -246,10 +267,40 @@ function documentInputs(
     .map(name => {
       const master = masters.find(m => sameName(m.name, name));
       const previous = existing?.requiredDocuments.find(d => sameName(d.name, name));
+      const isMandatory = isDocumentMandatory(form, name);
       return master
-        ? { id: previous?.id ?? null, [link]: master.id }
-        : { id: previous?.id ?? null, name, category: link === 'annexureMasterId' ? ANNEXURE_CATEGORY : null };
+        ? { id: previous?.id ?? null, [link]: master.id, isMandatory }
+        : { id: previous?.id ?? null, name, category: link === 'annexureMasterId' ? ANNEXURE_CATEGORY : null, isMandatory };
     });
+}
+
+/** Whether applicants must upload this document / annexure: yes unless the admin unticked it on the EOI. */
+export function isDocumentMandatory(form: Pick<EoiFormData, 'optionalDocuments'>, name: string): boolean {
+  const key = (name ?? '').trim().toLowerCase();
+  return !(form.optionalDocuments ?? []).includes(key);
+}
+
+/** Ticks or unticks "Mandatory" for one document / annexure (by name). */
+export function setDocumentMandatory(form: Pick<EoiFormData, 'optionalDocuments'>, name: string, mandatory: boolean): void {
+  const key = (name ?? '').trim().toLowerCase();
+  const rest = (form.optionalDocuments ?? []).filter(n => n !== key);
+  form.optionalDocuments = mandatory || !key ? rest : [...rest, key];
+}
+
+/**
+ * The Scheme Categories of a scheme (its Scheme Master categories, "Rajvik, samarth"), limited to the active ones
+ * the form offers when that list is known.
+ */
+export function schemeCategoriesOf(
+  schemes: readonly Pick<SchemeMasterItem, 'schemeName' | 'schemeCategory'>[],
+  schemeName: string,
+  active: readonly string[] = []
+): string[] {
+  const scheme = schemes.find(s => sameName(s.schemeName ?? '', schemeName ?? ''));
+  const own = (scheme?.schemeCategory ?? '').split(',').map(c => c.trim()).filter(Boolean);
+  const unique = own.filter((c, i) => own.findIndex(o => sameName(o, c)) === i);
+  if (active.length === 0) return unique;
+  return unique.filter(c => active.some(a => sameName(a, c)));
 }
 
 /**
@@ -280,8 +331,8 @@ export function formToRequest(
     isFeeExempted: !!form.isFeeExempted,
     saveAsDraft,
     requiredDocuments: [
-      ...documentInputs(form.documents ?? [], options?.documents ?? [], 'docMasterId', existing),
-      ...documentInputs(form.annexures ?? [], options?.annexures ?? [], 'annexureMasterId', existing)
+      ...documentInputs(form.documents ?? [], options?.documents ?? [], 'docMasterId', existing, form),
+      ...documentInputs(form.annexures ?? [], options?.annexures ?? [], 'annexureMasterId', existing, form)
     ],
     publishFields: form.publishFields ?? [],
     uploadFields: form.uploadFields ?? []

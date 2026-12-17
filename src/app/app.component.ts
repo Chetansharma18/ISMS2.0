@@ -86,7 +86,8 @@ import { ChatbotWidgetComponent } from './core/layout/chatbot/chatbot-widget.com
             </div>
           }
 
-          <main class="main-workspace flex-1 min-w-0 overflow-y-auto flex flex-col">
+          <!-- pb-24: room below the last content (a table's Next button) so the help chat button (fixed bottom-right) never covers it -->
+          <main class="main-workspace flex-1 min-w-0 overflow-y-auto flex flex-col pb-24 print:pb-0">
             <router-outlet></router-outlet>
           </main>
         </div>
@@ -137,12 +138,11 @@ export class AppComponent {
   isHelpSupportRoute = signal<boolean>(this.getInitialRoute().isHelpSupport);
   isMobileSidebarOpen = signal<boolean>(false);
 
-  readonly showHeader = () => {
-    return !this.isHelpSupportRoute();
-  };
+  // Help & Support is a normal portal page: the header always, and the sidebar for a signed-in user.
+  readonly showHeader = () => true;
 
   readonly showSidebar = () => {
-    return !!this.authService.currentUser() && !this.isLandingRoute() && !this.isSsoRoute() && !this.isHelpSupportRoute();
+    return !!this.authService.currentUser() && !this.isLandingRoute() && !this.isSsoRoute();
   };
 
   constructor() {

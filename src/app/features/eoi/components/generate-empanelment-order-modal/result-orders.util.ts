@@ -139,16 +139,19 @@ export interface ReadinessDto {
   canPublish: boolean;
 }
 
-/** POST /results/publish/challenge: the e-sign OTP was sent to this mobile. */
+/** Shared OTP action (POST /api/otp/send) that confirms publishing the results of an EOI (id = EOI id). */
+export const EOI_RESULTS_PUBLISH_OTP = 'eoi-results-publish';
+
+/**
+ * An OTP was sent to this mobile: POST /orders/{id}/esign/challenge (order e-sign), or the publishing OTP of
+ * POST /api/otp/send mapped to this shape (challengeId 0: the publish endpoint does not need it).
+ * tempOtp: only on test systems without a real SMS gateway (the backend returns null otherwise).
+ */
 export interface ESignChallengeDto {
   challengeId: number;
   mobileMasked: string;
   expiresAt: string;
   resendAvailableAt: string;
-  /**
-   * [TEMP TESTING] The OTP itself, sent only while no real SMS gateway is connected (backend `SmsTestOtp`). Null or
-   * absent once the gateway is live.
-   */
   tempOtp?: string | null;
 }
 

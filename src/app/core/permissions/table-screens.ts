@@ -86,11 +86,16 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   OtrRegistrations: { route: '/registration', icon: 'clipboard' },
   OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },
   OtrMeRegistrationStatus: { route: '/registration', icon: 'clipboard' },
-  /** OTR form builder: steps, sections and fields of the registration form. */
-  OtrForm: { route: '/admin/dynamic-form-builder', icon: 'list' },
+  // OtrForm (OTR form builder, /api/otr/form) has no entry: it opens the module page, which edits the steps and fields.
   /** Form Manager (/api/form-manager): dynamic forms and their versions, on the Dynamic Form Builder screen. */
   FormManager: { route: '/admin/dynamic-form-builder', icon: 'list' },
 
+  /** Holiday list (/api/holidays): dated holidays for working-day counts, with backend filters and a date field. */
+  Holidays: { route: '/admin/holidays', icon: 'calendar' },
+  // Category: finance. One Finance Master screen, a tab per table.
+  FinanceSchemes: { route: '/admin/finance', icon: 'clipboard', query: { tab: 'schemes' } },
+  FinanceCourses: { route: '/admin/finance', icon: 'clipboard', query: { tab: 'courses' } },
+  FinanceApprove: { route: '/admin/finance', icon: 'check-circle', query: { tab: 'approvals' } },
   // Category: transactions
   PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' }
 };

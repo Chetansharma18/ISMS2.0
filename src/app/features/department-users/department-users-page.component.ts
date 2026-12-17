@@ -1,72 +1,70 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, map } from 'rxjs';
 import {
-  ActionModalComponent,
   ButtonComponent,
   DetailFieldComponent,
   DropdownComponent,
-  FilterEngineService,
+  EmptyStateComponent,
   IconComponent,
   InputDirective,
-  ListPageComponent,
-  MasterFilterConfig,
-  StatusFilterOption,
-  SubPageComponent,
-  TableColumn
+  MasterFilterBarComponent,
+  ModalComponent,
+  PageHeaderComponent,
+  PageShellComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  SwitchComponent,
+  TableColumn,
+  TableComponent
 } from '../../shared';
+import type { MasterFilterConfig } from '../../shared/components/master-crud/master-crud.types';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
-import { AuthService } from '../../core/auth/auth.service';
+import { API_ENDPOINTS } from '../../core/config/api.config';
+import { ApiError } from '../../core/http/api-error';
+import { HttpService } from '../../core/http/http.service';
 import { humanizeRoleName } from '../../core/auth/sso-session.util';
-import type {
-  DesignationMasterItem,
-  DistrictBlockMasterItem,
-  SchemeMasterItem,
-  UserRoleMasterItem
-} from '../../core/models/admin-masters.model';
-import { PortalUser, formatUserDate } from '../../core/models/portal-user.normalizer';
-import { toUserRoleItem } from '../../core/models/role.normalizer';
 import { TableAccessService } from '../../core/permissions/table-access.service';
-import { DataEngineService } from '../../core/services/data-engine.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { UsersApiService } from '../users/users-api.service';
-import { DepartmentUsersApiService } from './department-users-api.service';
+import { toModuleFilters } from '../modules/table-module.util';
+import { pageInfo, pagedItems } from '../admin-master/role-permissions.util';
 import {
-  DepartmentUser,
-  DepartmentUserForm,
+  DepartmentUserDetail,
+  DepartmentUserRow,
+  OicDetail,
+  OicFormErrors,
+  OicFormOptions,
+  OicFormValues,
   SSO_ID_PATTERN,
-  departmentUserFormError,
-  namesOf,
-  toDepartmentUserForm,
-  toDepartmentUserRequest
+  UserLookup,
+  blocksOf,
+  detailToRow,
+  districtsOf,
+  emptyOicForm,
+  locationText,
+  oicFormErrors,
+  oicFormFrom,
+  toDepartmentUserDetail,
+  toDepartmentUserRow,
+  toOicDetail,
+  toOicFormOptions,
+  toOicRequest,
+  toUserLookup,
+  upsertOic
 } from './department-user.util';
 
 /** Backend table that grants this screen (TableList). */
 const TABLE = 'departmentUserManagement';
-
-interface Row extends DepartmentUser {
-  sNo: number;
-}
-
-type ConfirmAction = { kind: 'deactivate' | 'delete'; user: DepartmentUser };
-
-/** Result of the live SSO ID check. */
-interface SsoCheck {
-  state: 'idle' | 'invalid' | 'checking' | 'found' | 'missing' | 'error';
-  user?: PortalUser;
-}
-
-/** Wait this long after the last keystroke before checking the SSO ID. */
-const SSO_CHECK_DELAY_MS = 400;
+const LIST_PAGE_SIZE = 10;
 
 /**
- * Department users (`/api/department-users`): an SSO ID mapped to a role, a designation and the schemes, districts
- * and blocks the officer covers, under an associated portal user.
- * - The SSO ID is checked against the portal's users while it is typed (tick + basic details, or a cross).
- * - Saving a new record calls activate right after the create: it assigns the role when the SSO ID exists as a
- *   portal user. Otherwise the row stays "Not activated" with a "Verify user" button that calls activate again.
- * - Deactivate only marks the record inactive; the role stays with the user (revoke it on User Roles).
+ * Department Users (backend `/api/department-users`), in two sections:
+ * 1. Find a portal user by SSO ID and add them as a department user; below, the department users list
+ *    (filters = the backend's `availableFilters`, one server page at a time, newest change first).
+ * 2. The selected user's OIC mappings: designation, contact, scheme / state / district / block. The dropdowns come
+ *    from one call (GET oic/form) when the OIC form first opens. Saves answer the saved record, shown without a refetch.
+ * No delete: users and mappings are switched off.
  */
 @Component({
   selector: 'app-department-users-page',
@@ -74,754 +72,653 @@ const SSO_CHECK_DELAY_MS = 400;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    ActionModalComponent,
     ButtonComponent,
     DetailFieldComponent,
     DropdownComponent,
+    EmptyStateComponent,
     IconComponent,
     InputDirective,
-    ListPageComponent,
-    SubPageComponent
+    MasterFilterBarComponent,
+    ModalComponent,
+    PageHeaderComponent,
+    PageShellComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
+    SwitchComponent,
+    TableComponent
   ],
   template: `
-    @if (viewing(); as u) {
-      <app-sub-page
-        [title]="u.ssoId"
-        [tabularTitle]="true"
-        [subtitle]="roleLabel(roleNameOf(u)) + (u.active ? ' - Active' : ' - Not activated')"
-        backLabel="Back to Department Users"
-        (back)="viewing.set(null)"
-      >
-        @if (canEdit()) {
-          <button
-            headerActions
-            appButton
-            size="sm"
-            type="button"
-            (click)="viewing.set(null); openEdit(u)"
-            class="inline-flex items-center gap-1.5"
-          >
-            <app-icon name="edit" size="sm" />
-            <span>Edit Department User</span>
-          </button>
-        }
+    <app-page-shell>
+      <app-page-header title="Department Users" [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]" />
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-          @for (field of viewFields(); track field.label) {
-            <app-detail-field [label]="field.label" [value]="field.value || '-'" [span]="field.wide ? 3 : 1" />
-          }
-        </div>
-
-        <section class="space-y-3 pt-2 border-t border-slate-100">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Role history</h2>
-          <ol class="list-none space-y-2 p-0">
-            @for (h of u.roleHistory; track $index) {
-              <li class="rounded-lg border border-slate-200 px-3.5 py-2.5">
-                <p class="font-semibold text-slate-800">{{ roleLabel(h.roleName || '#' + h.roleId) }}</p>
-                <p class="text-xs text-slate-500">By {{ h.assignedBySsoId || '#' + h.assignedByUserId }} on {{ date(h.assignedAt) }}</p>
-                @if (h.remarks) {
-                  <p class="mt-1 text-xs text-slate-700">{{ h.remarks }}</p>
-                }
-              </li>
-            } @empty {
-              <li class="text-xs text-slate-500">No role changes recorded.</li>
+      <!-- ===== Section 1: find the user by SSO ID ===== -->
+      <app-section-card title="1. Find user by SSO ID" subtitle="The person must have signed in once with Rajasthan SSO.">
+        <form class="flex flex-col gap-2 sm:flex-row sm:items-start" (ngSubmit)="lookup()">
+          <div class="flex-1">
+            <label class="sr-only" for="dept-sso">SSO ID</label>
+            <input
+              id="dept-sso"
+              name="ssoId"
+              appInput
+              type="text"
+              maxlength="100"
+              autocomplete="off"
+              placeholder="Enter SSO ID, e.g. OFFICER.ONE"
+              [ngModel]="ssoQuery()"
+              (ngModelChange)="ssoQuery.set($event); lookupError.set('')"
+              [invalid]="!!lookupError()"
+            />
+            @if (lookupError()) {
+              <p class="mt-1 text-xs font-medium text-rose-700">{{ lookupError() }}</p>
             }
-          </ol>
-        </section>
-      </app-sub-page>
-    } @else if (formOpen()) {
-      <app-sub-page
-        [title]="editing() ? 'Edit Department User' : 'Add Department User'"
-        subtitle="Map an SSO ID to a role, designation and the schemes, districts and blocks it covers."
-        backLabel="Back to Department Users"
-        [backDisabled]="busy()"
-        (back)="closeForm()"
-      >
-        <div class="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label class="block mb-1 font-medium text-slate-700" for="du-sso">SSO ID*</label>
-                <!-- Checked as it is typed: does a portal user with this SSO ID exist? -->
-                <div class="flex items-center gap-2">
-                  <input
-                    appInput
-                    id="du-sso"
-                    class="min-w-0 flex-1"
-                    maxlength="100"
-                    placeholder="e.g. RJ.OFFICER1"
-                    autocomplete="off"
-                    [invalid]="ssoCheck().state === 'invalid'"
-                    [ngModel]="form.ssoId"
-                    (ngModelChange)="onSsoInput($event)"
-                  />
-                  <span class="flex w-5 shrink-0 items-center justify-center" aria-live="polite">
-                    @switch (ssoCheck().state) {
-                      @case ('checking') {
-                        <app-icon name="spinner" size="sm" class="animate-spin text-slate-400" aria-label="Checking SSO ID" />
-                      }
-                      @case ('found') {
-                        <app-icon name="check" size="sm" [stroke]="2.5" class="text-emerald-600" aria-label="User found" />
-                      }
-                      @case ('missing') {
-                        <app-icon name="close" size="sm" [stroke]="2.5" class="text-rose-600" aria-label="User not found" />
-                      }
-                      @case ('invalid') {
-                        <app-icon name="close" size="sm" [stroke]="2.5" class="text-rose-600" aria-label="Invalid SSO ID" />
-                      }
-                    }
-                  </span>
-                </div>
-              </div>
-              <div>
-                <label class="block mb-1 font-medium text-slate-700" for="du-role">Role*</label>
-                <select appInput id="du-role" class="w-full" [(ngModel)]="form.roleId">
-                  <option value="" disabled>Select role</option>
-                  @for (role of activeRoles(); track role.id) {
-                    <option [value]="role.id">{{ roleLabel(role.roleTypeName) }}</option>
-                  }
-                </select>
-              </div>
-              <!-- Result of the SSO ID check -->
-              @if (ssoCheck(); as check) {
-                @if (check.state === 'found' && check.user) {
-                  <div class="sm:col-span-2 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2.5" role="status">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold uppercase text-white" aria-hidden="true">
-                      {{ (check.user.name || check.user.ssoId).charAt(0) }}
-                    </span>
-                    <div class="min-w-0 text-xs text-slate-700">
-                      <p class="text-[13px] font-semibold text-slate-900">{{ check.user.name || check.user.ssoId }}</p>
-                      <p>{{ joined(' | ', check.user.email, check.user.mobile) || 'No contact details' }}</p>
-                      @if (check.user.designation || check.user.department) {
-                        <p>{{ joined(', ', check.user.designation, check.user.department) }}</p>
-                      }
-                      <p class="mt-0.5">
-                        Current roles: {{ check.user.roles.length ? roleList(check.user) : 'none' }}
-                      </p>
-                    </div>
-                  </div>
-                } @else if (check.state === 'missing') {
-                  <div
-                    class="sm:col-span-2 -mt-1 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900"
-                    role="status"
-                  >
-                    <app-icon name="info" size="sm" class="mt-0.5 shrink-0 text-amber-600" />
-                    <p>
-                      <span class="font-semibold">Note:</span>
-                      No portal user has this SSO ID yet. You can still save; verify the user once they have signed in.
-                    </p>
-                  </div>
-                } @else if (check.state === 'invalid') {
-                  <p class="sm:col-span-2 -mt-2 text-xs text-rose-700">Only letters, numbers, dots, underscores and hyphens.</p>
-                } @else if (check.state === 'error') {
-                  <p class="sm:col-span-2 -mt-2 text-xs text-amber-700">The SSO ID could not be checked right now.</p>
-                }
-              }
-              <div class="sm:col-span-2">
-                <label class="block mb-1 font-medium text-slate-700" for="du-designation">Designation</label>
-                <select appInput id="du-designation" class="w-full" [(ngModel)]="form.designationId">
-                  <option value="">No designation</option>
-                  @for (d of activeDesignations(); track d.id) {
-                    <option [value]="d.id">{{ d.designationName }}</option>
-                  }
-                </select>
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block mb-1 font-medium text-slate-700">Schemes</label>
-                <app-dropdown
-                  multiple
-                  [searchable]="true"
-                  placeholder="Select schemes"
-                  selectAllLabel="All schemes"
-                  [options]="schemeOptions()"
-                  [(values)]="form.schemeIds"
-                />
-              </div>
-              <div>
-                <label class="block mb-1 font-medium text-slate-700">Districts</label>
-                <app-dropdown
-                  multiple
-                  [searchable]="true"
-                  placeholder="Select districts"
-                  selectAllLabel="All districts"
-                  [options]="districtOptions()"
-                  [(values)]="form.districtIds"
-                />
-              </div>
-              <div>
-                <label class="block mb-1 font-medium text-slate-700">Blocks</label>
-                <app-dropdown
-                  multiple
-                  [searchable]="true"
-                  placeholder="Select blocks"
-                  selectAllLabel="All blocks"
-                  emptyText="No blocks in the selected districts"
-                  [options]="blockOptions()"
-                  [(values)]="form.blockIds"
-                />
-                @if (form.districtIds.length > 0) {
-                  <p class="mt-1 text-xs text-slate-500">Blocks of the selected districts.</p>
-                }
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block mb-1 font-medium text-slate-700" for="du-remarks">Remarks</label>
-                <textarea appInput id="du-remarks" class="w-full" rows="2" maxlength="500" [placeholder]="editing() ? 'Reason for the change (kept in the role history)' : 'Optional'" [(ngModel)]="form.remarks"></textarea>
-              </div>
-            </div>
+          </div>
+          <button appButton type="submit" [loading]="lookupBusy()" class="shrink-0">
+            <app-icon name="search" size="sm" />
+            <span>Search</span>
+          </button>
+        </form>
 
-        @if (formError()) {
-          <p class="text-xs font-semibold text-rose-700" role="alert">{{ formError() }}</p>
+        @if (found(); as user) {
+          <div class="mt-4 rounded-lg border border-slate-200 p-4">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <app-detail-field label="Name" [value]="user.name" />
+              <app-detail-field label="SSO ID" [value]="user.ssoId" [tabular]="true" />
+              <app-detail-field label="Roles" [value]="rolesText(user.roles)" />
+              <app-detail-field label="Personal email (SSO)" [value]="user.email || '-'" />
+              <app-detail-field label="Personal mobile (SSO)" [value]="user.mobile || '-'" [tabular]="true" />
+              <app-detail-field label="SSO designation / department" [value]="joined([user.designation, user.department], ' / ')" />
+            </div>
+            <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+              @if (user.departmentUserId) {
+                <app-status-badge [variant]="user.departmentUserActive ? 'success' : 'neutral'">
+                  Department user{{ user.departmentUserActive ? '' : ' (inactive)' }}
+                </app-status-badge>
+                <button appButton size="sm" variant="outline" type="button" (click)="select(user.departmentUserId)">
+                  <app-icon name="arrow-right" size="sm" />
+                  <span>Open OIC mapping</span>
+                </button>
+              } @else if (canAdd()) {
+                <button appButton size="sm" type="button" [loading]="busy()" (click)="addFound(user)">
+                  <app-icon name="plus" size="sm" />
+                  <span>Add as department user</span>
+                </button>
+              }
+            </div>
+          </div>
         }
 
-        <button pageFooter appButton variant="outline" type="button" [disabled]="busy()" (click)="closeForm()">Cancel</button>
-        <button pageFooter appButton type="button" [loading]="busy()" (click)="submit()">{{ editing() ? 'Save changes' : 'Create' }}</button>
-      </app-sub-page>
-    } @else {
-      <app-list-page
-        title="Department Users"
-        [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]"
-        searchPlaceholder="Search SSO ID, role, designation, scheme or district..."
-        [filterState]="filterState"
-        [showStatusFilter]="true"
-        [statusOptions]="statusOptions"
-        [filters]="filterConfigs()"
-        [columns]="columns"
-        [data]="rows()"
-        itemUnit="department users"
-        [rowClass]="rowClass"
-        [emptyMessage]="loading() ? 'Loading department users...' : 'No department users yet.'"
-        [customTemplates]="{ user: userTpl, role: roleTpl, coverage: coverageTpl, status: statusTpl, action: actionTpl }"
-      >
-        <ng-container headerActions>
-          @if (canAdd()) {
-            <button appButton size="sm" type="button" class="shrink-0" (click)="openAdd()">
-              <app-icon name="plus" size="sm" />
-              <span>Add Department User</span>
-            </button>
+        <!-- Department users -->
+        <div class="mt-6">
+          @if (serverFilters().length > 0) {
+            <app-master-filter-bar
+              [showSearch]="false"
+              [showStatusFilter]="false"
+              [filters]="serverFilters()"
+              [filterValues]="filterValues()"
+              (filterValuesChange)="setFilters($event)"
+              [totalCount]="totalCount()"
+              [filteredCount]="totalCount()"
+              itemUnit="department users"
+              (resetFilters)="setFilters({})"
+            />
           }
-        </ng-container>
-      </app-list-page>
-    }
-
-    <ng-template #userTpl let-row>
-      <div class="min-w-[170px]">
-        <p class="font-semibold text-slate-800 tabular-nums">{{ row.ssoId }}</p>
-        <p class="text-xs text-slate-500">{{ designationOf(row) || 'No designation' }}</p>
-      </div>
-    </ng-template>
-
-    <ng-template #roleTpl let-row>
-      <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-[#FCF0F2] px-2 py-0.5 text-[11px] font-semibold text-[#7C0E44]">
-        {{ roleLabel(roleNameOf(row)) }}
-      </span>
-    </ng-template>
-
-    <ng-template #coverageTpl let-row>
-      <div class="min-w-[220px] space-y-0.5 text-xs text-slate-700">
-        <p><span class="text-slate-500">Schemes:</span> {{ summary(schemeNames(row)) }}</p>
-        <p><span class="text-slate-500">Districts:</span> {{ summary(districtNames(row)) }}</p>
-        <p><span class="text-slate-500">Blocks:</span> {{ summary(blockNames(row)) }}</p>
-      </div>
-    </ng-template>
-
-    <ng-template #statusTpl let-row>
-      @if (row.active) {
-        <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Active</span>
-      } @else {
-        <div class="flex flex-col items-center gap-0.5">
-          <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Not activated</span>
-          @if (row.existsInPortal === false) {
-            <span class="text-[11px] text-slate-500">Not signed in yet</span>
-          } @else if (row.existsInPortal === true) {
-            <span class="text-[11px] text-emerald-700">Signed in, ready to verify</span>
+          @if (!loading() && rows().length === 0) {
+            <app-empty-state
+              icon="users"
+              title="No department users"
+              [description]="hasActiveFilter() ? 'No department user matches these filters.' : 'Find a user by SSO ID above and add them.'"
+            />
+          } @else {
+            <app-table
+              [columns]="columns()"
+              [data]="rows()"
+              [loading]="loading()"
+              [pagination]="true"
+              [pageSize]="pageSize"
+              [totalItems]="totalCount()"
+              [page]="page()"
+              (pageChange)="loadPage($event)"
+              itemUnit="department users"
+              emptyMessage="No department users."
+              [customTemplates]="{ user: userTpl, charge: chargeTpl, status: statusTpl, action: actionTpl }"
+            />
           }
         </div>
+      </app-section-card>
+
+      <!-- ===== Section 2: the selected user's OIC mappings ===== -->
+      @if (selected(); as d) {
+        <app-section-card class="mt-6 block" [title]="'2. OIC mapping: ' + (d.name || d.ssoId)" [subtitle]="d.ssoId + (d.email ? ' · ' + d.email : '')">
+          <div actions class="flex items-center gap-3">
+            <app-switch
+              [checked]="d.isActive"
+              [label]="d.isActive ? 'Active' : 'Inactive'"
+              [disabled]="!canEdit() || busy()"
+              (toggled)="setUserStatus(d, $event)"
+            />
+            @if (canAdd()) {
+              <button appButton size="sm" type="button" (click)="openOic(d)">
+                <app-icon name="plus" size="sm" />
+                <span>Add OIC mapping</span>
+              </button>
+            }
+          </div>
+          @if (detailLoading()) {
+            <p class="text-sm text-slate-500">Loading...</p>
+          } @else if (d.oicDetails.length === 0) {
+            <app-empty-state icon="clipboard" title="Not mapped yet" description="Add an OIC mapping: the designation, contact details and what this officer is in charge of." />
+          } @else {
+            <app-table
+              [columns]="oicColumns()"
+              [data]="d.oicDetails"
+              itemUnit="mappings"
+              emptyMessage="No OIC mappings."
+              [customTemplates]="{ oic: oicTpl, scheme: oicSchemeTpl, location: oicLocationTpl, oicStatus: oicStatusTpl, oicAction: oicActionTpl }"
+            />
+          }
+        </app-section-card>
+      }
+    </app-page-shell>
+
+    <!-- list cells -->
+    <ng-template #userTpl let-row>
+      <div class="min-w-[180px]">
+        <p class="font-semibold text-slate-800">{{ row.name || '-' }}</p>
+        <p class="text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
+      </div>
+    </ng-template>
+    <ng-template #chargeTpl let-row>
+      <div class="min-w-[180px] text-xs text-slate-700">
+        <p>{{ row.activeOicCount }} active of {{ row.oicCount }} mapping{{ row.oicCount === 1 ? '' : 's' }}</p>
+        @if (row.schemes.length || row.districts.length) {
+          <p class="text-slate-500">{{ names(row.schemes.concat(row.districts)) }}</p>
+        }
+      </div>
+    </ng-template>
+    <ng-template #statusTpl let-row>
+      <app-status-badge [variant]="row.isActive ? 'success' : 'neutral'">{{ row.isActive ? 'Active' : 'Inactive' }}</app-status-badge>
+    </ng-template>
+    <ng-template #actionTpl let-row>
+      <div class="flex items-center justify-center whitespace-nowrap">
+        <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); select(row.id)">
+          <app-icon name="edit" size="sm" />
+          <span>OIC mapping</span>
+        </button>
+      </div>
+    </ng-template>
+
+    <!-- OIC cells -->
+    <ng-template #oicTpl let-o>
+      <div class="min-w-[180px]">
+        <p class="font-semibold text-slate-800">{{ o.oicName }}</p>
+        <p class="text-xs text-slate-500">{{ o.designation?.name || 'No designation' }}</p>
+        <p class="text-xs text-slate-500 tabular-nums">{{ joined([o.officeMobile, o.officeEmail], ' · ', '') }}</p>
+        @if (o.office) {
+          <p class="text-xs text-slate-500">{{ o.office }}</p>
+        }
+      </div>
+    </ng-template>
+    <ng-template #oicSchemeTpl let-o>{{ o.scheme?.name || 'All schemes' }}</ng-template>
+    <ng-template #oicLocationTpl let-o>{{ location(o) }}</ng-template>
+    <ng-template #oicStatusTpl let-o>
+      <app-switch
+        [checked]="o.isActive"
+        [label]="o.isActive ? 'Active' : 'Inactive'"
+        [disabled]="!canEdit() || busy()"
+        (toggled)="setOicStatus(o, $event)"
+      />
+    </ng-template>
+    <ng-template #oicActionTpl let-o>
+      @if (canEdit()) {
+        <button appButton variant="ghost" size="sm" iconOnly type="button" title="Edit" aria-label="Edit OIC mapping" (click)="openOic(selected()!, o)">
+          <app-icon name="edit" size="sm" />
+        </button>
       }
     </ng-template>
 
-    <ng-template #actionTpl let-row>
-      <div class="flex items-center justify-center gap-0.5 whitespace-nowrap">
-        <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); openView(row)">
-          <app-icon name="eye" size="sm" />
-          <span>View</span>
-        </button>
-        @if (canEdit()) {
-          <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); openEdit(row)">
-            <app-icon name="edit" size="sm" />
-            <span>Edit</span>
-          </button>
-          @if (row.active) {
-            <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); confirm.set({ kind: 'deactivate', user: row })">
-              <app-icon name="close" size="sm" />
-              <span>Deactivate</span>
-            </button>
-          } @else {
-            <!-- Not activated yet (e.g. the SSO ID had not signed in): try the activation again -->
-            <button
-              appButton
-              variant="secondary"
-              size="sm"
-              type="button"
-              [loading]="verifyingId() === row.id"
-              [disabled]="verifyingId() !== null"
-              (click)="$event.stopPropagation(); verify(row)"
-            >
-              @if (verifyingId() !== row.id) {
-                <app-icon name="shield-check" size="sm" />
-              }
-              <span>Verify user</span>
-            </button>
-          }
-        }
-        @if (canDelete()) {
-          <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); confirm.set({ kind: 'delete', user: row })">
-            <app-icon name="trash" size="sm" />
-            <span>Delete</span>
-          </button>
-        }
-      </div>
-    </ng-template>
+    <!-- OIC form -->
+    @if (oicOpen()) {
+      <app-modal
+        [title]="editingOic() ? 'Edit OIC mapping' : 'Add OIC mapping'"
+        [subtitle]="(selected()?.name || selected()?.ssoId || '') + ' · ' + (selected()?.ssoId || '')"
+        size="lg"
+        [showClose]="false"
+        (close)="closeOic()"
+      >
+        @if (optionsLoading()) {
+          <p class="text-sm text-slate-500">Loading options...</p>
+        } @else {
+          <div class="grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
+            <div>
+              <label class="mb-1 block font-medium text-slate-700" for="oic-name">OIC name*</label>
+              <input id="oic-name" appInput type="text" maxlength="150" [ngModel]="form().oicName" (ngModelChange)="patch('oicName', $event)" [invalid]="!!err('oicName')" />
+              @if (err('oicName')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('oicName') }}</p> }
+            </div>
+            <div>
+              <label class="mb-1 block font-medium text-slate-700" for="oic-designation">Designation</label>
+              <app-dropdown inputId="oic-designation" [searchable]="true" [clearable]="true" placeholder="Select designation"
+                [options]="designationOptions()" [value]="form().designationId" (valueChange)="patch('designationId', $event)" [invalid]="!!err('designationId')" />
+              @if (err('designationId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('designationId') }}</p> }
+            </div>
+            <div>
+              <label class="mb-1 block font-medium text-slate-700" for="oic-mobile">Office mobile</label>
+              <input id="oic-mobile" appInput type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit office mobile" class="tabular-nums"
+                [ngModel]="form().officeMobile" (ngModelChange)="patch('officeMobile', $event)" [invalid]="!!err('officeMobile')" />
+              @if (err('officeMobile')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('officeMobile') }}</p> }
+            </div>
+            <div>
+              <label class="mb-1 block font-medium text-slate-700" for="oic-email">Office email</label>
+              <input id="oic-email" appInput type="email" maxlength="150" placeholder="office@rajasthan.gov.in"
+                [ngModel]="form().officeEmail" (ngModelChange)="patch('officeEmail', $event)" [invalid]="!!err('officeEmail')" />
+              @if (err('officeEmail')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('officeEmail') }}</p> }
+            </div>
+            <div class="sm:col-span-2">
+              <label class="mb-1 block font-medium text-slate-700" for="oic-office">Office</label>
+              <input id="oic-office" appInput type="text" maxlength="300" placeholder="Office name and address"
+                [ngModel]="form().office" (ngModelChange)="patch('office', $event)" [invalid]="!!err('office')" />
+              @if (err('office')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('office') }}</p> }
+            </div>
 
-    <!-- Activate / deactivate / delete confirmation -->
-    <app-action-modal
-      [isOpen]="!!confirm()"
-      [title]="confirmTitle()"
-      [description]="confirmText()"
-      primaryVariant="danger"
-      [primaryLabel]="busy() ? 'Please wait...' : confirmLabel()"
-      [showPrimaryArrow]="false"
-      secondaryLabel="Cancel"
-      [reverseButtons]="true"
-      [showCloseButton]="true"
-      [closeOnBackdrop]="!busy()"
-      [disablePrimary]="busy()"
-      maxWidthClass="max-w-[460px]"
-      (primaryAction)="runConfirm()"
-      (secondaryAction)="cancelConfirm()"
-      (close)="cancelConfirm()"
-    />
+            <p class="sm:col-span-2 border-t border-slate-200 pt-3 font-semibold text-slate-800">In charge of</p>
+            <div>
+              <label class="mb-1 block font-medium text-slate-700" for="oic-scheme">Scheme</label>
+              <app-dropdown inputId="oic-scheme" [searchable]="true" [clearable]="true" placeholder="All schemes"
+                [options]="schemeOptions()" [value]="form().schemeId" (valueChange)="patch('schemeId', $event)" [invalid]="!!err('schemeId')" />
+              @if (err('schemeId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('schemeId') }}</p> }
+            </div>
+            <div>
+              <label class="mb-1 block font-medium text-slate-700" for="oic-state">State</label>
+              <app-dropdown inputId="oic-state" [searchable]="true" [clearable]="true" placeholder="Select state"
+                [options]="stateOptions()" [value]="form().stateId" (valueChange)="pickState($event)" [invalid]="!!err('stateId')" />
+              @if (err('stateId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('stateId') }}</p> }
+            </div>
+            <div>
+              <label class="mb-1 block font-medium text-slate-700" for="oic-district">District</label>
+              <app-dropdown inputId="oic-district" [searchable]="true" [clearable]="true" placeholder="Whole state"
+                [options]="districtOptions()" [value]="form().districtId" (valueChange)="pickDistrict($event)" [invalid]="!!err('districtId')" />
+              @if (err('districtId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('districtId') }}</p> }
+            </div>
+            <div>
+              <label class="mb-1 block font-medium text-slate-700" for="oic-block">Block</label>
+              <app-dropdown inputId="oic-block" [searchable]="true" [clearable]="true"
+                [placeholder]="form().districtId ? 'Whole district' : 'Select a district first'" [disabled]="!form().districtId"
+                [options]="blockOptions()" [value]="form().blockId" (valueChange)="patch('blockId', $event)" [invalid]="!!err('blockId')" />
+              @if (err('blockId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('blockId') }}</p> }
+            </div>
+            <div class="sm:col-span-2">
+              <span class="mb-1 block font-medium text-slate-700">Status</span>
+              <div class="flex items-center gap-2">
+                <app-switch [checked]="form().isActive" label="Status" (toggled)="patch('isActive', $event)" />
+                <span class="text-slate-700">{{ form().isActive ? 'Active' : 'Inactive' }}</span>
+              </div>
+            </div>
+          </div>
+        }
+        <ng-container modalFooter>
+          <button appButton variant="outline" type="button" [disabled]="busy()" (click)="closeOic()">Cancel</button>
+          <button appButton type="button" [loading]="busy()" [disabled]="optionsLoading()" (click)="saveOic()">
+            {{ editingOic() ? 'Save changes' : 'Add mapping' }}
+          </button>
+        </ng-container>
+      </app-modal>
+    }
   `
 })
 export class DepartmentUsersPageComponent {
-  private readonly api = inject(DepartmentUsersApiService);
-  private readonly usersApi = inject(UsersApiService);
-  private readonly dataEngine = inject(DataEngineService);
+  private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
-  private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
-  private readonly filterEngine = inject(FilterEngineService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly filterState = this.filterEngine.createState({ scopeKey: 'department-users-page' });
-  readonly statusOptions: StatusFilterOption[] = [
-    { value: 'ALL', label: 'All statuses' },
-    { value: 'active', label: 'Active' },
-    { value: 'pending', label: 'Not activated' }
-  ];
-  readonly items = signal<DepartmentUser[]>([]);
-  readonly loading = signal(true);
+  readonly canAdd = computed(() => this.tableAccess.can(TABLE, 'POST'));
+  readonly canEdit = computed(() => this.tableAccess.can(TABLE, 'PUT'));
   readonly busy = signal(false);
 
-  // Lookups from the masters.
-  readonly roles = signal<UserRoleMasterItem[]>([]);
-  readonly designations = signal<DesignationMasterItem[]>([]);
-  readonly schemes = signal<SchemeMasterItem[]>([]);
-  readonly districts = signal<{ id: number; name: string; active: boolean }[]>([]);
-  readonly blocks = signal<(DistrictBlockMasterItem & { districtId?: number })[]>([]);
-  readonly users = signal<PortalUser[]>([]);
+  // ---------------------------------------------------------------- section 1: lookup
 
-  readonly formOpen = signal(false);
-  readonly editing = signal<DepartmentUser | null>(null);
-  readonly formError = signal<string | null>(null);
-  form: DepartmentUserForm = toDepartmentUserForm(null);
+  readonly ssoQuery = signal('');
+  readonly lookupBusy = signal(false);
+  readonly lookupError = signal('');
+  readonly found = signal<UserLookup | null>(null);
 
-  /** Live check of the typed SSO ID against the portal's users. */
-  readonly ssoCheck = signal<SsoCheck>({ state: 'idle' });
-  private readonly ssoInput$ = new Subject<string>();
-  /** Row whose "Verify user" call is running. */
-  readonly verifyingId = signal<number | null>(null);
-
-  readonly viewing = signal<DepartmentUser | null>(null);
-  readonly confirm = signal<ConfirmAction | null>(null);
-
-  readonly canAdd = computed(() => this.tableAccess.can(TABLE, 'POST'));
-  readonly canEdit = computed(() => this.tableAccess.can(TABLE, 'PUT') || this.tableAccess.can(TABLE, 'POST'));
-  readonly canDelete = computed(() => this.tableAccess.can(TABLE, 'DELETE'));
-
-  private readonly roleNames = computed(() => new Map(this.roles().map(r => [Number(r.id), r.roleTypeName])));
-  private readonly designationNames = computed(() => new Map(this.designations().map(d => [Number(d.id), d.designationName])));
-  private readonly schemeNameMap = computed(() => new Map(this.schemes().map(s => [Number(s.id), s.schemeName])));
-  private readonly districtNameMap = computed(() => new Map(this.districts().map(d => [d.id, d.name])));
-  private readonly blockNameMap = computed(() => new Map(this.blocks().map(b => [Number(b.id), b.blockName])));
-
-  readonly activeRoles = computed(() => this.roles().filter(r => r.status !== 'Inactive'));
-  readonly activeDesignations = computed(() => this.designations().filter(d => d.status !== 'Inactive'));
-
-  readonly userOptions = computed<DropdownItem[]>(() =>
-    [...this.users()]
-      .sort((a, b) => (a.name || a.ssoId).localeCompare(b.name || b.ssoId))
-      .map(u => ({ value: String(u.id), label: `${u.name || u.ssoId} (${u.ssoId})` }))
-  );
-  readonly schemeOptions = computed<DropdownItem[]>(() =>
-    this.schemes().filter(s => s.status !== 'Inactive').map(s => ({ value: String(s.id), label: s.schemeName }))
-  );
-  readonly districtOptions = computed<DropdownItem[]>(() =>
-    this.districts().filter(d => d.active).map(d => ({ value: String(d.id), label: d.name }))
-  );
-  /** Blocks of the selected districts (all blocks while no district is selected). */
-  blockOptions(): DropdownItem[] {
-    const chosen = new Set(this.form.districtIds.map(Number));
-    return this.blocks()
-      .filter(b => b.status !== 'Inactive' && (chosen.size === 0 || (b.districtId !== undefined && chosen.has(b.districtId))))
-      .map(b => {
-        const district = b.districtId !== undefined ? this.districtNameMap().get(b.districtId) : '';
-        return { value: String(b.id), label: district && chosen.size !== 1 ? `${b.blockName} (${district})` : b.blockName };
+  /** GET lookup?ssoId: the portal user (404 = never signed in; the message shows under the box). */
+  lookup(): void {
+    const sso = this.ssoQuery().trim();
+    if (!SSO_ID_PATTERN.test(sso)) {
+      this.lookupError.set('Enter a valid SSO ID (letters, digits, dot, underscore or hyphen).');
+      return;
+    }
+    this.lookupBusy.set(true);
+    this.found.set(null);
+    this.http
+      .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.LOOKUP, { params: { ssoId: sso }, flags: { skipErrorToast: true, skipCache: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.lookupBusy.set(false);
+          this.found.set(toUserLookup(res));
+        },
+        error: (err: unknown) => {
+          this.lookupBusy.set(false);
+          this.lookupError.set(err instanceof ApiError ? err.message : 'The SSO ID could not be checked. Please try again.');
+        }
       });
   }
 
-  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
-    {
-      key: 'role',
-      label: 'Role',
-      placeholder: 'All roles',
-      choices: this.roles().map(r => ({ value: String(r.id), label: this.roleLabel(r.roleTypeName) }))
-    }
-  ]);
-
-  readonly rows = computed<Row[]>(() => {
-    const role = this.filterState.filterValues()['role'] || '';
-    const status = this.filterState.status();
-    const q = this.filterState.searchQuery().trim().toLowerCase();
-    return this.items()
-      .filter(u => !role || String(u.roleId) === role)
-      .filter(u => status === 'ALL' || (status === 'active' ? u.active : !u.active))
-      .filter(u => {
-        if (!q) return true;
-        const haystack = [
-          u.ssoId,
-          this.roleNameOf(u),
-          this.designationOf(u),
-          u.associatedUserName,
-          u.associatedUserSsoId,
-          ...this.schemeNames(u),
-          ...this.districtNames(u),
-          ...this.blockNames(u)
-        ];
-        return haystack.some(v => v.toLowerCase().includes(q));
-      })
-      .map((u, i) => ({ ...u, sNo: i + 1 }));
-  });
-
-  readonly columns: TableColumn<Row>[] = [
-    { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
-    { key: 'user', label: 'SSO ID / Designation', type: 'custom' },
-    { key: 'role', label: 'Role', type: 'custom' },
-    { key: 'coverage', label: 'Schemes / Districts / Blocks', type: 'custom' },
-    {
-      key: 'associatedUserName',
-      label: 'Associated With',
-      cellClass: 'whitespace-nowrap text-slate-700',
-      format: (_v, row) => row.associatedUserName || row.associatedUserSsoId || `#${row.associatedUserId}`
-    },
-    { key: 'status', label: 'Status', type: 'custom', align: 'center' },
-    { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[320px]' }
-  ];
-
-  protected readonly rowClass = (row: Row): string => (row.active ? 'bg-white' : 'bg-amber-50/30');
-
-  readonly viewFields = computed<{ label: string; value: string; wide?: boolean }[]>(() => {
-    const u = this.viewing();
-    if (!u) return [];
-    return [
-      { label: 'SSO ID', value: u.ssoId },
-      { label: 'Role', value: humanizeRoleName(this.roleNameOf(u)) },
-      { label: 'Designation', value: this.designationOf(u) },
-      { label: 'Associated with', value: [u.associatedUserName, u.associatedUserSsoId && `(${u.associatedUserSsoId})`].filter(Boolean).join(' ') },
-      { label: 'Schemes', value: this.schemeNames(u).join(', '), wide: true },
-      { label: 'Districts', value: this.districtNames(u).join(', ') },
-      { label: 'Blocks', value: this.blockNames(u).join(', ') },
-      { label: 'Created by', value: [u.createdByName, u.createdBySsoId && `(${u.createdBySsoId})`].filter(Boolean).join(' ') },
-      { label: 'Created', value: formatUserDate(u.createdAt) },
-      { label: 'Last updated', value: formatUserDate(u.updatedAt) }
-    ];
-  });
-
-  constructor() {
-    this.load();
-    this.loadLookups();
-
-    // Check the SSO ID shortly after typing stops; a newer value cancels the pending check.
-    this.ssoInput$
-      .pipe(
-        map(value => value.trim()),
-        distinctUntilChanged(),
-        tap(value => this.ssoCheck.set(!value ? { state: 'idle' } : !SSO_ID_PATTERN.test(value) ? { state: 'invalid' } : { state: 'checking' })),
-        debounceTime(SSO_CHECK_DELAY_MS),
-        switchMap(value => {
-          if (!value || !SSO_ID_PATTERN.test(value)) return of(null);
-          return this.usersApi.findBySsoId(value).pipe(
-            map((user): SsoCheck => (user ? { state: 'found', user } : { state: 'missing' })),
-            catchError(() => of<SsoCheck>({ state: 'error' }))
-          );
-        }),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(result => {
-        if (result) this.ssoCheck.set(result);
-      });
-  }
-
-  onSsoInput(value: string): void {
-    this.form.ssoId = value;
-    this.ssoInput$.next(value);
-  }
-
-  protected joined(separator: string, ...parts: (string | null | undefined)[]): string {
-    return parts.filter(p => !!p && p.trim() !== '').join(separator);
-  }
-
-  protected roleList(user: PortalUser): string {
-    return user.roles.map(r => humanizeRoleName(r.name)).join(', ');
-  }
-
-  // ---- display helpers ----
-
-  protected roleLabel(name: string): string {
-    return humanizeRoleName(name);
-  }
-
-  protected date(value: string | null): string {
-    return formatUserDate(value);
-  }
-
-  protected roleNameOf(u: DepartmentUser): string {
-    return u.roleName || this.roleNames().get(u.roleId) || `#${u.roleId}`;
-  }
-
-  protected designationOf(u: DepartmentUser): string {
-    return (u.designationId ? this.designationNames().get(u.designationId) : '') || u.designationName;
-  }
-
-  protected schemeNames(u: DepartmentUser): string[] {
-    const lookup = new Map(this.schemeNameMap());
-    if (u.schemeIds[0] && u.primarySchemeName) lookup.set(u.schemeIds[0], u.primarySchemeName);
-    return namesOf(u.schemeIds, lookup);
-  }
-
-  protected districtNames(u: DepartmentUser): string[] {
-    const lookup = new Map(this.districtNameMap());
-    if (u.districtIds[0] && u.primaryDistrictName) lookup.set(u.districtIds[0], u.primaryDistrictName);
-    return namesOf(u.districtIds, lookup);
-  }
-
-  protected blockNames(u: DepartmentUser): string[] {
-    const lookup = new Map(this.blockNameMap());
-    if (u.blockIds[0] && u.primaryBlockName) lookup.set(u.blockIds[0], u.primaryBlockName);
-    return namesOf(u.blockIds, lookup);
-  }
-
-  /** "All" style summary for a table cell: up to two names, then "+N more". */
-  protected summary(names: string[]): string {
-    if (names.length === 0) return '-';
-    return names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} +${names.length - 2} more`;
-  }
-
-  // ---- add / edit ----
-
-  openAdd(): void {
-    const me = this.auth.userDetails()?.id;
-    this.form = toDepartmentUserForm(null, me ? String(me) : '');
-    this.editing.set(null);
-    this.formError.set(null);
-    this.resetSsoCheck('');
-    this.formOpen.set(true);
-  }
-
-  openEdit(user: DepartmentUser): void {
-    this.form = toDepartmentUserForm(user);
-    this.editing.set(user);
-    this.formError.set(null);
-    this.resetSsoCheck(user.ssoId);
-    this.formOpen.set(true);
-  }
-
-  /** Starts the check for a new dialog (the same SSO ID as last time must be checked again). */
-  private resetSsoCheck(ssoId: string): void {
-    this.ssoInput$.next('');
-    this.ssoCheck.set({ state: 'idle' });
-    if (ssoId) this.ssoInput$.next(ssoId);
-  }
-
-  openView(user: DepartmentUser): void {
-    this.viewing.set(user);
-    this.api.get(user.id).subscribe({
-      next: full => {
-        if (this.viewing()?.id === user.id) this.viewing.set(full);
-      },
-      error: () => {}
-    });
-  }
-
-  closeForm(): void {
-    if (!this.busy()) this.formOpen.set(false);
-  }
-
-  submit(): void {
-    const error = departmentUserFormError(this.form);
-    this.formError.set(error);
-    if (error || this.busy()) return;
-
-    const editing = this.editing();
-    // Choosing "No designation" on edit clears the stored designation name too.
-    const body = toDepartmentUserRequest(this.form, editing ? '' : undefined);
+  /** POST { ssoId }: the new department user opens in section 2 and tops the list. */
+  addFound(user: UserLookup): void {
+    if (this.busy()) return;
     this.busy.set(true);
-
-    // A new department user is activated at once (the role is assigned to the portal user). When that fails, e.g.
-    // the SSO ID has not signed in yet, the record is kept as "Not activated" and can be verified later.
-    const save$: Observable<DepartmentUser> = editing
-      ? this.api.update(editing.id, body)
-      : this.api.create(body).pipe(
-          // The backend already activates on create when the SSO ID exists; call activate only when it did not.
-          switchMap(created =>
-            created.active ? of(created) : this.api.activate(created.id, true).pipe(catchError(() => of(created)))
-          )
-        );
-
-    save$.subscribe({
-      next: saved => {
-        this.busy.set(false);
-        this.formOpen.set(false);
-        this.upsert(saved);
-        if (editing) {
-          this.notifications.success('Department user updated.');
-        } else if (saved.active) {
-          this.notifications.success(`${saved.ssoId} created and activated.`);
-        } else {
-          this.notifications.warning(
-            `${saved.ssoId} was created but could not be activated yet, usually because this SSO ID has not signed in to the portal. Use "Verify user" once it has.`,
-            'Not activated'
-          );
-        }
-      },
-      // The HTTP layer shows the backend's reason (duplicate SSO ID, inactive role, unknown ids...).
-      error: () => this.busy.set(false)
-    });
-  }
-
-  // ---- verify / deactivate / delete ----
-
-  /** "Verify user": calls activate again; the row turns Active once the SSO ID exists as a portal user. */
-  verify(row: DepartmentUser): void {
-    if (this.verifyingId() !== null) return;
-    this.verifyingId.set(row.id);
-    this.api.activate(row.id, true).subscribe({
-      next: saved => {
-        this.verifyingId.set(null);
-        this.upsert(saved);
-        if (saved.active) {
-          this.notifications.success(`${saved.ssoId} verified and activated.`);
-        } else {
-          this.notifications.warning(`${saved.ssoId} is still not activated.`, 'Not activated');
-        }
-      },
-      error: err => {
-        this.verifyingId.set(null);
-        this.notifications.warning(
-          err?.message || `${row.ssoId} could not be verified. The SSO ID has probably not signed in to the portal yet.`,
-          'Not activated'
-        );
-      }
-    });
-  }
-
-  protected confirmTitle(): string {
-    const c = this.confirm();
-    if (!c) return '';
-    return c.kind === 'deactivate' ? 'Deactivate department user?' : 'Delete department user?';
-  }
-
-  protected confirmLabel(): string {
-    return this.confirm()?.kind === 'deactivate' ? 'Deactivate' : 'Delete';
-  }
-
-  protected confirmText(): string {
-    const c = this.confirm();
-    if (!c) return '';
-    const role = humanizeRoleName(this.roleNameOf(c.user));
-    if (c.kind === 'deactivate') {
-      return `The record of ${c.user.ssoId} will be marked inactive. The ${role} role stays assigned to the user; revoke it on User Roles to remove access.`;
-    }
-    return `The department user record of ${c.user.ssoId} will be deleted. A role already assigned to the user is not removed.`;
-  }
-
-  cancelConfirm(): void {
-    if (!this.busy()) this.confirm.set(null);
-  }
-
-  runConfirm(): void {
-    const c = this.confirm();
-    if (!c || this.busy()) return;
-    this.busy.set(true);
-    const done = () => {
-      this.busy.set(false);
-      this.confirm.set(null);
-    };
-    if (c.kind === 'delete') {
-      this.api.delete(c.user.id).subscribe({
-        next: () => {
-          done();
-          this.items.update(list => list.filter(u => u.id !== c.user.id));
-          this.notifications.success('Department user deleted.');
+    this.http
+      .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.ADD, { body: { ssoId: user.ssoId, isActive: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.busy.set(false);
+          const detail = toDepartmentUserDetail(res);
+          this.found.set({ ...user, departmentUserId: detail.id, departmentUserActive: detail.isActive });
+          this.showDetail(detail);
+          this.rows.update(list => [detailToRow(detail, 1), ...list.filter(r => r.id !== detail.id)].map((r, i) => ({ ...r, sNo: i + 1 })));
+          this.totalCount.update(n => n + 1);
+          this.notifications.success(`${detail.name || detail.ssoId} added. Now add their OIC mapping.`);
         },
         error: () => this.busy.set(false)
       });
-      return;
-    }
-    this.api.deactivate(c.user.id).subscribe({
-      next: saved => {
-        done();
-        this.upsert(saved);
-        this.notifications.success(`${saved.ssoId} deactivated.`);
-      },
-      error: () => this.busy.set(false)
-    });
   }
 
-  // ---- data ----
+  protected rolesText(roles: string[]): string {
+    return roles.length ? roles.map(humanizeRoleName).join(', ') : 'No role yet';
+  }
 
-  private load(): void {
+  // ---------------------------------------------------------------- section 1: list
+
+  readonly serverFilters = signal<MasterFilterConfig[]>([]);
+  readonly filterValues = signal<Record<string, string>>({});
+  readonly rows = signal<DepartmentUserRow[]>([]);
+  readonly page = signal(1);
+  readonly totalCount = signal(0);
+  protected readonly pageSize = LIST_PAGE_SIZE;
+  readonly loading = signal(true);
+  private loadSeq = 0;
+  private readonly filterChanges$ = new Subject<Record<string, string>>();
+  readonly hasActiveFilter = computed(() => Object.keys(this.queryFilters(this.filterValues())).length > 0);
+
+  readonly columns = computed<TableColumn<DepartmentUserRow>[]>(() => [
+    { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
+    { key: 'user', label: 'User / SSO ID', type: 'custom' },
+    { key: 'roles', label: 'Roles', format: (_v, row) => (row.roles.length ? row.roles.map(humanizeRoleName).join(', ') : '-') },
+    { key: 'charge', label: 'OIC mappings', type: 'custom' },
+    { key: 'status', label: 'Status', type: 'custom', align: 'center' },
+    { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[140px]' }
+  ]);
+
+  readonly oicColumns = computed<TableColumn<OicDetail>[]>(() => [
+    { key: 'oic', label: 'OIC / Designation / Office contact', type: 'custom' },
+    { key: 'scheme', label: 'Scheme', type: 'custom' },
+    { key: 'location', label: 'State / District / Block', type: 'custom' },
+    { key: 'oicStatus', label: 'Status', type: 'custom', align: 'center' },
+    ...(this.canEdit() ? [{ key: 'oicAction', label: 'Action', type: 'custom' as const, align: 'center' as const }] : [])
+  ]);
+
+  constructor() {
+    this.loadPage(1);
+    this.filterChanges$
+      .pipe(debounceTime(400), map(v => JSON.stringify(this.queryFilters(v))), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadPage(1));
+  }
+
+  setFilters(values: Record<string, string>): void {
+    this.filterValues.set(values);
+    this.filterChanges$.next(values);
+  }
+
+  /** GET list (page, filters); the first call also asks for the filter definitions. */
+  loadPage(page: number): void {
+    const seq = ++this.loadSeq;
+    const askFilters = this.serverFilters().length === 0;
     this.loading.set(true);
-    this.api
-      .loadAll()
+    this.http
+      .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.LIST, {
+        params: { page, pageSize: LIST_PAGE_SIZE, ...this.queryFilters(this.filterValues()), ...(askFilters ? { filter: true } : {}) },
+        flags: { skipCache: true }
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: list => {
-          this.items.set(list);
+        next: res => {
+          if (seq !== this.loadSeq) return;
+          if (askFilters) this.serverFilters.set((toModuleFilters(res) ?? []).map(f => (f.type === 'select' ? { ...f, searchable: true } : f)));
+          const info = pageInfo(res, page, LIST_PAGE_SIZE);
+          const offset = (info.page - 1) * info.pageSize;
+          this.rows.set(pagedItems(res).items.map((raw, i) => toDepartmentUserRow(raw, offset + i)));
+          this.page.set(info.page);
+          this.totalCount.set(info.totalCount);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false)
+        error: () => {
+          if (seq === this.loadSeq) this.loading.set(false);
+        }
       });
   }
 
-  /** Masters for the dropdowns and the names in the table; a failing one only leaves its names as ids. */
-  private loadLookups(): void {
-    const quietly = <T>(source: Observable<T[]>, set: (value: T[]) => void) =>
-      source.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: set, error: () => {} });
-
-    quietly(this.dataEngine.for<UserRoleMasterItem>('USER_ROLES', { normalizer: item => toUserRoleItem(item) }).getAll(), v => this.roles.set(v));
-    quietly(this.dataEngine.for<DesignationMasterItem>('DESIGNATIONS').getAll(), v => this.designations.set(v));
-    quietly(this.dataEngine.for<SchemeMasterItem>('SCHEME_MASTERS').getAll(), v => this.schemes.set(v));
-    quietly(this.dataEngine.for<DistrictBlockMasterItem & { districtId?: number }>('DISTRICTS').getAll(), v => this.blocks.set(v));
-    quietly(this.dataEngine.for<Record<string, unknown>>('DISTRICT_MASTERS').getAll(), v =>
-      this.districts.set(
-        v
-          .map(d => ({ id: Number(d['id']), name: String(d['name'] ?? d['districtName'] ?? ''), active: d['isActive'] !== false }))
-          .filter(d => Number.isFinite(d.id) && d.name)
-          .sort((a, b) => a.name.localeCompare(b.name))
-      )
-    );
-    quietly(this.usersApi.loadAll(), v => this.users.set(v));
+  private queryFilters(values: Record<string, string>): Record<string, string> {
+    const known = new Set(this.serverFilters().map(f => f.key));
+    return Object.fromEntries(Object.entries(values).filter(([k, v]) => known.has(k) && v !== '' && v != null));
   }
 
-  private upsert(saved: DepartmentUser): void {
-    this.items.update(list => (list.some(u => u.id === saved.id) ? list.map(u => (u.id === saved.id ? saved : u)) : [saved, ...list]));
+  /** The non-empty parts joined, or the fallback when there are none. */
+  protected joined(parts: string[], separator: string, fallback = '-'): string {
+    return parts.filter(p => !!p).join(separator) || fallback;
   }
+
+  protected names(items: { name: string }[]): string {
+    return items.map(i => i.name).join(', ');
+  }
+
+  // ---------------------------------------------------------------- section 2: the selected user
+
+  readonly selected = signal<DepartmentUserDetail | null>(null);
+  readonly detailLoading = signal(false);
+
+  /** GET {id}: the user with every OIC mapping. */
+  select(id: number): void {
+    this.detailLoading.set(true);
+    if (this.selected()?.id !== id) this.selected.set({ ...(this.selected() ?? emptyDetail()), id, oicDetails: [] });
+    this.http
+      .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.GET, { id, flags: { skipCache: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.detailLoading.set(false);
+          this.showDetail(toDepartmentUserDetail(res));
+        },
+        error: () => {
+          this.detailLoading.set(false);
+          this.selected.set(null);
+        }
+      });
+  }
+
+  private showDetail(detail: DepartmentUserDetail): void {
+    this.selected.set(detail);
+    this.syncRow(detail);
+  }
+
+  /** The list row of this user, refreshed from the saved detail (no refetch). */
+  private syncRow(detail: DepartmentUserDetail): void {
+    this.rows.update(list => list.map(r => (r.id === detail.id ? { ...detailToRow(detail, r.sNo), createdAt: r.createdAt, updatedAt: r.updatedAt } : r)));
+  }
+
+  setUserStatus(d: DepartmentUserDetail, isActive: boolean): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.http
+      .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.SET_STATUS, { id: d.id, body: { isActive } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.busy.set(false);
+          this.showDetail(toDepartmentUserDetail(res));
+          this.notifications.success(`${d.name || d.ssoId} is now ${isActive ? 'active' : 'inactive'}.`);
+        },
+        error: () => this.busy.set(false)
+      });
+  }
+
+  // ---------------------------------------------------------------- section 2: OIC form
+
+  readonly oicOpen = signal(false);
+  readonly editingOic = signal<OicDetail | null>(null);
+  readonly form = signal<OicFormValues>(emptyOicForm());
+  readonly errors = signal<OicFormErrors>({});
+  readonly submitted = signal(false);
+  readonly options = signal<OicFormOptions | null>(null);
+  readonly optionsLoading = signal(false);
+
+  private toItems = (items: { id: number; name: string }[]): DropdownItem[] => items.map(i => ({ value: String(i.id), label: i.name }));
+  readonly designationOptions = computed(() => this.toItems(this.options()?.designations ?? []));
+  readonly schemeOptions = computed(() => this.toItems(this.options()?.schemes ?? []));
+  readonly stateOptions = computed(() => this.toItems(this.options()?.states ?? []));
+  readonly districtOptions = computed(() => {
+    const o = this.options();
+    return o ? this.toItems(districtsOf(o, this.form().stateId)) : [];
+  });
+  readonly blockOptions = computed(() => {
+    const o = this.options();
+    return o ? this.toItems(blocksOf(o, this.form().districtId)) : [];
+  });
+
+  openOic(user: DepartmentUserDetail, oic?: OicDetail): void {
+    this.editingOic.set(oic ?? null);
+    this.form.set(oic ? oicFormFrom(oic) : emptyOicForm(user.name));
+    this.errors.set({});
+    this.submitted.set(false);
+    this.oicOpen.set(true);
+    this.loadOptions();
+  }
+
+  closeOic(): void {
+    if (!this.busy()) this.oicOpen.set(false);
+  }
+
+  /** GET oic/form once per visit: every dropdown of the form. */
+  private loadOptions(): void {
+    if (this.options() || this.optionsLoading()) return;
+    this.optionsLoading.set(true);
+    this.http
+      .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.OIC_FORM, { flags: { skipCache: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.options.set(toOicFormOptions(res));
+          this.optionsLoading.set(false);
+        },
+        error: () => {
+          this.optionsLoading.set(false);
+          this.oicOpen.set(false);
+        }
+      });
+  }
+
+  patch<K extends keyof OicFormValues>(key: K, value: OicFormValues[K]): void {
+    this.form.update(f => ({ ...f, [key]: value }));
+    if (this.submitted()) this.errors.set(oicFormErrors(this.form()));
+  }
+
+  /** A new state clears a district (and block) of another state. */
+  pickState(stateId: string): void {
+    const o = this.options();
+    const district = o?.districts.find(d => String(d.id) === this.form().districtId);
+    const keep = !!district && (!stateId || String(district.stateId) === stateId);
+    this.form.update(f => ({ ...f, stateId, districtId: keep ? f.districtId : '', blockId: keep ? f.blockId : '' }));
+  }
+
+  /** A district fills in its state and clears a block of another district. */
+  pickDistrict(districtId: string): void {
+    const district = this.options()?.districts.find(d => String(d.id) === districtId);
+    this.form.update(f => ({
+      ...f,
+      districtId,
+      stateId: district?.stateId ? String(district.stateId) : f.stateId,
+      blockId: districtId === f.districtId ? f.blockId : ''
+    }));
+  }
+
+  protected err(key: keyof OicFormValues): string {
+    return this.errors()[key] ?? '';
+  }
+
+  /** POST {id}/oic or PUT {id}/oic/{oicId}; the answer is the saved mapping, put in the table without a refetch. */
+  saveOic(): void {
+    const user = this.selected();
+    if (!user || this.busy()) return;
+    this.submitted.set(true);
+    const errors = oicFormErrors(this.form());
+    this.errors.set(errors);
+    if (Object.keys(errors).length > 0) return;
+    const editing = this.editingOic();
+    const endpoint = editing ? API_ENDPOINTS.DEPARTMENT_USERS.UPDATE_OIC : API_ENDPOINTS.DEPARTMENT_USERS.ADD_OIC;
+    this.busy.set(true);
+    this.http
+      .call<unknown>(endpoint, { id: editing ? `${user.id}/${editing.id}` : user.id, body: toOicRequest(this.form()), flags: { skipErrorToast: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.busy.set(false);
+          this.oicOpen.set(false);
+          this.applyOic(toOicDetail(res));
+          this.notifications.success(editing ? 'OIC mapping saved.' : 'OIC mapping added.');
+        },
+        error: (err: unknown) => {
+          this.busy.set(false);
+          this.showServerErrors(err);
+        }
+      });
+  }
+
+  setOicStatus(o: OicDetail, isActive: boolean): void {
+    const user = this.selected();
+    if (!user || this.busy()) return;
+    this.busy.set(true);
+    this.http
+      .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.SET_OIC_STATUS, { id: `${user.id}/${o.id}`, body: { isActive } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.busy.set(false);
+          this.applyOic(toOicDetail(res));
+        },
+        error: () => this.busy.set(false)
+      });
+  }
+
+  private applyOic(saved: OicDetail): void {
+    const user = this.selected();
+    if (!user) return;
+    const detail = { ...user, oicDetails: upsertOic(user.oicDetails, saved) };
+    this.showDetail(detail);
+  }
+
+  /** Field messages under their fields; anything else as a notification. */
+  private showServerErrors(err: unknown): void {
+    if (!(err instanceof ApiError)) {
+      this.notifications.error('The OIC mapping could not be saved. Please try again.');
+      return;
+    }
+    const known = new Set<string>(Object.keys(emptyOicForm()));
+    const byField: OicFormErrors = {};
+    for (const e of err.fieldErrors) {
+      const key = e.field.charAt(0).toLowerCase() + e.field.slice(1);
+      if (known.has(key)) byField[key as keyof OicFormValues] ??= e.message;
+    }
+    if (Object.keys(byField).length > 0) this.errors.set(byField);
+    else this.notifications.error(err.message);
+  }
+
+  protected location(o: OicDetail): string {
+    return locationText(o);
+  }
+}
+
+function emptyDetail(): DepartmentUserDetail {
+  return { id: 0, userId: 0, ssoId: '', name: '', email: '', mobile: '', roles: [], isActive: true, oicDetails: [] };
 }

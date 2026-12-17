@@ -90,6 +90,9 @@ export function recordFormValues(
       values[f.key] = Array.isArray(multi)
         ? multi.map(v => (typeof v === 'object' && v !== null && 'id' in v ? String((v as { id: unknown }).id) : String(v)))
         : typeof multi === 'string' && multi.trim() ? multi.split(',').map(s => s.trim()).filter(Boolean) : [];
+    } else if (f.type === 'date') {
+      // <input type="date"> takes yyyy-mm-dd; a date-time from the backend keeps its day.
+      values[f.key] = value === undefined || value === null ? '' : String(value).slice(0, 10);
     } else values[f.key] = value === undefined || value === null ? '' : typeof value === 'number' && f.type === 'number' ? value : String(value);
   }
   return values;

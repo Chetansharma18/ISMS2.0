@@ -274,9 +274,10 @@ export const API_ENDPOINTS = {
     ORDER_FILE: endpoint('GET', (id: string | number) => orderPath(id)),
     /** Can the orders be e-signed and released, and what is missing (EoiResultsReadinessDto). */
     RESULTS_READINESS: endpoint('GET', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/results`),
-    /** E-sign OTP to the signed-in approver's mobile `{ round }`. */
-    RESULTS_CHALLENGE: endpoint('POST', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/results/publish/challenge`),
-    /** `{ challengeId, otp }`: releases the e-signed orders to the applicants (every required order must be Signed). */
+    /**
+     * `{ round?, otp }`: releases the e-signed orders to the applicants (every required order must be Signed).
+     * The OTP comes from `OTP.SEND` `{ action: 'eoi-results-publish', id: eoiId }`.
+     */
     RESULTS_PUBLISH: endpoint('POST', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/results/publish`),
     /** Editable text of an order: GET / PUT `${eoiId}/${orderId}` (EoiOrderEditorDto). */
     ORDER_CONTENT: endpoint('GET', (id: string | number) => `${orderPath(id)}/content`),
@@ -332,7 +333,10 @@ export const API_ENDPOINTS = {
       return `/eoi/appeals/${appealId}/documents/${documentId}`;
     })
   },
-  /** OTP that confirms an action (e-sign, publish): `{ action, id }`, e.g. sanction-sign, sanction-publish, ipa-sign (id = IPA), ipa-publish (id = EOI). */
+  /**
+   * OTP that confirms an action (e-sign, publish): `{ action, id }`, e.g. sanction-sign, sanction-publish, ipa-sign (id = IPA),
+   * ipa-publish (id = EOI), eoi-results-publish (id = EOI).
+   */
   OTP: {
     SEND: endpoint('POST', '/otp/send')
   },
@@ -407,6 +411,25 @@ export const API_ENDPOINTS = {
     MY_FILE: endpoint('GET', (eoiId: string | number) => `/my/mou/${encodeURIComponent(String(eoiId))}/file`)
   },
 
+  /**
+   * Finance Master (FinanceSchemes, FinanceCourses, FinanceApprove). Lists send `availableFilters`, `actions` and per row
+   * the actions the caller may take now (edit / delete / approve carry the If-Match stamp); follow those links.
+   */
+  FINANCE: {
+    TYPES: endpoint('GET', '/finance/types'),
+    /** GET `?type=scheme|course&search&page&pageSize`: the drafts waiting for approval. */
+    APPROVALS: endpoint('GET', '/finance/approvals'),
+    /** GET `?search&schemeId&status&page&pageSize`. */
+    SCHEMES: endpoint('GET', '/finance/schemes'),
+    SCHEME_FORM: endpoint('GET', '/finance/schemes/form'),
+    SCHEME_ADD: endpoint('POST', '/finance/schemes'),
+    /** GET `?search&sectorId&category&status&page&pageSize`. */
+    COURSES: endpoint('GET', '/finance/courses'),
+    /** GET `?courseId=`: with the chosen course's Course Master delivery. */
+    COURSE_FORM: endpoint('GET', '/finance/courses/form'),
+    COURSE_ADD: endpoint('POST', '/finance/courses')
+  },
+
   /** In-Principal Approvals (Ipa; IpaSign / IpaPublish strict). Edits send the IPA's concurrencyStamp as If-Match. */
   IPA: {
     EOIS: endpoint('GET', '/ipa/eois'),
@@ -469,11 +492,30 @@ export const API_ENDPOINTS = {
   USERS: crud('/users'),
   /** GET /users/sso/{ssoId}: the portal user with this SSO ID (with roles), 404 when there is none. */
   USER_BY_SSO: { GET: endpoint('GET', (ssoId: string | number) => `/users/sso/${encodeURIComponent(String(ssoId))}`) },
-  /** Department users: SSO ID mapped to a role, designation, schemes, districts and blocks (activated separately). */
+  /**
+   * Department users (backend DepartmentUsers) and their OIC mappings (DepartmentOicDetails). No delete: switch off.
+   * Section 1: LOOKUP `?ssoId` finds the portal user; ADD `{ ssoId }` makes them a department user.
+   * Section 2: GET `{id}` has their OIC mappings; OIC_FORM gives every dropdown in one answer.
+   */
   DEPARTMENT_USERS: {
-    ...crud('/department-users'),
-    /** POST: checks the SSO ID exists as a portal user, assigns the role and marks the record active. */
-    ACTIVATE: endpoint('POST', (id: string | number) => `/department-users/${encodeURIComponent(String(id))}/activate`)
+    /** GET `?page&pageSize&search&isActive&designationId&schemeId&districtId`; `filter=true` adds `availableFilters`. */
+    LIST: endpoint('GET', '/department-users'),
+    GET: endpoint('GET', byId('/department-users')),
+    LOOKUP: endpoint('GET', '/department-users/lookup'),
+    ADD: endpoint('POST', '/department-users'),
+    SET_STATUS: endpoint('PATCH', (id: string | number) => `${byId('/department-users')(id)}/status`),
+    OIC_FORM: endpoint('GET', '/department-users/oic/form'),
+    ADD_OIC: endpoint('POST', (id: string | number) => `${byId('/department-users')(id)}/oic`),
+    /** id = `{departmentUserId}/{oicId}`. */
+    UPDATE_OIC: endpoint('PUT', (ids: string | number) => {
+      const [userId, oicId] = String(ids).split('/');
+      return `${byId('/department-users')(userId)}/oic/${encodeURIComponent(oicId)}`;
+    }),
+    /** id = `{departmentUserId}/{oicId}`. */
+    SET_OIC_STATUS: endpoint('PATCH', (ids: string | number) => {
+      const [userId, oicId] = String(ids).split('/');
+      return `${byId('/department-users')(userId)}/oic/${encodeURIComponent(oicId)}/status`;
+    })
   },
   /** SSO directory lookup by SSO ID */
   SSO_DIRECTORY: readOnly('/sso/users'),
@@ -687,6 +729,15 @@ export const API_ENDPOINTS = {
   DISTRICT_MASTERS: master('/master/districts'),
   /** State Master (`/api/master/states`: `{ id, code, name, isActive }`): parent of the districts. */
   STATE_MASTERS: master('/master/states'),
+  /** Holidays (`/api/holidays`): the dated holidays for working-day counts; 26 Jan, 15 Aug, 2 Oct are built in. */
+  HOLIDAYS: {
+    /** GET `?page&pageSize&search&year&kind&isActive&fromDate&toDate`; `filter=true` adds `availableFilters`. */
+    LIST: endpoint('GET', '/holidays'),
+    GET: endpoint('GET', byId('/holidays')),
+    ADD: endpoint('POST', '/holidays'),
+    UPDATE: endpoint('PUT', byId('/holidays')),
+    SET_STATUS: endpoint('PATCH', (id: string | number) => `${byId('/holidays')(id)}/status`)
+  },
   /** Document Master (`{ id, documentName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */
   DOC_MASTERS: master('/master/doc-masters'),
   /** Annexure Master (`{ id, annexureName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */

@@ -68,7 +68,7 @@ export const TABLE_BASE_PATHS: Readonly<Record<string, string>> = {
   SdcDecide: '/sdc/decide',
   FinanceSchemes: '/finance/schemes',
   FinanceCourses: '/finance/courses',
-  FinanceApprove: '/finance/approve',
+  FinanceApprove: '/finance/approvals',
   Holidays: '/holidays',
   MasterEoiCategories: '/master/eoi-categories',
   MasterSchemes: '/master/schemes',

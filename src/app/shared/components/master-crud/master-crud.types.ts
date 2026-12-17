@@ -5,7 +5,7 @@ import { TableColumn } from '../table/table.types';
  * against `allowedExtensions` and `maxFileSizeMb`.
  */
 export type MasterFieldType =
-  | 'text' | 'number' | 'textarea' | 'select' | 'multiselect' | 'permissions' | 'boolean' | 'url' | 'file';
+  | 'text' | 'number' | 'textarea' | 'select' | 'multiselect' | 'permissions' | 'boolean' | 'url' | 'file' | 'date';
 
 export interface MasterFieldConfig<T = any> {
   /** Key on the form data object (not necessarily the same as the entity key) */
@@ -21,6 +21,9 @@ export interface MasterFieldConfig<T = any> {
   allowedExtensions?: string[];
   /** 'file': largest allowed size in MB. */
   maxFileSizeMb?: number;
+  /** 'date': earliest / latest selectable day (yyyy-mm-dd). The value is a yyyy-mm-dd string. */
+  minDate?: string;
+  maxDate?: string;
   /** Minimum numeric value (only used for type: 'number') */
   min?: number;
   max?: number;

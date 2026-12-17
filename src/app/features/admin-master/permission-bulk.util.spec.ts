@@ -89,6 +89,20 @@ describe('permission-bulk.util', () => {
     expect(row.accessSince).toBe('2026-02-15T10:00:00.000Z');
   });
 
+  it('leaves out a user whose role has not started yet or has ended', () => {
+    const roles = [{ roleId: 1, roleName: 'Admin' }];
+    const now = '2026-06-01T00:00:00.000Z';
+    const current = user(10, 'Committee Member 1', [{ id: 1, name: 'Admin' }]);
+    current.roles[0].validFrom = '2026-01-01T00:00:00';
+    current.roles[0].validTo = '2026-12-31T00:00:00';
+    const future = user(11, 'Committee Member 2', [{ id: 1, name: 'Admin' }]);
+    future.roles[0].validFrom = '2026-07-01T00:00:00';
+    const ended = user(12, 'Committee Member 3', [{ id: 1, name: 'Admin' }]);
+    ended.roles[0].validTo = '2026-05-01T00:00:00';
+    const rows = tableUsers(roles, new Map([[1, [current, future, ended]]]), now);
+    expect(rows.map(r => r.name)).toEqual(['Committee Member 1']);
+  });
+
   it('names who made the later step of the earliest path', () => {
     const roles = [{ roleId: 1, roleName: 'Admin', grantedAt: '2026-03-01T10:00:00', grantedBy: 'RJ.GRANTER' }];
     const viaRole = user(10, 'Committee Member 1', [{ id: 1, name: 'Admin' }]);

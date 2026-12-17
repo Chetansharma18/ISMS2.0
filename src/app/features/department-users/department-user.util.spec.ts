@@ -11,9 +11,46 @@ import {
   toDepartmentUserRow,
   toOicFormOptions,
   toOicRequest,
+  lookupAction,
+  toCreateRequest,
   toUserLookup,
   upsertOic
 } from './department-user.util';
+
+describe('department user: add by SSO ID', () => {
+  const roles = [{ id: 1001, name: 'admin' }];
+
+  it('reads a person who has not signed in yet and needs a role to be added', () => {
+    const u = toUserLookup({ exists: false, userId: null, ssoid: 'NEW.ONE', roles: [], departmentUserId: null, assignableRoles: roles });
+    expect(u.exists).toBe(false);
+    expect(lookupAction(u)).toBe('add-pending');
+    expect(u.assignableRoles).toEqual(roles);
+    expect(toCreateRequest(u, '')).toEqual({ error: expect.any(String) });
+    expect(toCreateRequest(u, '1001')).toEqual({ ssoId: 'NEW.ONE', roleId: 1001, isActive: true });
+  });
+
+  it('adds a person already in ISMS with or without a role', () => {
+    const u = toUserLookup({ exists: true, userId: 1005, ssoid: 'OFFICER.ONE', name: 'Officer 1', roles: ['User'], departmentUserId: null });
+    expect(lookupAction(u)).toBe('add-existing');
+    expect(toCreateRequest(u, '')).toEqual({ ssoId: 'OFFICER.ONE', roleId: null, isActive: true });
+  });
+
+  it('opens an already added person, also a pending one', () => {
+    const u = toUserLookup({
+      exists: false, ssoid: 'NEW.ONE', departmentUserId: 4, departmentUserActive: false, departmentUserStatus: 'Pending',
+      departmentUserRole: { id: 1001, name: 'admin' }
+    });
+    expect(lookupAction(u)).toBe('open');
+    expect(u.departmentUserStatus).toBe('Pending');
+    expect(u.departmentUserRole).toEqual({ id: 1001, name: 'admin' });
+  });
+
+  it('marks a record without a portal user as pending', () => {
+    expect(toDepartmentUserRow({ id: 2, userId: null, ssoid: 'NEW.ONE', isActive: false, role: { id: 1001, name: 'admin' } }, 0).status).toBe('Pending');
+    expect(toDepartmentUserDetail({ id: 2, userId: 1005, isActive: false }).status).toBe('Inactive');
+    expect(toDepartmentUserDetail({ id: 2, userId: 1005, status: 'Active' }).status).toBe('Active');
+  });
+});
 
 const OIC = {
   id: 7, departmentUserId: 3, designation: { id: 1, name: 'Scheme OIC' }, oicName: 'Officer 1', officeMobile: '9876543210',

@@ -32,6 +32,7 @@ import { pageInfo, pagedItems } from '../admin-master/role-permissions.util';
 import {
   DepartmentUserDetail,
   DepartmentUserRow,
+  DepartmentUserStatus,
   OicDetail,
   OicFormErrors,
   OicFormOptions,
@@ -43,6 +44,9 @@ import {
   districtsOf,
   emptyOicForm,
   locationText,
+  lookupAction,
+  statusVariant,
+  toCreateRequest,
   oicFormErrors,
   oicFormFrom,
   toDepartmentUserDetail,
@@ -60,7 +64,9 @@ const LIST_PAGE_SIZE = 10;
 
 /**
  * Department Users (backend `/api/department-users`), in two sections:
- * 1. Find a portal user by SSO ID and add them as a department user; below, the department users list
+ * 1. Find a person by SSO ID. In ISMS already: add them (optionally with a role, given now). Not signed in yet: add them
+ *    with a role; they become active and get it on their first SSO sign-in (Pending until then). Already added: open
+ *    them to map schemes. Below, the department users list
  *    (filters = the backend's `availableFilters`, one server page at a time, newest change first).
  * 2. The selected user's OIC mappings: designation, contact, scheme / state / district / block. The dropdowns come
  *    from one call (GET oic/form) when the OIC form first opens. Saves answer the saved record, shown without a refetch.
@@ -92,7 +98,10 @@ const LIST_PAGE_SIZE = 10;
       <app-page-header title="Department Users" [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]" />
 
       <!-- ===== Section 1: find the user by SSO ID ===== -->
-      <app-section-card title="1. Find user by SSO ID" subtitle="The person must have signed in once with Rajasthan SSO.">
+      <app-section-card
+        title="1. Find user by SSO ID"
+        subtitle="Someone already in ISMS is added at once. Someone who has not signed in yet is added with a role: they become active and get it on their first Rajasthan SSO sign-in."
+      >
         <form class="flex flex-col gap-2 sm:flex-row sm:items-start" (ngSubmit)="lookup()">
           <div class="flex-1">
             <label class="sr-only" for="dept-sso">SSO ID</label>
@@ -105,7 +114,7 @@ const LIST_PAGE_SIZE = 10;
               autocomplete="off"
               placeholder="Enter SSO ID, e.g. OFFICER.ONE"
               [ngModel]="ssoQuery()"
-              (ngModelChange)="ssoQuery.set($event); lookupError.set('')"
+              (ngModelChange)="ssoQuery.set($event); lookupError.set(''); found.set(null)"
               [invalid]="!!lookupError()"
             />
             @if (lookupError()) {
@@ -120,30 +129,70 @@ const LIST_PAGE_SIZE = 10;
 
         @if (found(); as user) {
           <div class="mt-4 rounded-lg border border-slate-200 p-4">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <app-detail-field label="Name" [value]="user.name" />
-              <app-detail-field label="SSO ID" [value]="user.ssoId" [tabular]="true" />
-              <app-detail-field label="Roles" [value]="rolesText(user.roles)" />
-              <app-detail-field label="Personal email (SSO)" [value]="user.email || '-'" />
-              <app-detail-field label="Personal mobile (SSO)" [value]="user.mobile || '-'" [tabular]="true" />
-              <app-detail-field label="SSO designation / department" [value]="joined([user.designation, user.department], ' / ')" />
-            </div>
-            <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
-              @if (user.departmentUserId) {
-                <app-status-badge [variant]="user.departmentUserActive ? 'success' : 'neutral'">
-                  Department user{{ user.departmentUserActive ? '' : ' (inactive)' }}
-                </app-status-badge>
-                <button appButton size="sm" variant="outline" type="button" (click)="select(user.departmentUserId)">
-                  <app-icon name="arrow-right" size="sm" />
-                  <span>Open OIC mapping</span>
-                </button>
-              } @else if (canAdd()) {
-                <button appButton size="sm" type="button" [loading]="busy()" (click)="addFound(user)">
-                  <app-icon name="plus" size="sm" />
-                  <span>Add as department user</span>
-                </button>
+            @if (user.exists) {
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <app-detail-field label="Name" [value]="user.name" />
+                <app-detail-field label="SSO ID" [value]="user.ssoId" [tabular]="true" />
+                <app-detail-field label="Roles" [value]="rolesText(user.roles)" />
+                <app-detail-field label="Personal email (SSO)" [value]="user.email || '-'" />
+                <app-detail-field label="Personal mobile (SSO)" [value]="user.mobile || '-'" [tabular]="true" />
+                <app-detail-field label="SSO designation / department" [value]="joined([user.designation, user.department], ' / ')" />
+              </div>
+            } @else {
+              <div class="flex items-start gap-3">
+                <app-icon name="clock" size="sm" class="mt-0.5 text-amber-700" />
+                <div class="text-[13px]">
+                  <p class="font-semibold text-slate-800"><span class="tabular-nums">{{ user.ssoId }}</span> has not signed in to ISMS yet.</p>
+                  <p class="text-slate-600">
+                    @if (user.departmentUserId) {
+                      Already added. They become active{{ user.departmentUserRole ? ' with the role ' + roleName(user.departmentUserRole.name) : '' }} on their first sign-in.
+                    } @else {
+                      Add them now with a role. On their first Rajasthan SSO sign-in they become active and get the role. You can map their schemes before that.
+                    }
+                  </p>
+                </div>
+              </div>
+            }
+
+            <div class="mt-4 flex flex-wrap items-end justify-end gap-2">
+              @switch (action(user)) {
+                @case ('open') {
+                  <app-status-badge [variant]="badge(user.departmentUserStatus ?? 'Inactive')">
+                    Department user · {{ statusLabel(user.departmentUserStatus ?? 'Inactive') }}
+                  </app-status-badge>
+                  <button appButton size="sm" variant="outline" type="button" (click)="select(user.departmentUserId!)">
+                    <app-icon name="arrow-right" size="sm" />
+                    <span>Open scheme / OIC mapping</span>
+                  </button>
+                }
+                @default {
+                  @if (canAdd()) {
+                    <div class="w-full sm:w-72">
+                      <label class="mb-1 block text-xs font-medium text-slate-700" for="dept-role">
+                        {{ user.exists ? 'Give role now (optional)' : 'Role on first sign-in*' }}
+                      </label>
+                      <app-dropdown
+                        inputId="dept-role"
+                        [searchable]="true"
+                        [clearable]="user.exists"
+                        placeholder="Select role"
+                        [options]="roleOptions(user)"
+                        [value]="roleId()"
+                        (valueChange)="roleId.set($event); addError.set('')"
+                        [invalid]="!!addError()"
+                      />
+                    </div>
+                    <button appButton size="sm" type="button" [loading]="busy()" (click)="addFound(user)">
+                      <app-icon name="plus" size="sm" />
+                      <span>{{ user.exists ? 'Add as department user' : 'Add (active on first sign-in)' }}</span>
+                    </button>
+                  }
+                }
               }
             </div>
+            @if (addError()) {
+              <p class="mt-1 text-right text-xs font-medium text-rose-700" role="alert">{{ addError() }}</p>
+            }
           </div>
         }
 
@@ -188,14 +237,20 @@ const LIST_PAGE_SIZE = 10;
 
       <!-- ===== Section 2: the selected user's OIC mappings ===== -->
       @if (selected(); as d) {
-        <app-section-card class="mt-6 block" [title]="'2. OIC mapping: ' + (d.name || d.ssoId)" [subtitle]="d.ssoId + (d.email ? ' · ' + d.email : '')">
+        <app-section-card class="mt-6 block" [title]="'2. Scheme / OIC mapping: ' + (d.name || d.ssoId)" [subtitle]="d.ssoId + (d.email ? ' · ' + d.email : '')">
           <div actions class="flex items-center gap-3">
-            <app-switch
-              [checked]="d.isActive"
-              [label]="d.isActive ? 'Active' : 'Inactive'"
-              [disabled]="!canEdit() || busy()"
-              (toggled)="setUserStatus(d, $event)"
-            />
+            @if (d.status === 'Pending') {
+              <app-status-badge variant="warning">
+                Pending first sign-in{{ d.role ? ' · ' + roleName(d.role.name) : '' }}
+              </app-status-badge>
+            } @else {
+              <app-switch
+                [checked]="d.isActive"
+                [label]="d.isActive ? 'Active' : 'Inactive'"
+                [disabled]="!canEdit() || busy()"
+                (toggled)="setUserStatus(d, $event)"
+              />
+            }
             @if (canAdd()) {
               <button appButton size="sm" type="button" (click)="openOic(d)">
                 <app-icon name="plus" size="sm" />
@@ -236,7 +291,7 @@ const LIST_PAGE_SIZE = 10;
       </div>
     </ng-template>
     <ng-template #statusTpl let-row>
-      <app-status-badge [variant]="row.isActive ? 'success' : 'neutral'">{{ row.isActive ? 'Active' : 'Inactive' }}</app-status-badge>
+      <app-status-badge [variant]="badge(row.status)">{{ statusLabel(row.status) }}</app-status-badge>
     </ng-template>
     <ng-template #actionTpl let-row>
       <div class="flex items-center justify-center whitespace-nowrap">
@@ -381,7 +436,7 @@ export class DepartmentUsersPageComponent {
   readonly lookupError = signal('');
   readonly found = signal<UserLookup | null>(null);
 
-  /** GET lookup?ssoId: the portal user (404 = never signed in; the message shows under the box). */
+  /** GET lookup?ssoId: the person (exists = false when they have not signed in yet), and their department record. */
   lookup(): void {
     const sso = this.ssoQuery().trim();
     if (!SSO_ID_PATTERN.test(sso)) {
@@ -390,6 +445,8 @@ export class DepartmentUsersPageComponent {
     }
     this.lookupBusy.set(true);
     this.found.set(null);
+    this.roleId.set('');
+    this.addError.set('');
     this.http
       .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.LOOKUP, { params: { ssoId: sso }, flags: { skipErrorToast: true, skipCache: true } })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -405,25 +462,68 @@ export class DepartmentUsersPageComponent {
       });
   }
 
-  /** POST { ssoId }: the new department user opens in section 2 and tops the list. */
+  /**
+   * POST { ssoId, roleId }: in ISMS already -> active now (the role, if chosen, given now); not yet -> pending with the
+   * role (required), active on the first sign-in. The new record opens in section 2 (map schemes) and tops the list.
+   */
   addFound(user: UserLookup): void {
     if (this.busy()) return;
+    const request = toCreateRequest(user, this.roleId());
+    if ('error' in request) {
+      this.addError.set(request.error);
+      return;
+    }
     this.busy.set(true);
+    this.addError.set('');
     this.http
-      .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.ADD, { body: { ssoId: user.ssoId, isActive: true } })
+      .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.ADD, { body: request, flags: { skipErrorToast: true } })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: res => {
           this.busy.set(false);
           const detail = toDepartmentUserDetail(res);
-          this.found.set({ ...user, departmentUserId: detail.id, departmentUserActive: detail.isActive });
+          this.found.set({
+            ...user, roles: detail.roles, departmentUserId: detail.id, departmentUserActive: detail.isActive,
+            departmentUserStatus: detail.status, departmentUserRole: detail.role
+          });
           this.showDetail(detail);
           this.rows.update(list => [detailToRow(detail, 1), ...list.filter(r => r.id !== detail.id)].map((r, i) => ({ ...r, sNo: i + 1 })));
           this.totalCount.update(n => n + 1);
-          this.notifications.success(`${detail.name || detail.ssoId} added. Now add their OIC mapping.`);
+          this.notifications.success(
+            detail.status === 'Pending'
+              ? `${detail.ssoId} added. They become active with the role on their first sign-in. You can map their schemes now.`
+              : `${detail.name || detail.ssoId} added. Now map their schemes (OIC mapping).`
+          );
         },
-        error: () => this.busy.set(false)
+        error: (err: unknown) => {
+          this.busy.set(false);
+          this.addError.set(err instanceof ApiError ? err.message : 'The department user could not be added. Please try again.');
+        }
       });
+  }
+
+  /** The role chosen for the Add (id as text). */
+  readonly roleId = signal('');
+  readonly addError = signal('');
+
+  protected roleOptions(user: UserLookup): DropdownItem[] {
+    return user.assignableRoles.map(r => ({ value: String(r.id), label: humanizeRoleName(r.name) }));
+  }
+
+  protected action(user: UserLookup) {
+    return lookupAction(user);
+  }
+
+  protected badge(status: DepartmentUserStatus) {
+    return statusVariant(status);
+  }
+
+  protected statusLabel(status: DepartmentUserStatus): string {
+    return status === 'Pending' ? 'Pending first sign-in' : status;
+  }
+
+  protected roleName(name: string): string {
+    return humanizeRoleName(name);
   }
 
   protected rolesText(roles: string[]): string {
@@ -446,7 +546,12 @@ export class DepartmentUsersPageComponent {
   readonly columns = computed<TableColumn<DepartmentUserRow>[]>(() => [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
     { key: 'user', label: 'User / SSO ID', type: 'custom' },
-    { key: 'roles', label: 'Roles', format: (_v, row) => (row.roles.length ? row.roles.map(humanizeRoleName).join(', ') : '-') },
+    {
+      key: 'roles',
+      label: 'Roles',
+      format: (_v, row) =>
+        row.roles.length ? row.roles.map(humanizeRoleName).join(', ') : row.role ? `${humanizeRoleName(row.role.name)} (on first sign-in)` : '-'
+    },
     { key: 'charge', label: 'OIC mappings', type: 'custom' },
     { key: 'status', label: 'Status', type: 'custom', align: 'center' },
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[140px]' }
@@ -720,5 +825,5 @@ export class DepartmentUsersPageComponent {
 }
 
 function emptyDetail(): DepartmentUserDetail {
-  return { id: 0, userId: 0, ssoId: '', name: '', email: '', mobile: '', roles: [], isActive: true, oicDetails: [] };
+  return { id: 0, userId: null, ssoId: '', name: '', email: '', mobile: '', roles: [], isActive: true, status: 'Active', role: null, activatedAt: '', oicDetails: [] };
 }

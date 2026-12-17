@@ -9,9 +9,16 @@ export interface RefItem {
   name: string;
 }
 
-/** Section 1: the portal user found by SSO ID (and their department record when they have one). */
+/** Active | Inactive | Pending (added before the person's first sign-in; becomes active then). */
+export type DepartmentUserStatus = 'Active' | 'Inactive' | 'Pending';
+
+/**
+ * Section 1: the person with the SSO ID. `exists` = they have signed in to ISMS (a portal user); when not, they can still
+ * be added with a role and become active on their first sign-in. `assignableRoles`: the roles the Add can give.
+ */
 export interface UserLookup {
-  userId: number;
+  exists: boolean;
+  userId: number | null;
   ssoId: string;
   name: string;
   email: string;
@@ -21,13 +28,16 @@ export interface UserLookup {
   roles: string[];
   departmentUserId: number | null;
   departmentUserActive: boolean | null;
+  departmentUserStatus: DepartmentUserStatus | null;
+  departmentUserRole: RefItem | null;
+  assignableRoles: RefItem[];
 }
 
 /** A row of the department users list. */
 export interface DepartmentUserRow {
   sNo: number;
   id: number;
-  userId: number;
+  userId: number | null;
   ssoId: string;
   name: string;
   email: string;
@@ -38,6 +48,9 @@ export interface DepartmentUserRow {
   schemes: RefItem[];
   districts: RefItem[];
   isActive: boolean;
+  status: DepartmentUserStatus;
+  /** The role given with the record (on first sign-in for a pending one). */
+  role: RefItem | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -63,13 +76,16 @@ export interface OicDetail {
 
 export interface DepartmentUserDetail {
   id: number;
-  userId: number;
+  userId: number | null;
   ssoId: string;
   name: string;
   email: string;
   mobile: string;
   roles: string[];
   isActive: boolean;
+  status: DepartmentUserStatus;
+  role: RefItem | null;
+  activatedAt: string;
   oicDetails: OicDetail[];
 }
 
@@ -119,12 +135,45 @@ export function toRef(v: unknown): RefItem | null {
   return Number.isFinite(id) && id > 0 ? { id, name: text(r['name']) || `#${id}` } : null;
 }
 const refs = (v: unknown): RefItem[] => list(v).map(toRef).filter((x): x is RefItem => !!x);
+const optId = (v: unknown): number | null => {
+  const n = num(v);
+  return v != null && Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** The backend status, or what the fields say (no portal user yet = Pending). */
+export function toStatus(v: unknown, userId: number | null, isActive: boolean): DepartmentUserStatus {
+  const s = text(v).toLowerCase();
+  if (s === 'pending' || s === 'active' || s === 'inactive') return (s.charAt(0).toUpperCase() + s.slice(1)) as DepartmentUserStatus;
+  return userId == null ? 'Pending' : isActive ? 'Active' : 'Inactive';
+}
+
+/** Badge colour of a status. */
+export function statusVariant(status: DepartmentUserStatus): 'success' | 'warning' | 'neutral' {
+  return status === 'Active' ? 'success' : status === 'Pending' ? 'warning' : 'neutral';
+}
+
+/** What section 1 offers for a looked-up SSO ID. */
+export type LookupAction = 'open' | 'add-existing' | 'add-pending';
+export function lookupAction(u: UserLookup): LookupAction {
+  return u.departmentUserId ? 'open' : u.exists ? 'add-existing' : 'add-pending';
+}
+
+/** The POST body: a role is required for a person not in ISMS yet, optional otherwise. */
+export function toCreateRequest(u: UserLookup, roleId: string): { ssoId: string; roleId: number | null; isActive: boolean } | { error: string } {
+  const role = optId(roleId);
+  if (!u.exists && !role) return { error: 'Choose the role: they get it and become active on their first sign-in.' };
+  return { ssoId: u.ssoId, roleId: role, isActive: true };
+}
 
 export function toUserLookup(res: unknown): UserLookup {
   const r = body(res);
   const deptId = num(r['departmentUserId']);
+  const userId = optId(r['userId']);
+  const active = typeof r['departmentUserActive'] === 'boolean' ? (r['departmentUserActive'] as boolean) : null;
+  const hasDept = Number.isFinite(deptId) && deptId > 0;
   return {
-    userId: num(r['userId']),
+    exists: r['exists'] === undefined ? userId != null : r['exists'] === true,
+    userId,
     ssoId: text(r['ssoid'] ?? r['ssoId'] ?? r['SSOID']),
     name: text(r['name']),
     email: text(r['email']),
@@ -132,17 +181,22 @@ export function toUserLookup(res: unknown): UserLookup {
     designation: text(r['designation']),
     department: text(r['department']),
     roles: list(r['roles']).map(text).filter(Boolean),
-    departmentUserId: Number.isFinite(deptId) && deptId > 0 ? deptId : null,
-    departmentUserActive: typeof r['departmentUserActive'] === 'boolean' ? (r['departmentUserActive'] as boolean) : null
+    departmentUserId: hasDept ? deptId : null,
+    departmentUserActive: active,
+    departmentUserStatus: hasDept ? toStatus(r['departmentUserStatus'], userId, active ?? false) : null,
+    departmentUserRole: toRef(r['departmentUserRole']),
+    assignableRoles: refs(r['assignableRoles'])
   };
 }
 
 export function toDepartmentUserRow(raw: unknown, index: number): DepartmentUserRow {
   const r = rec(raw);
+  const userId = optId(r['userId']);
+  const isActive = r['isActive'] !== false;
   return {
     sNo: index + 1,
     id: num(r['id']),
-    userId: num(r['userId']),
+    userId,
     ssoId: text(r['ssoid'] ?? r['ssoId'] ?? r['SSOID']),
     name: text(r['name']),
     email: text(r['email']),
@@ -152,7 +206,9 @@ export function toDepartmentUserRow(raw: unknown, index: number): DepartmentUser
     activeOicCount: num(r['activeOicCount']) || 0,
     schemes: refs(r['schemes']),
     districts: refs(r['districts']),
-    isActive: r['isActive'] !== false,
+    isActive,
+    status: toStatus(r['status'], userId, isActive),
+    role: toRef(r['role']),
     createdAt: text(r['createdAt']),
     updatedAt: text(r['updatedAt'])
   };
@@ -180,15 +236,20 @@ export function toOicDetail(raw: unknown): OicDetail {
 
 export function toDepartmentUserDetail(res: unknown): DepartmentUserDetail {
   const r = body(res);
+  const userId = optId(r['userId']);
+  const isActive = r['isActive'] !== false;
   return {
     id: num(r['id']),
-    userId: num(r['userId']),
+    userId,
     ssoId: text(r['ssoid'] ?? r['ssoId'] ?? r['SSOID']),
     name: text(r['name']),
     email: text(r['email']),
     mobile: text(r['mobile']),
     roles: list(r['roles']).map(text).filter(Boolean),
-    isActive: r['isActive'] !== false,
+    isActive,
+    status: toStatus(r['status'], userId, isActive),
+    role: toRef(r['role']),
+    activatedAt: text(r['activatedAt']),
     oicDetails: list(r['oicDetails']).map(toOicDetail)
   };
 }
@@ -212,6 +273,8 @@ export function detailToRow(d: DepartmentUserDetail, sNo: number): DepartmentUse
     schemes: unique(active.map(o => o.scheme)),
     districts: unique(active.map(o => o.district)),
     isActive: d.isActive,
+    status: d.status,
+    role: d.role,
     createdAt: '',
     updatedAt: ''
   };

@@ -37,6 +37,8 @@ export interface MasterFieldConfig<T = any> {
   colSpan?: 1 | 2 | 3;
   /** Set on Add only: shown read-only on Edit (e.g. a role name). Text, number, url, date and select fields. */
   lockedOnEdit?: boolean;
+  /** Shown disabled and never sent (the backend marked it read-only, e.g. a role name on its Edit form). */
+  readOnly?: boolean;
   /** A short help line under the field. */
   hint?: string;
 }
@@ -81,6 +83,8 @@ export interface MasterAddForm {
   fields: MasterFieldConfig[];
   /** Starting values by field key (the backend's `defaultValue`s). */
   defaults: Record<string, unknown>;
+  /** Edit form: the record's current values as the backend sent them with the form (they win over the row's). */
+  values?: Record<string, unknown>;
   /**
    * Sends the entered values (by field key; a 'file' field holds its `File`) to the form's own submit action, or to
    * `action` when given (Edit: the record's "edit" action, e.g. PUT /api/news/9), in the form's content type.
@@ -205,4 +209,9 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
    * has no form (then `fields` are used as before).
    */
   addForm?: () => import('rxjs').Observable<MasterAddForm | null>;
+  /**
+   * The record's own Edit form (e.g. GET /api/roles/5/form), with its read-only fields and current values. Used on
+   * Edit instead of `addForm`; emits null when the backend has none (then `addForm` is used).
+   */
+  editForm?: (id: string) => import('rxjs').Observable<MasterAddForm | null>;
 }

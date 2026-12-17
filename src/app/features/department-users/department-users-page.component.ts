@@ -64,7 +64,7 @@ const LIST_PAGE_SIZE = 10;
 
 /**
  * Department Users (backend `/api/department-users`), in two sections:
- * 1. Find a person by SSO ID. In ISMS already: add them (optionally with a role, given now). Not signed in yet: add them
+ * 1. Add (header button) opens a dialog: find a person by SSO ID. In ISMS already: add them (optionally with a role, given now). Not signed in yet: add them
  *    with a role; they become active and get it on their first SSO sign-in (Pending until then). Already added: open
  *    them to map schemes. Below, the department users list
  *    (filters = the backend's `availableFilters`, one server page at a time, newest change first).
@@ -95,12 +95,101 @@ const LIST_PAGE_SIZE = 10;
   ],
   template: `
     <app-page-shell>
-      <app-page-header title="Department Users" [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]" />
+      <app-page-header title="Department Users" [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]">
+        @if (canAdd()) {
+          <button appButton size="sm" type="button" (click)="openAdd()">
+            <app-icon name="plus" size="sm" />
+            <span>Add</span>
+          </button>
+        }
+      </app-page-header>
 
-      <!-- ===== Section 1: find the user by SSO ID ===== -->
-      <app-section-card
-        title="1. Find user by SSO ID"
-        subtitle="Someone already in ISMS is added at once. Someone who has not signed in yet is added with a role: they become active and get it on their first Rajasthan SSO sign-in."
+      <!-- Department users -->
+      <div>
+          @if (serverFilters().length > 0) {
+            <app-master-filter-bar
+              [showSearch]="false"
+              [showStatusFilter]="false"
+              [filters]="serverFilters()"
+              [filterValues]="filterValues()"
+              (filterValuesChange)="setFilters($event)"
+              [totalCount]="totalCount()"
+              [filteredCount]="totalCount()"
+              itemUnit="department users"
+              (resetFilters)="setFilters({})"
+            />
+          }
+          @if (!loading() && rows().length === 0) {
+            <app-empty-state
+              icon="users"
+              title="No department users"
+              [description]="hasActiveFilter() ? 'No department user matches these filters.' : 'Use Add to find a person by SSO ID and add them.'"
+            />
+          } @else {
+            <app-table
+              [columns]="columns()"
+              [data]="rows()"
+              [loading]="loading()"
+              [pagination]="true"
+              [pageSize]="pageSize"
+              [totalItems]="totalCount()"
+              [page]="page()"
+              (pageChange)="loadPage($event)"
+              itemUnit="department users"
+              emptyMessage="No department users."
+              [customTemplates]="{ user: userTpl, charge: chargeTpl, status: statusTpl, action: actionTpl }"
+            />
+          }
+      </div>
+
+      <!-- ===== Section 2: the selected user's OIC mappings ===== -->
+      @if (selected(); as d) {
+        <app-section-card class="mt-6 block" [title]="'Scheme & District Map: ' + (d.name || d.ssoId)" [subtitle]="d.ssoId + (d.email ? ' · ' + d.email : '')">
+          <div actions class="flex items-center gap-3">
+            @if (d.status === 'Pending') {
+              <app-status-badge variant="warning">
+                Pending first sign-in{{ d.role ? ' · ' + roleName(d.role.name) : '' }}
+              </app-status-badge>
+            } @else {
+              <app-switch
+                [checked]="d.isActive"
+                [label]="d.isActive ? 'Active' : 'Inactive'"
+                [disabled]="!canEdit() || busy()"
+                (toggled)="setUserStatus(d, $event)"
+              />
+            }
+            @if (canAdd()) {
+              <button appButton size="sm" type="button" (click)="openOic(d)">
+                <app-icon name="plus" size="sm" />
+                <span>Add Scheme & District Map</span>
+              </button>
+            }
+          </div>
+          @if (detailLoading()) {
+            <p class="text-sm text-slate-500">Loading...</p>
+          } @else if (d.oicDetails.length === 0) {
+            <app-empty-state icon="clipboard" title="Not mapped yet" description="Add a scheme & district map: the officer's designation, office contact and the scheme / district they handle." />
+          } @else {
+            <app-table
+              [columns]="oicColumns()"
+              [data]="d.oicDetails"
+              itemUnit="maps"
+              emptyMessage="No scheme & district maps."
+              [customTemplates]="{ oic: oicTpl, scheme: oicSchemeTpl, location: oicLocationTpl, oicStatus: oicStatusTpl, oicAction: oicActionTpl }"
+            />
+          }
+        </app-section-card>
+      }
+    </app-page-shell>
+
+    <!-- Add: find the person by SSO ID; their details, the role and Add below -->
+    @if (addOpen()) {
+      <app-modal
+        title="Add Department User"
+        subtitle="Enter the person's Rajasthan SSO ID and search. If they have never signed in to ISMS, you can still add them with a role: they become active when they first sign in."
+        size="lg"
+        [closeOnBackdrop]="false"
+        (close)="closeAdd()"
       >
         <form class="flex flex-col gap-2 sm:flex-row sm:items-start" (ngSubmit)="lookup()">
           <div class="flex-1">
@@ -112,7 +201,7 @@ const LIST_PAGE_SIZE = 10;
               type="text"
               maxlength="100"
               autocomplete="off"
-              placeholder="Enter SSO ID, e.g. OFFICER.ONE"
+              placeholder="Enter SSO ID"
               [ngModel]="ssoQuery()"
               (ngModelChange)="ssoQuery.set($event); lookupError.set(''); found.set(null)"
               [invalid]="!!lookupError()"
@@ -142,12 +231,12 @@ const LIST_PAGE_SIZE = 10;
               <div class="flex items-start gap-3">
                 <app-icon name="clock" size="sm" class="mt-0.5 text-amber-700" />
                 <div class="text-[13px]">
-                  <p class="font-semibold text-slate-800"><span class="tabular-nums">{{ user.ssoId }}</span> has not signed in to ISMS yet.</p>
+                  <p class="font-semibold text-slate-800"><span class="tabular-nums">{{ user.ssoId }}</span> has never signed in to ISMS.</p>
                   <p class="text-slate-600">
                     @if (user.departmentUserId) {
-                      Already added. They become active{{ user.departmentUserRole ? ' with the role ' + roleName(user.departmentUserRole.name) : '' }} on their first sign-in.
+                      Already added{{ user.departmentUserRole ? ' with the role ' + roleName(user.departmentUserRole.name) : '' }}. They become active when they first sign in.
                     } @else {
-                      Add them now with a role. On their first Rajasthan SSO sign-in they become active and get the role. You can map their schemes before that.
+                      Choose a role and add them. When they first sign in, they become active with this role. You can map their schemes now.
                     }
                   </p>
                 </div>
@@ -160,9 +249,9 @@ const LIST_PAGE_SIZE = 10;
                   <app-status-badge [variant]="badge(user.departmentUserStatus ?? 'Inactive')">
                     Department user · {{ statusLabel(user.departmentUserStatus ?? 'Inactive') }}
                   </app-status-badge>
-                  <button appButton size="sm" variant="outline" type="button" (click)="select(user.departmentUserId!)">
+                  <button appButton size="sm" variant="outline" type="button" (click)="closeAdd(); select(user.departmentUserId!)">
                     <app-icon name="arrow-right" size="sm" />
-                    <span>Open scheme / OIC mapping</span>
+                    <span>Open Scheme & District Map</span>
                   </button>
                 }
                 @default {
@@ -195,85 +284,8 @@ const LIST_PAGE_SIZE = 10;
             }
           </div>
         }
-
-        <!-- Department users -->
-        <div class="mt-6">
-          @if (serverFilters().length > 0) {
-            <app-master-filter-bar
-              [showSearch]="false"
-              [showStatusFilter]="false"
-              [filters]="serverFilters()"
-              [filterValues]="filterValues()"
-              (filterValuesChange)="setFilters($event)"
-              [totalCount]="totalCount()"
-              [filteredCount]="totalCount()"
-              itemUnit="department users"
-              (resetFilters)="setFilters({})"
-            />
-          }
-          @if (!loading() && rows().length === 0) {
-            <app-empty-state
-              icon="users"
-              title="No department users"
-              [description]="hasActiveFilter() ? 'No department user matches these filters.' : 'Find a user by SSO ID above and add them.'"
-            />
-          } @else {
-            <app-table
-              [columns]="columns()"
-              [data]="rows()"
-              [loading]="loading()"
-              [pagination]="true"
-              [pageSize]="pageSize"
-              [totalItems]="totalCount()"
-              [page]="page()"
-              (pageChange)="loadPage($event)"
-              itemUnit="department users"
-              emptyMessage="No department users."
-              [customTemplates]="{ user: userTpl, charge: chargeTpl, status: statusTpl, action: actionTpl }"
-            />
-          }
-        </div>
-      </app-section-card>
-
-      <!-- ===== Section 2: the selected user's OIC mappings ===== -->
-      @if (selected(); as d) {
-        <app-section-card class="mt-6 block" [title]="'2. Scheme / OIC mapping: ' + (d.name || d.ssoId)" [subtitle]="d.ssoId + (d.email ? ' · ' + d.email : '')">
-          <div actions class="flex items-center gap-3">
-            @if (d.status === 'Pending') {
-              <app-status-badge variant="warning">
-                Pending first sign-in{{ d.role ? ' · ' + roleName(d.role.name) : '' }}
-              </app-status-badge>
-            } @else {
-              <app-switch
-                [checked]="d.isActive"
-                [label]="d.isActive ? 'Active' : 'Inactive'"
-                [disabled]="!canEdit() || busy()"
-                (toggled)="setUserStatus(d, $event)"
-              />
-            }
-            @if (canAdd()) {
-              <button appButton size="sm" type="button" (click)="openOic(d)">
-                <app-icon name="plus" size="sm" />
-                <span>Add OIC mapping</span>
-              </button>
-            }
-          </div>
-          @if (detailLoading()) {
-            <p class="text-sm text-slate-500">Loading...</p>
-          } @else if (d.oicDetails.length === 0) {
-            <app-empty-state icon="clipboard" title="Not mapped yet" description="Add an OIC mapping: the designation, contact details and what this officer is in charge of." />
-          } @else {
-            <app-table
-              [columns]="oicColumns()"
-              [data]="d.oicDetails"
-              itemUnit="mappings"
-              emptyMessage="No OIC mappings."
-              [customTemplates]="{ oic: oicTpl, scheme: oicSchemeTpl, location: oicLocationTpl, oicStatus: oicStatusTpl, oicAction: oicActionTpl }"
-            />
-          }
-        </app-section-card>
-      }
-    </app-page-shell>
+      </app-modal>
+    }
 
     <!-- list cells -->
     <ng-template #userTpl let-row>
@@ -284,7 +296,7 @@ const LIST_PAGE_SIZE = 10;
     </ng-template>
     <ng-template #chargeTpl let-row>
       <div class="min-w-[180px] text-xs text-slate-700">
-        <p>{{ row.activeOicCount }} active of {{ row.oicCount }} mapping{{ row.oicCount === 1 ? '' : 's' }}</p>
+        <p>{{ row.activeOicCount }} active of {{ row.oicCount }} map{{ row.oicCount === 1 ? '' : 's' }}</p>
         @if (row.schemes.length || row.districts.length) {
           <p class="text-slate-500">{{ names(row.schemes.concat(row.districts)) }}</p>
         }
@@ -297,7 +309,7 @@ const LIST_PAGE_SIZE = 10;
       <div class="flex items-center justify-center whitespace-nowrap">
         <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); select(row.id)">
           <app-icon name="edit" size="sm" />
-          <span>OIC mapping</span>
+          <span>Scheme & District Map</span>
         </button>
       </div>
     </ng-template>
@@ -325,7 +337,7 @@ const LIST_PAGE_SIZE = 10;
     </ng-template>
     <ng-template #oicActionTpl let-o>
       @if (canEdit()) {
-        <button appButton variant="ghost" size="sm" iconOnly type="button" title="Edit" aria-label="Edit OIC mapping" (click)="openOic(selected()!, o)">
+        <button appButton variant="ghost" size="sm" iconOnly type="button" title="Edit" aria-label="Edit scheme & district map" (click)="openOic(selected()!, o)">
           <app-icon name="edit" size="sm" />
         </button>
       }
@@ -334,7 +346,7 @@ const LIST_PAGE_SIZE = 10;
     <!-- OIC form -->
     @if (oicOpen()) {
       <app-modal
-        [title]="editingOic() ? 'Edit OIC mapping' : 'Add OIC mapping'"
+        [title]="editingOic() ? 'Edit Scheme & District Map' : 'Add Scheme & District Map'"
         [subtitle]="(selected()?.name || selected()?.ssoId || '') + ' · ' + (selected()?.ssoId || '')"
         size="lg"
         [showClose]="false"
@@ -412,7 +424,7 @@ const LIST_PAGE_SIZE = 10;
         <ng-container modalFooter>
           <button appButton variant="outline" type="button" [disabled]="busy()" (click)="closeOic()">Cancel</button>
           <button appButton type="button" [loading]="busy()" [disabled]="optionsLoading()" (click)="saveOic()">
-            {{ editingOic() ? 'Save changes' : 'Add mapping' }}
+            {{ editingOic() ? 'Save changes' : 'Add map' }}
           </button>
         </ng-container>
       </app-modal>
@@ -486,13 +498,14 @@ export class DepartmentUsersPageComponent {
             ...user, roles: detail.roles, departmentUserId: detail.id, departmentUserActive: detail.isActive,
             departmentUserStatus: detail.status, departmentUserRole: detail.role
           });
+          this.addOpen.set(false);
           this.showDetail(detail);
           this.rows.update(list => [detailToRow(detail, 1), ...list.filter(r => r.id !== detail.id)].map((r, i) => ({ ...r, sNo: i + 1 })));
           this.totalCount.update(n => n + 1);
           this.notifications.success(
             detail.status === 'Pending'
               ? `${detail.ssoId} added. They become active with the role on their first sign-in. You can map their schemes now.`
-              : `${detail.name || detail.ssoId} added. Now map their schemes (OIC mapping).`
+              : `${detail.name || detail.ssoId} added. Now add their scheme & district map.`
           );
         },
         error: (err: unknown) => {
@@ -500,6 +513,22 @@ export class DepartmentUsersPageComponent {
           this.addError.set(err instanceof ApiError ? err.message : 'The department user could not be added. Please try again.');
         }
       });
+  }
+
+  readonly addOpen = signal(false);
+
+  /** Opens the Add dialog empty. */
+  openAdd(): void {
+    this.ssoQuery.set('');
+    this.found.set(null);
+    this.lookupError.set('');
+    this.roleId.set('');
+    this.addError.set('');
+    this.addOpen.set(true);
+  }
+
+  closeAdd(): void {
+    if (!this.busy()) this.addOpen.set(false);
   }
 
   /** The role chosen for the Add (id as text). */
@@ -552,7 +581,7 @@ export class DepartmentUsersPageComponent {
       format: (_v, row) =>
         row.roles.length ? row.roles.map(humanizeRoleName).join(', ') : row.role ? `${humanizeRoleName(row.role.name)} (on first sign-in)` : '-'
     },
-    { key: 'charge', label: 'OIC mappings', type: 'custom' },
+    { key: 'charge', label: 'Scheme & District Map', type: 'custom' },
     { key: 'status', label: 'Status', type: 'custom', align: 'center' },
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[140px]' }
   ]);
@@ -771,7 +800,7 @@ export class DepartmentUsersPageComponent {
           this.busy.set(false);
           this.oicOpen.set(false);
           this.applyOic(toOicDetail(res));
-          this.notifications.success(editing ? 'OIC mapping saved.' : 'OIC mapping added.');
+          this.notifications.success(editing ? 'Scheme & district map saved.' : 'Scheme & district map added.');
         },
         error: (err: unknown) => {
           this.busy.set(false);
@@ -806,7 +835,7 @@ export class DepartmentUsersPageComponent {
   /** Field messages under their fields; anything else as a notification. */
   private showServerErrors(err: unknown): void {
     if (!(err instanceof ApiError)) {
-      this.notifications.error('The OIC mapping could not be saved. Please try again.');
+      this.notifications.error('The scheme & district map could not be saved. Please try again.');
       return;
     }
     const known = new Set<string>(Object.keys(emptyOicForm()));

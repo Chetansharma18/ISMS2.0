@@ -10,6 +10,8 @@ import {
   normalizeProposalPath,
   proposalErrorsFrom,
   proposalForm,
+  sectionOfPath,
+  sectionStatus,
   toProposalRequest,
   upcomingFinancialYears,
   validateProposal,
@@ -17,6 +19,29 @@ import {
 } from './proposal-details.util';
 
 const TODAY = new Date(2026, 4, 10); // 10 May 2026
+
+describe('EOI Form section tags', () => {
+  it('maps an error path to its section', () => {
+    expect(sectionOfPath('financials[1].skillTurnover')).toBe('financials');
+    expect(sectionOfPath('organisation.netWorth')).toBe('organisation');
+    expect(sectionOfPath('actionPlan')).toBe('actionPlan');
+    expect(sectionOfPath('_form')).toBeNull();
+  });
+
+  it('shows errors to fix first, then what is still missing, else complete', () => {
+    const shown = { 'financials[0].totalTurnover': 'x', 'financials[1].skillTurnover': 'y', 'organisation.netWorth': 'z' };
+    const missing = { 'trainingCentres': 'Add a centre.' };
+    expect(sectionStatus('financials', shown, missing)).toEqual({ tone: 'danger', label: '2 to fix' });
+    expect(sectionStatus('organisation', shown, missing)).toEqual({ tone: 'danger', label: '1 to fix' });
+    expect(sectionStatus('trainingCentres', shown, missing)).toEqual({ tone: 'warning', label: 'Incomplete' });
+    expect(sectionStatus('actionPlan', shown, missing)).toEqual({ tone: 'success', label: 'Complete' });
+  });
+
+  it('an empty form is incomplete in every section that asks for something', () => {
+    const missing = validateProposal(emptyProposal(TODAY), true);
+    expect(sectionStatus('organisation', {}, missing).label).toBe('Incomplete');
+  });
+});
 
 function filled(): ProposalForm {
   const f = emptyProposal(TODAY);

@@ -236,6 +236,39 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * required field and the row counts. Answers `{ path: message }` with the backend's paths (`financials[1].skillTurnover`).
  */
 export function validateProposal(form: ProposalForm, complete: boolean): ProposalErrors {
+  return validateProposalSections(form, complete);
+}
+
+/** The EOI Form's built-in sections, in screen order (each is a collapsible card). */
+export const PROPOSAL_SECTION_KEYS = [
+  'organisation', 'projectAuthorizedPerson', 'financials', 'trainingCentres', 'trainingPlacements', 'actionPlan'
+] as const;
+export type ProposalSectionKey = (typeof PROPOSAL_SECTION_KEYS)[number];
+
+/** The section an error path belongs to: "financials[1].skillTurnover" -> "financials". */
+export function sectionOfPath(path: string): ProposalSectionKey | null {
+  const head = path.split(/[.[]/, 1)[0];
+  return (PROPOSAL_SECTION_KEYS as readonly string[]).includes(head) ? (head as ProposalSectionKey) : null;
+}
+
+export interface ProposalSectionStatus {
+  tone: 'success' | 'warning' | 'danger';
+  label: string;
+}
+
+/**
+ * The tag on a section's header. Errors shown on screen (from Save / Next or the backend): "N to fix".
+ * Else what the complete check still misses: "Incomplete". Else "Complete".
+ */
+export function sectionStatus(section: ProposalSectionKey, shown: ProposalErrors, missing: ProposalErrors): ProposalSectionStatus {
+  const count = (errors: ProposalErrors) => Object.keys(errors).filter(p => sectionOfPath(p) === section).length;
+  const errors = count(shown);
+  if (errors > 0) return { tone: 'danger', label: errors === 1 ? '1 to fix' : `${errors} to fix` };
+  if (count(missing) > 0) return { tone: 'warning', label: 'Incomplete' };
+  return { tone: 'success', label: 'Complete' };
+}
+
+function validateProposalSections(form: ProposalForm, complete: boolean): ProposalErrors {
   const c = new Checker(complete);
 
   const o = form.organisation;

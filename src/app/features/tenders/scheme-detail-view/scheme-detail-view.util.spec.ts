@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatFeeDisplay, isSubmissionClosed, splitInHalf } from './scheme-detail-view.util';
+import { applyActionOf, formatFeeDisplay, isSubmissionClosed, splitInHalf } from './scheme-detail-view.util';
 import { SchemeTender } from '../tenders.models';
 
 const scheme = (over: Partial<SchemeTender> = {}): SchemeTender => ({
@@ -42,6 +42,20 @@ describe('scheme-detail-view.util', () => {
     it('returns false for empty or malformed dates', () => {
       expect(isSubmissionClosed(scheme({ closingDate: '' }), now)).toBe(false);
       expect(isSubmissionClosed(scheme({ closingDate: 'soon' }), now)).toBe(false);
+    });
+  });
+
+  describe('applyActionOf', () => {
+    it('applies, continues a draft or views a submitted application', () => {
+      expect(applyActionOf(null, false)?.label).toBe('Apply for EOI');
+      expect(applyActionOf('Draft', false)?.label).toBe('Continue Application');
+      expect(applyActionOf('Submitted', false)?.label).toBe('View Application');
+      expect(applyActionOf('Approved', true)?.label).toBe('View Application');
+    });
+
+    it('offers nothing new once the EOI has closed', () => {
+      expect(applyActionOf(null, true)).toBeNull();
+      expect(applyActionOf('Draft', true)).toBeNull();
     });
   });
 

@@ -3,6 +3,8 @@ export interface AssignedRole {
   id: number;
   name: string;
   isActive: boolean;
+  validFrom?: string | null;
+  validTo?: string | null;
 }
 
 /** One row of the User Roles screen: a user and every role they hold. */
@@ -25,7 +27,13 @@ export function toUserRoleListRow(item: unknown, sNo = 0): UserRoleListRow {
   const r = asRecord(item);
   const roles = (Array.isArray(r['roles'] ?? r['Roles']) ? ((r['roles'] ?? r['Roles']) as unknown[]) : [])
     .map(asRecord)
-    .map(x => ({ id: Number(x['id'] ?? x['Id'] ?? 0), name: text(x['name'] ?? x['Name']), isActive: (x['isActive'] ?? x['IsActive']) !== false }))
+    .map(x => ({
+      id: Number(x['id'] ?? x['Id'] ?? 0),
+      name: text(x['name'] ?? x['Name']),
+      isActive: (x['isActive'] ?? x['IsActive']) !== false,
+      validFrom: text(x['validFrom'] ?? x['ValidFrom']) || null,
+      validTo: text(x['validTo'] ?? x['ValidTo']) || null
+    }))
     .filter(x => x.id > 0 && !!x.name);
   return {
     userId: Number(r['userId'] ?? r['UserId'] ?? 0),
@@ -56,4 +64,14 @@ export function rolesWithout(row: UserRoleListRow, roleId: number): number[] {
 /** "Tp (inactive)" -> true: the backend marks inactive roles in its role options; they cannot be assigned. */
 export function isInactiveRoleLabel(label: string): boolean {
   return /\(inactive\)\s*$/i.test(label);
+}
+
+/** Formats a role's validFrom/validTo ISO timestamps as a concise local date range, or empty string if unbounded. */
+export function formatRoleDuration(role: AssignedRole): string {
+  if (!role.validFrom || !role.validTo) return '';
+  const from = new Date(role.validFrom);
+  const to = new Date(role.validTo);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return '';
+  const fmt = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  return `${fmt.format(from)} – ${fmt.format(to)}`;
 }

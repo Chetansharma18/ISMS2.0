@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isInactiveRoleLabel, replaceUserRow, rolesWithout, toUserRoleListRow, toUserRoleListRows } from './user-roles.util';
+import { formatRoleDuration, isInactiveRoleLabel, replaceUserRow, rolesWithout, toUserRoleListRow, toUserRoleListRows } from './user-roles.util';
 
 const ITEM = {
   userId: 1001,
@@ -22,11 +22,29 @@ describe('user roles rows', () => {
       name: 'User One',
       email: 'one@example.com',
       mobile: '',
-      roles: [{ id: 1001, name: 'Department Head', isActive: true }, { id: 1003, name: 'New User', isActive: false }],
+      roles: [
+        { id: 1001, name: 'Department Head', isActive: true, validFrom: null, validTo: null },
+        { id: 1003, name: 'New User', isActive: false, validFrom: null, validTo: null }
+      ],
       sNo: 0
     });
     expect(toUserRoleListRows([ITEM, { userId: 0 }, { ...ITEM, userId: 1002 }], 10).map(r => [r.sNo, r.userId])).toEqual([[11, 1001], [13, 1002]]);
-    expect(toUserRoleListRow({ UserId: 5, SsoId: 'X', Roles: [{ Id: 2, Name: 'Tp' }] })).toMatchObject({ userId: 5, ssoId: 'X', roles: [{ id: 2, name: 'Tp', isActive: true }] });
+    expect(toUserRoleListRow({ UserId: 5, SsoId: 'X', Roles: [{ Id: 2, Name: 'Tp', ValidFrom: '2026-12-17T00:00:00Z', ValidTo: '2026-12-20T23:59:59Z' }] })).toMatchObject({
+      userId: 5,
+      ssoId: 'X',
+      roles: [{ id: 2, name: 'Tp', isActive: true, validFrom: '2026-12-17T00:00:00Z', validTo: '2026-12-20T23:59:59Z' }]
+    });
+  });
+
+  it('formats role duration when validFrom and validTo are present', () => {
+    expect(formatRoleDuration({ id: 1, name: 'Admin', isActive: true })).toBe('');
+    expect(formatRoleDuration({
+      id: 1,
+      name: 'Admin',
+      isActive: true,
+      validFrom: '2026-12-17T00:00:00Z',
+      validTo: '2026-12-20T23:59:59Z'
+    })).toContain('2026');
   });
 
   it('puts a saved row in place and works out the roles left after a revoke', () => {

@@ -254,7 +254,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
                   type="checkbox"
                   class="h-4 w-4 cursor-pointer accent-primary"
                   [checked]="row[opt.key]"
-                  [disabled]="!canEdit() || saving()"
+                  [disabled]="!canEdit() || isRowSaving(row.id)"
                   (change)="toggleAccess(row, opt.key, $event)"
                 />
                 <span>{{ opt.label }}</span>
@@ -270,7 +270,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           <app-switch
             [checked]="row.enableInMenu"
             [label]="row.enableInMenu ? 'Shown in menu' : 'Not in menu'"
-            [disabled]="!canEdit() || saving()"
+            [disabled]="!canEdit() || isRowSaving(row.id)"
             (toggled)="toggleMenu(row, $event)"
           />
           @if (row.enableInMenu) {
@@ -282,7 +282,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               [attr.aria-label]="'Menu name for ' + row.tableLabel"
               [value]="row.menuCallingName ?? ''"
               [placeholder]="row.tableLabel"
-              [disabled]="!canEdit() || saving()"
+              [disabled]="!canEdit() || isRowSaving(row.id)"
               (change)="saveMenuName(row, $any($event.target).value)"
               (keydown.enter)="$any($event.target).blur()"
             />
@@ -303,7 +303,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               <app-switch
                 [checked]="row.status"
                 [label]="row.status ? 'Active' : 'Inactive'"
-                [disabled]="saving()"
+                [disabled]="isRowSaving(row.id)"
                 (toggled)="toggleStatus(row)"
               />
             </div>
@@ -510,6 +510,7 @@ export class PermissionMasterComponent {
   protected readonly pageSize = LIST_PAGE_SIZE;
   readonly loading = signal(true);
   readonly saving = signal(false);
+  readonly savingRowIds = signal<ReadonlySet<number>>(new Set());
   /** Ignores answers to requests that a newer page or filter change replaced. */
   private loadSeq = 0;
 
@@ -846,28 +847,57 @@ export class PermissionMasterComponent {
 
   /** PATCH /api/roles/permissions/{id}/status. */
   toggleStatus(row: PermissionRow): void {
-    this.saving.set(true);
+    if (this.isRowSaving(row.id)) return;
+    this.setRowSaving(row.id, true);
     this.http
-      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, { id: row.id, body: { status: !row.status } })
+      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, {
+        id: row.id,
+        body: { status: !row.status },
+        flags: { skipLoading: true }
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: res => this.afterSave(res),
+        next: res => this.afterRowSave(row.id, res),
         error: () => this.afterFailedSave(row)
       });
   }
 
   // ---- internals ----
 
+  protected isRowSaving(id: number): boolean {
+    return this.savingRowIds().has(id);
+  }
+
+  private setRowSaving(id: number, busy: boolean): void {
+    this.savingRowIds.update(prev => {
+      const next = new Set(prev);
+      if (busy) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
   /** PUT /api/roles/permissions/{id} with the row's new values. */
   private update(row: PermissionRow, next: PermissionRow): void {
-    this.saving.set(true);
+    if (this.isRowSaving(row.id)) return;
+    this.setRowSaving(row.id, true);
     this.http
-      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, { id: row.id, body: toRolePermissionBody(next) })
+      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, {
+        id: row.id,
+        body: toRolePermissionBody(next),
+        flags: { skipLoading: true }
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: res => this.afterSave(res),
+        next: res => this.afterRowSave(row.id, res),
         error: () => this.afterFailedSave(row)
       });
+  }
+
+  private afterRowSave(rowId: number, response: unknown): void {
+    this.setRowSaving(rowId, false);
+    this.applySaved(response);
+    this.syncOwnPermissions();
   }
 
   /** A PUT / PATCH answered: show the saved row from the answer, and refresh the user's own menu and buttons. */
@@ -882,7 +912,7 @@ export class PermissionMasterComponent {
    * the user flipped goes back to what is saved.
    */
   private afterFailedSave(row: PermissionRow): void {
-    this.saving.set(false);
+    this.setRowSaving(row.id, false);
     this.rows.update(list => list.map(r => (r.id === row.id ? { ...row } : r)));
   }
 

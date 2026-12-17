@@ -746,6 +746,15 @@ export const API_ENDPOINTS = {
   DOC_MASTERS: master('/master/doc-masters'),
   /** Annexure Master (`{ id, annexureName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */
   ANNEXURE_MASTERS: master('/master/annexures'),
+  /** Blacklist Master (`/api/master/blacklists`): PAN lookup, block, detail with held apps, revoke, dynamic form. */
+  BLACKLISTS: {
+    LIST: endpoint('GET', '/master/blacklists'),
+    GET: endpoint('GET', byId('/master/blacklists')),
+    SEARCH: endpoint('GET', '/master/blacklists/search'),
+    CREATE: endpoint('POST', '/master/blacklists'),
+    REVOKE: endpoint('POST', (id: string | number) => `/master/blacklists/${encodeURIComponent(String(id))}/revoke`),
+    FORM: endpoint('GET', '/master/blacklists/form')
+  },
   /** Distinct departments of the designations (string[]). */
   DESIGNATION_DEPARTMENTS: { LIST: endpoint('GET', '/master/designations/departments') },
   EOI_CATEGORIES: master('/master/eoi-categories'),

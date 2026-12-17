@@ -604,15 +604,15 @@ export class TendersPageComponent {
     },
     {
       key: 'datePublished',
-      label: 'Published Date',
+      label: 'Date of Opening (dd/mm/yyyy)',
       type: 'date',
-      placeholder: 'Filter by Publication Date'
+      placeholder: 'Filter by Date of Opening'
     },
     {
       key: 'closingDate',
-      label: 'Closing Date',
+      label: 'Date of Closing (dd/mm/yyyy)',
       type: 'date',
-      placeholder: 'Filter by Closing Date'
+      placeholder: 'Filter by Date of Closing'
     }
   ]);
 
@@ -889,7 +889,7 @@ export class TendersPageComponent {
     },
     {
       key: 'datePublished',
-      label: this.isSuperAdmin() ? 'EOI Publication Date' : 'Date of Opening',
+      label: 'Date of Opening',
       subLabel: '(dd/mm/yyyy)',
       align: 'center',
       cellClass: 'whitespace-nowrap text-[12.5px] font-normal text-slate-700'

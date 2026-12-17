@@ -119,8 +119,8 @@ export class DepartmentEoiViewComponent implements OnInit {
     { key: '$index', label: 'S. No.', type: 'number', align: 'center', width: 'w-14' },
     { key: 'schemeTitle', label: 'EOI Ref No. & Scheme Name', type: 'custom' },
     { key: 'category', label: 'Category', align: 'center', cellClass: 'font-normal text-slate-700' },
-    { key: 'dateOfOpening', label: 'Date of Publishing', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
-    { key: 'dateOfClosing', label: 'Date of Closing', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
+    { key: 'dateOfOpening', label: 'Date of Opening', subLabel: '(dd/mm/yyyy)', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
+    { key: 'dateOfClosing', label: 'Date of Closing', subLabel: '(dd/mm/yyyy)', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700' },
     { key: 'status', label: 'Status', align: 'center', type: 'status' },
     { key: 'responseCount', label: 'No. of Responses', align: 'center', cellClass: 'whitespace-nowrap font-normal text-slate-700', type: 'custom' },
     { key: 'action', label: 'Action', align: 'center', width: 'w-24', type: 'custom' }

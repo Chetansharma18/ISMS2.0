@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_ENDPOINTS } from '../../../../core/config/api.config';
 import { HttpService } from '../../../../core/http/http.service';
-import { EoiAnswerValue, EoiApplication, EoiPaymentInitiate, EoiProposalDetails } from './eoi-apply.model';
+import { EoiAnswerValue, EoiApplication, EoiPaymentInitiate, EoiProposalDetails, EoiProposalFile } from './eoi-apply.model';
 
 const QUIET = { skipErrorToast: true };
 
@@ -48,6 +48,14 @@ export class EoiApplyService {
     body.append('file', file, file.name);
     if (comment) body.append('comment', comment);
     return this.http.call<EoiApplication>(API_ENDPOINTS.EOI_APPLY.UPLOAD_DOCUMENT, { id: `${applicationId}/${requiredDocumentId}`, body, flags: QUIET });
+  }
+
+  /** A file for the EOI Form (e.g. a placement proof); its documentId goes into the form. */
+  uploadProposalFile(applicationId: number, file: File, label: string): Observable<EoiProposalFile> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    body.append('label', label);
+    return this.http.call<EoiProposalFile>(API_ENDPOINTS.EOI_APPLY.PROPOSAL_FILE, { id: applicationId, body, flags: QUIET });
   }
 
   setComment(applicationId: number, requiredDocumentId: number, comment: string): Observable<EoiApplication> {

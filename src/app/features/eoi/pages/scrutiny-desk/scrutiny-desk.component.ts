@@ -250,6 +250,7 @@ type DecisionModal = 'remark' | 'reject' | 'approve' | null;
                     [details]="app.proposalDetails"
                     [sections]="['financials', 'centres', 'placements', 'actionPlan']"
                     emptyText="The applicant has not filled in the EOI Form."
+                    (openProof)="viewProof($event)"
                   />
                 }
 
@@ -583,6 +584,13 @@ export class ScrutinyDeskComponent {
     const app = this.detail();
     if (!app || !doc.documentId) return;
     this.openBlob(this.api.documentBlob(app.id, doc.documentId));
+  }
+
+  /** A file of the EOI Form (a placement proof), by its document id. */
+  viewProof(documentId: number): void {
+    const app = this.detail();
+    if (!app) return;
+    this.openBlob(this.api.documentBlob(app.id, documentId));
   }
 
   /** "Download All": the backend zips every uploaded file of the application. */

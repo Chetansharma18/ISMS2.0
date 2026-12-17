@@ -1,6 +1,6 @@
-import { Component, DestroyRef, inject, signal, computed, effect, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { Component, DestroyRef, HostListener, inject, signal, computed, effect, untracked } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { Observable, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NotificationService } from '../../core/services/notification.service';
 import { PortalNotificationService } from '../../core/services/portal-notification.service';
@@ -28,6 +28,7 @@ import {
   docItemsFrom,
   mapSaveErrors,
   noticeDetailToScheme,
+  schemeFinanceFor,
   schemeItemsFrom
 } from './services/eoi-config.util';
 import {
@@ -39,7 +40,9 @@ import {
   TableColumn,
   MasterFilterBarComponent,
   MasterFilterConfig,
-  StatusFilterOption
+  SkeletonComponent,
+  StatusFilterOption,
+  scrollPageToTop
 } from '../../shared';
 import {
   SchemeMasterItem,
@@ -91,7 +94,8 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
     CorrigendumModalComponent,
     SchemeRowActionsComponent,
     SchemesHeaderComponent,
-    MasterFilterBarComponent
+    MasterFilterBarComponent,
+    SkeletonComponent
   ],
   template: `
     <div class="w-full min-h-full text-slate-800 font-sans" style="background-color: #ffffff;">
@@ -183,6 +187,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
               [currentRefNo]="editingSchemeRefNo()"
               [externalVersion]="eoiFormVersion()"
               [keptDates]="keptDates()"
+              [eoiOptions]="eoiOptions()"
               (schemeChange)="onSchemeSelected($event)"
               (formChange)="onFormChange()"
               (attach)="openAttachmentModal()"
@@ -238,6 +243,11 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
 
             </div>
           </div>
+        </div>
+      } @else if (detailLoading()) {
+        <!-- The EOI is being read (opened from the list, or reopened from the URL while the list loads) -->
+        <div class="p-4 sm:p-5">
+          <app-skeleton shape="detail" [sections]="3" label="Loading EOI details" />
         </div>
       } @else if (selectedScheme(); as s) {
         <!-- ====================================================================
@@ -453,6 +463,19 @@ export class TendersPageComponent {
 
   // Schemes reactive state managed via SchemeService (connected to central Mock/API engine)
   readonly schemes = this.schemeService.schemes;
+  /** The Configure EOI form's dropdowns, with the Financial Years and the Scheme Finance fees. */
+  readonly eoiOptions = this.schemeService.options;
+  /** Id of the EOI whose full details are being read for the detail view. */
+  private readonly loadingDetailId = signal<number | null>(null);
+  /** True while the URL names an EOI to view (`?view=` / `?viewRefNo=`). */
+  private readonly viewInUrl = toSignal(
+    this.route.queryParamMap.pipe(map(q => !q.get('action') && !!(q.get('view') || q.get('viewRefNo') || q.get('refNo')))),
+    { initialValue: false }
+  );
+  /** Skeleton instead of a half-filled detail view: while its details load, or while the list loads for an EOI named in the URL. */
+  readonly detailLoading = computed(() =>
+    this.loadingDetailId() !== null || (this.viewInUrl() && !this.selectedScheme() && this.schemeService.loading())
+  );
 
   selectedScheme = signal<SchemeTender | null>(null);
   readonly showOtrPromptModal = signal<boolean>(false);
@@ -920,19 +943,23 @@ export class TendersPageComponent {
 
   viewSchemeDetails(scheme: SchemeTender, updateUrl = true): void {
     this.selectedScheme.set(scheme);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
     // The open EOI is kept in the URL so a reload shows it again.
     if (updateUrl) {
       void this.router.navigate([], { relativeTo: this.route, queryParams: { view: this.backendId(scheme) ?? scheme.refNo } });
     }
     const id = this.backendId(scheme);
     if (id === null) return;
+    this.loadingDetailId.set(id);
     // The list rows carry no documents. Administrators read the full EOI from the configuration API;
     // applicants (TP / User) from the apply API, which returns the same required documents, annexures and files.
     const detail$ = this.schemeService.isAdmin()
       ? this.schemeService.getDetail(id).pipe(map(detailToScheme))
       : this.schemeService.getNoticeDetail(id).pipe(map(noticeDetailToScheme));
-    detail$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    detail$.pipe(
+      finalize(() => { if (this.loadingDetailId() === id) this.loadingDetailId.set(null); }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
       next: full => {
         if (this.selectedScheme()?.refNo === scheme.refNo) this.selectedScheme.set({ ...full, sNo: scheme.sNo });
       },
@@ -955,7 +982,7 @@ export class TendersPageComponent {
     this.pendingApplyAfterOtrDismiss = false;
     this.selectedScheme.set(null);
     this.router.navigate([], { relativeTo: this.route, queryParams: {} });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
   }
 
   /** Opens the Apply for EOI wizard; it starts (or resumes) the application on the backend from the EOI id. */
@@ -1031,6 +1058,15 @@ export class TendersPageComponent {
 
   // ---- Configure / edit EOI ------------------------------------------------
 
+  /**
+   * Back on this tab while configuring an EOI (e.g. after adding a Scheme Finance in Finance Master, opened in a new
+   * tab): the options are read again, so the EMD and processing fee fill in without reopening the form.
+   */
+  @HostListener('window:focus')
+  onWindowFocus(): void {
+    if (this.showConfigureScreen()) this.loadMasterOptions();
+  }
+
   /** The form's dropdowns from GET /eoi/configurations/options (only what the backend accepts for an EOI). */
   private loadMasterOptions(): void {
     if (!this.schemeService.isAdmin()) return;
@@ -1093,11 +1129,10 @@ export class TendersPageComponent {
       return;
     }
 
-    // Fees, Scheme Category and EOI Category are typed on the form (the scheme has no fees).
-
-    // Doc Master documents and Annexure Master annexures that apply to the scheme.
-    this.newEoiData.documents = parseMasterEntriesByScheme(this.docMasterItems(), schemeName, d => d.docName || d.documents);
-    this.newEoiData.annexures = parseMasterEntriesByScheme(this.annexureMasterItems(), schemeName, a => a.annexureName || a.annexures);
+    // Documents and annexures start empty: the admin adds the ones this EOI needs ("+ Add Document / Annexure"),
+    // choosing from those linked to the scheme.
+    this.newEoiData.documents = [];
+    this.newEoiData.annexures = [];
     this.newEoiData.documentFiles = {};
     this.eoiFormVersion.update(v => v + 1);
   }
@@ -1122,7 +1157,7 @@ export class TendersPageComponent {
     if (updateUrl) {
       this.router.navigate([], { relativeTo: this.route, queryParams: { action: 'create' } });
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
   }
 
   openConfigureEoiModal(): void {
@@ -1131,18 +1166,18 @@ export class TendersPageComponent {
 
   nextEoiStep(): void {
     this.eoiCurrentStep.set(2);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
   }
 
   prevEoiStep(): void {
     this.eoiCurrentStep.set(1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
   }
 
   goToEoiStep(step: number): void {
     if (step >= 1 && step <= 2) {
       this.eoiCurrentStep.set(step);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollPageToTop();
     }
   }
 
@@ -1177,7 +1212,7 @@ export class TendersPageComponent {
         if (updateUrl) {
           this.router.navigate([], { relativeTo: this.route, queryParams: { action: 'edit', refNo: detail.refNo } });
         }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollPageToTop();
       });
   }
 
@@ -1403,7 +1438,9 @@ export class TendersPageComponent {
       activeEoiCategories: [...this.eoiCategoryOptions()],
       schemeMasterItems: this.schemeMasterItems(),
       isScheduled: true,
-      keptDates: this.keptDates()
+      keptDates: this.keptDates(),
+      financeMissing: !!this.newEoiData.scheme && !!this.newEoiData.financialYear && !!this.eoiOptions()
+        && schemeFinanceFor(this.eoiOptions(), this.newEoiData.scheme, this.newEoiData.financialYear) === null
     });
 
     if (!validation.isValid) {
@@ -1519,6 +1556,7 @@ export class TendersPageComponent {
       submissionDate: 'eoiSubmissionDateInput',
       eoiDurationValue: 'eoiDurationInput',
       description: 'eoiDescriptionInput',
+      financialYear: 'eoiFinancialYearInput',
       emdFee: 'eoiEmdFeeInput',
       processFee: 'eoiProcessFeeInput'
     };

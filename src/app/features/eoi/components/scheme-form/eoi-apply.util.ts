@@ -125,6 +125,26 @@ export function stepDone(app: EoiApplication | null, key: string): boolean {
   return !!app?.steps.find(s => s.key === key)?.completed;
 }
 
+/**
+ * Wizard steps (1 Profile, 2 EOI Form, 3 Documents, 4 Preview, 5 Processing Fee, 6 EMD, 7 Receipt) the backend
+ * reports as done, so the stepper shows what is actually complete rather than every step before the open one.
+ */
+export function completedApplySteps(app: EoiApplication | null): number[] {
+  if (!app) return [];
+  const submitted = app.status !== 'Draft';
+  const preFeesDone = pendingBeforeFees(app).length === 0;
+  const feePaid = preFeesDone && app.processFee.done;
+  const done: number[] = [];
+  if (PROFILE_STEP_KEYS.every(key => stepDone(app, key))) done.push(1);
+  if (stepDone(app, 'proposal-details')) done.push(2);
+  if (stepDone(app, 'documents')) done.push(3);
+  if (submitted || (preFeesDone && (app.declarationAccepted || (app.processFee.required && app.processFee.done)))) done.push(4);
+  if (submitted || feePaid) done.push(5);
+  if (submitted || (feePaid && app.emd.done)) done.push(6);
+  if (submitted) done.push(7);
+  return done;
+}
+
 /** What is still open before the fee steps, as the backend reports it per step. */
 export function pendingBeforeFees(app: EoiApplication | null): string[] {
   if (!app) return [];

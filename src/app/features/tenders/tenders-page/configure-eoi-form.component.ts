@@ -1,4 +1,7 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { EoiFormOptions } from '../services/eoi-config.model';
+import { schemeFinanceFor } from '../services/eoi-config.util';
 import { FormsModule } from '@angular/forms';
 import { EoiAttachment, EoiDocumentUpload, EoiFormData, EoiRequiredInfoItem } from '../tenders.models';
 import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem, DynamicFormField } from '../../../core/models/admin-masters.model';
@@ -7,6 +10,7 @@ import { ButtonComponent, DropdownComponent, IconComponent, InputDirective, form
 import { CustomFormFieldsComponent } from './custom-form-fields.component';
 import { isDocumentMandatory, schemeCategoriesOf, setDocumentMandatory } from '../services/eoi-config.util';
 import {
+  financeMissingMessage,
   formatBytes,
   getTodayKolkataDate,
   parseFeeNumber,
@@ -21,10 +25,16 @@ import {
  * Implements government portal standard validation, dynamic dependent auto-fill,
  * real-time duplicate checks, date-picker boundaries, and inline error handling.
  */
+/** The linked names not added yet (case-insensitive), in their master order. */
+export function notAdded(linked: readonly string[], added: readonly string[]): string[] {
+  const taken = new Set(added.map(a => (a ?? '').trim().toLowerCase()).filter(Boolean));
+  return linked.filter(n => !taken.has(n.trim().toLowerCase()));
+}
+
 @Component({
   selector: 'app-configure-eoi-form',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, DropdownComponent, IconComponent, InputDirective, CustomFormFieldsComponent],
+  imports: [FormsModule, RouterLink, ButtonComponent, DropdownComponent, IconComponent, InputDirective, CustomFormFieldsComponent],
   host: { class: 'block' },
   template: `
     <div class="w-full space-y-6 font-sans text-[13px]">
@@ -163,52 +173,47 @@ import {
           }
         </div>
 
-        <!-- Row 4, Col 1: EMD Amount (₹) * -->
-        <div>
-          <label class="block text-slate-700 font-medium mb-1.5" for="eoiEmdFeeInput">
-            EMD Amount (₹) <span class="text-[#DC2626] font-bold">*</span>
+        <!-- Row 4: Financial Year *: the EMD and processing fee come from its Scheme Finance (Finance Master) -->
+        <div class="md:col-span-2">
+          <label class="block text-slate-700 font-medium mb-1.5" for="eoiFinancialYearInput">
+            Financial Year <span class="text-[#DC2626] font-bold">*</span>
           </label>
-          <input
-            id="eoiEmdFeeInput"
-            appInput
-            type="text"
-            maxlength="100"
-            placeholder="e.g. ₹50,000"
-            [(ngModel)]="data().emdFee"
-            (blur)="onFeeBlur('emdFee')"
-            (input)="onFeeInput('emdFee', $event)"
-            (keydown)="filterFeeKey($event)"
-            (ngModelChange)="onFieldChange('emdFee')"
-            [invalid]="hasError('emdFee')"
-            class="w-full"
+          <app-dropdown
+            inputId="eoiFinancialYearInput"
+            [options]="financialYears()"
+            [value]="data().financialYear || ''"
+            (valueChange)="onFinancialYearChange($event)"
+            placeholder="-- Select Financial Year --"
+            [invalid]="hasError('financialYear')"
+            [disabled]="yearLocked()"
+            class="w-full md:w-1/2"
           />
-          @if (hasError('emdFee')) {
-            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('emdFee') }}</p>
+          @if (financeMissing()) {
+            <div class="mt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900" role="alert">
+              <p class="text-xs leading-snug">{{ financeMissingText() }}</p>
+              <a appButton variant="outline" size="sm" routerLink="/admin/finance" [queryParams]="{ tab: 'schemes' }" target="_blank" class="shrink-0">
+                <app-icon name="plus" size="sm" />
+                <span>Add Scheme Finance</span>
+              </a>
+            </div>
+          } @else if (hasError('financialYear')) {
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('financialYear') }}</p>
+          }
+          @if (yearLocked()) {
+            <p class="text-[11px] text-slate-500 mt-1">The financial year cannot be changed after the EOI is published.</p>
           }
         </div>
 
-        <!-- Row 4, Col 2: Process Fees (₹) * -->
+        <!-- Row 5, Col 1: EMD Amount (₹), filled from the Scheme Finance -->
         <div>
-          <label class="block text-slate-700 font-medium mb-1.5" for="eoiProcessFeeInput">
-            Process Fees (₹) <span class="text-[#DC2626] font-bold">*</span>
-          </label>
-          <input
-            id="eoiProcessFeeInput"
-            appInput
-            type="text"
-            maxlength="100"
-            placeholder="e.g. ₹10,000"
-            [(ngModel)]="data().processFee"
-            (blur)="onFeeBlur('processFee')"
-            (input)="onFeeInput('processFee', $event)"
-            (keydown)="filterFeeKey($event)"
-            (ngModelChange)="onFieldChange('processFee')"
-            [invalid]="hasError('processFee')"
-            class="w-full"
-          />
-          @if (hasError('processFee')) {
-            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('processFee') }}</p>
-          }
+          <label class="block text-slate-700 font-medium mb-1.5" for="eoiEmdFeeInput">EMD Amount (₹)</label>
+          <input id="eoiEmdFeeInput" appInput type="text" [value]="data().emdFee || ''" placeholder="From Scheme Finance" disabled class="w-full" />
+        </div>
+
+        <!-- Row 5, Col 2: Process Fees (₹), filled from the Scheme Finance -->
+        <div>
+          <label class="block text-slate-700 font-medium mb-1.5" for="eoiProcessFeeInput">Process Fees (₹)</label>
+          <input id="eoiProcessFeeInput" appInput type="text" [value]="data().processFee || ''" placeholder="From Scheme Finance" disabled class="w-full" />
         </div>
 
         <!-- Row 5, Col 1: EOI Duration (in Years) * -->
@@ -418,13 +423,24 @@ import {
                     {{ data().documents.length }}
                   </span>
                 </div>
-                <p class="text-xs text-slate-500 mt-1 mb-0">Required supporting documents for proposal upload (auto-loaded from Doc Master)</p>
+                <p class="text-xs text-slate-500 mt-1 mb-0">Add the documents applicants must upload for this EOI, from the ones linked to the scheme in Doc Master.</p>
               </div>
             </div>
+            @if (documentChoices().length > 0) {
+              <app-dropdown
+                inputId="eoiAddDocument"
+                [options]="documentChoices()"
+                [(value)]="documentPick"
+                (valueChange)="addLinkedDocument($event)"
+                placeholder="+ Add Document (choose from the documents linked to this scheme)"
+                [searchable]="true"
+                class="block w-full"
+              />
+            }
 
             @if (data().documents.length === 0) {
               <div class="text-[13px] text-slate-500 italic py-6 px-4 text-center border border-dashed border-[#CBD5E1] rounded-lg bg-slate-50/40">
-                No supporting documents configured for the selected scheme in Doc Master.
+                {{ linkedDocuments().length ? 'No document added yet. Pick one from "+ Add Document" above.' : 'No documents are linked to the selected scheme in Doc Master.' }}
               </div>
             } @else {
               <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-2">
@@ -457,21 +473,19 @@ import {
                         />
                         <span>Mandatory</span>
                       </label>
-                      @if (!isDocMandatory(doc)) {
-                        <button
-                          appButton
-                          variant="ghost"
-                          size="sm"
-                          iconOnly
-                          type="button"
-                          (click)="removeDocument.emit(idx)"
-                          class="shrink-0"
-                          title="Remove Document"
-                          aria-label="Remove Document"
-                        >
-                          <app-icon name="trash" size="sm" class="text-rose-600" />
-                        </button>
-                      }
+                      <button
+                        appButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        type="button"
+                        (click)="removeDocument.emit(idx)"
+                        class="shrink-0"
+                        title="Remove Document"
+                        aria-label="Remove Document"
+                      >
+                        <app-icon name="trash" size="sm" class="text-rose-600" />
+                      </button>
                     </div>
                     @if (hasDocError(idx)) {
                       <p class="text-xs text-red-500 font-medium ml-1">{{ getDocError(idx) }}</p>
@@ -494,13 +508,24 @@ import {
                     {{ data().annexures.length || 0 }}
                   </span>
                 </div>
-                <p class="text-xs text-slate-500 mt-1 mb-0">Prescribed annexure formats for EOI submission (auto-loaded from Annexure Master)</p>
+                <p class="text-xs text-slate-500 mt-1 mb-0">Add the annexure formats for this EOI, from the ones linked to the scheme in Annexure Master.</p>
               </div>
             </div>
+            @if (annexureChoices().length > 0) {
+              <app-dropdown
+                inputId="eoiAddAnnexure"
+                [options]="annexureChoices()"
+                [(value)]="annexurePick"
+                (valueChange)="addLinkedAnnexure($event)"
+                placeholder="+ Add Annexure (choose from the annexures linked to this scheme)"
+                [searchable]="true"
+                class="block w-full"
+              />
+            }
 
             @if (!data().annexures || data().annexures.length === 0) {
               <div class="text-[13px] text-slate-500 italic py-6 px-4 text-center border border-dashed border-[#CBD5E1] rounded-lg bg-slate-50/40">
-                No annexures configured for the selected scheme in Annexure Master.
+                {{ linkedAnnexures().length ? 'No annexure added yet. Pick one from "+ Add Annexure" above.' : 'No annexures are linked to the selected scheme in Annexure Master.' }}
               </div>
             } @else {
               <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-2">
@@ -533,21 +558,19 @@ import {
                         />
                         <span>Mandatory</span>
                       </label>
-                      @if (!isAnnexureMandatory(ann)) {
-                        <button
-                          appButton
-                          variant="ghost"
-                          size="sm"
-                          iconOnly
-                          type="button"
-                          (click)="removeAnnexure.emit(idx)"
-                          class="shrink-0"
-                          title="Remove Annexure"
-                          aria-label="Remove Annexure"
-                        >
-                          <app-icon name="trash" size="sm" class="text-rose-600" />
-                        </button>
-                      }
+                      <button
+                        appButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        type="button"
+                        (click)="removeAnnexure.emit(idx)"
+                        class="shrink-0"
+                        title="Remove Annexure"
+                        aria-label="Remove Annexure"
+                      >
+                        <app-icon name="trash" size="sm" class="text-rose-600" />
+                      </button>
                     </div>
                     @if (hasAnnexureError(idx)) {
                       <p class="text-xs text-red-500 font-medium ml-1">{{ getAnnexureError(idx) }}</p>
@@ -601,6 +624,31 @@ export class ConfigureEoiFormComponent {
   readonly externalVersion = input<number>(0);
   /** Saved dates of a closed EOI being edited: kept unchanged they are not checked against today. */
   readonly keptDates = input<{ publishedDate: string; submissionDate: string } | null>(null);
+  /** GET /eoi/configurations/options: the Financial Year list and the EMD / processing fee of each Scheme Finance. */
+  readonly eoiOptions = input<EoiFormOptions | null>(null);
+
+  readonly financialYears = computed(() => this.eoiOptions()?.financialYears ?? []);
+  /** The Scheme Finance of the chosen scheme and year (null: not both chosen yet, or none in Finance Master). */
+  readonly finance = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    return schemeFinanceFor(this.eoiOptions(), this.data().scheme, this.data().financialYear);
+  });
+  /** Scheme and year chosen, but Finance Master has no Scheme Finance for them: the user is asked to add one. */
+  readonly financeMissing = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    const d = this.data();
+    return !!d.scheme && !!d.financialYear && !!this.eoiOptions() && this.finance() === null;
+  });
+  readonly financeMissingText = computed(() => financeMissingMessage(this.data().scheme, this.data().financialYear ?? ''));
+  /** The year an edited EOI was loaded with: once published it cannot change (its IPAs use that year's budget). */
+  private readonly loadedYear = signal('');
+  readonly yearLocked = computed(() => {
+    this.externalVersion();
+    const status = this.data().status;
+    return this.isEditing() && !!this.loadedYear() && !!status && status !== 'Draft';
+  });
 
   readonly schemeChange = output<string>();
   readonly formChange = output<void>();
@@ -620,39 +668,56 @@ export class ConfigureEoiFormComponent {
   readonly formVersion = signal<number>(0);
 
   constructor() {
+    // The year an EOI opened for editing was saved with (a new form model is a new object).
+    effect(() => {
+      const d = this.data();
+      untracked(() => this.loadedYear.set(d.financialYear ?? ''));
+    });
+    // Scheme and year chosen: the EMD and processing fee are the Scheme Finance's. An older EOI without a year keeps
+    // the fees it was saved with until a year is chosen.
+    effect(() => {
+      this.finance();
+      if (!(this.data().financialYear ?? '') || !this.eoiOptions()) return;
+      untracked(() => this.applyFinanceFees());
+    });
     // When master data loads or if a scheme is already selected (e.g. from draft or props)
     // and documents / annexures are empty, auto-populate them from Doc Master & Annexure Master!
-    effect(() => {
-      const scheme = this.data()?.scheme;
-      if (!scheme) return;
-      const docMaster = this.docMasterItems();
-      const annexMaster = this.annexureMasterItems();
+  }
 
-      const masterList = docMaster;
-      const annexList = annexMaster;
+  // ---- Documents and annexures: chosen one at a time from those linked to the scheme -------------
 
-      let mutated = false;
-      if (!this.data().documents || this.data().documents.length === 0) {
-        const docs = parseMasterEntriesByScheme(masterList, scheme, d => d.docName || d.documents);
-        if (docs.length > 0) {
-          this.data().documents = [...docs];
-          mutated = true;
-        }
-      }
+  /** Doc Master documents / Annexure Master annexures linked to the chosen scheme. */
+  readonly linkedDocuments = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    const scheme = this.data()?.scheme;
+    return scheme ? parseMasterEntriesByScheme(this.docMasterItems(), scheme, d => d.docName || d.documents) : [];
+  });
+  readonly linkedAnnexures = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    const scheme = this.data()?.scheme;
+    return scheme ? parseMasterEntriesByScheme(this.annexureMasterItems(), scheme, a => a.annexureName || a.annexures) : [];
+  });
+  /** The "+ Add" dropdowns offer only what is linked and not added yet. */
+  readonly documentChoices = computed(() => notAdded(this.linkedDocuments(), this.data().documents ?? []));
+  readonly annexureChoices = computed(() => notAdded(this.linkedAnnexures(), this.data().annexures ?? []));
+  /** The "+ Add" dropdowns' value: cleared after each pick, so one item is added at a time. */
+  readonly documentPick = signal('');
+  readonly annexurePick = signal('');
 
-      if (!this.data().annexures || this.data().annexures.length === 0) {
-        const anns = parseMasterEntriesByScheme(annexList, scheme, a => a.annexureName || a.annexures);
-        if (anns.length > 0) {
-          this.data().annexures = [...anns];
-          mutated = true;
-        }
-      }
+  addLinkedDocument(name: string): void {
+    if (!name) return;
+    this.data().documents = [...(this.data().documents ?? []), name];
+    this.documentPick.set('');
+    this.notifyMutation('documents');
+  }
 
-      if (mutated) {
-        this.formVersion.update(v => v + 1);
-        this.formChange.emit();
-      }
-    });
+  addLinkedAnnexure(name: string): void {
+    if (!name) return;
+    this.data().annexures = [...(this.data().annexures ?? []), name];
+    this.annexurePick.set('');
+    this.notifyMutation('annexures');
   }
 
   /** Tracking touched state per field for clean UX blur-based error display. */
@@ -728,7 +793,8 @@ export class ConfigureEoiFormComponent {
       schemeMasterItems: this.schemeMasterItems(),
       isScheduled: true,
       keptDates: this.keptDates(),
-      todayStr: this.todayKolkata
+      todayStr: this.todayKolkata,
+      financeMissing: this.financeMissing()
     });
   });
 
@@ -895,6 +961,24 @@ export class ConfigureEoiFormComponent {
 
   onFieldChange(field: string): void {
     this.notifyMutation(field);
+  }
+
+  onFinancialYearChange(year: string): void {
+    this.data().financialYear = year;
+    this.notifyMutation('financialYear');
+  }
+
+  /** The EMD and processing fee shown are the Scheme Finance's (blank while there is none). */
+  private applyFinanceFees(): void {
+    const f = this.finance();
+    const d = this.data();
+    const emd = f ? formatInr(f.emdAmount) : '';
+    const fee = f ? formatInr(f.processFee) : '';
+    if (d.emdFee !== emd || d.processFee !== fee) {
+      d.emdFee = emd;
+      d.processFee = fee;
+      this.formChange.emit();
+    }
   }
 
   onPublishFieldsChange(fields: DynamicFormField[]): void {
@@ -1104,18 +1188,11 @@ export class ConfigureEoiFormComponent {
     this.data().schemeCategory = schemeCategoriesOf(this.schemeMasterItems(), schemeName, this.schemeCategoryOptions()).join(', ');
     // The new scheme's documents and annexures all start mandatory.
     this.data().optionalDocuments = [];
-    // EMD Fee and Process Fee are typed on the EOI (the scheme no longer has them).
-    // Auto-fill required documents from Doc Master
-    const masterList = this.docMasterItems();
-    const docs = parseMasterEntriesByScheme(masterList, schemeName, d => d.docName || d.documents);
-    this.data().documents = [...docs];
+    // Documents and annexures start empty: the admin adds the ones this EOI needs from those linked to the scheme.
+    this.data().documents = [];
     this.data().documentFiles = {};
     this.docFileError.set('');
-
-    // 3. Auto-fill required annexures from Annexure Master
-    const annexMasterList = this.annexureMasterItems();
-    const annexures = parseMasterEntriesByScheme(annexMasterList, schemeName, a => a.annexureName || a.annexures);
-    this.data().annexures = [...annexures];
+    this.data().annexures = [];
 
     this.notifyMutation('scheme');
     this.schemeChange.emit(schemeName);

@@ -80,16 +80,21 @@ export function isFinancialYear(value: string | null | undefined): boolean {
 
 export const emptyTrainingCentre = (): EoiTrainingCentreRow => ({
   district: null, centreName: null, telephone: null, classrooms: null, practicalRooms: null,
-  separateWashrooms: null, labAvailable: null, address: null
+  separateWashrooms: null, labAvailable: null, address: null, nearestLandmark: null,
+  residentialAddress: null, residentialCapacityBoys: null, residentialCapacityGirls: null
 });
 
 export const emptyTrainingPlacement = (): EoiTrainingPlacementRow => ({
-  sector: null, financialYear: null, trained: null, placed: null, proofCount: null
+  sector: null, financialYear: null, trained: null, placed: null, proofDocumentId: null, proofFileName: null
 });
 
 export const emptyActionPlanRow = (): EoiActionPlanRow => ({
-  year: null, district: null, sdcCount: null, sdcLocation: null, sectors: null, courses: null, residentialType: null, batches: null
+  year: null, district: null, sdcCount: null, sdcLocation: null, sectors: null, courses: null, residentialType: null, batches: null,
+  candidatesPerYear: null
 });
+
+/** Residential capacity per centre (boys or girls), as the backend allows. */
+export const MAX_RESIDENTIAL_CAPACITY = 10_000;
 
 export const ROW_FACTORIES: Record<ProposalRowList, () => object> = {
   trainingCentres: emptyTrainingCentre,
@@ -100,7 +105,7 @@ export const ROW_FACTORIES: Record<ProposalRowList, () => object> = {
 /** A new proposal: same authorized person as the OTR, the last three completed years, one empty row per list. */
 export function emptyProposal(today: Date = new Date()): ProposalForm {
   return {
-    organisation: { businessActivity: null, registeringAuthority: null, placeOfRegistration: null, isBlacklisted: null, blacklistDetails: null },
+    organisation: { businessActivity: null, registeringAuthority: null, placeOfRegistration: null, isBlacklisted: null, blacklistDetails: null, netWorth: null },
     projectAuthorizedPerson: {
       sameAsOrganisation: true, name: null, designation: null, mobile: null, email: null, idProofType: null, idNumber: null, residenceAddress: null
     },
@@ -205,6 +210,15 @@ class Checker {
     return null;
   }
 
+  /** A whole number that may be left empty; checked only when given. */
+  optionalNumber(path: string, value: unknown, label: string, min: number, max: number): void {
+    if (!textOf(value)) return;
+    const n = toNumber(value);
+    if (n === null) this.add(path, `${capital(label)} must be a number.`);
+    else if (!Number.isInteger(n)) this.add(path, `${capital(label)} must be a whole number.`);
+    else if (n < min || n > max) this.add(path, `${capital(label)} must be between ${min} and ${max}.`);
+  }
+
   flag(path: string, value: unknown, label: string): void {
     if (toBool(value) === null && this.complete) this.add(path, `Choose Yes or No for ${label}.`);
   }
@@ -230,6 +244,7 @@ export function validateProposal(form: ProposalForm, complete: boolean): Proposa
   c.text('organisation.placeOfRegistration', o.placeOfRegistration, 'the place of registration', 100);
   c.flag('organisation.isBlacklisted', o.isBlacklisted, 'blacklisted');
   c.text('organisation.blacklistDetails', o.blacklistDetails, 'the blacklisting details', 1000, o.isBlacklisted === true);
+  c.number('organisation.netWorth', o.netWorth, 'the net worth', -MAX_TURNOVER, MAX_TURNOVER, false);
 
   const p = form.projectAuthorizedPerson;
   if (toBool(p.sameAsOrganisation) === null) {
@@ -269,6 +284,10 @@ export function validateProposal(form: ProposalForm, complete: boolean): Proposa
     c.flag(P + 'separateWashrooms', r.separateWashrooms, 'separate washrooms');
     c.flag(P + 'labAvailable', r.labAvailable, 'lab available');
     c.text(P + 'address', r.address, 'the address', 500);
+    c.text(P + 'nearestLandmark', r.nearestLandmark, 'the nearest landmark', 200);
+    c.text(P + 'residentialAddress', r.residentialAddress, 'the residential facility address', 500, false);
+    c.optionalNumber(P + 'residentialCapacityBoys', r.residentialCapacityBoys, 'the residential capacity for boys', 0, MAX_RESIDENTIAL_CAPACITY);
+    c.optionalNumber(P + 'residentialCapacityGirls', r.residentialCapacityGirls, 'the residential capacity for girls', 0, MAX_RESIDENTIAL_CAPACITY);
   });
 
   c.list('trainingPlacements', form.trainingPlacements.length, 'training & placement rows', 1, MAX_ROWS);
@@ -277,23 +296,23 @@ export function validateProposal(form: ProposalForm, complete: boolean): Proposa
     c.text(P + 'sector', r.sector, 'the sector', 200);
     c.year(P + 'financialYear', r.financialYear, 'the financial year');
     const trained = c.number(P + 'trained', r.trained, 'the number trained', 0, 1_000_000, true);
-    const placed = c.number(P + 'placed', r.placed, 'the number placed', 0, trained ?? 1_000_000, true,
+    c.number(P + 'placed', r.placed, 'the number placed', 0, trained ?? 1_000_000, true,
       trained !== null ? 'The number placed cannot be more than the number trained.' : undefined);
-    c.number(P + 'proofCount', r.proofCount, 'the number of placement proofs', 0, placed ?? 1_000_000, true,
-      placed !== null ? 'The placement proofs cannot be more than the number placed.' : undefined);
+    if (complete && r.proofDocumentId === null) c.add(P + 'proofDocumentId', 'Upload the supporting proof of the placements.');
   });
 
   c.list('actionPlan', form.actionPlan.length, 'action plan rows', 1, MAX_ROWS);
   form.actionPlan.forEach((r, i) => {
     const P = `actionPlan[${i}].`;
     c.year(P + 'year', r.year, 'the year');
-    c.text(P + 'district', r.district, 'the district', 100);
+    c.text(P + 'district', r.district, 'the districts', 1000);
     c.number(P + 'sdcCount', r.sdcCount, 'the number of SDCs', 1, 100, true);
     c.text(P + 'sdcLocation', r.sdcLocation, 'the SDC location', 200);
     c.text(P + 'sectors', r.sectors, 'the sectors', 500);
     c.text(P + 'courses', r.courses, 'the courses', 1000);
     c.text(P + 'residentialType', r.residentialType, 'residential / non-residential', 50, true, { oneOf: RESIDENTIAL_TYPES });
     c.number(P + 'batches', r.batches, 'the number of batches', 1, 1000, true);
+    c.number(P + 'candidatesPerYear', r.candidatesPerYear, 'the number of candidates to be trained in a year', 1, 1_000_000, true);
   });
 
   return c.errors;
@@ -313,7 +332,8 @@ export function toProposalRequest(form: ProposalForm): EoiProposalDetails {
       registeringAuthority: cleanText(o.registeringAuthority),
       placeOfRegistration: cleanText(o.placeOfRegistration),
       isBlacklisted: blacklisted,
-      blacklistDetails: blacklisted === true ? cleanText(o.blacklistDetails) : null
+      blacklistDetails: blacklisted === true ? cleanText(o.blacklistDetails) : null,
+      netWorth: toNumber(o.netWorth)
     },
     projectAuthorizedPerson: {
       sameAsOrganisation: toBool(p.sameAsOrganisation) ?? true,
@@ -338,14 +358,19 @@ export function toProposalRequest(form: ProposalForm): EoiProposalDetails {
       practicalRooms: toNumber(r.practicalRooms),
       separateWashrooms: toBool(r.separateWashrooms),
       labAvailable: toBool(r.labAvailable),
-      address: cleanText(r.address)
+      address: cleanText(r.address),
+      nearestLandmark: cleanText(r.nearestLandmark),
+      residentialAddress: cleanText(r.residentialAddress),
+      residentialCapacityBoys: toNumber(r.residentialCapacityBoys),
+      residentialCapacityGirls: toNumber(r.residentialCapacityGirls)
     })),
     trainingPlacements: form.trainingPlacements.map(r => ({
       sector: cleanText(r.sector),
       financialYear: cleanText(r.financialYear),
       trained: toNumber(r.trained),
       placed: toNumber(r.placed),
-      proofCount: toNumber(r.proofCount)
+      proofDocumentId: r.proofDocumentId ?? null,
+      proofFileName: cleanText(r.proofFileName)
     })),
     actionPlan: form.actionPlan.map(r => ({
       year: cleanText(r.year),
@@ -355,7 +380,8 @@ export function toProposalRequest(form: ProposalForm): EoiProposalDetails {
       sectors: cleanText(r.sectors),
       courses: cleanText(r.courses),
       residentialType: cleanText(r.residentialType),
-      batches: toNumber(r.batches)
+      batches: toNumber(r.batches),
+      candidatesPerYear: toNumber(r.candidatesPerYear)
     }))
   };
 }

@@ -4,6 +4,7 @@ import { toRoleRequest, toTablePermissionRequest, toUserRoleItem } from './role.
 const BACKEND_ROLE = {
   id: 2,
   name: 'admin',
+  roleType: 'Departmental',
   description: 'Department administrator',
   isActive: true,
   userCount: 3,
@@ -41,8 +42,17 @@ describe('role normalizer', () => {
 
   it('builds the create/update body, keeping current values on a status change', () => {
     const current = toUserRoleItem(BACKEND_ROLE);
-    expect(toRoleRequest({ roleTypeName: ' auditor ', description: '' })).toEqual({ name: 'auditor', description: null, isActive: true });
-    expect(toRoleRequest({ status: 'Inactive' }, current)).toEqual({ name: 'admin', description: 'Department administrator', isActive: false });
+    expect(toRoleRequest({ roleTypeName: ' auditor ', roleType: 'Public', description: '' }))
+      .toEqual({ name: 'auditor', roleType: 'Public', description: null, isActive: true });
+    expect(toRoleRequest({ status: 'Inactive' }, current))
+      .toEqual({ name: 'admin', roleType: 'Departmental', description: 'Department administrator', isActive: false });
+  });
+
+  it('reads the role type and never sends a changed name on edit', () => {
+    expect(toUserRoleItem({ id: 5, name: 'Tp', roleType: 'public' }).roleType).toBe('Public');
+    expect(toUserRoleItem({ id: 6, name: 'x' }).roleType).toBe('');
+    const current = toUserRoleItem(BACKEND_ROLE);
+    expect(toRoleRequest({ roleTypeName: 'Renamed', roleType: 'Public' }, current).name).toBe('admin');
   });
 
   it('builds a table permission request', () => {

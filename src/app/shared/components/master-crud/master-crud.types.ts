@@ -35,6 +35,10 @@ export interface MasterFieldConfig<T = any> {
   rows?: number;
   /** Column span out of a 3-column responsive grid (1, 2 or 3). Defaults to 3 (full width). */
   colSpan?: 1 | 2 | 3;
+  /** Set on Add only: shown read-only on Edit (e.g. a role name). Text, number, url, date and select fields. */
+  lockedOnEdit?: boolean;
+  /** A short help line under the field. */
+  hint?: string;
 }
 
 export interface MasterFilterConfig {

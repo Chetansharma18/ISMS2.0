@@ -579,6 +579,7 @@ const ADD_FORM = '\u0000add';
                     [options]="resolveSelectOptions(field)"
                     [searchable]="true"
                     [(value)]="formData[field.key]"
+                    [disabled]="isLocked(field)"
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [invalid]="fieldInvalid(field)"
                     [edited]="isFieldEdited(field)"
@@ -658,6 +659,8 @@ const ADD_FORM = '\u0000add';
                     [attr.maxlength]="field.maxLength || null"
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
+                    [readonly]="isLocked(field)"
+                    [attr.aria-readonly]="isLocked(field) || null"
                     [invalid]="fieldInvalid(field)"
                     [class.is-edited]="isFieldEdited(field)"
                     [ngClass]="field.uppercase ? 'tabular-nums text-xs' : ''"
@@ -668,6 +671,8 @@ const ADD_FORM = '\u0000add';
 
               @if (field.type !== 'file' && fieldInvalid(field)) {
                 <div class="text-xs text-red-500 mt-1 font-medium">{{ fieldErrorMessage(field) }}</div>
+              } @else if (field.hint) {
+                <div class="text-[11px] text-slate-500 mt-1">{{ field.hint }}</div>
               }
             </div>
           }
@@ -754,6 +759,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   searchQuery = signal<string>('');
   showModal = signal<boolean>(false);
   editingId = signal<string | null>(null);
+
+  /** A field set on Add only (`lockedOnEdit`), while editing. */
+  isLocked(field: MasterFieldConfig): boolean {
+    return !!field.lockedOnEdit && this.editingId() !== null;
+  }
   submitted = signal<boolean>(false);
   loading = signal<boolean>(false);
 

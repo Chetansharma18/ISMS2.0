@@ -92,11 +92,21 @@ export interface SchemeMasterItem {
   status: 'Active' | 'Inactive';
 }
 
+/** Who a role is for (backend Role.RoleType). */
+export type RoleType = 'Public' | 'Departmental';
+
+export const ROLE_TYPE_CHOICES: { value: RoleType; label: string }[] = [
+  { value: 'Public', label: 'Public' },
+  { value: 'Departmental', label: 'Departmental' }
+];
+
 export interface UserRoleMasterItem {
   sNo: number;
   id: string;
   /** The role name (backend `name`, e.g. "superAdmin"). */
   roleTypeName: string;
+  /** Backend `roleType`: who holds the role. '' in old mock data. */
+  roleType?: RoleType | '';
   permissions: string[];
   status: 'Active' | 'Inactive';
   /** Backend fields (GET /api/roles); absent in mock data. */

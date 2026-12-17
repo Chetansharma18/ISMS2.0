@@ -1,0 +1,27 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Blacklist state on existing screens from the backend fields: EOI detail Apply / Continue button disabled with the backend's BlacklistMessage when the notice detail says isBlacklisted; On Hold / Closed tag (reason in tooltip) on EOI Status rows, Applicant Submissions rows, the Scrutiny Desk (with Remark disabled and a note) and Appeals (list and detail); the BlacklistedLeftOut note in the Generate Orders modal; a blocked note and disabled Accept/Return (MoU), Sign/Additional IPA (IPA) and a note on SDC review rows where `blacklisted` is true; a spec proving errorText shows the backend message for BLACKLISTED / BLACKLIST_CLOSED. Independent of FEAT-002; depends on FEAT-001 (core/models/blacklist.model.ts, app-blacklist-tag). Exact texts in plan.md steps 9-12.",
+  "status": "pending",
+  "steps": [
+    "Read plan.md steps 9-12 and the matching Digest entries (line anchors for each template).",
+    "Step 9 (apply): add isBlacklisted/blacklistMessage to EoiOpenNoticeDetail (src/app/features/tenders/services/eoi-config.model.ts) and SchemeTender (src/app/features/tenders/tenders.models.ts, next to myApplicationStatus); map them in noticeDetailToScheme (src/app/features/tenders/services/eoi-config.util.ts); add applyBlockedMessage(scheme) to src/app/features/tenders/scheme-detail-view/scheme-detail-view.util.ts; in src/app/features/tenders/scheme-detail-view.component.ts disable the header button when blocked (View Application stays enabled) and show the message as an amber role='note' paragraph above app-scheme-detail-summary; specs in scheme-detail-view.util.spec.ts and eoi-config.util.spec.ts.",
+    "Step 10 (tags): add `blacklist?: unknown` to EoiApplication (eoi/components/scheme-form/eoi-apply.model.ts), ReviewApplicationRowDto (applicant-submissions.util.ts), ReviewDetail (scrutiny-desk.util.ts), EoiAppeal (appeals.util.ts); map to `blacklist: EoiBlacklistState | null` via toBlacklistState in StatusRow/toStatusRow (eoi-status.util.ts) and SubmissionRow/toSubmissionRow; render <app-blacklist-tag> in eoi-status.component.ts #statusTpl, applicant-submissions.component.ts #statusTemplate, appeals-page.component.ts #statusTpl and the detail Status field; scrutiny-desk.component.ts: blacklistState/blacklistTagInfo computeds, Remark button [disabled]=\"busy() || !!blacklistState()\", amber note with the tag under the toolbar; specs in eoi-status.util.spec.ts and applicant-submissions.util.spec.ts.",
+    "Step 11 (notes): ReadinessDto.blacklistedLeftOut + blacklistedLeftOutNote(n) in generate-empanelment-order-modal/result-orders.util.ts (spec in result-orders.util.spec.ts) and a slate info note after the @if (error()) paragraph in generate-empanelment-order-modal.component.ts; `blacklisted?: boolean` on MouItem (orders/mou/mou.models.ts), IpaCompany (orders/ipa/ipa.models.ts), SdcListItem (sdc/api/sdc-api.models.ts); BLACKLISTED_ORGANISATION_NOTE under the status in mou-page #statusTpl, ipa-page #mouTpl, sdc-review-page #statusTpl; disable MoU Return/Accept and IPA Sign/Additional IPA buttons when row.blacklisted. Leave my-mou-page unchanged.",
+    "Step 12 (errors): add a case to src/app/features/eoi/components/scheme-form/eoi-apply.util.spec.ts: errorText(toApiError(HttpErrorResponse 409 { rule: 'BLACKLISTED', message }), 'x') returns the backend message; same for BLACKLIST_CLOSED.",
+    "Run the verification; commit locally ('feat(blacklist): show blacklist state on EOI, appeals, orders and SDC screens')."
+  ],
+  "acceptance_criteria": [
+    "Specs scheme-detail-view.util.spec.ts, eoi-config.util.spec.ts, eoi-status.util.spec.ts, applicant-submissions.util.spec.ts, appeals.util.spec.ts, scrutiny-desk.util.spec.ts, result-orders.util.spec.ts, eoi-apply.util.spec.ts pass.",
+    "ng build finishes with 0 errors.",
+    "Blocked actions are disabled (not hidden by role); tags show 'On Hold' (warning) or 'Closed' (danger) with the reason in the tooltip.",
+    "node tools/ui-guard.mjs lists none of the files edited by this FEAT."
+  ],
+  "verification": [
+    "cd /d \"D:\\ISMS\\ISMS Frontend\\ISMS2.0\\.worktrees\\blacklist-integration\" && node \"D:\\ISMS\\ISMS Frontend\\ISMS2.0\\node_modules\\@angular\\cli\\bin\\ng.js\" test --no-watch --include=src/app/features/tenders/scheme-detail-view/scheme-detail-view.util.spec.ts --include=src/app/features/tenders/services/eoi-config.util.spec.ts --include=src/app/features/tenders/eoi-status/eoi-status.util.spec.ts --include=src/app/features/eoi/pages/applicant-submissions/applicant-submissions.util.spec.ts --include=src/app/features/eoi/pages/appeals/appeals.util.spec.ts --include=src/app/features/eoi/pages/scrutiny-desk/scrutiny-desk.util.spec.ts --include=src/app/features/eoi/components/generate-empanelment-order-modal/result-orders.util.spec.ts --include=src/app/features/eoi/components/scheme-form/eoi-apply.util.spec.ts",
+    "node \"D:\\ISMS\\ISMS Frontend\\ISMS2.0\\node_modules\\@angular\\cli\\bin\\ng.js\" build",
+    "node tools/ui-guard.mjs   (only the 7 pre-existing files may be listed)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

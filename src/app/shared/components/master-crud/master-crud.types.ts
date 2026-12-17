@@ -128,6 +128,16 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   hasStatus?: boolean;
   /** Primary submit button label in the modal (defaults to 'Save') */
   primaryActionLabel?: string;
+  /**
+   * Add only: a second save button with this label (e.g. "Save & Assign") that saves and then opens the new
+   * record's View, so the next step (e.g. a role's permissions, see `viewExtra`) can be done at once.
+   */
+  saveAndViewLabel?: string;
+  /**
+   * Extra content under the record's details in View (e.g. the permissions of a role). Context `$implicit`: the record.
+   * A function, so a screen can hand over a template it declares in its own view.
+   */
+  viewExtra?: () => import('@angular/core').TemplateRef<{ $implicit: T }> | null | undefined;
   /** Primary submit button label when editing (defaults to 'Update'). */
   editPrimaryActionLabel?: string;
   /** Secondary button label when editing (defaults to 'Discard'). */

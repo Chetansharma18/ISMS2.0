@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, map } from 'rxjs';
 import {
   ButtonComponent,
@@ -96,6 +97,7 @@ const LIST_PAGE_SIZE = 10;
   ],
   template: `
     <app-page-shell>
+      @if (viewingId() === null) {
       <app-page-header title="Department Users" [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]">
         @if (canAdd()) {
           <button appButton size="sm" type="button" (click)="openAdd()">
@@ -143,9 +145,17 @@ const LIST_PAGE_SIZE = 10;
           }
       </div>
 
-      <!-- ===== Section 2: the selected user's OIC mappings ===== -->
+      } @else {
+      <!-- ===== One user's Scheme & District Map, on its own page (?user=id) ===== -->
+      <app-page-header
+        [title]="'Scheme & District Map' + (selected()?.name || selected()?.ssoId ? ': ' + (selected()?.name || selected()?.ssoId) : '')"
+        [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users', url: '/admin/department-users' }, { label: 'Scheme & District Map' }]"
+        [showBack]="true"
+        backTitle="Back to Department Users"
+        (back)="closeUser()"
+      />
       @if (selected(); as d) {
-        <app-section-card class="mt-6 block" [title]="'Scheme & District Map: ' + (d.name || d.ssoId)" [subtitle]="d.ssoId + (d.email ? ' · ' + d.email : '')">
+        <app-section-card [title]="d.name || d.ssoId" [subtitle]="d.ssoId + (d.email ? ' · ' + d.email : '')">
           <div actions class="flex items-center gap-3">
             @if (d.status === 'Pending') {
               <app-status-badge variant="warning">
@@ -180,6 +190,9 @@ const LIST_PAGE_SIZE = 10;
             />
           }
         </app-section-card>
+      } @else if (detailLoading()) {
+        <p class="text-sm text-slate-500">Loading...</p>
+      }
       }
     </app-page-shell>
 
@@ -288,7 +301,7 @@ const LIST_PAGE_SIZE = 10;
                   <app-status-badge [variant]="badge(user.departmentUserStatus ?? 'Inactive')">
                     Department user · {{ statusLabel(user.departmentUserStatus ?? 'Inactive') }}
                   </app-status-badge>
-                  <button appButton size="sm" variant="outline" type="button" (click)="closeAdd(); select(user.departmentUserId!)">
+                  <button appButton size="sm" variant="outline" type="button" (click)="closeAdd(); openUser(user.departmentUserId!)">
                     <app-icon name="arrow-right" size="sm" />
                     <span>Open Scheme & District Map</span>
                   </button>
@@ -347,7 +360,7 @@ const LIST_PAGE_SIZE = 10;
     </ng-template>
     <ng-template #actionTpl let-row>
       <div class="flex items-center justify-center whitespace-nowrap">
-        <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); select(row.id)">
+        <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); openUser(row.id)">
           <app-icon name="edit" size="sm" />
           <span>Scheme & District Map</span>
         </button>
@@ -476,6 +489,8 @@ export class DepartmentUsersPageComponent {
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly canAdd = computed(() => this.tableAccess.can(TABLE, 'POST'));
   readonly canEdit = computed(() => this.tableAccess.can(TABLE, 'PUT'));
@@ -540,6 +555,7 @@ export class DepartmentUsersPageComponent {
           });
           this.addOpen.set(false);
           this.showDetail(detail);
+          this.openUser(detail.id);
           this.rows.update(list => [detailToRow(detail, 1), ...list.filter(r => r.id !== detail.id)].map((r, i) => ({ ...r, sNo: i + 1 })));
           this.totalCount.update(n => n + 1);
           this.notifications.success(
@@ -640,6 +656,18 @@ export class DepartmentUsersPageComponent {
 
   constructor() {
     this.loadPage(1);
+    // ?user=id: one user's Scheme & District Map on its own page; without it, the list.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = Number(params.get('user'));
+      if (Number.isInteger(id) && id > 0) {
+        this.viewingId.set(id);
+        // Already shown (just added): no second read.
+        if (this.selected()?.id !== id) this.select(id);
+      } else {
+        this.viewingId.set(null);
+        this.selected.set(null);
+      }
+    });
     this.filterChanges$
       .pipe(debounceTime(400), map(v => JSON.stringify(this.queryFilters(v))), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.loadPage(1));
@@ -697,6 +725,18 @@ export class DepartmentUsersPageComponent {
   readonly selected = signal<DepartmentUserDetail | null>(null);
   readonly detailLoading = signal(false);
 
+  /** The user whose Scheme & District Map page is open (from ?user=), or null on the list. */
+  readonly viewingId = signal<number | null>(null);
+
+  /** Opens a user's Scheme & District Map page (the list stays loaded for Back). */
+  openUser(id: number): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { user: id } });
+  }
+
+  closeUser(): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+  }
+
   /** GET {id}: the user with every OIC mapping. */
   select(id: number): void {
     this.detailLoading.set(true);
@@ -710,8 +750,10 @@ export class DepartmentUsersPageComponent {
           this.showDetail(toDepartmentUserDetail(res));
         },
         error: () => {
+          // Not found / no access (the error toast says why): back to the list.
           this.detailLoading.set(false);
           this.selected.set(null);
+          this.closeUser();
         }
       });
   }

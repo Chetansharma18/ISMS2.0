@@ -22,7 +22,11 @@ describe('user roles rows', () => {
       name: 'User One',
       email: 'one@example.com',
       mobile: '',
-      roles: [{ id: 1001, name: 'Department Head', isActive: true }, { id: 1003, name: 'New User', isActive: false }],
+      // assignedAt is kept: the feature details page dates a user's access with it.
+      roles: [
+        { id: 1001, name: 'Department Head', isActive: true, assignedAt: '2026-12-01T10:00:00' },
+        { id: 1003, name: 'New User', isActive: false, assignedAt: '2026-12-02T10:00:00' }
+      ],
       sNo: 0
     });
     expect(toUserRoleListRows([ITEM, { userId: 0 }, { ...ITEM, userId: 1002 }], 10).map(r => [r.sNo, r.userId])).toEqual([[11, 1001], [13, 1002]]);

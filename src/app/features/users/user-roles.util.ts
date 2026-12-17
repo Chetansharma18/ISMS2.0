@@ -3,6 +3,10 @@ export interface AssignedRole {
   id: number;
   name: string;
   isActive: boolean;
+  /** When the user was given the role (backend UTC timestamp), when sent. */
+  assignedAt?: string;
+  /** SSO ID of who gave the user the role ("System" when seeded), when sent. */
+  assignedBy?: string;
 }
 
 /** One row of the User Roles screen: a user and every role they hold. */
@@ -25,7 +29,18 @@ export function toUserRoleListRow(item: unknown, sNo = 0): UserRoleListRow {
   const r = asRecord(item);
   const roles = (Array.isArray(r['roles'] ?? r['Roles']) ? ((r['roles'] ?? r['Roles']) as unknown[]) : [])
     .map(asRecord)
-    .map(x => ({ id: Number(x['id'] ?? x['Id'] ?? 0), name: text(x['name'] ?? x['Name']), isActive: (x['isActive'] ?? x['IsActive']) !== false }))
+    .map(x => {
+      const assignedAt = text(x['assignedAt'] ?? x['AssignedAt']);
+      const assignedBy = text(x['assignedBy'] ?? x['AssignedBy']);
+      return {
+        id: Number(x['id'] ?? x['Id'] ?? 0),
+        name: text(x['name'] ?? x['Name']),
+        isActive: (x['isActive'] ?? x['IsActive']) !== false,
+        // Only when sent, so rows without them keep their shape.
+        ...(assignedAt ? { assignedAt } : {}),
+        ...(assignedBy ? { assignedBy } : {})
+      };
+    })
     .filter(x => x.id > 0 && !!x.name);
   return {
     userId: Number(r['userId'] ?? r['UserId'] ?? 0),

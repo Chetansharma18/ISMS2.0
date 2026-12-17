@@ -273,6 +273,29 @@ export function tablesByRoute(screens: Readonly<Record<string, TableScreen>>): M
   return map;
 }
 
+/**
+ * Backend description (from GET /auth/permissions) for the table shown at `url`, or empty string when none.
+ * Checks `/module/:tableName` first, then the governing dedicated screen in `routeTables`.
+ */
+export function tableDescriptionForUrl(
+  state: PermittedTablesState | null,
+  url: string,
+  routeTables: ReadonlyMap<string, readonly string[]>
+): string {
+  if (!state) return '';
+  const moduleTable = tableNameFromModuleUrl(url);
+  if (moduleTable !== null) {
+    return findPermittedTable(state.tables, moduleTable)?.description ?? '';
+  }
+  const route = governingRoute(url, routeTables.keys());
+  if (!route) return '';
+  for (const name of routeTables.get(route) ?? []) {
+    const desc = findPermittedTable(state.tables, name)?.description;
+    if (desc) return desc;
+  }
+  return '';
+}
+
 /** The registered screen route a URL belongs to (exact or as a parent path), or null when no screen governs it. */
 export function governingRoute(url: string, routes: Iterable<string>): string | null {
   const path = url.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';

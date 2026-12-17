@@ -88,8 +88,7 @@ export interface CommitteeSavePayload {
           <!-- Office order constituting the committee (proof, required) -->
           <div class="space-y-1.5">
             <label class="block text-slate-700 font-semibold text-[12.5px]">
-              Office Order of the Committee
-              @if (!hasOfficeOrder()) { <span class="text-rose-600">*</span> }
+              Office Order of the Committee <span class="text-[#DC2626] font-bold">*</span>
             </label>
             @if (hasOfficeOrder()) {
               <p class="text-xs text-slate-600">

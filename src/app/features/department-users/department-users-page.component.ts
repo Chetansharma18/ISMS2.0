@@ -70,7 +70,7 @@ const LIST_PAGE_SIZE = 10;
  *    with a role; they become active and get it on their first SSO sign-in (Pending until then). Already added: open
  *    them to map schemes. Below, the department users list
  *    (filters = the backend's `availableFilters`, one server page at a time, newest change first).
- * 2. The selected user's OIC mappings: designation, contact, scheme / state / district / block. The dropdowns come
+ * 2. The selected user's Scheme & District Maps: scheme / state / district / block. The dropdowns come
  *    from one call (GET oic/form) when the OIC form first opens. Saves answer the saved record, shown without a refetch.
  * No delete: users and mappings are switched off.
  */
@@ -179,14 +179,14 @@ const LIST_PAGE_SIZE = 10;
           @if (detailLoading()) {
             <p class="text-sm text-slate-500">Loading...</p>
           } @else if (d.oicDetails.length === 0) {
-            <app-empty-state icon="clipboard" title="Not mapped yet" description="Add a scheme & district map: the officer's designation, office contact and the scheme / district they handle." />
+            <app-empty-state icon="clipboard" title="Not mapped yet" description="Add a scheme & district map: the scheme and the state, district or block this officer handles." />
           } @else {
             <app-table
               [columns]="oicColumns()"
               [data]="d.oicDetails"
               itemUnit="maps"
               emptyMessage="No scheme & district maps."
-              [customTemplates]="{ oic: oicTpl, scheme: oicSchemeTpl, location: oicLocationTpl, oicStatus: oicStatusTpl, oicAction: oicActionTpl }"
+              [customTemplates]="{ scheme: oicSchemeTpl, location: oicLocationTpl, oicStatus: oicStatusTpl, oicAction: oicActionTpl }"
             />
           }
         </app-section-card>
@@ -368,16 +368,6 @@ const LIST_PAGE_SIZE = 10;
     </ng-template>
 
     <!-- OIC cells -->
-    <ng-template #oicTpl let-o>
-      <div class="min-w-[180px]">
-        <p class="font-semibold text-slate-800">{{ o.oicName }}</p>
-        <p class="text-xs text-slate-500">{{ o.designation?.name || 'No designation' }}</p>
-        <p class="text-xs text-slate-500 tabular-nums">{{ joined([o.officeMobile, o.officeEmail], ' · ', '') }}</p>
-        @if (o.office) {
-          <p class="text-xs text-slate-500">{{ o.office }}</p>
-        }
-      </div>
-    </ng-template>
     <ng-template #oicSchemeTpl let-o>{{ o.scheme?.name || 'All schemes' }}</ng-template>
     <ng-template #oicLocationTpl let-o>{{ location(o) }}</ng-template>
     <ng-template #oicStatusTpl let-o>
@@ -409,37 +399,8 @@ const LIST_PAGE_SIZE = 10;
           <p class="text-sm text-slate-500">Loading options...</p>
         } @else {
           <div class="grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
-            <div>
-              <label class="mb-1 block font-medium text-slate-700" for="oic-name">OIC name*</label>
-              <input id="oic-name" appInput type="text" maxlength="150" [ngModel]="form().oicName" (ngModelChange)="patch('oicName', $event)" [invalid]="!!err('oicName')" />
-              @if (err('oicName')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('oicName') }}</p> }
-            </div>
-            <div>
-              <label class="mb-1 block font-medium text-slate-700" for="oic-designation">Designation</label>
-              <app-dropdown inputId="oic-designation" [searchable]="true" [clearable]="true" placeholder="Select designation"
-                [options]="designationOptions()" [value]="form().designationId" (valueChange)="patch('designationId', $event)" [invalid]="!!err('designationId')" />
-              @if (err('designationId')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('designationId') }}</p> }
-            </div>
-            <div>
-              <label class="mb-1 block font-medium text-slate-700" for="oic-mobile">Office mobile</label>
-              <input id="oic-mobile" appInput type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit office mobile" class="tabular-nums"
-                [ngModel]="form().officeMobile" (ngModelChange)="patch('officeMobile', $event)" [invalid]="!!err('officeMobile')" />
-              @if (err('officeMobile')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('officeMobile') }}</p> }
-            </div>
-            <div>
-              <label class="mb-1 block font-medium text-slate-700" for="oic-email">Office email</label>
-              <input id="oic-email" appInput type="email" maxlength="150" placeholder="office@rajasthan.gov.in"
-                [ngModel]="form().officeEmail" (ngModelChange)="patch('officeEmail', $event)" [invalid]="!!err('officeEmail')" />
-              @if (err('officeEmail')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('officeEmail') }}</p> }
-            </div>
-            <div class="sm:col-span-2">
-              <label class="mb-1 block font-medium text-slate-700" for="oic-office">Office</label>
-              <input id="oic-office" appInput type="text" maxlength="300" placeholder="Office name and address"
-                [ngModel]="form().office" (ngModelChange)="patch('office', $event)" [invalid]="!!err('office')" />
-              @if (err('office')) { <p class="mt-1 text-xs font-medium text-rose-700">{{ err('office') }}</p> }
-            </div>
 
-            <p class="sm:col-span-2 border-t border-slate-200 pt-3 font-semibold text-slate-800">In charge of</p>
+            <p class="sm:col-span-2 font-semibold text-slate-800">In charge of</p>
             <div>
               <label class="mb-1 block font-medium text-slate-700" for="oic-scheme">Scheme</label>
               <app-dropdown inputId="oic-scheme" [searchable]="true" [clearable]="true" placeholder="All schemes"
@@ -647,7 +608,6 @@ export class DepartmentUsersPageComponent {
   ]);
 
   readonly oicColumns = computed<TableColumn<OicDetail>[]>(() => [
-    { key: 'oic', label: 'OIC / Designation / Office contact', type: 'custom' },
     { key: 'scheme', label: 'Scheme', type: 'custom' },
     { key: 'location', label: 'State / District / Block', type: 'custom' },
     { key: 'oicStatus', label: 'Status', type: 'custom', align: 'center' },
@@ -795,7 +755,6 @@ export class DepartmentUsersPageComponent {
   readonly optionsLoading = signal(false);
 
   private toItems = (items: { id: number; name: string }[]): DropdownItem[] => items.map(i => ({ value: String(i.id), label: i.name }));
-  readonly designationOptions = computed(() => this.toItems(this.options()?.designations ?? []));
   readonly schemeOptions = computed(() => this.toItems(this.options()?.schemes ?? []));
   readonly stateOptions = computed(() => this.toItems(this.options()?.states ?? []));
   readonly districtOptions = computed(() => {
@@ -809,7 +768,7 @@ export class DepartmentUsersPageComponent {
 
   openOic(user: DepartmentUserDetail, oic?: OicDetail): void {
     this.editingOic.set(oic ?? null);
-    this.form.set(oic ? oicFormFrom(oic) : emptyOicForm(user.name));
+    this.form.set(oic ? oicFormFrom(oic) : emptyOicForm());
     this.errors.set({});
     this.submitted.set(false);
     this.oicOpen.set(true);

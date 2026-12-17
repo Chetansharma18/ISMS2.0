@@ -123,13 +123,8 @@ export interface OicFormOptions {
   blocks: (RefItem & { districtId: number })[];
 }
 
-/** The OIC form's values (dropdown values are ids as text, '' for none). */
+/** The Scheme & District Map form's values (dropdown values are ids as text, '' for none). */
 export interface OicFormValues {
-  designationId: string;
-  oicName: string;
-  officeMobile: string;
-  officeEmail: string;
-  office: string;
   schemeId: string;
   stateId: string;
   districtId: string;
@@ -141,8 +136,6 @@ export type OicFormErrors = Partial<Record<keyof OicFormValues, string>>;
 
 /** SSO IDs: letters, digits, dot, underscore, hyphen (as Rajasthan SSO issues them). */
 export const SSO_ID_PATTERN = /^[A-Za-z0-9._-]{3,100}$/;
-const MOBILE_PATTERN = /^[6-9][0-9]{9}$/;
-const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/;
 
 type Raw = Record<string, unknown>;
 const rec = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {});
@@ -373,18 +366,13 @@ export function blocksOf(options: OicFormOptions, districtId: string): RefItem[]
   return id ? options.blocks.filter(b => b.districtId === id) : [];
 }
 
-export function emptyOicForm(name = ''): OicFormValues {
-  return { designationId: '', oicName: name, officeMobile: '', officeEmail: '', office: '', schemeId: '', stateId: '', districtId: '', blockId: '', isActive: true };
+export function emptyOicForm(): OicFormValues {
+  return { schemeId: '', stateId: '', districtId: '', blockId: '', isActive: true };
 }
 
 export function oicFormFrom(o: OicDetail): OicFormValues {
   const id = (r: RefItem | null) => (r ? String(r.id) : '');
   return {
-    designationId: id(o.designation),
-    oicName: o.oicName,
-    officeMobile: o.officeMobile,
-    officeEmail: o.officeEmail,
-    office: o.office,
     schemeId: id(o.scheme),
     stateId: id(o.state),
     districtId: id(o.district),
@@ -393,16 +381,9 @@ export function oicFormFrom(o: OicDetail): OicFormValues {
   };
 }
 
-/** The same checks as the backend, shown before sending. */
+/** The same check as the backend, shown before sending: something to be in charge of. */
 export function oicFormErrors(v: OicFormValues): OicFormErrors {
   const errors: OicFormErrors = {};
-  const name = v.oicName.trim();
-  if (!name) errors.oicName = 'OIC name is required.';
-  else if (name.length > 150) errors.oicName = 'OIC name cannot exceed 150 characters.';
-  if (v.officeMobile.trim() && !MOBILE_PATTERN.test(v.officeMobile.trim()))
-    errors.officeMobile = 'Enter a 10-digit office mobile number starting with 6, 7, 8 or 9.';
-  if (v.officeEmail.trim() && !EMAIL_PATTERN.test(v.officeEmail.trim())) errors.officeEmail = 'Enter a valid office email address.';
-  if (v.office.trim().length > 300) errors.office = 'Office cannot exceed 300 characters.';
   if (!v.schemeId && !v.stateId && !v.districtId && !v.blockId)
     errors.schemeId = 'Select what the officer is in charge of: a scheme, a state, a district or a block.';
   return errors;
@@ -410,13 +391,7 @@ export function oicFormErrors(v: OicFormValues): OicFormErrors {
 
 export function toOicRequest(v: OicFormValues): Record<string, unknown> {
   const id = (s: string) => (s ? Number(s) : null);
-  const opt = (s: string) => s.trim() || null;
   return {
-    designationId: id(v.designationId),
-    oicName: v.oicName.trim(),
-    officeMobile: opt(v.officeMobile),
-    officeEmail: opt(v.officeEmail),
-    office: opt(v.office),
     schemeId: id(v.schemeId),
     stateId: id(v.stateId),
     districtId: id(v.districtId),

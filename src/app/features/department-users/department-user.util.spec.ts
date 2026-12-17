@@ -123,18 +123,17 @@ describe('department user util', () => {
     expect(blocksOf(OPTIONS, '')).toEqual([]);
   });
 
-  it('checks the form like the backend', () => {
-    expect(oicFormErrors(emptyOicForm())).toMatchObject({ oicName: expect.any(String), schemeId: expect.any(String) });
-    const bad = { ...emptyOicForm('Officer 1'), districtId: '5', officeMobile: '12345', officeEmail: 'x@' };
-    expect(Object.keys(oicFormErrors(bad)).sort()).toEqual(['officeEmail', 'officeMobile']);
-    expect(oicFormErrors({ ...emptyOicForm('Officer 1'), schemeId: '2' })).toEqual({});
+  it('only asks what the officer is in charge of', () => {
+    expect(Object.keys(oicFormErrors(emptyOicForm()))).toEqual(['schemeId']);
+    expect(oicFormErrors({ ...emptyOicForm(), districtId: '5' })).toEqual({});
+    expect(oicFormErrors({ ...emptyOicForm(), schemeId: '2' })).toEqual({});
   });
-
   it('round-trips a mapping through the form into the request', () => {
     const o = toDepartmentUserDetail({ oicDetails: [OIC] }).oicDetails[0];
     const values = oicFormFrom(o);
-    expect(values).toMatchObject({ designationId: '1', schemeId: '2', stateId: '1', districtId: '5', blockId: '9' });
-    expect(toOicRequest({ ...values, office: '  ' })).toMatchObject({ designationId: 1, schemeId: 2, blockId: 9, office: null, isActive: true });
+    expect(values).toEqual({ schemeId: '2', stateId: '1', districtId: '5', blockId: '9', isActive: true });
+    // The officer's own details are not sent: the backend keeps what is saved.
+    expect(toOicRequest(values)).toEqual({ schemeId: 2, stateId: 1, districtId: 5, blockId: 9, isActive: true });
     expect(locationText(o)).toBe('Jaipur / Sanganer');
     expect(locationText({ ...o, block: null, district: null })).toBe('Rajasthan');
   });

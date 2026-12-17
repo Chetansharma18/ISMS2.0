@@ -27,8 +27,8 @@ import { FormFileUploadComponent } from '../../../../../../shared/components/for
     <section class="border border-[#E2E8F0] rounded-xl overflow-hidden bg-white shadow-2xs">
       <div class="bg-white px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-6 h-6 rounded-full bg-[#0B3D91] text-white flex items-center justify-center text-xs font-bold shrink-0">3</span>
-          <h2 class="text-base sm:text-[17px] font-bold text-[#0B3D91] m-0">Bank Account Details</h2>
+          <span class="w-6 h-6 rounded-full bg-[#7C0E44] text-white flex items-center justify-center text-xs font-bold shrink-0">3</span>
+          <h2 class="text-base sm:text-[17px] font-bold text-[#7C0E44] m-0">Bank Account Details</h2>
         </div>
         <span class="text-xs text-slate-500 tabular-nums font-semibold truncate">IFSC: {{ state.editableStep4.ifscCode || '-' }}</span>
       </div>
@@ -37,7 +37,7 @@ import { FormFileUploadComponent } from '../../../../../../shared/components/for
         <!-- 1. Bank & Account Details -->
         <div class="space-y-4">
           <div class="pb-2 border-b border-[#E2E8F0]">
-            <h3 class="text-[16px] font-semibold text-[#0B3D91] tracking-tight m-0">
+            <h3 class="text-[16px] font-semibold text-[#7C0E44] tracking-tight m-0">
               Bank &amp; Account Details
             </h3>
           </div>
@@ -132,7 +132,7 @@ import { FormFileUploadComponent } from '../../../../../../shared/components/for
         <!-- 2. Bank Verification Document -->
         <div class="space-y-4">
           <div class="pb-2 border-b border-[#E2E8F0]">
-            <h3 class="text-[16px] font-semibold text-[#0B3D91] tracking-tight m-0">
+            <h3 class="text-[16px] font-semibold text-[#7C0E44] tracking-tight m-0">
               Bank Verification Document
             </h3>
           </div>
@@ -187,11 +187,11 @@ import { FormFileUploadComponent } from '../../../../../../shared/components/for
     }
 
     :host ::ng-deep app-form-input > div > div.relative:hover:not(.cursor-not-allowed) {
-      border-color: #F472B6 !important;
+      border-color: #F2DACE !important;
     }
 
     :host ::ng-deep app-form-input > div > div.relative:focus-within {
-      border-color: #E11D74 !important;
+      border-color: #7C0E44 !important;
       box-shadow: 0 0 0 2px rgba(71, 125, 175, 0.18) !important;
     }
 
@@ -217,11 +217,11 @@ import { FormFileUploadComponent } from '../../../../../../shared/components/for
     }
 
     :host ::ng-deep app-form-select button[type="button"]:hover:not(:disabled) {
-      border-color: #F472B6 !important;
+      border-color: #F2DACE !important;
     }
 
     :host ::ng-deep app-form-select button[type="button"]:focus {
-      border-color: #E11D74 !important;
+      border-color: #7C0E44 !important;
       box-shadow: 0 0 0 2px rgba(71, 125, 175, 0.18) !important;
     }
 
@@ -235,7 +235,7 @@ import { FormFileUploadComponent } from '../../../../../../shared/components/for
     }
 
     :host ::ng-deep app-form-file-upload .rounded-lg.border:hover:not(.cursor-not-allowed) {
-      border-color: #F472B6 !important;
+      border-color: #F2DACE !important;
       background-color: #F8FAFC !important;
     }
   `]

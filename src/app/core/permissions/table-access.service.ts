@@ -3,7 +3,6 @@ import { Observable, catchError, finalize, map, of, retry, shareReplay, tap, thr
 import { API_ENDPOINTS } from '../config/api.config';
 import { ApiReadCacheService } from '../http/api-read-cache.service';
 import { HttpService } from '../http/http.service';
-import { isMockEnabled } from '../mock/mock.config';
 import { StorageService } from '../services/storage.service';
 import type { PermittedNavGroup, PermittedTablesState, TableMethod } from './permitted-tables.model';
 import {
@@ -19,6 +18,7 @@ import { TABLE_SCREENS } from './table-screens';
 import { FORBIDDEN_RELOAD_GAP_MS, isPermissionsCacheStale, permissionsVersionChanged } from './permissions-cache.util';
 import { isPublicPath, isSignedInPath } from './open-routes.util';
 import { TableMetadataService } from './table-metadata.service';
+import { PermittedEndpointsRegistry } from './permitted-endpoints.registry';
 
 // v2: tables carry the menu fields (enableInMenu / menuCallingName). Copies under the old key are dropped.
 const STORAGE_KEY = 'isms_permitted_tables_v2';
@@ -44,8 +44,6 @@ export function isTransientError(error: unknown): boolean {
  *   (`refreshIfStale`).
  * - `navGroups()` drives the sidebar: only permitted tables that have a screen, grouped by the API's categories.
  * - `can(table, method)` / `canDataKey(dataKey, method)` drive buttons; `tableAccessGuard` drives routes.
- *
- * With mock sign-in (AUTH mocked) there is no backend session, so everything is allowed and the old role menus apply.
  */
 @Injectable({ providedIn: 'root' })
 export class TableAccessService {
@@ -75,14 +73,14 @@ export class TableAccessService {
 
   private readonly routeTables = tablesByRoute(TABLE_SCREENS);
 
-  /** True while sign-in is the mock persona picker; permissions then do not apply. */
-  isMock(): boolean {
-    return isMockEnabled('AUTH');
+  constructor() {
+    // Every API call goes to the endpoint this response gives its table (HttpService).
+    inject(PermittedEndpointsRegistry).connect(() => this.tables());
   }
 
   /** Loads the permissions from the API (parallel callers share one request). */
   load(): Observable<void> {
-    if (this.isMock() || !this.storage.getItem('isms_user')) return of(undefined);
+    if (!this.storage.getItem('isms_user')) return of(undefined);
     this.inFlight$ ??= this.http
       .call<unknown>(API_ENDPOINTS.AUTH.PERMISSIONS, { flags: { skipErrorToast: true } })
       .pipe(
@@ -122,7 +120,7 @@ export class TableAccessService {
 
   /** Reloads only when the cache is older than the allowed age (page reload, user returns to the tab). */
   refreshIfStale(now: number = Date.now()): void {
-    if (this.isMock() || !this.loaded() || this.inFlight$) return;
+    if (!this.loaded() || this.inFlight$) return;
     if (isPermissionsCacheStale(this.state(), now)) this.refresh();
   }
 
@@ -131,7 +129,6 @@ export class TableAccessService {
    * The permissions response itself records the version; any other response reloads when it differs.
    */
   noteVersion(version: string | null, fromPermissionsRequest: boolean): void {
-    if (this.isMock()) return;
     if (fromPermissionsRequest) {
       this.incomingVersion = version?.trim() || null;
       return;
@@ -144,7 +141,7 @@ export class TableAccessService {
 
   /** Called on a 403: the role may have lost access, so reload (at most once per short window). */
   noteForbidden(now: number = Date.now()): void {
-    if (this.isMock() || !this.loaded() || this.inFlight$) return;
+    if (!this.loaded() || this.inFlight$) return;
     if (now - this.lastForbiddenReload < FORBIDDEN_RELOAD_GAP_MS) return;
     this.lastForbiddenReload = now;
     this.apiCache.clear();
@@ -153,7 +150,7 @@ export class TableAccessService {
 
   /** Resolves once permissions are known: true when they are, false when they could not be loaded. */
   ensureLoaded(): Observable<boolean> {
-    if (this.isMock() || this.loaded()) return of(true);
+    if (this.loaded()) return of(true);
     return this.load().pipe(
       map(() => true),
       catchError(() => of(false))
@@ -162,13 +159,12 @@ export class TableAccessService {
 
   /** True when the user may use the method on the backend table. */
   can(tableName: string, method: TableMethod = 'GET'): boolean {
-    if (this.isMock()) return true;
     return tableAllows(this.state(), tableName, method);
   }
 
   /** The same check for a screen's DataEngine key (true when no table is mapped to the key). */
   canDataKey(dataKey: string | undefined, method: TableMethod): boolean {
-    if (this.isMock() || !dataKey) return true;
+    if (!dataKey) return true;
     const tables = Object.entries(TABLE_SCREENS)
       .filter(([, screen]) => screen.dataKey === dataKey)
       .map(([tableName]) => tableName);
@@ -186,7 +182,6 @@ export class TableAccessService {
    * whose backend table the user may read. Any other screen (no table, or a table not permitted) is closed.
    */
   canOpenUrl(url: string): boolean {
-    if (this.isMock()) return true;
     if (isPublicPath(url) || isSignedInPath(url)) return true;
     const moduleTable = tableNameFromModuleUrl(url);
     if (moduleTable !== null) return this.can(moduleTable, 'GET');

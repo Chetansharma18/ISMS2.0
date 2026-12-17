@@ -46,7 +46,7 @@ const NO_ROLE = '__none__';
       >
         <div class="flex flex-wrap gap-1.5">
           @for (role of user.roles; track role.name) {
-            <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FDF2F8] px-2.5 py-0.5 text-xs font-semibold text-[#0B3D91]">
+            <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FDF2F8] px-2.5 py-0.5 text-xs font-semibold text-[#7C0E44]">
               {{ roleLabel(role.name) }}
             </span>
           } @empty {
@@ -56,7 +56,7 @@ const NO_ROLE = '__none__';
 
         @for (section of detailSections(); track section.title) {
           <section class="space-y-3">
-            <h2 class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2">{{ section.title }}</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2">{{ section.title }}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
               @for (field of section.fields; track field.label) {
                 <app-detail-field [label]="field.label" [value]="field.value || '-'" />
@@ -82,15 +82,15 @@ const NO_ROLE = '__none__';
 
     <ng-template #nameTpl let-row>
       <div class="min-w-[180px]">
-        <p class="m-0 font-semibold text-slate-800">{{ row.name || '-' }}</p>
-        <p class="m-0 text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
+        <p class="font-semibold text-slate-800">{{ row.name || '-' }}</p>
+        <p class="text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
       </div>
     </ng-template>
 
     <ng-template #rolesTpl let-row>
       <div class="flex flex-wrap gap-1">
         @for (role of row.roles; track role.name) {
-          <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FDF2F8] px-2 py-0.5 text-[11px] font-semibold text-[#0B3D91]">
+          <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FDF2F8] px-2 py-0.5 text-[11px] font-semibold text-[#7C0E44]">
             {{ roleLabel(role.name) }}
           </span>
         } @empty {

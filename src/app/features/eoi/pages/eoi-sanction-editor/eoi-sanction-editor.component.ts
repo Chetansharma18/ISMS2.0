@@ -2,7 +2,7 @@ import { Component, DestroyRef, inject, signal, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
-import { StorageService } from '../../../../core/services/storage.service';
+import { MemoryStoreService } from '../../../../core/services/memory-store.service';
 import { EoiStateService, Scheme } from '../../services/eoi-state.service';
 import { LetterheadComponent } from '../../components/document-editor/letterhead.component';
 import { FileNoDateRowComponent } from '../../components/document-editor/file-no-date-row.component';
@@ -129,7 +129,7 @@ export type { SanctionTableRow } from './eoi-sanction-editor.model';
 })
 export class EoiSanctionEditorComponent implements OnInit {
   private eoiStateService = inject(EoiStateService);
-  private storage = inject(StorageService);
+  private storage = inject(MemoryStoreService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private pdfService = inject(SanctionPdfService);

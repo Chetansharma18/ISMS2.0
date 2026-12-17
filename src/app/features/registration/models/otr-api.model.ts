@@ -1,5 +1,5 @@
 /*
- * One Time Registration (OTR) against the backend's `/api/otr` API.
+ * Organization Registration Form against the backend's `/api/otr` API.
  *
  * Backend shapes (`Otr*Dto`): GET /otr/form returns the steps with their fixed fields (key, label, type, required,
  * section) and an optional FormManager schema of extra fields per step. Each step is its own record:
@@ -137,7 +137,10 @@ export type OtrRecords = Record<string, OtrStepRecord | null>;
 /** Lookups the form needs from the master tables. */
 export interface OtrLookups {
   sectors: { id: number; name: string }[];
-  districts: { id: number; name: string; state: string }[];
+  /** District Master: `state` is its State Master's name (`stateId` its id). */
+  districts: { id: number; name: string; state: string; stateId?: number | null }[];
+  /** State Master (active states). Optional: an older backend sent only districts. */
+  states?: { id: number; code?: string; name: string }[];
 }
 
 // ---------------------------------------------------------------- render model

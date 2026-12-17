@@ -102,7 +102,7 @@ interface TenderDetailTabItem {
               @if (canAppealSelected()) {
                 @if (selectedTender()!.submittedStatus === 'Rejected') {
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-900 text-xs" role="alert">
-                    <p class="m-0 text-xs leading-snug">
+                    <p class="text-xs leading-snug">
                       <strong class="font-semibold">Rejected:</strong>
                       {{ selectedTender()!.rejectionReason || 'Technical qualification criteria not met.' }}
                       <span class="text-rose-700 font-medium ml-1">({{ appealDaysLabel(selectedTender()!) }})</span>
@@ -113,7 +113,7 @@ interface TenderDetailTabItem {
                   </div>
                 } @else {
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs" role="alert">
-                    <p class="m-0 text-xs leading-snug">
+                    <p class="text-xs leading-snug">
                       <strong class="font-semibold">Approved:</strong>
                       Application approved by the department scrutiny committee.
                       <span class="text-emerald-700 font-medium ml-1">({{ appealDaysLabel(selectedTender()!) }})</span>
@@ -127,11 +127,11 @@ interface TenderDetailTabItem {
                 <div class="flex items-start gap-2 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-900 text-xs" role="alert">
                   <app-icon name="close" size="sm" class="text-rose-600 shrink-0 mt-0.5" />
                   <div class="space-y-0.5">
-                    <p class="m-0 text-xs leading-snug">
+                    <p class="text-xs leading-snug">
                       <strong class="font-semibold">Appeal Rejected:</strong>
                       {{ selectedTender()!.appeal?.rejectionReason || selectedTender()!.rejectionReason || 'Appeal rejected after review.' }}
                     </p>
-                    <p class="m-0 text-[11px] text-rose-700">
+                    <p class="text-[11px] text-rose-700">
                       Your appeal has been reviewed and rejected by the scrutiny committee. Only one appeal is permitted per application.
                     </p>
                   </div>
@@ -139,7 +139,7 @@ interface TenderDetailTabItem {
               } @else if (selectedTender()?.appeal && selectedTender()?.appeal?.status !== 'Rejected') {
                 <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs" role="alert">
                   <app-icon name="alert-triangle" size="sm" class="text-amber-600 shrink-0" />
-                  <p class="m-0 text-xs leading-snug">
+                  <p class="text-xs leading-snug">
                     <strong class="font-semibold">Appeal Under Review:</strong>
                     Your appeal remarks submitted on {{ selectedTender()!.appeal!.submittedOn }} are currently under review by the department scrutiny committee.
                   </p>

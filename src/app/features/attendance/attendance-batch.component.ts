@@ -46,12 +46,12 @@ type Tab = 'LIVE' | 'APPROVALS' | 'REPORTS' | 'ANALYTICS' | 'NOTIFICATIONS';
 
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 flex-wrap min-w-0">
-              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0 tabular-nums">{{ b.batchCode }}</h1>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight tabular-nums">{{ b.batchCode }}</h1>
               <span class="text-xs font-semibold text-slate-500">{{ b.courseName }}</span>
             </div>
           </div>
 
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
             Attendance of the aspirants of {{ b.sdcName }} ({{ b.sdcCode }}), {{ b.startDate }} to {{ b.endDate }}, {{ b.startTime }} to {{ b.endTime }}.
             It is marked twice a day: at the start and at the end.
           </p>

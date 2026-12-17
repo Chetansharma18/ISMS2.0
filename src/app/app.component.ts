@@ -16,6 +16,7 @@ import { BackdropComponent } from './shared/components/backdrop/backdrop.compone
 import { ActionModalComponent } from './shared/components/action-modal/action-modal.component';
 import { AppPopupHostComponent } from './shared/ui/popup/components/app-popup-host.component';
 import { ConnectivityService } from './core/services/connectivity.service';
+import { ChatbotWidgetComponent } from './core/layout/chatbot/chatbot-widget.component';
 
 @Component({
   selector: 'app-root',
@@ -30,7 +31,8 @@ import { ConnectivityService } from './core/services/connectivity.service';
     ToastOutletComponent,
     BackdropComponent,
     ActionModalComponent,
-    AppPopupHostComponent
+    AppPopupHostComponent,
+    ChatbotWidgetComponent
   ],
   template: `
     <div class="h-screen overflow-hidden flex flex-col text-slate-900 antialiased relative" style="background-color: #FFFFFF;">
@@ -38,6 +40,8 @@ import { ConnectivityService } from './core/services/connectivity.service';
       <app-toast-outlet></app-toast-outlet>
       <!-- Global programmatic confirmation/alert popups (PopupService) -->
       <app-popup-host />
+      <!-- Help chatbot (bottom right, every page) -->
+      <app-chatbot-widget />
 
       <!-- Theme-Based Blurred SSO Redirection Popup -->
       @if (authService.isRedirecting()) {
@@ -70,7 +74,7 @@ import { ConnectivityService } from './core/services/connectivity.service';
 
             <!-- Drawer Slider Panel -->
             <div
-              class="fixed top-0 bottom-0 left-0 z-50 md:hidden flex flex-col bg-[#072B73] shadow-2xl transition-transform duration-300 w-64 max-w-[85vw]"
+              class="fixed top-0 bottom-0 left-0 z-50 md:hidden flex flex-col bg-[#520A2E] shadow-2xl transition-transform duration-300 w-64 max-w-[85vw]"
               role="dialog"
               aria-label="Mobile Navigation Menu"
             >
@@ -82,7 +86,8 @@ import { ConnectivityService } from './core/services/connectivity.service';
             </div>
           }
 
-          <main class="main-workspace flex-1 min-w-0 overflow-y-auto flex flex-col">
+          <!-- pb-24: room below the last content (a table's Next button) so the help chat button (fixed bottom-right) never covers it -->
+          <main class="main-workspace flex-1 min-w-0 overflow-y-auto flex flex-col pb-24 print:pb-0">
             <router-outlet></router-outlet>
           </main>
         </div>

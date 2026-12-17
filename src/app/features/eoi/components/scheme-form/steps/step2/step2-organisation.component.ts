@@ -36,8 +36,8 @@ const NO_DISTRICTS: string[] = [];
     <section class="border border-[#E2E8F0] rounded-xl overflow-hidden bg-white shadow-2xs">
       <div class="bg-white px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-6 h-6 rounded-full bg-[#0B3D91] text-white flex items-center justify-center text-xs font-bold shrink-0">1</span>
-          <h2 class="text-base sm:text-[17px] font-bold text-[#0B3D91] m-0">Company Particulars &amp; Registration Details</h2>
+          <span class="w-6 h-6 rounded-full bg-[#7C0E44] text-white flex items-center justify-center text-xs font-bold shrink-0">1</span>
+          <h2 class="text-base sm:text-[17px] font-bold text-[#7C0E44] m-0">Company Particulars &amp; Registration Details</h2>
         </div>
         <span class="text-xs text-slate-500 tabular-nums font-semibold truncate">CIN: {{ state.editableStep1.registrationNumber || '-' }}</span>
       </div>
@@ -46,7 +46,7 @@ const NO_DISTRICTS: string[] = [];
         <!-- 1. Basic Organisation Details -->
         <div class="space-y-4">
           <div class="pb-2 border-b border-[#E2E8F0]">
-            <h3 class="text-[16px] font-semibold text-[#0B3D91] tracking-tight m-0">
+            <h3 class="text-[16px] font-semibold text-[#7C0E44] tracking-tight m-0">
               Basic Organisation Details
             </h3>
           </div>
@@ -193,7 +193,7 @@ const NO_DISTRICTS: string[] = [];
         <!-- 2. Registration & Documents -->
         <div class="space-y-4">
           <div class="pb-2 border-b border-[#E2E8F0]">
-            <h3 class="text-[16px] font-semibold text-[#0B3D91] tracking-tight m-0">
+            <h3 class="text-[16px] font-semibold text-[#7C0E44] tracking-tight m-0">
               Registration &amp; Statutory Documents
             </h3>
           </div>
@@ -285,7 +285,7 @@ const NO_DISTRICTS: string[] = [];
         <!-- 3. Contact Information -->
         <div class="space-y-4">
           <div class="pb-2 border-b border-[#E2E8F0]">
-            <h3 class="text-[16px] font-semibold text-[#0B3D91] tracking-tight m-0">
+            <h3 class="text-[16px] font-semibold text-[#7C0E44] tracking-tight m-0">
               Contact Information
             </h3>
           </div>
@@ -337,14 +337,14 @@ const NO_DISTRICTS: string[] = [];
         <!-- 4. Registered & Office Address -->
         <div class="space-y-4">
           <div class="pb-2 border-b border-[#E2E8F0]">
-            <h3 class="text-[16px] font-semibold text-[#0B3D91] tracking-tight m-0">
+            <h3 class="text-[16px] font-semibold text-[#7C0E44] tracking-tight m-0">
               Registered &amp; Office Address
             </h3>
           </div>
 
           <!-- Subsection A: Registered Address -->
           <div class="space-y-3.5 pt-1">
-            <h4 class="text-[15px] font-semibold text-[#0B3D91] m-0">
+            <h4 class="text-[15px] font-semibold text-[#7C0E44] m-0">
               A. Registered Address
             </h4>
 
@@ -410,7 +410,7 @@ const NO_DISTRICTS: string[] = [];
                 [ngModel]="state.editableStep1.sameAsRegistered"
                 (ngModelChange)="state.editableStep1.sameAsRegistered = $event"
                 [disabled]="!state.isEditingStep2()"
-                class="w-4 h-4 text-[#0B3D91] border-[#E2E8F0] rounded focus:ring-[#E11D74] accent-[#0B3D91]"
+                class="w-4 h-4 text-[#7C0E44] border-[#E2E8F0] rounded focus:ring-[#7C0E44] accent-[#7C0E44]"
               />
               <span>Office address is the same as registered address</span>
             </label>
@@ -424,7 +424,7 @@ const NO_DISTRICTS: string[] = [];
           <!-- Subsection B: Office Address -->
           @if (!state.editableStep1.sameAsRegistered) {
             <div class="space-y-3.5 pt-1">
-              <h4 class="text-[15px] font-semibold text-[#0B3D91] m-0">
+              <h4 class="text-[15px] font-semibold text-[#7C0E44] m-0">
                 B. Office Address
               </h4>
 
@@ -519,11 +519,11 @@ const NO_DISTRICTS: string[] = [];
     }
 
     :host ::ng-deep app-form-input > div > div.relative:hover:not(.cursor-not-allowed) {
-      border-color: #F472B6 !important;
+      border-color: #F2DACE !important;
     }
 
     :host ::ng-deep app-form-input > div > div.relative:focus-within {
-      border-color: #E11D74 !important;
+      border-color: #7C0E44 !important;
       box-shadow: 0 0 0 2px rgba(71, 125, 175, 0.18) !important;
     }
 
@@ -549,11 +549,11 @@ const NO_DISTRICTS: string[] = [];
     }
 
     :host ::ng-deep app-form-select button[type="button"]:hover:not(:disabled) {
-      border-color: #F472B6 !important;
+      border-color: #F2DACE !important;
     }
 
     :host ::ng-deep app-form-select button[type="button"]:focus {
-      border-color: #E11D74 !important;
+      border-color: #7C0E44 !important;
       box-shadow: 0 0 0 2px rgba(71, 125, 175, 0.18) !important;
     }
 
@@ -568,11 +568,11 @@ const NO_DISTRICTS: string[] = [];
     }
 
     :host ::ng-deep app-form-textarea textarea:hover:not(:disabled) {
-      border-color: #F472B6 !important;
+      border-color: #F2DACE !important;
     }
 
     :host ::ng-deep app-form-textarea textarea:focus {
-      border-color: #E11D74 !important;
+      border-color: #7C0E44 !important;
       box-shadow: 0 0 0 2px rgba(71, 125, 175, 0.18) !important;
     }
 
@@ -591,7 +591,7 @@ const NO_DISTRICTS: string[] = [];
     }
 
     :host ::ng-deep app-form-file-upload .rounded-lg.border:hover:not(.cursor-not-allowed) {
-      border-color: #F472B6 !important;
+      border-color: #F2DACE !important;
       background-color: #F8FAFC !important;
     }
   `]

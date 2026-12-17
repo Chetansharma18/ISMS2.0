@@ -28,6 +28,12 @@ export const PROFILE: NavItem = { key: 'profile', label: 'Profile', link: '/prof
 /** Always shown with real sign-in, below the permission-driven groups. */
 export const PROFILE_NAV: NavItem = PROFILE;
 
+/** Always shown with real sign-in: which message categories reach the user on which channel. */
+export const MESSAGE_SETTINGS_NAV: NavItem = { key: 'message-settings', label: 'Message Settings', link: '/message-settings', icon: 'bell' };
+
+/** Always shown with real sign-in: the user's own grievances (raise and follow). */
+export const GRIEVANCE_NAV: NavItem = { key: 'grievance', label: 'Grievance', link: '/grievance', icon: 'alert-triangle' };
+
 const ACTIVE_SCHEMES: NavItem = { key: 'active-schemes', label: 'Active Schemes', link: '/tenders', icon: 'briefcase' };
 
 export const ASPIRANT_NAV: NavItem[] = [

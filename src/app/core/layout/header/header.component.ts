@@ -168,8 +168,8 @@ import { ModalService } from '../../../shared/services/modal.service';
                           {{ avatarChar() }}
                         </div>
                         <div class="min-w-0 flex-1">
-                          <p class="text-xs font-bold text-[#25212A] truncate m-0">{{ displayName() }}</p>
-                          <p class="text-[11px] text-[#625663] truncate m-0 mt-0.5 font-medium">{{ userSubLabel() }}</p>
+                          <p class="text-xs font-bold text-[#25212A] truncate">{{ displayName() }}</p>
+                          <p class="text-[11px] text-[#625663] truncate mt-0.5 font-medium">{{ userSubLabel() }}</p>
                         </div>
                       </div>
                     </div>
@@ -210,7 +210,7 @@ import { ModalService } from '../../../shared/services/modal.service';
                         <div class="my-1 border-t border-[#E2E8F0]"></div>
 
                         <div class="px-3 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                          <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#0B3D91]" />
+                          <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#7C0E44]" />
                           <span>Switch Role</span>
                         </div>
 
@@ -238,7 +238,7 @@ import { ModalService } from '../../../shared/services/modal.service';
                         <div class="my-1 border-t border-[#E2E8F0]"></div>
 
                         <div class="px-3 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                          <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#0B3D91]" />
+                          <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#7C0E44]" />
                           <span>Switch Role</span>
                         </div>
 
@@ -321,7 +321,7 @@ import { ModalService } from '../../../shared/services/modal.service';
       [showCloseButton]="false"
       [closeOnBackdrop]="true"
       [showAccentBar]="true"
-      accentBarClass="bg-[#0B3D91]"
+      accentBarClass="bg-[#7C0E44]"
       primaryLabel="Sign Out"
       primaryVariant="primary"
       secondaryLabel="Cancel"
@@ -331,14 +331,14 @@ import { ModalService } from '../../../shared/services/modal.service';
       (close)="cancelLogout()"
     >
       <div class="flex flex-col items-center text-center pt-1 pb-2 space-y-3 font-sans">
-        <div class="w-12 h-12 rounded-full bg-[#EEF4FF] border border-[#E2E8F0] flex items-center justify-center text-[#0B3D91]">
+        <div class="w-12 h-12 rounded-full bg-[#FCF0F2] border border-[#E2E8F0] flex items-center justify-center text-[#7C0E44]">
           <app-icon name="logout" size="lg" [stroke]="2" />
         </div>
         <div class="space-y-1.5">
-          <h2 class="m-0 text-lg font-extrabold text-[#0B3D91] tracking-tight">
+          <h2 class="text-lg font-extrabold text-[#7C0E44] tracking-tight">
             Sign Out Confirmation
           </h2>
-          <p class="m-0 text-[13px] text-slate-600 leading-relaxed max-w-xs mx-auto">
+          <p class="text-[13px] text-slate-600 leading-relaxed max-w-xs mx-auto">
             Are you sure you want to sign out of the ISMS 2.0 portal? You will need to sign in again to continue.
           </p>
         </div>

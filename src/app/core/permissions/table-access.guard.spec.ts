@@ -4,7 +4,6 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, UrlTree, provideRouter, type ActivatedRouteSnapshot, type RouterStateSnapshot } from '@angular/router';
 import { firstValueFrom, isObservable, of, type Observable } from 'rxjs';
 import { provideApiHttp } from '../http/http.providers';
-import { isMockEnabled, setResourceMock } from '../mock/mock.config';
 import type { UserPersona } from '../models/user.model';
 import { AuthService } from '../auth/auth.service';
 import { tableAccessGuard } from './table-access.guard';
@@ -17,19 +16,16 @@ const PERMISSIONS = {
 };
 
 describe('tableAccessGuard (real sign-in)', () => {
-  const authWasMocked = isMockEnabled('AUTH');
 
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
-    setResourceMock('AUTH', false);
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideApiHttp(), provideHttpClientTesting()] });
     const access = TestBed.inject(TableAccessService);
     access.ensureLoaded = () => of(true);
     (access as unknown as { state: { set(v: unknown): void } }).state.set(toPermittedTablesState(PERMISSIONS));
   });
 
-  afterEach(() => setResourceMock('AUTH', authWasMocked));
 
   const signIn = () =>
     TestBed.inject(AuthService).currentUser.set({ id: 'u1', ssoId: 'RJ.ADMIN', role: 'super_admin', label: 'Admin' } as UserPersona);

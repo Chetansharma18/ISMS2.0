@@ -77,8 +77,8 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
             <!-- Header: Title, Mark all read, and Close -->
             <div class="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <app-icon name="bell" size="sm" [stroke]="2" class="text-[#0B3D91]" />
-                <span class="text-xs sm:text-sm font-bold text-[#0B3D91]">Notifications</span>
+                <app-icon name="bell" size="sm" [stroke]="2" class="text-[#7C0E44]" />
+                <span class="text-xs sm:text-sm font-bold text-[#7C0E44]">Notifications</span>
                 @if (unreadCount() > 0) {
                   <span class="text-[10px] font-bold px-1.5 py-0.5 bg-[#EA580C]/15 text-[#C2410C] rounded-full">
                     {{ unreadCount() }} New
@@ -120,7 +120,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                   (click)="onItemClick(item)"
                   class="p-3.5 transition-colors cursor-pointer flex items-start gap-3 border-l-[3px]"
                   [ngClass]="!item.isRead 
-                    ? 'bg-[#F8FAFC] hover:bg-[#EEF4FF] border-l-[#0B3D91]' 
+                    ? 'bg-[#F8FAFC] hover:bg-[#FCF0F2] border-l-[#7C0E44]' 
                     : 'bg-white hover:bg-slate-50 border-l-transparent'"
                 >
                   <!-- Unread status dot -->
@@ -136,8 +136,8 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                   <div class="flex-1 min-w-0">
                     <div class="flex items-baseline justify-between gap-2">
                       <h4
-                        class="text-xs leading-snug m-0 truncate"
-                        [ngClass]="!item.isRead ? 'font-bold text-[#0B3D91]' : 'font-medium text-[#25212A]'"
+                        class="text-xs leading-snug truncate"
+                        [ngClass]="!item.isRead ? 'font-bold text-[#7C0E44]' : 'font-medium text-[#25212A]'"
                       >
                         {{ item.title }}
                       </h4>
@@ -146,17 +146,17 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                       </span>
                     </div>
 
-                    <p class="text-[11.5px] text-slate-600 mt-1 leading-relaxed m-0">
+                    <p class="text-[11.5px] text-slate-600 mt-1 leading-relaxed">
                       {{ item.message }}
                     </p>
                   </div>
                 </div>
               } @empty {
                 <div class="py-10 px-4 text-center">
-                  <div class="mx-auto mb-2.5 w-10 h-10 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#0B3D91]/60 flex items-center justify-center">
+                  <div class="mx-auto mb-2.5 w-10 h-10 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#7C0E44]/60 flex items-center justify-center">
                     <app-icon name="bell" size="sm" [stroke]="1.75" />
                   </div>
-                  <p class="text-xs text-slate-500 m-0">No notifications at the moment.</p>
+                  <p class="text-xs text-slate-500">No notifications at the moment.</p>
                 </div>
               }
             </div>

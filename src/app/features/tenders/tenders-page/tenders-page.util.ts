@@ -578,10 +578,15 @@ export interface EoiValidationOptions {
   currentRefNo?: string | null;
   activeSchemeNames?: string[];
   activeEoiCategories?: string[];
-  schemeMasterItems?: { schemeName?: string; schemeCategory?: string; amount?: number; processFees?: number; status?: string }[];
+  schemeMasterItems?: { schemeName?: string; schemeCategory?: string; status?: string }[];
   todayStr?: string;
   isScheduled?: boolean;
   isDraft?: boolean;
+  /**
+   * The saved dates of a closed EOI being edited (under a corrigendum). Kept unchanged they are not checked
+   * against today, as on the backend; changed dates are checked as usual.
+   */
+  keptDates?: { publishedDate: string; submissionDate: string } | null;
   maxDurationYears?: number;
   maxSubmissionDays?: number;
 }
@@ -627,10 +632,6 @@ export function validateEoiFormComplete(
     }
   }
 
-  // Find SchemeMasterItem if available
-  const schemeItem = options?.schemeMasterItems?.find(
-    s => s.schemeName?.trim().toLowerCase() === schemeName.toLowerCase()
-  );
 
   // 3. Scheme Category: chosen on the EOI (one or more Scheme Category Master entries), not tied to the scheme.
 
@@ -644,14 +645,20 @@ export function validateEoiFormComplete(
     }
   }
 
+  const kept = options?.keptDates;
+  const datesKept =
+    !!kept &&
+    toInputDate(d.publishedDate || '') === toInputDate(kept.publishedDate) &&
+    toInputDate(d.submissionDate || '') === toInputDate(kept.submissionDate);
+
   // 5. Date of EOI Published
-  const pubErr = validatePublishedDate(d.publishedDate, options?.isScheduled, todayStr);
+  const pubErr = datesKept ? '' : validatePublishedDate(d.publishedDate, options?.isScheduled, todayStr);
   if (pubErr) {
     errors['publishedDate'] = pubErr;
   }
 
   // 6. Last Date of EOI Submission
-  const subErr = validateSubmissionDate(
+  const subErr = datesKept ? '' : validateSubmissionDate(
     d.submissionDate,
     d.publishedDate,
     todayStr,
@@ -678,7 +685,7 @@ export function validateEoiFormComplete(
   const emdErr = validateFee(
     d.emdFee,
     'EMD Fee',
-    schemeItem ? schemeItem.amount : null,
+    null,
     d.isFeeExempted
   );
   if (emdErr) {
@@ -689,7 +696,7 @@ export function validateEoiFormComplete(
   const procErr = validateFee(
     d.processFee,
     'Process Fee',
-    schemeItem ? schemeItem.processFees : null,
+    null,
     d.isFeeExempted
   );
   if (procErr) {

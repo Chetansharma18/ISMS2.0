@@ -70,12 +70,12 @@ let nextId = 0;
       >
         <!-- Header -->
         @if (title()) {
-          <div class="px-4 sm:px-7 py-4 bg-[#EEF4FF] border-b border-[#E2E8F0] shrink-0 rounded-t-[11px]">
-            <h2 [id]="titleId" class="m-0 text-[#0B3D91]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+          <div class="px-4 sm:px-7 py-4 bg-[#F8EDF1] border-b border-[#EADCE2] shrink-0 rounded-t-[11px]">
+            <h2 [id]="titleId" class="text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
               {{ title() }}
             </h2>
             @if (subtitle()) {
-              <p class="m-0 mt-1 text-[#625663] font-normal leading-relaxed text-xs">
+              <p class="mt-1 text-[#625663] font-normal leading-relaxed text-xs">
                 {{ subtitle() }}
               </p>
             }

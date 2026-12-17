@@ -33,7 +33,7 @@ interface Item {
   host: { class: 'block space-y-4' },
   template: `
     @if (!details()) {
-      <p class="m-0 text-xs text-slate-500 italic">{{ emptyText() }}</p>
+      <p class="text-xs text-slate-500 italic">{{ emptyText() }}</p>
     } @else {
       @if (show('organisation')) {
         <app-section-card title="Organisation Details (EOI Specific)">
@@ -43,7 +43,7 @@ interface Item {
       @if (show('person')) {
         <app-section-card title="Authorized Person (Project Level)">
           @if (sameAsOrganisation()) {
-            <p class="m-0 text-[13px] text-slate-800">
+            <p class="text-[13px] text-slate-800">
               Same as organisation-level authorized person@if (otrPersonName()) {: <span class="font-semibold">{{ otrPersonName() }}</span>}
             </p>
           } @else {
@@ -74,11 +74,11 @@ interface Item {
     }
 
     <ng-template #grid let-items>
-      <dl class="m-0 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
+      <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
         @for (item of items; track item.label) {
           <div class="min-w-0" [class.md:col-span-2]="item.wide">
             <dt class="text-[11.5px] font-medium text-slate-500">{{ item.label }}</dt>
-            <dd class="m-0 mt-0.5 text-[13px] font-medium text-slate-900 whitespace-pre-line break-words" [class.tabular-nums]="item.numeric">{{ item.value }}</dd>
+            <dd class="mt-0.5 text-[13px] font-medium text-slate-900 whitespace-pre-line break-words" [class.tabular-nums]="item.numeric">{{ item.value }}</dd>
           </div>
         }
       </dl>

@@ -3,8 +3,6 @@ import { Observable, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { toPaginated, unwrapData } from '../../../core/http/response-adapter';
-import { INITIAL_PAYMENT_TRANSACTIONS } from '../../../core/mock/data/payments.mock';
-import { isMockEnabled } from '../../../core/mock/mock.config';
 import {
   PaymentRefundSummaryItem,
   PaymentTransaction,
@@ -193,9 +191,7 @@ export class PaymentHistoryService {
   private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
 
-  private readonly itemsSignal = signal<PaymentTransaction[]>(
-    isMockEnabled('PAYMENTS') ? [...INITIAL_PAYMENT_TRANSACTIONS] : []
-  );
+  private readonly itemsSignal = signal<PaymentTransaction[]>([]);
   readonly transactions = this.itemsSignal.asReadonly();
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
@@ -207,18 +203,11 @@ export class PaymentHistoryService {
   readonly totalCount = computed(() => this.transactions().length);
 
   constructor() {
-    if (!isMockEnabled('PAYMENTS')) {
-      this.reload();
-    }
+    this.reload();
   }
 
   /** Reloads transactions from the backend (admin transactions list when permitted, else user's own payments). */
   reload(): void {
-    if (isMockEnabled('PAYMENTS')) {
-      this.itemsSignal.set([...INITIAL_PAYMENT_TRANSACTIONS]);
-      return;
-    }
-
     const useAdminList = this.tableAccess.can('PaymentTransactions', 'GET');
     const listEndpoint = useAdminList ? API_ENDPOINTS.PAYMENTS.LIST : API_ENDPOINTS.PAYMENTS.MY_LIST;
 
@@ -259,10 +248,6 @@ export class PaymentHistoryService {
 
   /** Fetches the latest transaction details (including refunds) and updates the local list. */
   getTransactionDetail(prn: string): Observable<PaymentTransaction> {
-    if (isMockEnabled('PAYMENTS')) {
-      const found = this.itemsSignal().find(t => t.paymentRef === prn || t.id === prn);
-      return of(found ?? toPaymentTransaction({ prn }));
-    }
     const endpoint = this.tableAccess.can('PaymentTransactions', 'GET')
       ? API_ENDPOINTS.PAYMENTS.GET
       : API_ENDPOINTS.PAYMENTS.MY_GET;
@@ -275,9 +260,6 @@ export class PaymentHistoryService {
 
   /** Calls RPP gateway verification (`GET /api/payments/verify/{prn}`) and refreshes the stored row. */
   verifyTransaction(prn: string): Observable<PaymentTransaction> {
-    if (isMockEnabled('PAYMENTS')) {
-      return this.getTransactionDetail(prn);
-    }
     return this.http.call<unknown>(API_ENDPOINTS.PAYMENTS.VERIFY, { id: prn }).pipe(
       switchMap(() => this.getTransactionDetail(prn))
     );
@@ -349,15 +331,15 @@ export class PaymentHistoryService {
   <style>
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 24px; color: #1e293b; background: #fff; font-size: 12px; }
     @media print { body { padding: 0; } .no-print { display: none !important; } }
-    .header { border-bottom: 2px solid #0B3D91; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+    .header { border-bottom: 2px solid #7C0E44; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
     .gov { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
-    .title { font-size: 18px; font-weight: 800; color: #0B3D91; margin: 4px 0 0; }
-    .badge { padding: 4px 10px; border-radius: 4px; font-weight: 700; background: #EEF4FF; color: #0B3D91; border: 1px solid #E2E8F0; }
+    .title { font-size: 18px; font-weight: 800; color: #7C0E44; margin: 4px 0 0; }
+    .badge { padding: 4px 10px; border-radius: 4px; font-weight: 700; background: #FCF0F2; color: #7C0E44; border: 1px solid #E2E8F0; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
     th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
     th, .label { background: #f8fafc; font-weight: 700; width: 22%; color: #334155; }
     .btn-bar { margin-bottom: 14px; display: flex; justify-content: flex-end; }
-    .btn { padding: 8px 14px; background: #0B3D91; color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    .btn { padding: 8px 14px; background: #7C0E44; color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>

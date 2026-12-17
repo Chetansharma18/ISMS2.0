@@ -5,24 +5,26 @@ import {
   EventEmitter,
   signal,
   computed,
+  effect,
+  inject,
+  untracked,
   TemplateRef,
   ChangeDetectionStrategy
 } from '@angular/core';
+import { LoadingService } from '../../../core/http/loading.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { TableColumn, TableAction, BadgeVariant } from './table.types';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { IconComponent } from '../icon/icon.component';
-import { LoaderComponent } from '../loader/loader.component';
-
 @Component({
   selector: 'app-table',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, IconComponent, LoaderComponent],
+  imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, IconComponent],
   template: `
-    <div class="bg-white border border-[#E2E8F0] rounded-[12px] overflow-hidden font-sans" style="box-shadow: 0 2px 6px rgba(11, 61, 145, 0.05);">
+    <div class="bg-white border border-[#EADCE2] rounded-[12px] overflow-hidden font-sans" style="box-shadow: 0 2px 6px rgba(124, 14, 68, 0.05);">
       
       <!-- Optional Search & Toolbar -->
       @if (searchable) {
@@ -49,14 +51,14 @@ import { LoaderComponent } from '../loader/loader.component';
         <table class="table table-auto w-full text-left border-collapse text-[13px] bg-white">
           <!-- Themed Table Header -->
           <thead>
-            <tr class="bg-[#0B3D91] text-white text-[13px] font-semibold select-none border-b border-[#072B73]">
+            <tr class="bg-[#F6E7EC] text-[#7C0E44] text-[13px] font-semibold select-none border-b border-[#EADCE2]">
               @for (col of columns; track col.key; let last = $last) {
                 <th
                   class="h-12 px-3.5 select-none whitespace-nowrap"
                   [ngClass]="[
                     col.width || '',
                     (col.headerAlign || col.align) === 'center' ? 'text-center' : (col.headerAlign || col.align) === 'right' ? 'text-right' : 'text-left',
-                    !last ? 'border-r border-white/15' : '',
+                    !last ? 'border-r border-[#EADCE2]' : '',
                     col.headerClass || ''
                   ]"
                 >
@@ -71,7 +73,7 @@ import { LoaderComponent } from '../loader/loader.component';
                   >
                     <span [class.text-center]="(col.headerAlign || col.align) === 'center'" class="inline-block">{{ col.label }}</span>
                     @if (col.sortable && sortKey() === col.key) {
-                      <span class="text-[11px] text-white/90 shrink-0">
+                      <span class="text-[11px] text-[#7C0E44] shrink-0">
                         {{ sortAsc() ? '▲' : '▼' }}
                       </span>
                     }
@@ -81,18 +83,29 @@ import { LoaderComponent } from '../loader/loader.component';
             </tr>
           </thead>
 
-          <!-- Table Body -->
-          <tbody class="divide-y divide-[#E2E8F0] bg-white font-normal text-[#0F172A]">
-            @if (loading) {
-              <tr class="bg-white">
-                <td [attr.colspan]="columns.length" class="py-10 text-center bg-white">
-                  <app-loader activity="fetch-records" text="Loading records" />
-                </td>
-              </tr>
+          <!-- Table Body (Pure White background, blush hover) -->
+          <tbody class="divide-y divide-[#EADCE2] bg-white font-normal text-[#25212A]">
+            @if (showFiller()) {
+              <!-- Filler rows in the shape of this table's own columns (width, alignment) while the records load -->
+              @for (r of skeletonRows(); track r) {
+                <tr class="h-12 bg-white animate-pulse" aria-hidden="true">
+                  @for (col of columns; track col.key; let c = $index; let last = $last) {
+                    <td class="px-3.5" [class.border-r]="!last" [class.border-[#EADCE2]]="!last">
+                      <div
+                        class="h-3 rounded bg-slate-100"
+                        [class.mx-auto]="col.align === 'center'"
+                        [class.ml-auto]="col.align === 'right'"
+                        [style.width]="skeletonWidth(col, r, c)"
+                      ></div>
+                    </td>
+                  }
+                </tr>
+              }
+              <tr class="sr-only"><td [attr.colspan]="columns.length" role="status" aria-live="polite">Loading records</td></tr>
             } @else {
               @for (item of paginatedData(); track getTrackBy(item, $index); let idx = $index) {
                 <tr
-                  class="h-12 bg-white transition-colors duration-100 hover:bg-[#F8FAFC]"
+                  class="h-12 bg-white transition-colors duration-100 hover:bg-[#FCF8FA]"
                   [ngClass]="rowClass ? rowClass(item, idx) : ''"
                   (click)="rowClick.emit(item)"
                 >
@@ -117,7 +130,7 @@ import { LoaderComponent } from '../loader/loader.component';
                         </app-status-badge>
                       } @else if (col.key === '$index' || (col.type === 'number' && (col.key === '$index' || col.key === 'sNo' || col.key === 'sno'))) {
                         <!-- 3. Auto Sequential S. No. -->
-                        <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-[#FCE7F3] text-[#C21362] font-semibold text-xs whitespace-nowrap tabular-nums">{{ (currentPage() - 1) * pageSize + idx + 1 }}</span>
+                        <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-[#FCE7F3] text-[#520A2E] font-semibold text-xs whitespace-nowrap tabular-nums">{{ (currentPage() - 1) * pageSize + idx + 1 }}</span>
                       } @else if (col.type === 'link') {
                         <!-- 4. Direct Reusable Link -->
                         @if (col.link) {
@@ -214,7 +227,7 @@ import { LoaderComponent } from '../loader/loader.component';
       @if (pagination && totalCount() > pageSize) {
         <div class="px-4 py-2.5 bg-white border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#475569] select-none font-sans">
           <span>
-            Showing <strong class="text-[#E11D74] font-semibold">{{ (currentPage() - 1) * pageSize + 1 }}</strong> to <strong class="text-[#E11D74] font-semibold">{{ Math.min(currentPage() * pageSize, totalCount()) }}</strong> of <strong class="text-[#0F172A] font-semibold">{{ totalCount() }}</strong> {{ itemUnit }}
+            Showing <strong class="text-[#7C0E44] font-semibold">{{ (currentPage() - 1) * pageSize + 1 }}</strong> to <strong class="text-[#7C0E44] font-semibold">{{ Math.min(currentPage() * pageSize, totalCount()) }}</strong> of <strong class="text-[#0F172A] font-semibold">{{ totalCount() }}</strong> {{ itemUnit }}
           </span>
 
           <div class="flex items-center gap-1.5">
@@ -222,7 +235,7 @@ import { LoaderComponent } from '../loader/loader.component';
               type="button"
               (click)="setPage(currentPage() - 1)"
               [disabled]="currentPage() === 1"
-              class="h-7.5 px-2.5 rounded-md border border-[#E2E8F0] bg-white text-[12px] text-[#0F172A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#EEF4FF] cursor-pointer"
+              class="h-7.5 px-2.5 rounded-md border border-[#E2E8F0] bg-white text-[12px] text-[#0F172A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FCF0F2] cursor-pointer"
             >
               Previous
             </button>
@@ -235,13 +248,13 @@ import { LoaderComponent } from '../loader/loader.component';
                   type="button"
                   (click)="setPage(+p)"
                   class="min-w-7.5 h-7.5 px-1.5 rounded-md flex items-center justify-center text-[12px] font-semibold transition-colors cursor-pointer border"
-                  [class.bg-[#E11D74]]="currentPage() === p"
+                  [class.bg-[#7C0E44]]="currentPage() === p"
                   [class.text-white]="currentPage() === p"
-                  [class.border-[#E11D74]]="currentPage() === p"
+                  [class.border-[#7C0E44]]="currentPage() === p"
                   [class.bg-white]="currentPage() !== p"
                   [class.text-[#0F172A]]="currentPage() !== p"
                   [class.border-[#E2E8F0]]="currentPage() !== p"
-                  [class.hover:bg-[#EEF4FF]]="currentPage() !== p"
+                  [class.hover:bg-[#FCF0F2]]="currentPage() !== p"
                 >
                   {{ p }}
                 </button>
@@ -252,7 +265,7 @@ import { LoaderComponent } from '../loader/loader.component';
               type="button"
               (click)="setPage(currentPage() + 1)"
               [disabled]="currentPage() === totalPages()"
-              class="h-7.5 px-2.5 rounded-md border border-[#E2E8F0] bg-white text-[12px] text-[#0F172A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#EEF4FF] cursor-pointer"
+              class="h-7.5 px-2.5 rounded-md border border-[#E2E8F0] bg-white text-[12px] text-[#0F172A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FCF0F2] cursor-pointer"
             >
               Next
             </button>
@@ -281,6 +294,37 @@ export class TableComponent {
   }
 
   @Input() loading = false;
+
+  private readonly loadingService = inject(LoadingService);
+  /**
+   * True until the API reads that were running when the table appeared have all answered. A screen that passes no
+   * `[loading]` then still shows filler rows instead of "No records" while its first data is on the way; later
+   * reads (polling, other parts of the page) never blank a table that has settled.
+   */
+  private readonly settled = signal(false);
+  private readonly settle = effect(() => {
+    if (this.loadingService.pendingReads() === 0) untracked(() => this.settled.set(true));
+  });
+
+  /** Filler rows: while `loading`, or while the table is still empty and the first reads have not answered. */
+  protected showFiller(): boolean {
+    return this.loading || (!this.settled() && this._dataSignal().length === 0);
+  }
+
+  /** Filler rows while loading: as many as a page holds (at most 8), so the table keeps its height. */
+  protected skeletonRows(): number[] {
+    const n = Math.min(8, Math.max(3, this.pageSize || 8));
+    return Array.from({ length: n }, (_, i) => i);
+  }
+
+  /** A filler bar per cell: short for numbers / S. No. / actions, text-like otherwise; stable across renders. */
+  protected skeletonWidth(col: TableColumn<any>, row: number, index: number): string {
+    const key = String(col.key).toLowerCase();
+    if (key === '$index' || key === 'sno' || col.type === 'number') return '24px';
+    if (col.type === 'status' || col.type === 'badge') return '64px';
+    if (key.includes('action')) return '56px';
+    return `${50 + ((row * 7 + index * 13) % 40)}%`;
+  }
   @Input() searchable = false;
   @Input() searchPlaceholder = 'Search records...';
   @Input() searchFields: string[] = [];
@@ -517,21 +561,21 @@ export class TableComponent {
 
   getActionBtnClass(act: TableAction): string {
     if (act.icon === 'view' || act.variant === 'ghost') {
-      return 'p-1 text-[#0B3D91] hover:bg-[#EEF4FF] rounded transition-colors cursor-pointer inline-flex items-center justify-center';
+      return 'p-1 text-[#7C0E44] hover:bg-[#FCF0F2] rounded transition-colors cursor-pointer inline-flex items-center justify-center';
     }
     const base = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer transition-colors shadow-2xs ';
     switch (act.variant) {
       case 'primary':
       case 'pdf-view':
-        return base + 'bg-[#0B3D91] hover:bg-[#072B73] text-white';
+        return base + 'bg-[#7C0E44] hover:bg-[#520A2E] text-white';
       case 'secondary':
-        return base + 'bg-[#E11D74] hover:bg-[#C21362] text-white';
+        return base + 'bg-[#7C0E44] hover:bg-[#520A2E] text-white';
       case 'outline':
-        return base + 'border border-[#E11D74] text-[#0B3D91] bg-white hover:bg-[#EEF4FF]';
+        return base + 'border border-[#7C0E44] text-[#7C0E44] bg-white hover:bg-[#FCF0F2]';
       case 'danger':
         return base + 'bg-[#FCE8E8] text-[#C62828] hover:bg-[#F9C5C5] border border-[#F9C5C5]';
       default:
-        return base + 'bg-[#0B3D91] hover:bg-[#072B73] text-white';
+        return base + 'bg-[#7C0E44] hover:bg-[#520A2E] text-white';
     }
   }
 }

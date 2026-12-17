@@ -124,7 +124,7 @@ const ADD_FORM = '\u0000add';
                   </app-detail-field>
                 } @else if (bulletItems(col.key, viewItem); as bullets) {
                   <app-detail-field [label]="col.label">
-                    <ul class="m-0 pl-4 list-disc space-y-1 text-sm font-normal text-slate-800 leading-relaxed">
+                    <ul class="pl-4 list-disc space-y-1 text-sm font-normal text-slate-800 leading-relaxed">
                       @for (entry of bullets; track $index) {
                         <li>{{ entry }}</li>
                       }
@@ -142,7 +142,8 @@ const ADD_FORM = '\u0000add';
                     </a>
                   </app-detail-field>
                 } @else {
-                  <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" />
+                  <!-- A long text (a description) takes the full row -->
+                  <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" [span]="isLongText(col, viewItem) ? 3 : 1" />
                 }
               }
 
@@ -169,9 +170,6 @@ const ADD_FORM = '\u0000add';
         >
           <ng-container *ngTemplateOutlet="formFieldsTemplate" />
 
-          @if (isUpdateDisabled()) {
-            <span pageFooter class="mr-auto text-xs text-slate-400">No changes made yet. Modify a field to enable Update.</span>
-          }
           <button
             pageFooter
             appButton
@@ -182,17 +180,23 @@ const ADD_FORM = '\u0000add';
           >
             {{ modalSecondaryLabel() || 'Cancel' }}
           </button>
-          <button
+          <span
             pageFooter
-            appButton
-            size="md"
-            type="button"
-            [disabled]="isUpdateDisabled()"
-            [loading]="saving()"
-            (click)="submit()"
+            class="inline-flex"
+            [class.cursor-not-allowed]="!hasFormChanges() || saving()"
+            [attr.title]="!hasFormChanges() ? 'Make changes first' : null"
           >
-            <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
-          </button>
+            <button
+              appButton
+              size="md"
+              type="button"
+              [disabled]="!hasFormChanges()"
+              [loading]="saving()"
+              (click)="submit()"
+            >
+              <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
+            </button>
+          </span>
         </app-sub-page>
       } @else {
         <!-- Table List View -->
@@ -268,21 +272,19 @@ const ADD_FORM = '\u0000add';
             [primaryLabel]="modalPrimaryLabel()"
             [secondaryLabel]="modalSecondaryLabel()"
             [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
-            [disablePrimary]="isUpdateDisabled()"
+            [disablePrimary]="!hasFormChanges()"
+            [primaryTitle]="!hasFormChanges() ? 'Make changes first' : ''"
             [primaryLoading]="saving()"
             (primaryAction)="submit()"
             (secondaryAction)="closeModal()"
             (close)="closeModal()"
           >
-            <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+            <h2 class="text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
               {{ formTitle() }}
             </h2>
 
             <div class="mt-4 font-sans text-[13px] space-y-4">
               <ng-container *ngTemplateOutlet="formFieldsTemplate" />
-              @if (isUpdateDisabled()) {
-                <p class="m-0 text-xs text-slate-400">No changes made yet. Modify a field to enable Update.</p>
-              }
             </div>
           </app-action-modal>
         }
@@ -302,12 +304,14 @@ const ADD_FORM = '\u0000add';
             (secondaryAction)="closeViewModal()"
             (close)="closeViewModal()"
           >
-            <h2 class="m-0 text-brand-dark pb-2.5 border-b border-slate-100" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+            <h2 class="text-brand-dark pb-2.5 border-b border-slate-100" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
               {{ config.entityLabel }} Details
             </h2>
 
             @if (viewLoading()) {
-              <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
+              <div class="mt-3">
+                <app-loader variant="content" skeleton="text" [items]="viewableColumns().length || 6" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
+              </div>
             } @else if (selectedViewItem(); as viewItem) {
               <div class="mt-2.5 font-sans text-xs divide-y divide-slate-100">
                 @for (col of viewableColumns(); track col.key) {
@@ -316,7 +320,7 @@ const ADD_FORM = '\u0000add';
                       <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         {{ col.label }}
                       </span>
-                      <ul class="m-0 pl-4 list-disc space-y-0.5 text-xs font-semibold text-slate-800 leading-relaxed">
+                      <ul class="pl-4 list-disc space-y-0.5 text-xs font-semibold text-slate-800 leading-relaxed">
                         @for (entry of bullets; track $index) {
                           <li>{{ entry }}</li>
                         }
@@ -415,14 +419,11 @@ const ADD_FORM = '\u0000add';
               size="sm"
               iconOnly
               type="button"
-              [loading]="isViewLoading(item.id)"
               (click)="$event.stopPropagation(); openViewModal(item)"
               title="View Details"
               aria-label="View Details"
             >
-              @if (!isViewLoading(item.id)) {
-                <app-icon name="eye" size="sm" />
-              }
+              <app-icon name="eye" size="sm" />
             </button>
 
             @if (canEditItem(item) || canToggleStatusItem(item) || canDeleteItem(item)) {
@@ -514,6 +515,18 @@ const ADD_FORM = '\u0000add';
                     />
                     <span class="text-slate-600">{{ booleanLabel(field) }}</span>
                   </div>
+                }
+                @case ('date') {
+                  <input
+                    appInput
+                    type="date"
+                    [attr.min]="field.minDate || null"
+                    [attr.max]="field.maxDate || null"
+                    [(ngModel)]="formData[field.key]"
+                    [invalid]="fieldInvalid(field)"
+                    [class.is-edited]="isFieldEdited(field)"
+                    class="w-full tabular-nums"
+                  />
                 }
                 @case ('url') {
                   <input
@@ -971,10 +984,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     const sample = items && items.length > 0 ? (items[0] as Record<string, unknown>) : null;
     const baseCols = sample
       ? this.config.columns.filter(c => {
-        if (c.key === 'sNo' || c.key === '$index' || c.key === 'status' || c.key === 'action') return true;
-        const topKey = c.key.split('.')[0];
-        return Object.prototype.hasOwnProperty.call(sample, c.key) || Object.prototype.hasOwnProperty.call(sample, topKey);
-      })
+          if (c.key === 'sNo' || c.key === '$index' || c.key === 'status' || c.key === 'action') return true;
+          const topKey = c.key.split('.')[0];
+          return Object.prototype.hasOwnProperty.call(sample, c.key) || Object.prototype.hasOwnProperty.call(sample, topKey);
+        })
       : [...this.config.columns];
     const cols = [...baseCols];
     const actionWidth = this.config.actionColumnWidth || (this.config.hideViewAction ? 'w-36 min-w-[145px]' : 'w-44 min-w-[175px]');
@@ -982,15 +995,14 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.tableColumns.set(cols);
   }
 
-  /** The request body for the API: the config's converter when it has one (API mode only). */
+  /** The request body for the API: the config's converter when it has one. */
   private apiBody(payload: Partial<T>, current: T | null): Partial<T> {
     const convert = this.config.toApiPayload;
-    if (!convert || (!this.config.repository && this.dataEngine.isMock(this.config.dataKey))) return payload;
-    return convert(payload, current) as Partial<T>;
+    return convert ? (convert(payload, current) as Partial<T>) : payload;
   }
 
   load(): void {
-    if (!this.config.repository && !this.dataEngine.isMock(this.config.dataKey) && this.tableAccess.loaded() && !this.can('GET')) {
+    if (!this.config.repository && this.tableAccess.loaded() && !this.can('GET')) {
       this.items.set([]);
       return;
     }
@@ -1117,7 +1129,12 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** Open View as a full page whenever the detail view has more than 6 fields (or screen mode is configured). */
   protected readonly useScreenForView = computed(() => {
     const detailCount = this.viewableColumns().length + (this.config?.hasStatus ? 1 : 0);
-    return this.config?.displayMode === 'screen' || shouldOpenAsPage(detailCount);
+    const formCount = (this.backendForm()?.fields ?? this.config?.fields ?? []).length;
+    return (
+      this.config?.displayMode === 'screen' ||
+      shouldOpenAsPage(detailCount) ||
+      (this.viewLoading() && shouldOpenAsPage(formCount))
+    );
   });
 
   formTitle(): string {
@@ -1140,15 +1157,9 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return isMasterFieldEdited(field, this.formData[field.key], this.initialEditValues[field.key]);
   }
 
-  /** True when editing an existing record and at least one field differs from its initial value. */
-  protected hasEditChanges(): boolean {
+  protected hasFormChanges(): boolean {
     if (!this.editingId()) return true;
-    return this.formFields().some(f => this.isFieldEdited(f));
-  }
-
-  /** True when editing with no modifications yet (disables Update and shows a grey hint). */
-  protected isUpdateDisabled(): boolean {
-    return !!this.editingId() && !this.hasEditChanges();
+    return this.formFields().some(field => this.isFieldEdited(field));
   }
 
   booleanLabel(field: MasterFieldConfig): string {
@@ -1444,7 +1455,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   readonly saving = signal(false);
 
   submit(): void {
-    if (this.saving() || this.isUpdateDisabled()) return;
+    if (this.saving() || !this.hasFormChanges()) return;
     this.serverErrors.set({});
     this.submitted.set(true);
     const fields = this.formFields();
@@ -1534,11 +1545,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       : `Are you sure you want to delete this ${this.config.entityLabel.toLowerCase()}?`;
     const confirmed = this.popup
       ? await this.popup.confirm({
-        title: `Delete ${this.config.entityLabel}`,
-        message: confirmText,
-        confirmLabel: 'Delete',
-        variant: 'danger'
-      })
+          title: `Delete ${this.config.entityLabel}`,
+          message: confirmText,
+          confirmLabel: 'Delete',
+          variant: 'danger'
+        })
       : confirm(confirmText);
     if (!confirmed) return;
 
@@ -1646,21 +1657,19 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   openViewModal(item: T): void {
+    this.selectedViewItem.set(item);
+    this.viewDetail.set(null);
+    this.showViewModal.set(true);
+
     // The record's own "view" action loads the full record (fields the list leaves out) and the buttons View offers.
-    // Wait for the full record before opening View so we know the exact field count and open directly as either
-    // a modal (<= 6 fields) or a full page (> 6 fields) without flashing a modal first.
     const viewAction = actionOf(item, 'view');
     if (!viewAction || !this.http) {
-      this.selectedViewItem.set(item);
-      this.viewDetail.set(null);
       this.viewLoading.set(false);
-      this.viewLoadingFor.set(null);
-      this.showViewModal.set(true);
       return;
     }
 
+    // View shows a loader instead of the list's partial record until the full one arrives.
     this.viewLoading.set(true);
-    this.viewLoadingFor.set(item.id);
     const request = ++this.viewRequest;
     this.http
       .call<unknown>(actionEndpoint(viewAction), { flags: { skipErrorToast: true } })
@@ -1668,22 +1677,13 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         takeUntilDestroyed(this.destroyRef),
         // Only the latest View's request ends the loader (an older one may answer after another row was opened).
         finalize(() => {
-          if (request === this.viewRequest) {
-            this.viewLoading.set(false);
-            this.viewLoadingFor.set(null);
-          }
+          if (request === this.viewRequest) this.viewLoading.set(false);
         })
       )
       .subscribe({
         next: res => {
-          if (request !== this.viewRequest) return;
           const body = res && typeof res === 'object' && 'data' in (res as object) ? (res as Record<string, unknown>)['data'] : res;
-          if (!body || typeof body !== 'object' || Array.isArray(body)) {
-            this.viewDetail.set(null);
-            this.selectedViewItem.set(item);
-            this.showViewModal.set(true);
-            return;
-          }
+          if (!body || typeof body !== 'object' || Array.isArray(body) || this.selectedViewItem() !== item) return;
           const detail = body as Record<string, unknown>;
           // The response's actions replace the row's: Edit in View follows them (templates filled in for the record).
           const row = this.config.normalizer
@@ -1691,33 +1691,19 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
             : ({ ...item, ...detail, actions: recordActionsOf(detail, null) ?? undefined } as T);
           this.viewDetail.set(detail);
           this.selectedViewItem.set({ ...item, ...row, sNo: (item as any).sNo } as T);
-          this.showViewModal.set(true);
-        },
-        error: () => {
-          if (request !== this.viewRequest) return;
-          this.viewDetail.set(null);
-          this.selectedViewItem.set(item);
-          this.showViewModal.set(true);
         }
       });
   }
 
   /** The "view" response is being read. */
   readonly viewLoading = signal(false);
-  /** Id of the row whose View button is currently loading the full record. */
-  readonly viewLoadingFor = signal<string | null>(null);
   private viewRequest = 0;
-
-  isViewLoading(id: string): boolean {
-    return this.viewLoadingFor() === id;
-  }
 
   closeViewModal(): void {
     this.showViewModal.set(false);
     this.selectedViewItem.set(null);
     this.viewDetail.set(null);
     this.viewLoading.set(false);
-    this.viewLoadingFor.set(null);
     this.viewRequest++;
   }
 

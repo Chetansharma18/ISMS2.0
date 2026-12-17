@@ -5,7 +5,6 @@ import { provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { buildApiUrl } from '../config/api.config';
 import { provideApiHttp } from '../http/http.providers';
-import { isMockEnabled, setResourceMock } from '../mock/mock.config';
 import { DataEngineService } from './data-engine.service';
 
 interface Sector {
@@ -19,10 +18,8 @@ const URL = buildApiUrl('/master/sectors');
 describe('DataEngineService (API mode)', () => {
   let backend: HttpTestingController;
   let engine: DataEngineService;
-  const wasMock = isMockEnabled('SECTORS');
 
   beforeEach(() => {
-    setResourceMock('SECTORS', false);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideApiHttp(), provideHttpClientTesting()]
     });
@@ -32,7 +29,6 @@ describe('DataEngineService (API mode)', () => {
 
   afterEach(() => {
     backend.verify();
-    setResourceMock('SECTORS', wasMock);
   });
 
   it('sends list queries as flat params and reads totalCount', async () => {

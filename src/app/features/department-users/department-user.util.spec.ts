@@ -1,91 +1,79 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  departmentUserFormError,
-  namesOf,
-  toDepartmentUser,
-  toDepartmentUserForm,
-  toDepartmentUserPage,
-  toDepartmentUserRequest
+  blocksOf,
+  detailToRow,
+  districtsOf,
+  emptyOicForm,
+  locationText,
+  oicFormErrors,
+  oicFormFrom,
+  toDepartmentUserDetail,
+  toDepartmentUserRow,
+  toOicFormOptions,
+  toOicRequest,
+  toUserLookup,
+  upsertOic
 } from './department-user.util';
 
-const DTO = {
-  id: 4,
-  sso_id: 'RJ.OFFICER2',
-  assign_role_type_id: 2,
-  roleName: 'admin',
-  asocit_with_user_id: 1000,
-  associatedWithUserName: 'Super Administrator',
-  associatedWithUserSsoId: 'admin',
-  user_created_by_user_id: 1000,
-  createdByUserName: 'Super Administrator',
-  role_assigned_by_user_id: [{ roleId: 2, roleName: 'admin', assignedByUserId: 1000, assignedBySsoId: 'admin', assignedAt: '2026-11-24T08:00:00', remarks: 'Initial' }],
-  designation_id: 3,
-  designation_name: 'Joint Director',
-  scheme_ids: [5, 6],
-  scheme_id: 5,
-  schemeName: 'MMKVY',
-  district_ids: [],
-  district_id: 9,
-  block_ids: null,
-  user_activation_statu: false,
-  created_at: '2026-11-24T08:00:00'
+const OIC = {
+  id: 7, departmentUserId: 3, designation: { id: 1, name: 'Scheme OIC' }, oicName: 'Officer 1', officeMobile: '9876543210',
+  officeEmail: 'o1@example.org', office: 'Office 1', scheme: { id: 2, name: 'Scheme 1' }, state: { id: 1, name: 'Rajasthan' },
+  district: { id: 5, name: 'Jaipur' }, block: { id: 9, name: 'Sanganer' }, isActive: true, createdAt: '2026-12-01T10:00:00',
+  updatedAt: null, createdBy: { id: 1000, name: 'Admin' }, lastModifiedBy: null
 };
 
+const OPTIONS = toOicFormOptions({
+  designations: [{ id: 1, name: 'Scheme OIC' }],
+  schemes: [{ id: 2, name: 'Scheme 1' }],
+  states: [{ id: 1, name: 'Rajasthan' }, { id: 2, name: 'Gujarat' }],
+  districts: [{ id: 5, name: 'Jaipur', stateId: 1 }, { id: 6, name: 'Surat', stateId: 2 }],
+  blocks: [{ id: 9, name: 'Sanganer', districtId: 5 }]
+});
+
 describe('department user util', () => {
-  it('reads a backend department user', () => {
-    const user = toDepartmentUser(DTO);
-    expect(user).toMatchObject({
-      id: 4,
-      ssoId: 'RJ.OFFICER2',
-      roleId: 2,
-      roleName: 'admin',
-      associatedUserId: 1000,
-      designationId: 3,
-      designationName: 'Joint Director',
-      schemeIds: [5, 6],
-      // The single primary id fills an empty list.
-      districtIds: [9],
-      blockIds: [],
-      active: false
-    });
-    expect(user.roleHistory[0]).toMatchObject({ roleName: 'admin', assignedBySsoId: 'admin', remarks: 'Initial' });
-    expect(user).toMatchObject({ existsInPortal: null, portalUserId: null });
-    expect(toDepartmentUser({ ...DTO, user_id: 1005, user_exists_in_base: true })).toMatchObject({ existsInPortal: true, portalUserId: 1005 });
+  it('reads the SSO lookup (backend camelCase "ssoid")', () => {
+    const u = toUserLookup({ userId: 1001, ssoid: 'OFFICER.ONE', name: 'Officer One', email: null, roles: ['User'], departmentUserId: null });
+    expect(u).toMatchObject({ userId: 1001, ssoId: 'OFFICER.ONE', email: '', roles: ['User'], departmentUserId: null });
   });
 
-  it('reads a paged response', () => {
-    expect(toDepartmentUserPage({ items: [DTO], totalPages: 3 })).toMatchObject({ totalPages: 3 });
-    expect(toDepartmentUserPage([DTO]).users).toHaveLength(1);
-    expect(toDepartmentUserPage(null)).toEqual({ users: [], totalPages: 1 });
+  it('reads a list row with its schemes and districts as { id, name }', () => {
+    const row = toDepartmentUserRow({ id: 3, userId: 1001, ssoid: 'OFFICER.ONE', schemes: [{ id: 2, name: 'Scheme 1' }], districts: [], oicCount: 2, activeOicCount: 1, isActive: true }, 4);
+    expect(row).toMatchObject({ sNo: 5, id: 3, ssoId: 'OFFICER.ONE', oicCount: 2, activeOicCount: 1, schemes: [{ id: 2, name: 'Scheme 1' }] });
   });
 
-  it('validates the form like the backend', () => {
-    const form = toDepartmentUserForm(null, '1000');
-    expect(departmentUserFormError(form)).toBe('Enter the SSO ID.');
-    expect(departmentUserFormError({ ...form, ssoId: 'RJ OFFICER' })).toContain('can only contain');
-    expect(departmentUserFormError({ ...form, ssoId: 'RJ.OFFICER' })).toBe('Select the role to assign.');
-    expect(departmentUserFormError({ ...form, ssoId: 'RJ.OFFICER', roleId: '2', associatedUserId: '' })).toContain('associated');
-    expect(departmentUserFormError({ ...form, ssoId: 'RJ.OFFICER', roleId: '2' })).toBeNull();
+  it('reads a detail and turns it into the list row', () => {
+    const d = toDepartmentUserDetail({ id: 3, userId: 1001, ssoid: 'OFFICER.ONE', name: 'Officer One', isActive: true, oicDetails: [OIC, { ...OIC, id: 8, isActive: false, district: { id: 6, name: 'Surat' } }] });
+    expect(d.oicDetails).toHaveLength(2);
+    expect(d.oicDetails[0].lastModifiedBy).toEqual({ id: 1000, name: 'Admin' });
+    expect(detailToRow(d, 1)).toMatchObject({ oicCount: 2, activeOicCount: 1, districts: [{ id: 5, name: 'Jaipur' }] });
   });
 
-  it('builds the request body with id lists', () => {
-    const form = { ...toDepartmentUserForm(toDepartmentUser(DTO)), schemeIds: ['6', '6', 'x'], remarks: ' Moved to MMKVY ' };
-    expect(toDepartmentUserRequest(form)).toEqual({
-      sso_id: 'RJ.OFFICER2',
-      assign_role_type_id: 2,
-      asocit_with_user_id: 1000,
-      designation_id: 3,
-      scheme_ids: [6],
-      district_ids: [9],
-      block_ids: [],
-      remarks: 'Moved to MMKVY'
-    });
-    const noDesignation = toDepartmentUserRequest({ ...form, designationId: '' }, '');
-    expect(noDesignation['designation_id']).toBeUndefined();
-    expect(noDesignation['designation_name']).toBe('');
+  it('filters districts by state and blocks by district', () => {
+    expect(districtsOf(OPTIONS, '2').map(d => d.name)).toEqual(['Surat']);
+    expect(districtsOf(OPTIONS, '').length).toBe(2);
+    expect(blocksOf(OPTIONS, '5').map(b => b.name)).toEqual(['Sanganer']);
+    expect(blocksOf(OPTIONS, '')).toEqual([]);
   });
 
-  it('names ids from a lookup', () => {
-    expect(namesOf([1, 2], new Map([[1, 'Jaipur']]))).toEqual(['Jaipur', '#2']);
+  it('checks the form like the backend', () => {
+    expect(oicFormErrors(emptyOicForm())).toMatchObject({ oicName: expect.any(String), schemeId: expect.any(String) });
+    const bad = { ...emptyOicForm('Officer 1'), districtId: '5', officeMobile: '12345', officeEmail: 'x@' };
+    expect(Object.keys(oicFormErrors(bad)).sort()).toEqual(['officeEmail', 'officeMobile']);
+    expect(oicFormErrors({ ...emptyOicForm('Officer 1'), schemeId: '2' })).toEqual({});
+  });
+
+  it('round-trips a mapping through the form into the request', () => {
+    const o = toDepartmentUserDetail({ oicDetails: [OIC] }).oicDetails[0];
+    const values = oicFormFrom(o);
+    expect(values).toMatchObject({ designationId: '1', schemeId: '2', stateId: '1', districtId: '5', blockId: '9' });
+    expect(toOicRequest({ ...values, office: '  ' })).toMatchObject({ designationId: 1, schemeId: 2, blockId: 9, office: null, isActive: true });
+    expect(locationText(o)).toBe('Jaipur / Sanganer');
+    expect(locationText({ ...o, block: null, district: null })).toBe('Rajasthan');
+  });
+
+  it('replaces a saved mapping or adds a new one first', () => {
+    const list = toDepartmentUserDetail({ oicDetails: [OIC] }).oicDetails;
+    expect(upsertOic(list, { ...list[0], oicName: 'Renamed' })[0].oicName).toBe('Renamed');
+    expect(upsertOic(list, { ...list[0], id: 99 }).map(o => o.id)).toEqual([99, 7]);
   });
 });

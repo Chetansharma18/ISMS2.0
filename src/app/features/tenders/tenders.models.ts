@@ -54,6 +54,13 @@ export interface SchemeTender {
   editDisabledReason?: string | null;
   /** From the backend list: committee size (approver + members). */
   committeeCount?: number;
+  /** From the backend: Create Committee is offered once the EOI has closed, and why not before. */
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
+  /** From the backend: an edit (of a closed EOI) needs a corrigendum uploaded first. */
+  requiresCorrigendum?: boolean;
+  /** The committee's office order(s), shown in the committee dialog. */
+  committeeOfficeOrders?: { id: number; title: string; fileName: string }[];
 }
 
 /** A required-information / supporting-document entry for an EOI. */
@@ -106,6 +113,11 @@ export interface EoiFormData {
   attachments: EoiAttachment[];
   documents: string[];
   annexures: string[];
+  /**
+   * Documents / annexures the admin made optional on this EOI (names, lower case). Every listed document is
+   * mandatory unless named here: new ones start mandatory and the admin can untick them.
+   */
+  optionalDocuments?: string[];
   publishFields?: DynamicFormField[];
   uploadFields?: DynamicFormField[];
   customFields?: DynamicFormField[];

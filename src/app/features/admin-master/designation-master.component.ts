@@ -82,7 +82,7 @@ export class DesignationMasterComponent {
 
   constructor() {
     const tableAccess = inject(TableAccessService);
-    if (!inject(StorageService).getItem('isms_user') || inject(DataEngineService).isMock('DESIGNATIONS')) return;
+    if (!inject(StorageService).getItem('isms_user')) return;
     if (tableAccess.loaded() && !tableAccess.can('Designations', 'GET')) return;
     inject(HttpService)
       .call<unknown>(API_ENDPOINTS.DESIGNATION_DEPARTMENTS.LIST, { flags: { skipErrorToast: true } })

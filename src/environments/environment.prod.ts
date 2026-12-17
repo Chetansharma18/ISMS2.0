@@ -20,8 +20,5 @@ export const environment: AppEnvironment = {
   aspirantPortal: {
     enabled: false,
     registrationUrl: ''
-  },
-  useMockData: false,
-  simulatedDelayMs: 0,
-  enableMockPersistence: false
+  }
 };

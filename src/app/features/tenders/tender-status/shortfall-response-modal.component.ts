@@ -48,14 +48,14 @@ export interface ShortfallSubmission {
               <span>Raised on {{ req.raisedOn }}</span>
               <span [class.text-rose-700]="overdue()">Respond by {{ req.dueDate }}</span>
             </div>
-            <p class="m-0 text-xs leading-relaxed whitespace-pre-line">{{ req.remarks }}</p>
+            <p class="text-xs leading-relaxed whitespace-pre-line">{{ req.remarks }}</p>
           </div>
 
           <!-- Files shared by the department -->
           @if (req.sharedDocs.length > 0) {
             <div class="space-y-2">
-              <h4 class="m-0 text-xs font-semibold text-slate-800">Supporting Documents</h4>
-              <ul class="m-0 p-0 list-none border border-slate-200 rounded-lg divide-y divide-slate-200 bg-white">
+              <h4 class="text-xs font-semibold text-slate-800">Supporting Documents</h4>
+              <ul class="p-0 list-none border border-slate-200 rounded-lg divide-y divide-slate-200 bg-white">
                 @for (doc of req.sharedDocs; track doc.fileName) {
                   <li class="flex items-center justify-between gap-3 px-3 py-2">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -76,7 +76,7 @@ export interface ShortfallSubmission {
 
           <!-- One upload per requested document -->
           <div class="space-y-3">
-            <h4 class="m-0 text-xs font-semibold text-slate-800">Upload Documents</h4>
+            <h4 class="text-xs font-semibold text-slate-800">Upload Documents</h4>
             @for (docTitle of req.requiredDocs; track docTitle) {
               <div class="p-3 border border-slate-200 rounded-lg bg-white">
                 <app-form-file-upload

@@ -16,14 +16,14 @@ import { OtrRegistrationService } from '../registration/services/otr-registratio
 import { ProfileAccountCardComponent } from './parts/profile-account-card.component';
 import { ProfileOtrCardComponent } from './parts/profile-otr-card.component';
 import { SecurityPinCardComponent } from './parts/security-pin-card.component';
-import { OtrProfilePermissions, ProfileMode, accountFields, hasFilledOtrFromRegStatus, isDefaultRole, profileMode, sessionRoleName } from './profile-view.util';
+import { OtrProfilePermissions, ProfileMode, accountFields, hasFilledOtrFromRegStatus, profileMode, sessionRoleName } from './profile-view.util';
 
-/** Backend table of the One Time Registration check (verified via /api/otr/me/reg-status). */
+/** Backend table of the Organization Registration Form check (verified via /api/otr/me/reg-status). */
 const OTR_TABLE = 'OtrMeRegistrationStatus';
 
 /**
  * Profile. Aspirants have their own profile form. For everyone else:
- * - a user who has saved a One Time Registration (any role) sees it as filled, built from the backend form
+ * - a user who has saved a Organization Registration Form (any role) sees it as filled, built from the backend form
  *   definition and their records (fixed and FormManager fields);
  * - a user signed in with the default role (`User`, every new RajSSO user) who has not filled it sees its steps
  *   to start from;
@@ -36,7 +36,6 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
   imports: [
     NgTemplateOutlet,
     IconComponent,
-    PageHeaderComponent,
     AspirantProfileFormComponent,
     LoaderComponent,
     ProgressRingComponent,
@@ -61,12 +60,27 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
 
       @if (isAspirant()) {
         <!-- ASPIRANT PROFILE VIEW -->
-        <app-page-header
-          title="Aspirant Profile Summary"
-          subtitle="Complete your candidate registration steps to become eligible to express interest in training programs under RSLDC."
-        >
+        <div class="relative w-full rounded-[10px] overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FCF0F2]">
+          <div
+            class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
+            style="background-image: url('/raj.png'); background-position: right 20%; opacity: 0.95;"
+          ></div>
+          <div
+            class="absolute inset-0 pointer-events-none"
+            style="background: linear-gradient(90deg, #FCF0F2 0%, #FCF0F2 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
+          ></div>
+          <div class="relative z-10 flex items-center gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44]">
+                Aspirant Profile Summary
+              </h1>
+              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 font-normal">
+                Complete your candidate registration steps to become eligible to express interest in training programs under RSLDC.
+              </p>
+            </div>
+          </div>
           <ng-container *ngTemplateOutlet="kycBadge" />
-        </app-page-header>
+        </div>
 
         <div class="w-full bg-white border border-[#E2E8F0] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
           <div class="flex flex-col sm:flex-row items-center sm:items-start md:items-center text-center sm:text-left gap-4 sm:gap-6 flex-1 min-w-0">
@@ -76,8 +90,8 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
               class="w-20 h-20 sm:w-24 sm:h-24"
             />
             <div class="flex-1 min-w-0 space-y-1.5 sm:space-y-2">
-              <h2 class="text-base sm:text-[17px] font-bold text-[#25212A] m-0">Aspirant Registration</h2>
-              <p class="text-xs sm:text-[13px] text-[#625663] leading-relaxed m-0 max-w-3xl">
+              <h2 class="text-base sm:text-[17px] font-bold text-[#25212A]">Aspirant Registration</h2>
+              <p class="text-xs sm:text-[13px] text-[#625663] leading-relaxed max-w-3xl">
                 Complete all mandatory candidate registration steps to become eligible for skill training admissions. Once complete, you can express interest for all open training programs.
               </p>
             </div>
@@ -87,12 +101,29 @@ const OTR_TABLE = 'OtrMeRegistrationStatus';
         <app-aspirant-profile-form (profileSaved)="onAspirantProfileSaved()"></app-aspirant-profile-form>
       } @else {
         <!-- HERO BANNER -->
-        <app-page-header
-          title="Profile Summary"
-          [subtitle]="mode() === 'account' ? 'Your account details as registered with the portal.' : 'Complete your registration steps to become eligible for scheme proposals under RSLDC.'"
-        >
+        <div class="relative w-full rounded-[10px] overflow-hidden border border-[#EADCE2] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-3.5 sm:px-7 sm:py-4 bg-[#FCF0F2]">
+          <div
+            class="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
+            style="background-image: url('/raj.png'); background-position: right 20%; opacity: 0.95;"
+          ></div>
+          <div
+            class="absolute inset-0 pointer-events-none"
+            style="background: linear-gradient(90deg, #FCF0F2 0%, #FCF0F2 28%, rgba(252, 240, 242, 0.90) 52%, rgba(252, 240, 242, 0.30) 72%, transparent 100%);"
+          ></div>
+          <div class="relative z-10 flex items-center gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#7C0E44]">Profile Summary</h1>
+              <p class="text-xs sm:text-[13px] text-[#625663] mt-1 font-normal">
+                @if (mode() === 'account') {
+                  Your account details as registered with the portal.
+                } @else {
+                  
+                }
+              </p>
+            </div>
+          </div>
           <ng-container *ngTemplateOutlet="kycBadge" />
-        </app-page-header>
+        </div>
 
         @if (otrLoading()) {
           <app-loader activity="detail-page" text="Loading your profile..." />
@@ -136,12 +167,13 @@ export class ProfilePageComponent {
   private readonly permissions = inject(PermissionService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly otr = inject(OtrRegistrationService);
-  private readonly otrLegacy = inject(OtrFormService);
+  /** The backend registration in the shape the PDF uses (filled by OtrRegistrationService). */
+  private readonly otrData = inject(OtrFormService);
   private readonly otrPdf = inject(OtrPdfService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly aspirantPortal = inject(AspirantPortalService);
 
-  protected readonly showSecurityPin = !this.authService.isMockAuth() && !!this.authService.currentUser();
+  protected readonly showSecurityPin = !!this.authService.currentUser();
 
   readonly currentUser = this.authService.currentUser;
   readonly isAspirant = computed(() => this.currentUser()?.role === 'aspirant' || this.permissions.hasRole('aspirant'));
@@ -181,16 +213,16 @@ export class ProfilePageComponent {
   });
   readonly roleLabel = computed(() => this.currentUser()?.subLabel ?? this.roleName() ?? '');
 
-  /** Signed in with the default role of new users (mock sign-in: the "new user" persona). */
-  readonly defaultRole = computed(() =>
-    this.authService.isMockAuth() ? this.currentUser()?.role === 'new_user' : isDefaultRole(this.roleName())
+
+  /** The permissions response decides: the registration status may be read, and the first step may be saved. */
+  private readonly canReadRegistration = computed(() => this.tableAccess.can(OTR_TABLE, 'GET'));
+  private readonly canStartRegistration = computed(
+    () => this.canReadRegistration() && this.tableAccess.can('OtrMeOrganisation', 'POST')
   );
 
-  readonly isAdmin = computed(() => this.permissions.hasRole(['super_admin', 'dept_admin']));
-
   readonly mode = computed<ProfileMode>(() => {
-    if (this.isAdmin()) return 'account';
-    return profileMode(hasFilledOtrFromRegStatus(this.regStatus()), this.defaultRole());
+    if (!this.canReadRegistration()) return 'account';
+    return profileMode(hasFilledOtrFromRegStatus(this.regStatus()), this.canStartRegistration());
   });
 
   constructor() {
@@ -209,15 +241,9 @@ export class ProfilePageComponent {
     this.otrDetailsOpen.set(nextOpen);
     if (!nextOpen || this.otrForm() || this.otrDetailsLoading()) return;
 
-    const p = this.otrPermissions();
-    const allowedStepKeys: string[] = [];
-    if (p.canViewOrganisation) allowedStepKeys.push('organisation');
-    if (p.canViewAuthPerson) allowedStepKeys.push('authorized-person');
-    if (p.canViewBank) allowedStepKeys.push('bank-details');
-
     this.otrDetailsLoading.set(true);
     this.otr
-      .loadForProfile(allowedStepKeys)
+      .loadForProfile(this.permittedStepKeys())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ form, records }) => {
@@ -229,9 +255,37 @@ export class ProfilePageComponent {
       });
   }
 
+  /** The PDF is built from the backend's records (GET /otr/me/*); they are read first when not loaded yet. */
   downloadOtrPdf(): void {
-    const refNo = this.regStatus()?.referenceNo ?? referenceNumber(this.otrRecords());
-    this.otrPdf.generateOtrPdf(this.otrLegacy.formData(), refNo ?? undefined);
+    const generate = (): void => {
+      const refNo = this.regStatus()?.referenceNo ?? referenceNumber(this.otrRecords());
+      void this.otrPdf.generateOtrPdf(this.otrData.formData(), refNo ?? undefined);
+    };
+    if (this.otrForm()) {
+      generate();
+      return;
+    }
+    this.otr
+      .loadForProfile(this.permittedStepKeys())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ form, records }) => {
+          this.otrForm.set(form);
+          this.otrRecords.set(records);
+          generate();
+        },
+        error: () => { }
+      });
+  }
+
+  /** The registration steps the permissions response lets this user read. */
+  private permittedStepKeys(): string[] {
+    const p = this.otrPermissions();
+    const keys: string[] = [];
+    if (p.canViewOrganisation) keys.push('organisation');
+    if (p.canViewAuthPerson) keys.push('authorized-person');
+    if (p.canViewBank) keys.push('bank-details');
+    return keys;
   }
 
   /** Opens an uploaded OTR document inline in a single new browser tab. */
@@ -243,7 +297,7 @@ export class ProfilePageComponent {
     this.otr
       .openDocumentInNewTab(field.documentType, doc?.fileName)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => {} });
+      .subscribe({ error: () => { } });
   }
 
   onAspirantProfileSaved(): void {
@@ -257,9 +311,7 @@ export class ProfilePageComponent {
   private loadProfileData(): void {
     this.authService.loadProfile?.();
 
-    if (this.isAdmin() || !this.tableAccess.can(OTR_TABLE, 'GET')) {
-      return;
-    }
+    if (!this.canReadRegistration()) return;
 
     this.otrLoading.set(true);
     this.otr

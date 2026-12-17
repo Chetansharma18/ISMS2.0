@@ -110,7 +110,7 @@ export interface PaymentReceiptRow {
                     [class.text-emerald-700]="row.highlight === 'emerald'"
                     [class.text-[13px]]="row.highlight === 'emerald'"
                     [class.font-bold]="row.highlight === 'brand'"
-                    [class.text-[#0B3D91]]="row.highlight === 'brand'"
+                    [class.text-[#7C0E44]]="row.highlight === 'brand'"
                   >
                     {{ row.value }}
                   </span>
@@ -144,7 +144,7 @@ export interface PaymentReceiptRow {
             </div>
 
             @if (footerNote()) {
-              <p class="m-0 pt-0.5 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center">
+              <p class="pt-0.5 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center">
                 <app-icon name="shield-check" size="xs" class="text-emerald-600 shrink-0" />
                 <span>{{ footerNote() }}</span>
               </p>

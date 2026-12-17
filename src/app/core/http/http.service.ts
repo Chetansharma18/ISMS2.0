@@ -3,6 +3,8 @@ import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/commo
 import { Observable, tap } from 'rxjs';
 import { EndpointDef, buildApiUrl, isApiUrl, resolveEndpointUrl } from '../config/api.config';
 import { ApiReadCacheService } from './api-read-cache.service';
+import { PermittedEndpointsRegistry } from '../permissions/permitted-endpoints.registry';
+import { rebaseOnPermittedEndpoint } from '../permissions/table-endpoint.util';
 import { RequestFlags, SKIP_CACHE, withRequestFlags } from './http-context';
 import { QueryParamInput, toHttpParams } from './query-params';
 
@@ -35,6 +37,16 @@ export interface EndpointCallOptions extends RequestOptions {
 export class HttpService {
   private readonly injector = inject(Injector);
   private readonly readCache = inject(ApiReadCacheService);
+  private readonly permittedEndpoints = inject(PermittedEndpointsRegistry);
+
+  /**
+   * The URL of a registered endpoint. Its path comes from `api.config.ts`, but when GET /auth/permissions gives the
+   * path's table an `apiEndpoint`, that endpoint is used instead (with the same id / action segments after it).
+   */
+  private endpointUrl(endpoint: EndpointDef, id?: string | number): string {
+    const path = resolveEndpointUrl(endpoint.url, id);
+    return buildApiUrl(rebaseOnPermittedEndpoint(path, this.permittedEndpoints.tables()));
+  }
 
   /** Resolved on first use, so services that only call the API in API mode work without HttpClient in mock mode. */
   private get http(): HttpClient {
@@ -43,7 +55,7 @@ export class HttpService {
 
   /** Calls a registered endpoint: `http.call(API_ENDPOINTS.SCHEMES.ASSIGN_COMMITTEE, { id, body })`. */
   call<T>(endpoint: EndpointDef, options: EndpointCallOptions = {}): Observable<T> {
-    const url = buildApiUrl(resolveEndpointUrl(endpoint.url, options.id));
+    const url = this.endpointUrl(endpoint, options.id);
     const httpOptions = this.toHttpOptions(options);
     const cacheKey = this.cacheKey(url, httpOptions.params);
 
@@ -74,7 +86,7 @@ export class HttpService {
   blob(endpointOrUrl: EndpointDef | string, options: EndpointCallOptions = {}): Observable<Blob> {
     const url = typeof endpointOrUrl === 'string'
       ? endpointOrUrl
-      : buildApiUrl(resolveEndpointUrl(endpointOrUrl.url, options.id));
+      : this.endpointUrl(endpointOrUrl, options.id);
     const method = typeof endpointOrUrl === 'string' ? 'GET' : endpointOrUrl.method;
     return this.http.request(method, url, {
       ...this.toHttpOptions(options),

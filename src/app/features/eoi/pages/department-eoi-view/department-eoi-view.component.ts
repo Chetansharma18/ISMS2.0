@@ -60,7 +60,7 @@ import {
         </ng-template>
 
         @if (loadError()) {
-          <p beforeTable class="m-0 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700" role="alert">{{ loadError() }}</p>
+          <p beforeTable class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700" role="alert">{{ loadError() }}</p>
         }
 
         <!-- Custom Action Template: Icon-only with tooltips. The backend decides when submissions unlock. -->

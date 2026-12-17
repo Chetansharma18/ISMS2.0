@@ -43,7 +43,7 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
               </span>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <p class="m-0 text-sm font-semibold text-slate-900">
+                  <p class="text-sm font-semibold text-slate-900">
                     @switch (status()) {
                       @case (true) { Security PIN Configured }
                       @case (false) { Security PIN Not Set }
@@ -56,7 +56,7 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
                     @default { <app-status-badge variant="neutral">Manage PIN</app-status-badge> }
                   }
                 </div>
-                <p class="m-0 mt-1 text-[13px] leading-5 text-slate-600">
+                <p class="mt-1 text-[13px] leading-5 text-slate-600">
                   @switch (status()) {
                     @case (true) {
                       You can use your {{ pinLength }}-digit Security PIN for two-step verification during sign-in. Verification is required to reset it.
@@ -79,8 +79,8 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
         } @else {
           <div class="w-full max-w-2xl mx-auto flex flex-col items-center gap-5 py-2">
             <div class="text-center space-y-1">
-              <p class="m-0 text-sm font-semibold text-slate-900">{{ isReset() ? 'Reset Security PIN' : 'Set Security PIN' }}</p>
-              <p class="m-0 text-[13px] leading-5 text-slate-600">
+              <p class="text-sm font-semibold text-slate-900">{{ isReset() ? 'Reset Security PIN' : 'Set Security PIN' }}</p>
+              <p class="text-[13px] leading-5 text-slate-600">
                 @if (isReset()) {
                   Verify your identity and choose a new {{ pinLength }}-digit PIN (avoid repeating digits like 1111 or sequences like 1234).
                 } @else {
@@ -167,7 +167,7 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
                 }
 
                 @if (visibleVerifyError(); as vErr) {
-                  <p class="m-0 text-xs font-medium text-rose-700 text-center" role="alert">{{ vErr }}</p>
+                  <p class="text-xs font-medium text-rose-700 text-center" role="alert">{{ vErr }}</p>
                 }
               </div>
             }
@@ -187,7 +187,7 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
                   />
                 </div>
                 @if (visibleNewPinError(); as pErr) {
-                  <p class="m-0 text-xs font-medium text-rose-700 text-center" role="alert">{{ pErr }}</p>
+                  <p class="text-xs font-medium text-rose-700 text-center" role="alert">{{ pErr }}</p>
                 }
               </div>
 
@@ -205,7 +205,7 @@ import { ButtonComponent, IconComponent, OtpInputComponent, SectionCardComponent
                   />
                 </div>
                 @if (visibleConfirmError(); as cErr) {
-                  <p class="m-0 text-xs font-medium text-rose-700 text-center" role="alert">{{ cErr }}</p>
+                  <p class="text-xs font-medium text-rose-700 text-center" role="alert">{{ cErr }}</p>
                 }
               </div>
             </div>

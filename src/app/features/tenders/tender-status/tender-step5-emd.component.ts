@@ -25,7 +25,7 @@ interface ReceiptRow {
       <div class="pb-3.5 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">5</span>
-          <h2 id="receipts-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Payments &amp; Receipts</h2>
+          <h2 id="receipts-heading" class="text-base sm:text-lg font-bold text-slate-900">Payments &amp; Receipts</h2>
         </div>
         <button appButton variant="outline" size="sm" type="button" (click)="downloadAll()">
           <app-icon name="download" size="sm" />

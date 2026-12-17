@@ -33,16 +33,16 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
       <div class="w-full max-w-360 mx-auto px-5 sm:px-8 xl:px-12 box-border">
         <!-- Official Section Heading -->
         <div class="mb-5 sm:mb-6">
-          <h2 id="mobile-app-heading" class="mobile-app-section__heading m-0 font-sans">
-            ISMS <span class="text-[#E11D74]">2.0</span> Mobile Application
+          <h2 id="mobile-app-heading" class="mobile-app-section__heading font-sans">
+            ISMS <span class="text-[#D66B20]">2.0</span> Mobile Application
           </h2>
-          <div class="w-10 h-[3px] bg-[#E11D74] rounded-xs mt-2" aria-hidden="true"></div>
+          <div class="w-10 h-[3px] bg-[#7C0E44] rounded-xs mt-2" aria-hidden="true"></div>
         </div>
 
         <!-- Two-Column Layout (Desktop) / Logical Reading Order (Mobile) -->
         <div class="mobile-app-section__layout">
           <!-- Left Column: Mobile Application Preview -->
-          <figure class="mobile-app-section__preview m-0">
+          <figure class="mobile-app-section__preview">
             <img
               src="/mobile-app-phone.png"
               alt="Illustrative preview of the ISMS 2.0 mobile application interface"
@@ -61,25 +61,25 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
           <!-- Right Column: Tightly Grouped Official Content -->
           <div class="mobile-app-section__content">
             <div class="mobile-app-section__intro">
-              <h3 class="m-0 font-sans text-[18px] font-semibold leading-[1.35] text-[#1F2937]">
+              <h3 class="font-sans text-[18px] font-semibold leading-[1.35] text-[#1F2937]">
                 Mobile-Based Scheme Management
               </h3>
 
-              <p class="m-0 mt-2.5 font-sans text-[15px] font-normal leading-[1.6] text-[#1F2937]">
+              <p class="mt-2.5 font-sans text-[15px] font-normal leading-[1.6] text-[#1F2937]">
                 Access scheme information, training operations, biometric attendance,
                 centre verification and grievance services through the ISMS mobile application.
               </p>
             </div>
 
             <div class="mobile-app-section__details">
-              <ul class="mobile-app-section__services m-0 p-0 list-none" aria-label="Key Mobile Application Services">
+              <ul class="mobile-app-section__services p-0 list-none" aria-label="Key Mobile Application Services">
                 @for (service of services; track service.id) {
                   <li class="mobile-app-section__service">
                     <app-icon
                       [name]="service.icon"
                       size="sm"
                       [stroke]="1.8"
-                      class="text-[#0B3D91] shrink-0 mt-0.5"
+                      class="text-[#7C0E44] shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span class="mobile-app-section__service-label font-sans text-[14.5px] font-medium leading-snug text-[#1F2937]">
@@ -94,7 +94,7 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
                   name="shield-check"
                   size="sm"
                   [stroke]="1.8"
-                  class="text-[#0B3D91] shrink-0 mt-0.5"
+                  class="text-[#7C0E44] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <span class="font-sans text-[13px] font-normal leading-snug text-[#4B5563]">
@@ -118,14 +118,14 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
                 </div>
               } @else if (appStatus() === 'restricted') {
                 <div class="mobile-app-section__notice" role="status" aria-live="polite">
-                  <app-icon name="info-circle" size="sm" class="text-[#0B3D91] shrink-0 mt-0.5" aria-hidden="true" />
+                  <app-icon name="info-circle" size="sm" class="text-[#7C0E44] shrink-0 mt-0.5" aria-hidden="true" />
                   <span class="font-sans text-[13.5px] font-normal leading-snug text-[#4B5563]">
                     Access is available to authorized stakeholders through the existing approved mechanism.
                   </span>
                 </div>
               } @else {
                 <div class="mobile-app-section__notice" role="status" aria-live="polite">
-                  <app-icon name="info-circle" size="sm" class="text-[#0B3D91] shrink-0 mt-0.5" aria-hidden="true" />
+                  <app-icon name="info-circle" size="sm" class="text-[#7C0E44] shrink-0 mt-0.5" aria-hidden="true" />
                   <span class="font-sans text-[13.5px] font-normal leading-snug text-[#4B5563]">
                     Mobile application access will be available shortly.
                   </span>
@@ -160,7 +160,7 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
       font-weight: 700;
       line-height: 1.25;
       letter-spacing: -0.015em;
-      color: #0B3D91;
+      color: #7C0E44;
     }
 
     .mobile-app-section__layout {
@@ -239,7 +239,7 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
       padding: 12px 14px;
       border: 1px solid #E2E8F0;
       border-radius: 6px;
-      background: #EEF4FF;
+      background: #FCF0F2;
     }
 
     @media (max-width: 1024px) {

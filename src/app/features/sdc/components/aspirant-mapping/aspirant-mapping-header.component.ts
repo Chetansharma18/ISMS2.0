@@ -19,21 +19,21 @@ import { ButtonComponent, IconComponent } from '../../../../shared';
       </div>
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">{{ replacedName() ? 'Register Replacement' : 'Register Aspirant' }}</h1>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ replacedName() ? 'Register Replacement' : 'Register Aspirant' }}</h1>
         <span class="text-xs text-slate-500 font-medium select-none">
           Fields marked with <span class="text-rose-500 font-bold">*</span> are mandatory
         </span>
       </div>
 
       @if (batch(); as b) {
-        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
           Batch <strong class="tabular-nums text-slate-900">{{ b.batchCode }}</strong> ({{ b.courseName }}) at {{ b.sdcName }}.
           <span class="tabular-nums">{{ b.mappedAspirantsCount }} of {{ b.approvedBatchStrength || b.maxStrength }}</span> aspirants registered.
         </p>
       }
 
       @if (replacedName()) {
-        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
           The new aspirant takes the seat of <strong class="text-slate-900">{{ replacedName() }}</strong>, who has dropped out.
         </p>
       }

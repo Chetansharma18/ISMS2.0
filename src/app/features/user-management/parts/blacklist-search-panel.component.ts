@@ -16,7 +16,7 @@ import { ButtonComponent, IconComponent, InputDirective } from '../../../shared'
             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wider">
               Debarment Action
             </span>
-            <h3 class="m-0 text-sm sm:text-base font-bold text-slate-800">
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">
               Blacklist User via SSO ID
             </h3>
           </div>

@@ -22,8 +22,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       {{ label() }}
     </span>
     @if (value() !== undefined) {
+      <!-- whitespace-pre-line: line breaks in the value (numbered steps, addresses) are kept -->
       <span
-        class="text-sm font-normal break-words leading-relaxed"
+        class="text-sm font-normal break-words leading-relaxed whitespace-pre-line"
         [class.text-slate-800]="tone() === 'default'"
         [class.text-rose-900]="tone() === 'danger'"
         [class.tabular-nums]="tabular()"

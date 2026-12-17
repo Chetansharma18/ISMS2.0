@@ -5,6 +5,7 @@ import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem, DynamicFormField }
 import { DocumentViewerService } from '../../../core/services/document-viewer.service';
 import { ButtonComponent, DropdownComponent, IconComponent, InputDirective, formatInr } from '../../../shared';
 import { CustomFormFieldsComponent } from './custom-form-fields.component';
+import { isDocumentMandatory, schemeCategoriesOf, setDocumentMandatory } from '../services/eoi-config.util';
 import {
   formatBytes,
   getTodayKolkataDate,
@@ -51,7 +52,7 @@ import {
             class="w-full focus:ring-1 focus:ring-inset"
           />
           @if (hasError('refNo')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('refNo') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('refNo') }}</p>
           }
         </div>
 
@@ -70,7 +71,7 @@ import {
             class="w-full"
           />
           @if (hasError('scheme')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('scheme') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('scheme') }}</p>
           }
         </div>
 
@@ -83,15 +84,19 @@ import {
             multiple
             searchable
             inputId="eoiSchemeCategorySelect"
-            [options]="schemeCategoryOptions()"
+            [options]="schemeCategoryChoices()"
             [values]="selectedSchemeCategories()"
             (valuesChange)="onSchemeCategoriesChange($event)"
-            placeholder="-- Select Scheme Category --"
+            [disabled]="!data().scheme"
+            [placeholder]="data().scheme ? '-- Select Scheme Category --' : 'Select a scheme first'"
             [invalid]="hasError('schemeCategory')"
             class="w-full"
           />
+          @if (data().scheme && schemeCategoryChoices().length === 0) {
+            <p class="text-xs text-slate-500 mt-1">This scheme has no active Scheme Category in Scheme Master.</p>
+          }
           @if (hasError('schemeCategory')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('schemeCategory') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('schemeCategory') }}</p>
           }
         </div>
 
@@ -110,7 +115,7 @@ import {
             class="w-full"
           />
           @if (hasError('eoiCategory')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('eoiCategory') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('eoiCategory') }}</p>
           }
         </div>
 
@@ -132,7 +137,7 @@ import {
             class="w-full"
           />
           @if (hasError('publishedDate')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('publishedDate') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('publishedDate') }}</p>
           }
         </div>
 
@@ -154,7 +159,7 @@ import {
             class="w-full"
           />
           @if (hasError('submissionDate')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('submissionDate') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('submissionDate') }}</p>
           }
         </div>
 
@@ -169,8 +174,6 @@ import {
             type="text"
             maxlength="100"
             placeholder="e.g. ₹50,000"
-            [disabled]="isFromScheme('emdFee')"
-            [attr.title]="isFromScheme('emdFee') ? 'Filled in from the selected scheme (Scheme Master)' : null"
             [(ngModel)]="data().emdFee"
             (blur)="onFeeBlur('emdFee')"
             (input)="onFeeInput('emdFee', $event)"
@@ -180,7 +183,7 @@ import {
             class="w-full"
           />
           @if (hasError('emdFee')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('emdFee') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('emdFee') }}</p>
           }
         </div>
 
@@ -195,8 +198,6 @@ import {
             type="text"
             maxlength="100"
             placeholder="e.g. ₹10,000"
-            [disabled]="isFromScheme('processFee')"
-            [attr.title]="isFromScheme('processFee') ? 'Filled in from the selected scheme (Scheme Master)' : null"
             [(ngModel)]="data().processFee"
             (blur)="onFeeBlur('processFee')"
             (input)="onFeeInput('processFee', $event)"
@@ -206,7 +207,7 @@ import {
             class="w-full"
           />
           @if (hasError('processFee')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('processFee') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('processFee') }}</p>
           }
         </div>
 
@@ -235,7 +236,7 @@ import {
             </span>
           </div>
           @if (hasError('eoiDurationValue')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('eoiDurationValue') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('eoiDurationValue') }}</p>
           }
         </div>
 
@@ -281,7 +282,7 @@ import {
                     @if (isPdfFile(att.fileName || att.title)) {
                       <app-icon name="pdf-badge" solid size="auto" class="w-5 h-5 text-[#E5252A] select-none shrink-0" />
                     } @else {
-                      <app-icon name="document" size="xs" class="text-[#0B3D91] shrink-0" />
+                      <app-icon name="document" size="xs" class="text-[#7C0E44] shrink-0" />
                     }
                     <div class="min-w-0">
                       <div class="font-medium text-slate-800 text-xs truncate max-w-[130px] sm:max-w-[160px]" [title]="att.title || att.fileName">
@@ -303,7 +304,7 @@ import {
                       title="View Document"
                       aria-label="View Document"
                     >
-                      <app-icon name="eye" size="sm" class="text-[#0B3D91]" />
+                      <app-icon name="eye" size="sm" class="text-[#7C0E44]" />
                     </button>
                     <button
                       appButton
@@ -356,7 +357,7 @@ import {
           }
 
           @if (attachFileError()) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ attachFileError() }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ attachFileError() }}</p>
           }
         </div>
 
@@ -383,7 +384,7 @@ import {
             class="w-full resize-none"
           ></textarea>
           @if (hasError('description')) {
-            <p class="text-xs text-red-500 font-medium m-0 mt-1">{{ getError('description') }}</p>
+            <p class="text-xs text-red-500 font-medium mt-1">{{ getError('description') }}</p>
           }
         </div>
 
@@ -412,8 +413,8 @@ import {
             <div class="flex items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
-                  <h3 class="text-[#0B3D91] font-bold text-sm tracking-wide m-0">Supporting Documents</h3>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEF4FF] text-[#0B3D91] border border-[#E2E8F0]">
+                  <h3 class="text-[#7C0E44] font-bold text-sm tracking-wide">Supporting Documents</h3>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
                     {{ data().documents.length }}
                   </span>
                 </div>
@@ -439,20 +440,24 @@ import {
                         <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0">
                           {{ idx + 1 }}
                         </span>
-                        <app-icon name="document" size="sm" class="text-[#0B3D91] shrink-0" />
+                        <app-icon name="document" size="sm" class="text-[#7C0E44] shrink-0" />
                         <span class="text-[13px] font-medium text-slate-800 truncate" [title]="doc">
                           {{ doc || 'Unnamed Document' }}
                         </span>
                       </div>
 
-                      @if (isDocMandatory(doc)) {
-                        <span
-                          class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0"
-                          title="Mandatory document requirements cannot be removed."
-                        >
-                          Mandatory
-                        </span>
-                      } @else {
+                      <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
+                        title="Applicants must upload a mandatory document before they can submit.">
+                        <input
+                          type="checkbox"
+                          class="h-4 w-4 cursor-pointer accent-primary"
+                          [checked]="isMandatoryOnEoi(doc)"
+                          (change)="setMandatoryOnEoi(doc, $any($event.target).checked)"
+                          [attr.aria-label]="'Mandatory: ' + doc"
+                        />
+                        <span>Mandatory</span>
+                      </label>
+                      @if (!isDocMandatory(doc)) {
                         <button
                           appButton
                           variant="ghost"
@@ -469,7 +474,7 @@ import {
                       }
                     </div>
                     @if (hasDocError(idx)) {
-                      <p class="text-xs text-red-500 font-medium m-0 ml-1">{{ getDocError(idx) }}</p>
+                      <p class="text-xs text-red-500 font-medium ml-1">{{ getDocError(idx) }}</p>
                     }
                   </div>
                 }
@@ -484,8 +489,8 @@ import {
             <div class="flex items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
-                  <h3 class="text-[#0B3D91] font-bold text-sm tracking-wide m-0">Annexures</h3>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEF4FF] text-[#0B3D91] border border-[#E2E8F0]">
+                  <h3 class="text-[#7C0E44] font-bold text-sm tracking-wide">Annexures</h3>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
                     {{ data().annexures.length || 0 }}
                   </span>
                 </div>
@@ -517,14 +522,18 @@ import {
                         </span>
                       </div>
 
-                      @if (isAnnexureMandatory(ann)) {
-                        <span
-                          class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0"
-                          title="Mandatory annexure formats cannot be removed."
-                        >
-                          Mandatory
-                        </span>
-                      } @else {
+                      <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
+                        title="Applicants must upload a mandatory annexure before they can submit.">
+                        <input
+                          type="checkbox"
+                          class="h-4 w-4 cursor-pointer accent-primary"
+                          [checked]="isMandatoryOnEoi(ann)"
+                          (change)="setMandatoryOnEoi(ann, $any($event.target).checked)"
+                          [attr.aria-label]="'Mandatory: ' + ann"
+                        />
+                        <span>Mandatory</span>
+                      </label>
+                      @if (!isAnnexureMandatory(ann)) {
                         <button
                           appButton
                           variant="ghost"
@@ -541,7 +550,7 @@ import {
                       }
                     </div>
                     @if (hasAnnexureError(idx)) {
-                      <p class="text-xs text-red-500 font-medium m-0 ml-1">{{ getAnnexureError(idx) }}</p>
+                      <p class="text-xs text-red-500 font-medium ml-1">{{ getAnnexureError(idx) }}</p>
                     }
                   </div>
                 }
@@ -590,6 +599,8 @@ export class ConfigureEoiFormComponent {
   readonly existingRefNos = input<string[]>([]);
   readonly currentRefNo = input<string | null>(null);
   readonly externalVersion = input<number>(0);
+  /** Saved dates of a closed EOI being edited: kept unchanged they are not checked against today. */
+  readonly keptDates = input<{ publishedDate: string; submissionDate: string } | null>(null);
 
   readonly schemeChange = output<string>();
   readonly formChange = output<void>();
@@ -677,6 +688,29 @@ export class ConfigureEoiFormComponent {
     return (this.data()?.schemeCategory ?? '').split(',').map(s => s.trim()).filter(Boolean);
   });
 
+  /**
+   * The Scheme Category choices: the selected scheme's own categories (Scheme Master), plus any category the EOI
+   * already has (an older EOI may hold one the scheme no longer lists).
+   */
+  readonly schemeCategoryChoices = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    const own = schemeCategoriesOf(this.schemeMasterItems(), this.data()?.scheme ?? '', this.schemeCategoryOptions());
+    const extra = this.selectedSchemeCategories().filter(c => !own.some(o => o.toLowerCase() === c.toLowerCase()));
+    return [...own, ...extra];
+  });
+
+  /** Whether applicants must upload this document / annexure (ticked unless the admin unticked it). */
+  protected isMandatoryOnEoi(name: string): boolean {
+    this.formVersion();
+    return isDocumentMandatory(this.data(), name);
+  }
+
+  protected setMandatoryOnEoi(name: string, mandatory: boolean): void {
+    setDocumentMandatory(this.data(), name, mandatory);
+    this.notifyMutation('documents');
+  }
+
   onSchemeCategoriesChange(values: string[]): void {
     this.data().schemeCategory = values.join(', ');
     this.onFieldChange('schemeCategory');
@@ -693,6 +727,7 @@ export class ConfigureEoiFormComponent {
       activeEoiCategories: [...this.eoiCategoryOptions()],
       schemeMasterItems: this.schemeMasterItems(),
       isScheduled: true,
+      keptDates: this.keptDates(),
       todayStr: this.todayKolkata
     });
   });
@@ -1049,25 +1084,14 @@ export class ConfigureEoiFormComponent {
     });
   }
 
-  /**
-   * A fee filled in from the selected scheme (Scheme Master) cannot be changed on the form: it is shown disabled.
-   * It stays editable when no scheme is selected or the scheme has no amount for it.
-   */
-  isFromScheme(field: 'emdFee' | 'processFee'): boolean {
-    this.formVersion(); // re-evaluated after every change of the form object
-    const name = this.data().scheme?.trim().toLowerCase();
-    if (!name || this.data().isFeeExempted) return false;
-    const item = this.schemeMasterItems().find(s => s.schemeName?.trim().toLowerCase() === name);
-    return field === 'emdFee' ? item?.amount != null : item?.processFees != null;
-  }
 
   onSchemeChange(schemeName: string): void {
     // The dropdown is one-way bound ([value]): keep the chosen scheme in the form model.
     this.data().scheme = schemeName ?? '';
     if (!schemeName) {
-      // Clear the values that come from the scheme (Scheme Category and EOI Category are chosen separately).
-      this.data().emdFee = '';
-      this.data().processFee = '';
+      // Clear the values that come from the scheme (fees and EOI Category are typed on the EOI).
+      this.data().schemeCategory = '';
+      this.data().optionalDocuments = [];
       this.data().documents = [];
       this.data().annexures = [];
       this.data().documentFiles = {};
@@ -1076,20 +1100,12 @@ export class ConfigureEoiFormComponent {
       return;
     }
 
-    // 1. Auto-fill EMD Fee, Process Fee & Scheme Category from Scheme Master
-    const schemeItem = this.schemeMasterItems().find(
-      s => s.schemeName?.trim().toLowerCase() === schemeName.trim().toLowerCase()
-    );
-    if (schemeItem) {
-      if (schemeItem.amount != null) {
-        this.data().emdFee = formatInr(schemeItem.amount);
-      }
-      if (schemeItem.processFees != null) {
-        this.data().processFee = formatInr(schemeItem.processFees);
-      }
-    }
-
-    // 2. Auto-fill required documents from Doc Master
+    // Scheme Category: every category of the scheme, all ticked (the admin can untick some).
+    this.data().schemeCategory = schemeCategoriesOf(this.schemeMasterItems(), schemeName, this.schemeCategoryOptions()).join(', ');
+    // The new scheme's documents and annexures all start mandatory.
+    this.data().optionalDocuments = [];
+    // EMD Fee and Process Fee are typed on the EOI (the scheme no longer has them).
+    // Auto-fill required documents from Doc Master
     const masterList = this.docMasterItems();
     const docs = parseMasterEntriesByScheme(masterList, schemeName, d => d.docName || d.documents);
     this.data().documents = [...docs];

@@ -27,7 +27,7 @@ export interface StepperStep {
   template: `
     @if (variant === 'vertical') {
       <nav class="w-full" [attr.aria-label]="ariaLabel">
-        <ol class="list-none m-0 p-0 flex flex-col w-full">
+        <ol class="list-none p-0 flex flex-col w-full">
           @for (step of steps; track step.label; let i = $index; let last = $last) {
             <li class="relative flex flex-col">
               <button
@@ -77,7 +77,7 @@ export interface StepperStep {
         [ngClass]="steps.length >= 5 ? 'px-3 @2xl:px-5 py-2.5 @2xl:py-3' : 'px-3.5 @xl:px-6 @5xl:px-8 py-3 @2xl:py-3.5'"
         [attr.aria-label]="ariaLabel"
       >
-        <ol class="list-none m-0 p-0 flex items-center justify-between w-full gap-1">
+        <ol class="list-none p-0 flex items-center justify-between w-full gap-1">
           @for (step of steps; track step.label; let i = $index; let last = $last) {
             <li class="contents">
               <button
@@ -138,7 +138,7 @@ export interface StepperStep {
         [attr.aria-label]="ariaLabel"
       >
         <ol
-          class="list-none m-0 p-0 mx-auto"
+          class="list-none p-0 mx-auto"
           [ngClass]="variant === 'tabs'
             ? 'grid grid-cols-2 md:grid-cols-4 gap-3 max-w-5xl'
             : 'flex items-center justify-between overflow-x-auto no-scrollbar py-0.5 ' + (bare ? 'w-full' : 'max-w-2xl')"
@@ -194,6 +194,11 @@ export class StepperComponent {
   @Input({ required: true }) currentStep = 1;
   /** Extra steps to mark as completed regardless of position */
   @Input() completedSteps: number[] = [];
+  /**
+   * True (default): every step before the current one shows as completed. False: only `completedSteps` do, for
+   * wizards whose steps can be visited before they are finished (e.g. a step whose work is still pending).
+   */
+  @Input() positionCompletes = true;
   @Input() variant: 'line' | 'tabs' | 'wizard' | 'vertical' = 'line';
   /** Drop the card background/border, e.g. when hosted inside a sticky page header */
   @Input() bare = false;
@@ -209,7 +214,7 @@ export class StepperComponent {
   }
 
   isCompleted(step: number): boolean {
-    return step < this.currentStep || this.completedSteps.includes(step);
+    return (this.positionCompletes && step < this.currentStep) || this.completedSteps.includes(step);
   }
 
   circleClass(step: number): string {

@@ -38,7 +38,7 @@ export interface BreadcrumbItem {
             <button
               type="button"
               (click)="onBackClick()"
-              class="w-8 h-8 rounded-full border border-[#E2E8F0] bg-white/90 hover:bg-white flex items-center justify-center text-[#0B3D91] shadow-2xs transition-all cursor-pointer shrink-0"
+              class="w-8 h-8 rounded-full border border-[#E2E8F0] bg-white/90 hover:bg-white flex items-center justify-center text-[#7C0E44] shadow-2xs transition-all cursor-pointer shrink-0"
               [title]="backTitle"
               [attr.aria-label]="backTitle"
             >
@@ -52,7 +52,7 @@ export interface BreadcrumbItem {
                 {{ title }}
               </h1>
               @if (badge) {
-                <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-[#E11D74] text-white select-none tracking-wide shrink-0">
+                <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-[#7C0E44] text-white select-none tracking-wide shrink-0">
                   {{ badge }}
                 </span>
               }
@@ -83,7 +83,7 @@ export interface BreadcrumbItem {
               (focus)="isSearchFocused.set(true)"
               (blur)="onBlur()"
               [placeholder]="searchPlaceholder"
-              class="w-full pl-9 pr-7 py-2 text-[13px] bg-white border border-[#CBD5E1] rounded-md placeholder:text-slate-400 focus:outline-none focus:border-[#0B3D91] focus:ring-1 focus:ring-[#0B3D91] transition-colors font-normal shadow-2xs text-[#0F172A]"
+              class="w-full pl-9 pr-7 py-2 text-[13px] bg-white border border-[#CBD5E1] rounded-md placeholder:text-slate-400 focus:outline-none focus:border-[#7C0E44] focus:ring-1 focus:ring-[#7C0E44] transition-colors font-normal shadow-2xs text-[#0F172A]"
             />
             @if (searchQuery()) {
               <button
@@ -106,7 +106,7 @@ export interface BreadcrumbItem {
                   <button
                     type="button"
                     (mousedown)="selectSuggestion(item)"
-                    class="w-full text-left px-3.5 py-2.5 text-[12.5px] text-slate-800 hover:bg-[#EEF4FF] hover:text-[#0B3D91] transition-colors cursor-pointer whitespace-normal break-words leading-relaxed block"
+                    class="w-full text-left px-3.5 py-2.5 text-[12.5px] text-slate-800 hover:bg-[#FCF0F2] hover:text-[#7C0E44] transition-colors cursor-pointer whitespace-normal break-words leading-relaxed block"
                   >
                     {{ item }}
                   </button>
@@ -129,7 +129,7 @@ export class PageHeaderComponent {
   @Input() showBack = false;
   @Input() backTitle = 'Go Back';
   @Input() badge?: string;
-  @Input() bgColor = 'var(--color-primary, #0B3D91)';
+  @Input() bgColor = 'var(--color-primary, #7C0E44)';
   @Input() searchable = false;
   @Input() searchPlaceholder = 'Search...';
   @Input() suggestions: string[] = [];

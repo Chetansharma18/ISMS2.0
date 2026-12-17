@@ -5,9 +5,8 @@ import { formSteps, hasSavedStep, isSubmitted } from '../registration/otr-form.u
 /*
  * What the profile page shows (organisation side; aspirants have their own profile):
  * - 'otr': the user has saved an OTR (any step, whatever their role): their registration as filled;
- * - 'otr-start': no OTR yet and signed in with the default role (`User`, given to every new RajSSO user): the OTR
- *   steps to start from;
- * - 'account': no OTR and any other role: the account details of GET /auth/me.
+ * - 'otr-start': no OTR yet and the permissions response allows saving the first step: the OTR steps to start from;
+ * - 'account': no OTR and no such permission: the account details of GET /auth/me.
  */
 export type ProfileMode = 'otr' | 'otr-start' | 'account';
 
@@ -59,9 +58,10 @@ export const DEFAULT_OTR_PROFILE_PERMISSIONS: OtrProfilePermissions = {
   canSubmit: true
 };
 
-export function profileMode(hasOtr: boolean, defaultRole: boolean): ProfileMode {
+/** `canStart`: the permissions response allows saving the first step (OtrMeOrganisation POST). */
+export function profileMode(hasOtr: boolean, canStart: boolean): ProfileMode {
   if (hasOtr) return 'otr';
-  return defaultRole ? 'otr-start' : 'account';
+  return canStart ? 'otr-start' : 'account';
 }
 
 export interface ProfileStep {

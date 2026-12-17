@@ -30,6 +30,7 @@ const FIELD_TYPES: Record<string, MasterFieldType> = {
   checkbox: 'boolean',
   switch: 'boolean',
   url: 'url',
+  date: 'date',
   file: 'file',
   select: 'select',
   multiselect: 'multiselect'

@@ -1,7 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { SCHEME_PAYMENT_PREVIEW_SCENARIOS } from '../../../core/mock/data/scheme-payments.mock';
-import { isMockEnabled } from '../../../core/mock/mock.config';
 import { StorageService } from '../../../core/services/storage.service';
 import {
   BatchPaymentMilestone,
@@ -33,7 +32,7 @@ const TP_CLAIM_DRAFTS = 'isms_tp_payment_claim_drafts';
 export class SchemePaymentFoundationService {
   private readonly storage = inject(StorageService);
   readonly isPreviewMode = computed<boolean>(
-    () => !environment.production && (isMockEnabled('SCHEME_PAYMENTS') || !environment.useMockData)
+    () => !environment.production
   );
 
   readonly scenarios = signal<readonly SchemePaymentPreviewScenario[]>(
@@ -375,6 +374,7 @@ export class SchemePaymentFoundationService {
     approvedLines: readonly PaymentClaimLine[];
     gross: number;
     previousReleasesCredited: number;
+    balanceBeforeDeduction: number;
     penalties: number;
     approvedNet: number;
     dependencyMessage: string;
@@ -386,8 +386,13 @@ export class SchemePaymentFoundationService {
     const sourceLines = approvedLines.length > 0 ? approvedLines : claim.lines;
     const gross = sourceLines.reduce((sum, l) => sum + l.grossAmount, 0);
     const previousReleasesCredited = claim.settlement.previousReleasesCredited ?? 0;
-    const penalties = sourceLines.reduce((sum, l) => sum + l.deductionAmount, 0);
-    const approvedNet = Math.max(0, gross - previousReleasesCredited - penalties);
+    const balanceBeforeDeduction = Math.max(0, gross - previousReleasesCredited);
+    const lineDeductions = sourceLines.reduce((sum, l) => sum + l.deductionAmount, 0);
+    const claimLevelDeductions = claim.deductions
+      .filter(d => !d.claimLineId)
+      .reduce((sum, d) => sum + d.amount, 0);
+    const penalties = lineDeductions + claimLevelDeductions;
+    const approvedNet = Math.max(0, balanceBeforeDeduction - penalties);
 
     const pendingPriorLine = claim.lines.find(
       l => l.lineStatus !== 'APPROVED' && approvedLines.some(a => a.sequence > l.sequence)
@@ -411,6 +416,7 @@ export class SchemePaymentFoundationService {
       approvedLines,
       gross,
       previousReleasesCredited,
+      balanceBeforeDeduction,
       penalties,
       approvedNet,
       dependencyMessage,
@@ -588,16 +594,20 @@ export class SchemePaymentFoundationService {
       revisions = [...revisions, snapshot];
     }
 
-    const submittedLines: PaymentClaimLine[] = claim.lines.map(line => ({
-      ...line,
-      lineStatus: 'PENDING',
-      netPayableAmount: Math.max(0, line.grossAmount - line.deductionAmount)
-    }));
+    const submittedLines: PaymentClaimLine[] = claim.lines.map(line => {
+      const priorLine = prior?.lines.find(l => l.claimLineId === line.claimLineId);
+      const keepApproved = isQueryResubmission && (line.lineStatus === 'APPROVED' || priorLine?.lineStatus === 'APPROVED');
+      return {
+        ...line,
+        lineStatus: keepApproved ? 'APPROVED' : 'PENDING',
+        netPayableAmount: Math.max(0, line.grossAmount - line.deductionAmount)
+      };
+    });
 
     const submitted: PaymentClaimRequest = {
       ...draftCopy,
       claimStatus: 'SUBMITTED',
-      submittedAt: now,
+      submittedAt: isQueryResubmission && prior?.submittedAt ? prior.submittedAt : now,
       lines: submittedLines,
       breakdown: calculateClaimBreakdown(submittedLines, claim.deductions),
       availableActions: ['VIEW_DOCUMENTS'],

@@ -18,8 +18,8 @@ import { SchemeFormState } from '../scheme-form.state';
       <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
         <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
-            <span class="w-5 h-5 rounded-full bg-[#0B3D91] text-white flex items-center justify-center text-xs font-bold shrink-0">1</span>
-            <h2 class="text-sm sm:text-base font-bold text-slate-900 m-0">EMD Details</h2>
+            <span class="w-5 h-5 rounded-full bg-[#7C0E44] text-white flex items-center justify-center text-xs font-bold shrink-0">1</span>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">EMD Details</h2>
           </div>
           @if (state.emdPaid()) {
             <div class="flex items-center gap-2">
@@ -41,7 +41,7 @@ import { SchemeFormState } from '../scheme-form.state';
         </div>
 
         @if (!state.emdRequired()) {
-          <p class="p-4 sm:p-5 text-xs text-slate-600 m-0">No EMD is payable for this EOI. Submit your application to finish.</p>
+          <p class="p-4 sm:p-5 text-xs text-slate-600">No EMD is payable for this EOI. Submit your application to finish.</p>
         } @else if (state.emdPaid()) {
           <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 text-xs">
             <div>
@@ -96,7 +96,7 @@ import { SchemeFormState } from '../scheme-form.state';
             />
             <span class="text-xs sm:text-[12.5px] text-slate-700 leading-relaxed">
               <span class="font-medium text-slate-900 block">Claim MSME / Udyam EMD exemption</span>
-              Udyam No. {{ state.emd()?.udyamNumber || '-' }} (from your One Time Registration)
+              Udyam No. {{ state.emd()?.udyamNumber || '-' }} (from your Organization Registration Form)
             </span>
           </label>
         </section>
@@ -104,7 +104,7 @@ import { SchemeFormState } from '../scheme-form.state';
 
       @if (state.emdError(); as message) {
         <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 space-y-2" role="alert">
-          <p class="m-0 font-medium">{{ message }}</p>
+          <p class="font-medium">{{ message }}</p>
           @if (state.emdRequired() && !state.emdPaid() && !claimExemption()) {
             <button appButton variant="outline" size="sm" [disabled]="state.isPaymentProcessing()" (click)="state.confirmEmd()">
               Check payment status
@@ -114,7 +114,7 @@ import { SchemeFormState } from '../scheme-form.state';
       }
 
       @if (state.emdRequired() && !state.emdPaid() && !claimExemption()) {
-        <p class="m-0 text-[11.5px] text-slate-500 flex items-center gap-1.5">
+        <p class="text-[11.5px] text-slate-500 flex items-center gap-1.5">
           <app-icon name="info" size="xs" class="shrink-0" />
           You will be taken to the Rajasthan Payment Platform (RPP) to pay. Your application is submitted when you come back.
         </p>

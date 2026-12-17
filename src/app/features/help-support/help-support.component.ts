@@ -30,7 +30,7 @@ export type FaqCategory =
     class: 'block w-full min-h-screen bg-slate-50 font-sans text-slate-800'
   },
   template: `
-    <div class="min-h-screen flex flex-col bg-slate-50 selection:bg-[#0B3D91] selection:text-white">
+    <div class="min-h-screen flex flex-col bg-slate-50 selection:bg-[#7C0E44] selection:text-white">
       
       <!-- ====================================================================
            1. TOP STANDALONE BRANDED HEADER BAR WITH HOME/BACK NAVIGATION
@@ -59,8 +59,8 @@ export type FaqCategory =
 
             <div class="flex flex-col min-w-0">
               <div class="flex items-center gap-2">
-                <span class="text-sm sm:text-base font-extrabold text-[#0B3D91] tracking-tight">ISMS 2.0</span>
-                <span class="text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full text-[#0B3D91] border border-[#0B3D91]/30 shrink-0">
+                <span class="text-sm sm:text-base font-extrabold text-[#7C0E44] tracking-tight">ISMS 2.0</span>
+                <span class="text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full text-[#7C0E44] border border-[#7C0E44]/30 shrink-0">
                   Help Center
                 </span>
               </div>
@@ -104,7 +104,7 @@ export type FaqCategory =
            ==================================================================== -->
       <section
         class="relative text-white py-10 sm:py-14 px-4 sm:px-6 lg:px-8 overflow-hidden select-none"
-        style="background: linear-gradient(135deg, #051E54 0%, #0B3D91 55%, #072B73 100%);"
+        style="background: linear-gradient(135deg, #520A2E 0%, #7C0E44 55%, #520A2E 100%);"
       >
         <!-- Subtle Rajasthan Fort Outline Silhouette in background -->
         <div
@@ -118,12 +118,12 @@ export type FaqCategory =
             <span>Official Portal Guide &amp; Knowledgebase</span>
           </div>
 
-          <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight m-0">
+          <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
             Frequently Asked Questions (FAQs)
           </h1>
 
-          <p class="text-xs sm:text-sm md:text-base text-rose-100 max-w-2xl mx-auto m-0 leading-relaxed">
-            Find instant, verified answers on login, One-Time Registration (OTR), active schemes, EOI proposal submissions, documents, and technical support.
+          <p class="text-xs sm:text-sm md:text-base text-rose-100 max-w-2xl mx-auto leading-relaxed">
+            Find instant, verified answers on login, Organization Registration Form, active schemes, EOI proposal submissions, documents, and technical support.
           </p>
 
           <!-- Search Input Box -->
@@ -140,7 +140,7 @@ export type FaqCategory =
                 type="text"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="onSearchInput($event)"
-                placeholder="Search FAQs by keywords (e.g. One Time Registration, EOI, Biometric, PAN, Login)..."
+                placeholder="Search FAQs by keywords (e.g. Organization Registration Form, EOI, Biometric, PAN, Login)..."
                 class="w-full pl-10 pr-9 py-2.5 sm:py-3 text-xs sm:text-sm bg-white text-slate-800 rounded-lg shadow-md border-0 focus:ring-2 focus:ring-amber-400 placeholder:text-slate-400"
                 autocomplete="off"
               />
@@ -241,11 +241,11 @@ export type FaqCategory =
         <!-- Empty Results Message -->
         @if (filteredFaqs().length === 0) {
           <div class="text-center py-12 px-4 bg-white rounded-xl border border-slate-200 space-y-3">
-            <div class="w-12 h-12 rounded-full bg-rose-50 text-[#0B3D91] flex items-center justify-center mx-auto">
+            <div class="w-12 h-12 rounded-full bg-rose-50 text-[#7C0E44] flex items-center justify-center mx-auto">
               <app-icon name="search" size="md" />
             </div>
-            <h3 class="text-base font-bold text-slate-800 m-0">No matching questions found</h3>
-            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto m-0 leading-relaxed">
+            <h3 class="text-base font-bold text-slate-800">No matching questions found</h3>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
               We couldn't find any questions matching your query. Please try searching with different keywords or reset your filters.
             </p>
             <button
@@ -265,7 +265,7 @@ export type FaqCategory =
           @for (faq of filteredFaqs(); track faq.id) {
             <div
               class="border rounded-xl overflow-hidden bg-white shadow-2xs transition-all duration-200"
-              [ngClass]="faq.isOpen ? 'border-[#0B3D91]/40 ring-1 ring-[#0B3D91]/15' : 'border-slate-200 hover:border-slate-300'"
+              [ngClass]="faq.isOpen ? 'border-[#7C0E44]/40 ring-1 ring-[#7C0E44]/15' : 'border-slate-200 hover:border-slate-300'"
             >
               <!-- Accordion Header Button -->
               <button
@@ -286,7 +286,7 @@ export type FaqCategory =
                   </span>
                   <span
                     class="text-xs sm:text-[14.5px] font-bold leading-snug tracking-tight text-slate-800 break-words"
-                    [class.text-[#0B3D91]]="faq.isOpen"
+                    [class.text-[#7C0E44]]="faq.isOpen"
                   >
                     {{ faq.question }}
                   </span>
@@ -297,7 +297,7 @@ export type FaqCategory =
                   size="sm"
                   [stroke]="2"
                   class="shrink-0 transition-transform duration-200 ml-2"
-                  [class.text-[#0B3D91]]="faq.isOpen"
+                  [class.text-[#7C0E44]]="faq.isOpen"
                   [class.text-slate-400]="!faq.isOpen"
                 />
               </button>
@@ -322,13 +322,13 @@ export type FaqCategory =
               
               <div class="space-y-1.5 max-w-xl">
                 <div class="flex items-center gap-2">
-                  <app-icon name="phone" size="sm" class="text-[#0B3D91]" />
-                  <span class="text-xs font-bold text-[#0B3D91] uppercase tracking-wider">Still have questions?</span>
+                  <app-icon name="phone" size="sm" class="text-[#7C0E44]" />
+                  <span class="text-xs font-bold text-[#7C0E44] uppercase tracking-wider">Still have questions?</span>
                 </div>
-                <h3 class="text-base sm:text-lg font-bold text-slate-900 m-0">
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">
                   RSLDC Nodal Support &amp; Technical Helpdesk
                 </h3>
-                <p class="text-xs sm:text-sm text-slate-600 m-0 leading-relaxed">
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                   Our technical support team is available Monday to Friday (9:30 AM – 6:00 PM) to assist you with portal procedures, scheme proposals, and credentials. Email us at <span class="font-medium text-slate-800">support@isms.rajasthan.gov.in</span>.
                 </p>
               </div>
@@ -420,14 +420,14 @@ export class HelpSupportComponent implements OnInit {
     {
       id: 'faq-lr-2',
       category: 'Login & Registration',
-      question: 'What is One-Time Registration (OTR)?',
-      answer: 'One-Time Registration (OTR) is the standardized statutory onboarding flow for Training Partners (TPs) and Project Implementation Agencies (PIAs) on ISMS 2.0. It captures verified organization credentials, authorized signatory details, banking information, and mandatory undertakings.',
+      question: 'What is Organization Registration Form?',
+      answer: 'Organization Registration Form is the standardized statutory onboarding flow for Training Partners (TPs) and Project Implementation Agencies (PIAs) on ISMS 2.0. It captures verified organization credentials, authorized signatory details, banking information, and mandatory undertakings.',
       isOpen: false
     },
     {
       id: 'faq-lr-3',
       category: 'Login & Registration',
-      question: 'Can I skip mandatory One Time Registration sections and complete them later?',
+      question: 'Can I skip mandatory Organization Registration Form sections and complete them later?',
       answer: 'No. To ensure compliance with RSLDC guidelines, ISMS 2.0 enforces strict sequential progression across the 4 registration steps: Organization Details (Step 1), Authorized Signatory (Step 2), Bank Details (Step 3), and Mandatory Undertakings (Step 4). You cannot advance to subsequent steps without completing all mandatory fields.',
       isOpen: false
     },
@@ -444,7 +444,7 @@ export class HelpSupportComponent implements OnInit {
       id: 'faq-ua-1',
       category: 'User Account',
       question: 'What personas and user roles exist in ISMS 2.0?',
-      answer: 'ISMS 2.0 supports dedicated role-based portals:\n• New User: Training partner applicants completing initial One-Time Registration (OTR).\n• Existing User (Training Partner): Approved organizations managing centers, batches, trainee attendance, and EOI proposals.\n• Aspirant: Candidates enrolling in skill programs, viewing course schedules, and tracking certifications.\n• Department Admin: RSLDC scrutiny officers evaluating proposals, sanction orders, IPAs, and batch approvals.\n• Super Admin: Portal administrators managing EOI configurations, dynamic forms, and masters.',
+      answer: 'ISMS 2.0 supports dedicated role-based portals:\n• New User: Training partner applicants completing initial Organization Registration Form.\n• Existing User (Training Partner): Approved organizations managing centers, batches, trainee attendance, and EOI proposals.\n• Aspirant: Candidates enrolling in skill programs, viewing course schedules, and tracking certifications.\n• Department Admin: RSLDC scrutiny officers evaluating proposals, sanction orders, IPAs, and batch approvals.\n• Super Admin: Portal administrators managing EOI configurations, dynamic forms, and masters.',
       isOpen: false
     },
     {
@@ -474,7 +474,7 @@ export class HelpSupportComponent implements OnInit {
       id: 'faq-sa-2',
       category: 'Schemes & Applications',
       question: 'How do I submit an Expression of Interest (EOI) proposal?',
-      answer: '1. Browse active schemes on the Active Schemes page (/tenders).\n2. Ensure your One-Time Registration (OTR) has been approved.\n3. Click the "View" button for your chosen scheme to inspect detailed guidelines, RFP documents, and EMD requirements.\n4. Click "Apply for EOI" to begin the proposal submission flow.\n5. Track proposal progress anytime on the EOI Status page (/tender-status).',
+      answer: '1. Browse active schemes on the Active Schemes page (/tenders).\n2. Ensure your Organization Registration Form has been approved.\n3. Click the "View" button for your chosen scheme to inspect detailed guidelines, RFP documents, and EMD requirements.\n4. Click "Apply for EOI" to begin the proposal submission flow.\n5. Track proposal progress anytime on the EOI Status page (/tender-status).',
       isOpen: false
     },
     {
@@ -503,7 +503,7 @@ export class HelpSupportComponent implements OnInit {
     {
       id: 'faq-dv-1',
       category: 'Documents & Verification',
-      question: 'What documents are required for One Time Registration onboarding and EOI applications?',
+      question: 'What documents are required for Organization Registration Form onboarding and EOI applications?',
       answer: 'Key statutory documents include:\n• Organization PAN Card (self-attested copy)\n• GST Registration Certificate\n• Certificate of Incorporation, Society, or Trust Registration\n• Authorized Person Board Resolution / Authorization Letter\n• Bank Account Details with Cancelled Cheque (IFSC verified)\n• CA-certified Audited Financial Statements and Turnover Certificates for the last 3 financial years\n• Notarized Affidavit for not being blacklisted by any Govt. / PSU entity.',
       isOpen: false
     },

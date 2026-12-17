@@ -21,39 +21,18 @@ const OTP_LENGTH = 6;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ModalComponent, ButtonComponent, OtpInputComponent],
   template: `
-    <app-modal [title]="title()" [subtitle]="challenge() ? 'Verify your identity to continue.' : subtitle()" size="sm" (close)="close.emit()">
+    <app-modal [title]="title()" [subtitle]="subtitle()" size="sm" (close)="close.emit()">
       <div class="text-xs space-y-4">
-        @if (order(); as o) {
-          <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-0.5">
-            <span class="block text-[11px] font-medium text-slate-500">Signing authority</span>
-            <span class="block text-[13px] font-semibold text-slate-900">{{ o.signer?.authorityName || o.signer?.name || '-' }}</span>
-            @if (o.signer?.authorityDesignation) {
-              <span class="block text-slate-600">{{ o.signer!.authorityDesignation }}</span>
-            }
-            <span class="block text-[11px] text-slate-500 tabular-nums">{{ o.orderNo }} &middot; version {{ o.version }}</span>
-          </div>
-        }
         @if (!challenge()) {
-          <div class="p-3.5 border-2 border-navy rounded-lg bg-slate-50 space-y-1">
-            <span class="block text-[13px] font-semibold text-slate-900">{{ order() ? 'Sign with OTP' : 'Publish with OTP' }}</span>
-            <span class="block text-slate-600 leading-relaxed">
-              @if (order()) {
-                An OTP will be sent to the mobile number in your profile. Signing puts your e-signature on every page of the
-                {{ orderTitle() }} only and makes it final (decisions lock).
-              } @else {
-                An OTP will be sent to the mobile number in your profile. Publishing releases the e-signed orders to the
-                applicants; they can then see their result and download their order.
-              }
-            </span>
-          </div>
+          <p class="text-[13px] text-slate-700">An OTP will be sent to your Aadhaar-registered mobile number.</p>
         } @else {
           <div class="space-y-2">
             <span class="block text-xs font-semibold text-slate-800">Enter OTP <span class="text-rose-600">*</span></span>
-            <p class="m-0 text-slate-600 leading-relaxed">
-              A {{ otpLength }}-digit OTP was sent to
-              <span class="masked-destination font-semibold text-slate-800">{{ challenge()!.mobileMasked }}</span>.
-            </p>
+            <p class="text-slate-600">Enter the {{ otpLength }}-digit OTP sent to your Aadhaar-registered mobile number.</p>
             <app-otp-input [length]="otpLength" [value]="otp()" (valueChange)="otp.set($event)" />
+            @if (challenge()?.tempOtp; as code) {
+              <p class="text-xs text-amber-700">Test system (no SMS gateway): the OTP is <strong class="tabular-nums">{{ code }}</strong>.</p>
+            }
             <div class="flex items-center justify-between text-[11px]">
               <button appButton variant="ghost" size="sm" type="button" [disabled]="busy() || wait() > 0" (click)="sendOtp()">
                 {{ wait() > 0 ? 'Resend OTP in ' + wait() + ' s' : 'Resend OTP' }}
@@ -62,7 +41,7 @@ const OTP_LENGTH = 6;
           </div>
         }
         @if (error()) {
-          <p class="m-0 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700" role="alert">{{ error() }}</p>
+          <p class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700" role="alert">{{ error() }}</p>
         }
       </div>
 
@@ -128,11 +107,33 @@ export class OrderEsignModalComponent {
         this.busy.set(false);
         this.otp.set('');
         this.challenge.set(c);
+        // Test systems only: the backend returns the code when no real SMS gateway is configured (null otherwise).
+        if (c.tempOtp) console.info(`[OTP] ${o ? 'E-sign' : 'Publish'} OTP for EOI ${this.eoiId()} (sent to ${c.mobileMasked}): ${c.tempOtp}`);
       },
       error: (e: unknown) => {
         this.busy.set(false);
         this.error.set(errorText(e, 'The OTP could not be sent. Please try again.'));
       }
+    });
+  }
+
+  /**
+   * Shows the e-signed PDF in the tab opened at the click (or a new one). Not tied to this dialog's lifetime: the
+   * dialog closes as soon as the order is signed, while the PDF is still downloading.
+   */
+  private showSignedPdf(tab: Window | null, orderId: number): void {
+    this.api.file(this.eoiId(), orderId, true).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        if (tab && !tab.closed) {
+          tab.opener = null;
+          tab.location.href = url;
+        } else {
+          window.open(url, '_blank', 'noopener');
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: () => tab?.close()
     });
   }
 
@@ -143,23 +144,27 @@ export class OrderEsignModalComponent {
     this.busy.set(true);
     this.error.set('');
     if (o) {
+      // Opened now, during the click, so the browser does not block it; it shows the signed PDF once it is ready.
+      const tab = window.open('', '_blank');
       this.api
         .eSignOrder(this.eoiId(), o.id, c.challengeId, this.otp())
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: order => {
             this.busy.set(false);
+            this.showSignedPdf(tab, order.id);
             this.signed.emit(order);
           },
           error: (e: unknown) => {
             this.busy.set(false);
+            tab?.close();
             this.error.set(errorText(e, 'The order could not be signed. Please try again.'));
           }
         });
       return;
     }
     this.api
-      .publish(this.eoiId(), c.challengeId, this.otp())
+      .publish(this.eoiId(), this.otp())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: result => {

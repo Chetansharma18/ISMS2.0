@@ -233,7 +233,7 @@ export function validateProposal(form: ProposalForm, complete: boolean): Proposa
 
   const p = form.projectAuthorizedPerson;
   if (toBool(p.sameAsOrganisation) === null) {
-    if (complete) c.add('projectAuthorizedPerson.sameAsOrganisation', 'Choose whether the project authorized person is the same as the One Time Registration one.');
+    if (complete) c.add('projectAuthorizedPerson.sameAsOrganisation', 'Choose whether the project authorized person is the same as the Organization Registration Form one.');
   } else if (p.sameAsOrganisation === false) {
     const P = 'projectAuthorizedPerson.';
     c.text(P + 'name', p.name, 'the name', 150);
@@ -410,8 +410,42 @@ export function plainText(v: string | null | undefined): string {
   return cleanText(v) ?? '-';
 }
 
+type OtrProfile = Record<string, Record<string, unknown> | undefined> | null | undefined;
+
+/** The OTR's authorized-person record in the application's profile copy. */
+function otrPersonRecord(profile: OtrProfile): Record<string, unknown> {
+  return profile?.['authorized-person'] ?? profile?.['authorizedPerson'] ?? profile?.['authorized_person'] ?? {};
+}
+
+/** The first non-empty text among the given keys of a record. */
+function pick(rec: Record<string, unknown>, ...keys: string[]): string | null {
+  for (const key of keys) {
+    const value = cleanText(rec[key]);
+    if (value) return value;
+  }
+  return null;
+}
+
 /** The organisation-level authorized person's name from the OTR copy in the application ('' when unknown). */
-export function otrPersonName(profile: Record<string, Record<string, unknown> | undefined> | null | undefined): string {
-  const rec: Record<string, unknown> = profile?.['authorized-person'] ?? profile?.['authorizedPerson'] ?? {};
-  return cleanText(rec['name']) ?? cleanText(rec['fullName']) ?? cleanText(rec['authorizedPersonName']) ?? '';
+export function otrPersonName(profile: OtrProfile): string {
+  const rec = otrPersonRecord(profile);
+  const full = [pick(rec, 'firstName', 'first_name'), pick(rec, 'lastName', 'last_name')].filter(Boolean).join(' ');
+  return pick(rec, 'name', 'fullName', 'authorizedPersonName') ?? (full || '');
+}
+
+/** The organisation-level authorized person (OTR) as label / value pairs; empty when the profile has none. */
+export function otrPersonDetails(profile: OtrProfile): { label: string; value: string; wide?: boolean }[] {
+  const rec = otrPersonRecord(profile);
+  const name = otrPersonName(profile);
+  if (!name) return [];
+  const items = [
+    { label: 'Name', value: name },
+    { label: 'Designation', value: pick(rec, 'designation') },
+    { label: 'Mobile No.', value: pick(rec, 'mobileNumber', 'mobile', 'mobileNo') },
+    { label: 'Email', value: pick(rec, 'emailAddress', 'email') },
+    { label: 'ID Proof Type', value: pick(rec, 'identityDocumentType', 'idProofType') },
+    { label: 'ID Number', value: pick(rec, 'identityDocumentNumber', 'idNumber') },
+    { label: 'Residence Address', value: pick(rec, 'residentialAddress', 'residenceAddress', 'address'), wide: true }
+  ];
+  return items.map(i => ({ ...i, value: i.value ?? '-' }));
 }

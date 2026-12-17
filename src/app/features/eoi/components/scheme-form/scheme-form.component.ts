@@ -8,6 +8,7 @@ import {
   PaymentSuccessModalComponent,
   type PaymentReceiptRow
 } from '../../../../shared';
+import { SkeletonComponent } from '../../../../shared';
 import { SchemeFormState } from './scheme-form.state';
 import { SchemeHeaderCardComponent } from './steps/scheme-header-card.component';
 import { Step1ProcessingFeeComponent } from './steps/step1-processing-fee.component';
@@ -24,7 +25,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
   selector: 'app-scheme-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [SkeletonComponent,
     ButtonComponent,
     PageHeaderComponent,
     PaymentSuccessModalComponent,
@@ -40,7 +41,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
   ],
   providers: [SchemeFormState],
   template: `
-    <div class="min-h-screen bg-white flex flex-col selection:bg-[#0B3D91] selection:text-white font-sans text-slate-800" >
+    <div class="min-h-screen bg-white flex flex-col selection:bg-[#7C0E44] selection:text-white font-sans text-slate-800" >
 
       <main class="flex-1 w-full px-4 sm:px-5 lg:px-6 pb-6">
 
@@ -68,13 +69,12 @@ export type { EoiDocumentItem } from './scheme-form.model';
         </div>
 
         @if (state.loading()) {
-          <div class="p-6 rounded-xl border border-[#E2E8F0] bg-white text-sm text-slate-500 flex items-center gap-2" role="status">
-            <span class="inline-block w-4 h-4 rounded-full border-2 border-slate-300 border-t-navy animate-spin" aria-hidden="true"></span>
-            Opening your application...
+          <div class="rounded-xl border border-[#EADCE2] bg-white p-5 sm:p-6">
+            <app-skeleton shape="form" [items]="6" label="Opening your application" />
           </div>
         } @else if (state.loadError() || !state.application()) {
           <div class="p-5 rounded-xl border border-rose-200 bg-rose-50 text-sm text-rose-700 space-y-3" role="alert">
-            <p class="m-0 font-semibold">{{ state.loadError() || 'Your application could not be opened.' }}</p>
+            <p class="font-semibold">{{ state.loadError() || 'Your application could not be opened.' }}</p>
             <button appButton variant="outline" size="sm" (click)="goBack()">Back to Active EOI</button>
           </div>
         } @else {
@@ -83,14 +83,14 @@ export type { EoiDocumentItem } from './scheme-form.model';
 
           <div class="pb-3.5 border-b border-[#E2E8F0] space-y-1">
             <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-[#0B3D91] text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
+              <span class="w-7 h-7 rounded-full bg-[#7C0E44] text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
                 {{ state.currentStep() }}
               </span>
-              <h2 class="text-base sm:text-[18px] font-bold text-[#0B3D91] m-0">
+              <h2 class="text-base sm:text-[18px] font-bold text-[#7C0E44]">
                 {{ stepTitle() }}
               </h2>
             </div>
-            <p class="text-xs sm:text-[13px] text-slate-500 pl-10 m-0">
+            <p class="text-xs sm:text-[13px] text-slate-500 pl-10">
               {{ stepSubtitle() }}
             </p>
           </div>

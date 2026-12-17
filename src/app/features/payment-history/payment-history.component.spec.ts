@@ -19,14 +19,11 @@ interface RecordedCall {
 }
 
 describe('PaymentHistoryComponent (backend transactions & permission-gated actions)', () => {
-  let prevUseMockData: boolean;
   let calls: RecordedCall[];
   let allowedMethods: Record<string, TableMethod[]>;
   let page1Items: any[];
 
   beforeEach(() => {
-    prevUseMockData = environment.useMockData ?? false;
-    environment.useMockData = false;
     calls = [];
     allowedMethods = {
       PaymentTransactions: ['GET', 'POST'],
@@ -68,7 +65,6 @@ describe('PaymentHistoryComponent (backend transactions & permission-gated actio
   });
 
   afterEach(() => {
-    environment.useMockData = prevUseMockData;
     TestBed.resetTestingModule();
   });
 

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { EXTERNAL_LEGAL_URL } from './core/layout/sidebar/sidebar-nav.config';
 
 export const routes: Routes = [
+  { path: 'zz-table-debug', loadComponent: () => import('./table-debug.component').then(m => m.TableDebugComponent) }, // TEMPORARY
   {
     path: '',
     loadComponent: () =>

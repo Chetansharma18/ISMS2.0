@@ -317,7 +317,7 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
                       [style.left.px]="pinLeft(ci)"
                       [style.right.px]="pinRight(last)"
                       [class.app-table-view-cell]="ci === 1 && columns.length > 2"
-                      (click)="ci === 1 && columns.length > 2 && openRowView($event)"
+                      (click)="ci === 1 && columns.length > 2 ? openRowView($event) : null"
                       [ngClass]="[
                         col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left',
                         !last ? 'border-r border-[#EADCE2]' : '',

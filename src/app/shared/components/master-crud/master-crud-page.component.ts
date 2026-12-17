@@ -18,7 +18,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Observable, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
+import { Observable, catchError, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
@@ -510,6 +510,7 @@ const ADD_FORM = '\u0000add';
                   <div class="flex items-center gap-2 h-9">
                     <app-switch
                       [checked]="!!formData[field.key]"
+                      [disabled]="isLocked(field)"
                       [label]="field.label"
                       (toggled)="formData[field.key] = $event"
                     />
@@ -520,6 +521,7 @@ const ADD_FORM = '\u0000add';
                   <input
                     appInput
                     type="date"
+                    [disabled]="isLocked(field)"
                     [attr.min]="field.minDate || null"
                     [attr.max]="field.maxDate || null"
                     [(ngModel)]="formData[field.key]"
@@ -533,6 +535,7 @@ const ADD_FORM = '\u0000add';
                     appInput
                     type="url"
                     inputmode="url"
+                    [disabled]="isLocked(field)"
                     [attr.maxlength]="field.maxLength || null"
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
@@ -550,6 +553,7 @@ const ADD_FORM = '\u0000add';
                     [fileDoc]="fileDocs[field.key] || null"
                     [serverUpload]="true"
                     [dropzoneStyle]="true"
+                    [disabled]="isLocked(field)"
                     [error]="fieldInvalid(field) ? fieldErrorMessage(field) : undefined"
                     (fileSelected)="selectFile(field, $event)"
                     (removeRequested)="clearFile(field)"
@@ -560,6 +564,7 @@ const ADD_FORM = '\u0000add';
                   <textarea
                     appInput
                     [rows]="field.rows || 3"
+                    [disabled]="isLocked(field)"
                     [attr.maxlength]="field.maxLength || null"
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
@@ -579,6 +584,7 @@ const ADD_FORM = '\u0000add';
                     [options]="resolveSelectOptions(field)"
                     [searchable]="true"
                     [(value)]="formData[field.key]"
+                    [disabled]="isLocked(field)"
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [invalid]="fieldInvalid(field)"
                     [edited]="isFieldEdited(field)"
@@ -591,6 +597,7 @@ const ADD_FORM = '\u0000add';
                     [options]="resolveSelectOptions(field)"
                     [searchable]="true"
                     [values]="valuesOf(field)"
+                    [disabled]="isLocked(field)"
                     [placeholder]="field.placeholder || ('Select ' + field.label)"
                     [summary]="getMultiselectLabel(field)"
                     [invalid]="fieldInvalid(field)"
@@ -604,6 +611,7 @@ const ADD_FORM = '\u0000add';
                   <input
                     appInput
                     type="number"
+                    [disabled]="isLocked(field)"
                     [min]="field.min ?? 0"
                     [max]="field.max ?? 9999999999"
                     [placeholder]="field.placeholder || ''"
@@ -658,6 +666,7 @@ const ADD_FORM = '\u0000add';
                     [attr.maxlength]="field.maxLength || null"
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
+                    [disabled]="isLocked(field)"
                     [invalid]="fieldInvalid(field)"
                     [class.is-edited]="isFieldEdited(field)"
                     [ngClass]="field.uppercase ? 'tabular-nums text-xs' : ''"
@@ -668,6 +677,8 @@ const ADD_FORM = '\u0000add';
 
               @if (field.type !== 'file' && fieldInvalid(field)) {
                 <div class="text-xs text-red-500 mt-1 font-medium">{{ fieldErrorMessage(field) }}</div>
+              } @else if (field.hint) {
+                <div class="text-[11px] text-slate-500 mt-1">{{ field.hint }}</div>
               }
             </div>
           }
@@ -754,6 +765,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   searchQuery = signal<string>('');
   showModal = signal<boolean>(false);
   editingId = signal<string | null>(null);
+
+  /** A field the backend marked read-only, or one set on Add only (`lockedOnEdit`) while editing: shown disabled. */
+  isLocked(field: MasterFieldConfig): boolean {
+    return !!field.readOnly || (!!field.lockedOnEdit && this.editingId() !== null);
+  }
   submitted = signal<boolean>(false);
   loading = signal<boolean>(false);
 
@@ -1323,16 +1339,28 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return this.formLoadingFor() === id;
   }
 
-  /** Reads the backend's form (config.addForm) with a loader on the button that asked for it, then opens it. */
+  /**
+   * Reads the backend's form with a loader on the button that asked for it, then opens it. Add reads
+   * config.addForm; Edit reads the record's own form (config.editForm, with its read-only fields) and falls back
+   * to config.addForm when the backend has none.
+   */
   private loadBackendForm(forId: string, open: (form: MasterAddForm | null) => void): void {
-    if (this.addFormLoading() || !this.config.addForm) return;
+    const addForm = this.config.addForm;
+    if (this.addFormLoading() || !addForm) return;
     this.addFormLoading.set(true);
     this.formLoadingFor.set(forId);
     const done = () => {
       this.addFormLoading.set(false);
       this.formLoadingFor.set(null);
     };
-    this.config.addForm().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const editForm = this.config.editForm;
+    const source$ = forId !== ADD_FORM && editForm
+      ? editForm(forId).pipe(
+          catchError(() => of(null)),
+          switchMap(form => (form ? of(form) : addForm()))
+        )
+      : addForm();
+    source$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: form => {
         done();
         open(form);
@@ -1420,7 +1448,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.backendForm.set(form);
     if (form) {
       // Prefilled with what View shows: the record's values, its link, and its stored file as the current file.
-      const record = item as Record<string, unknown>;
+      const record = { ...(item as Record<string, unknown>), ...(form.values ?? {}) };
       this.formData = recordFormValues(form.fields, form.defaults, record);
       for (const [key, url] of Object.entries(recordFileUrls(form.fields, record))) {
         this.fileDocs[key] = { fileName: fileNameOf(url), fileSize: 'Current file', uploadDate: '', status: 'uploaded', fileUrl: url };

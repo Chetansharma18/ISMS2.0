@@ -92,3 +92,38 @@ describe('toModuleFormSchema backend dropdown choices', () => {
     });
   });
 });
+
+describe('toModuleFormSchema: Edit form with read-only fields', () => {
+  // GET /api/roles/{id}/form: the name is read-only on Edit.
+  const roleEditForm = {
+    title: 'Edit Role',
+    submitAction: { method: 'PUT', url: '/api/roles/3', contentType: 'application/json' },
+    readOnlyFields: ['id', 'userCount'],
+    fields: [
+      { key: 'name', label: 'Role Name', type: 'text', required: true, readOnly: true, hint: 'The role name cannot be changed.' },
+      { key: 'roleType', label: 'Role Type', type: 'select', required: true, readOnly: false, options: [{ label: 'Public', value: 'Public' }] },
+      { key: 'description', label: 'Description', type: 'textarea', readOnly: false },
+      { key: 'isActive', label: 'Status', type: 'boolean', readOnly: false, defaultValue: true }
+    ],
+    values: { name: 'User', roleType: 'Public', description: 'Default role', isActive: false }
+  };
+
+  it('leaves read-only fields out of an Add form', () => {
+    expect(toModuleFormSchema(roleEditForm)!.fields.map(f => f.key)).toEqual(['roleType', 'description', 'isActive']);
+  });
+
+  it('keeps them as disabled fields on Edit, with the hint and the current values', () => {
+    const schema = toModuleFormSchema(roleEditForm, { keepReadOnly: true })!;
+    const name = schema.fields.find(f => f.key === 'name')!;
+    expect(name.readOnly).toBe(true);
+    expect(name.hint).toBe('The role name cannot be changed.');
+    expect(schema.fields.find(f => f.key === 'roleType')!.readOnly).toBeUndefined();
+    expect(schema.values).toEqual({ name: 'User', roleType: 'Public', description: 'Default role', isActive: false });
+  });
+
+  it('never sends a read-only field, even when its value was changed', () => {
+    const schema = toModuleFormSchema(roleEditForm, { keepReadOnly: true })!;
+    const body = toModuleFormBody(schema, { name: 'User1', roleType: 'Public', description: 'x', isActive: false });
+    expect(body).toEqual({ roleType: 'Public', description: 'x', isActive: false });
+  });
+});

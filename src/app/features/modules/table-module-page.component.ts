@@ -37,7 +37,7 @@ import { FormFileUploadComponent } from '../../shared/components/form-controls/f
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
 import { TableSkeletonComponent } from '../../shared/components/table-skeleton/table-skeleton.component';
 import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
-import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
+import { ModuleFormSchema, toModuleFormBody, toModuleFormSchema } from './module-form.util';
 import { TableMetadataService } from '../../core/permissions/table-metadata.service';
 import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.service';
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
@@ -2034,6 +2034,7 @@ export class TableModulePageComponent {
       reloadAfterSave: true,
       fields,
       addForm: this.addFormLoader(path, createAction ?? null),
+      editForm: this.editFormLoader(path, createAction ?? null),
       createDefaults: () => moduleDefaults(shape),
       buildPayload: (form: Record<string, unknown>) =>
         Object.fromEntries(shape.fields.map(f => [f.key, form[f.key]])) as Partial<ModuleItem>,
@@ -2088,23 +2089,51 @@ export class TableModulePageComponent {
       return this.http.call<unknown>({ method: 'GET', url: `${path}/form` }, { flags: { skipErrorToast: true } }).pipe(
         map(res => toModuleFormSchema(res)),
         map(schema => {
-          cached = schema
-            ? {
-                title: schema.title,
-                fields: schema.fields,
-                defaults: schema.defaults,
-                submit: (values, target) => {
-                  const action = target ?? schema.submitAction ?? createAction;
-                  const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
-                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
-                }
-              }
-            : null;
+          cached = schema ? this.toMasterForm(schema, path, createAction) : null;
           return cached;
         }),
         // Not cached: a failed read is tried again on the next Add.
         catchError(() => of(null))
       );
+    };
+  }
+
+  /**
+   * A record's Edit form from GET `path/{id}/form` (e.g. /api/roles/5/form): like the Add form, plus the fields the
+   * caller may not change (shown disabled, e.g. the role name) and the record's current values. Read on every Edit;
+   * once a table answers that it has none, its Add form is used for Edit without asking again.
+   */
+  private editFormLoader(path: string, createAction: ApiAction | null): (id: string) => Observable<MasterAddForm | null> {
+    let unsupported = false;
+    return id => {
+      if (unsupported) return of(null);
+      const url = `${path}/${encodeURIComponent(id)}/form`;
+      return this.http.call<unknown>({ method: 'GET', url }, { flags: { skipErrorToast: true } }).pipe(
+        map(res => toModuleFormSchema(res, { keepReadOnly: true })),
+        map(schema => {
+          if (!schema) unsupported = true;
+          return schema ? this.toMasterForm(schema, path, createAction) : null;
+        }),
+        catchError((err: unknown) => {
+          const status = (err as { status?: number } | null)?.status;
+          if (status === 404 || status === 405) unsupported = true;
+          return of(null);
+        })
+      );
+    };
+  }
+
+  private toMasterForm(schema: ModuleFormSchema, path: string, createAction: ApiAction | null): MasterAddForm {
+    return {
+      title: schema.title,
+      fields: schema.fields,
+      defaults: schema.defaults,
+      values: schema.values,
+      submit: (values, target) => {
+        const action = target ?? schema.submitAction ?? createAction;
+        const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
+        return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
+      }
     };
   }
 

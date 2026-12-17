@@ -11,9 +11,77 @@ import {
   toDepartmentUserRow,
   toOicFormOptions,
   toOicRequest,
+  lookupAction,
+  ssoView,
+  toCreateRequest,
   toUserLookup,
   upsertOic
 } from './department-user.util';
+
+describe('department user: Rajasthan SSO details of a new user', () => {
+  it('shows the SSO details (view only) and allows the add', () => {
+    const u = toUserLookup({
+      exists: false, ssoid: 'NEW.ONE', ssoStatus: 'Found', ssoMessage: 'Details fetched from Rajasthan SSO.', canAdd: true,
+      ssoProfile: { ssoid: 'NEW.ONE', name: 'Officer 1', designation: 'Scheme OIC', officialEmail: 'o1@example.org', city: 'Jaipur' }
+    });
+    expect(ssoView(u)).toBe('details');
+    expect(u.ssoProfile?.name).toBe('Officer 1');
+    expect(lookupAction(u)).toBe('add-pending');
+  });
+
+  it('still allows the add when SSO has no such SSO ID', () => {
+    const u = toUserLookup({ exists: false, ssoid: 'TYPO.ONE', ssoStatus: 'NotFound', ssoMessage: 'No account.', canAdd: true });
+    expect(ssoView(u)).toBe('not-found');
+    expect(lookupAction(u)).toBe('add-pending');
+  });
+
+  it('warns but still allows the add when SSO could not be asked', () => {
+    for (const ssoStatus of ['SessionExpired', 'NoSession', 'Unavailable', 'NotConfigured']) {
+      const u = toUserLookup({ exists: false, ssoid: 'NEW.ONE', ssoStatus, ssoMessage: 'x', canAdd: true });
+      expect(ssoView(u)).toBe('warning');
+      expect(lookupAction(u)).toBe('add-pending');
+    }
+  });
+
+  it('does not show an SSO block for a person already in ISMS', () => {
+    expect(ssoView(toUserLookup({ exists: true, userId: 5, ssoid: 'A.B' }))).toBeNull();
+  });
+});
+
+describe('department user: add by SSO ID', () => {
+  const roles = [{ id: 1001, name: 'admin' }];
+
+  it('reads a person who has not signed in yet and needs a role to be added', () => {
+    const u = toUserLookup({ exists: false, userId: null, ssoid: 'NEW.ONE', roles: [], departmentUserId: null, assignableRoles: roles });
+    expect(u.exists).toBe(false);
+    expect(lookupAction(u)).toBe('add-pending');
+    expect(u.assignableRoles).toEqual(roles);
+    expect(toCreateRequest(u, '')).toEqual({ error: expect.any(String) });
+    expect(toCreateRequest(u, '1001')).toEqual({ ssoId: 'NEW.ONE', roleId: 1001, isActive: true });
+  });
+
+  it('adds a person already in ISMS with or without a role', () => {
+    const u = toUserLookup({ exists: true, userId: 1005, ssoid: 'OFFICER.ONE', name: 'Officer 1', roles: ['User'], departmentUserId: null });
+    expect(lookupAction(u)).toBe('add-existing');
+    expect(toCreateRequest(u, '')).toEqual({ ssoId: 'OFFICER.ONE', roleId: null, isActive: true });
+  });
+
+  it('opens an already added person, also a pending one', () => {
+    const u = toUserLookup({
+      exists: false, ssoid: 'NEW.ONE', departmentUserId: 4, departmentUserActive: false, departmentUserStatus: 'Pending',
+      departmentUserRole: { id: 1001, name: 'admin' }
+    });
+    expect(lookupAction(u)).toBe('open');
+    expect(u.departmentUserStatus).toBe('Pending');
+    expect(u.departmentUserRole).toEqual({ id: 1001, name: 'admin' });
+  });
+
+  it('marks a record without a portal user as pending', () => {
+    expect(toDepartmentUserRow({ id: 2, userId: null, ssoid: 'NEW.ONE', isActive: false, role: { id: 1001, name: 'admin' } }, 0).status).toBe('Pending');
+    expect(toDepartmentUserDetail({ id: 2, userId: 1005, isActive: false }).status).toBe('Inactive');
+    expect(toDepartmentUserDetail({ id: 2, userId: 1005, status: 'Active' }).status).toBe('Active');
+  });
+});
 
 const OIC = {
   id: 7, departmentUserId: 3, designation: { id: 1, name: 'Scheme OIC' }, oicName: 'Officer 1', officeMobile: '9876543210',
@@ -55,18 +123,17 @@ describe('department user util', () => {
     expect(blocksOf(OPTIONS, '')).toEqual([]);
   });
 
-  it('checks the form like the backend', () => {
-    expect(oicFormErrors(emptyOicForm())).toMatchObject({ oicName: expect.any(String), schemeId: expect.any(String) });
-    const bad = { ...emptyOicForm('Officer 1'), districtId: '5', officeMobile: '12345', officeEmail: 'x@' };
-    expect(Object.keys(oicFormErrors(bad)).sort()).toEqual(['officeEmail', 'officeMobile']);
-    expect(oicFormErrors({ ...emptyOicForm('Officer 1'), schemeId: '2' })).toEqual({});
+  it('only asks what the officer is in charge of', () => {
+    expect(Object.keys(oicFormErrors(emptyOicForm()))).toEqual(['schemeId']);
+    expect(oicFormErrors({ ...emptyOicForm(), districtId: '5' })).toEqual({});
+    expect(oicFormErrors({ ...emptyOicForm(), schemeId: '2' })).toEqual({});
   });
-
   it('round-trips a mapping through the form into the request', () => {
     const o = toDepartmentUserDetail({ oicDetails: [OIC] }).oicDetails[0];
     const values = oicFormFrom(o);
-    expect(values).toMatchObject({ designationId: '1', schemeId: '2', stateId: '1', districtId: '5', blockId: '9' });
-    expect(toOicRequest({ ...values, office: '  ' })).toMatchObject({ designationId: 1, schemeId: 2, blockId: 9, office: null, isActive: true });
+    expect(values).toEqual({ schemeId: '2', stateId: '1', districtId: '5', blockId: '9', isActive: true });
+    // The officer's own details are not sent: the backend keeps what is saved.
+    expect(toOicRequest(values)).toEqual({ schemeId: 2, stateId: 1, districtId: 5, blockId: 9, isActive: true });
     expect(locationText(o)).toBe('Jaipur / Sanganer');
     expect(locationText({ ...o, block: null, district: null })).toBe('Rajasthan');
   });

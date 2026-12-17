@@ -225,6 +225,7 @@ export function detailToForm(detail: EoiDetail): EoiFormData {
     eoiDurationUnit: 'Years',
     eoiCategory: labelText(detail.eoiCategory),
     description: detail.description ?? '',
+    financialYear: detail.financialYear ?? '',
     emdFee: formatInr(detail.emdFee),
     processFee: formatInr(detail.processFee),
     isFeeExempted: detail.isFeeExempted,
@@ -304,8 +305,20 @@ export function schemeCategoriesOf(
 }
 
 /**
- * The body of POST / PUT /eoi/configurations from the form: scheme and EOI category by id, ISO dates, fees as
- * numbers, documents and annexures linked to their Doc / Annexure Master entries, and the custom fields.
+ * The Scheme Finance (Finance Master) of the form's scheme and financial year: its EMD and processing fee fill the EOI
+ * form. Null when either is not chosen yet or Finance Master has none for them (the form then asks to add one).
+ */
+export function schemeFinanceFor(options: EoiFormOptions | null, schemeName: string, financialYear: string | null | undefined) {
+  const scheme = findScheme(options, schemeName);
+  const year = (financialYear ?? '').trim();
+  if (!scheme || !year) return null;
+  return (options?.schemeFinances ?? []).find(f => f.schemeId === scheme.id && f.financialYear === year) ?? null;
+}
+
+/**
+ * The body of POST / PUT /eoi/configurations from the form: scheme and EOI category by id, ISO dates, the financial
+ * year (the backend takes the EMD and processing fee from its Scheme Finance), documents and annexures linked to their
+ * Doc / Annexure Master entries, and the custom fields.
  */
 export function formToRequest(
   form: EoiFormData,
@@ -316,7 +329,6 @@ export function formToRequest(
   const scheme = findScheme(options, form.scheme);
   const category = options?.eoiCategories.find(c => sameName(c.name, form.eoiCategory ?? ''));
   const duration = Number.parseInt(form.eoiDurationValue, 10);
-  const fee = (v: string) => (String(v ?? '').trim() === '' ? null : parseFeeNumber(v));
   return {
     refNo: (form.refNo ?? '').trim(),
     schemeId: scheme?.id ?? null,
@@ -326,8 +338,7 @@ export function formToRequest(
     publishedDate: toIsoDay(form.publishedDate),
     closingDate: toIsoDay(form.submissionDate),
     durationYears: Number.isFinite(duration) ? duration : null,
-    emdFee: form.isFeeExempted ? 0 : fee(form.emdFee),
-    processFee: form.isFeeExempted ? 0 : fee(form.processFee),
+    financialYear: (form.financialYear ?? '').trim() || null,
     isFeeExempted: !!form.isFeeExempted,
     saveAsDraft,
     requiredDocuments: [

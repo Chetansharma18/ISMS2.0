@@ -56,7 +56,8 @@ import { otrPersonName } from '../proposal-details.util';
           </button>
         </div>
         <div class="p-4 sm:p-5">
-          <app-proposal-details-view [details]="state.application()?.proposalDetails" [otrPersonName]="otrPersonName()" />
+          <app-proposal-details-view [details]="state.application()?.proposalDetails" [otrPersonName]="otrPersonName()"
+            (openProof)="state.viewProposalFile($event)" />
         </div>
       </section>
 

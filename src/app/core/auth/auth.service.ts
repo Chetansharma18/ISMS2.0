@@ -14,7 +14,7 @@ export interface SessionRoles {
   roles: BackendRoleSummary[];
   activeRoleId: number | null;
 }
-import { humanizeRoleName, landingRouteFor, toPortalRole } from './sso-session.util';
+import { humanizeRoleName, toPortalRole } from './sso-session.util';
 
 /** Where a real sign-in lands when the backend menu has no item for the role. */
 const NO_MENU_LANDING = '/profile';
@@ -178,13 +178,20 @@ export class AuthService {
 
   /** "Login" on the landing page. A user who is still signed in goes straight back into the portal. */
   triggerSsoRedirect(): void {
-    const user = this.currentUser();
-    if (user) {
-      const home = landingRouteFor(user.role);
-      void this.router.navigate([home.path], home.queryParams ? { queryParams: home.queryParams } : {});
+    if (this.currentUser()) {
+      this.openFirstPermittedScreen();
       return;
     }
     this.isRedirecting.set(true);
+  }
+
+  /**
+   * The first screen of the user's permission-driven menu (backend menu order), or the profile when the role has no
+   * menu item. Same rule as after a sign-in; no role is tied to a fixed screen.
+   */
+  private openFirstPermittedScreen(): void {
+    const go = () => void this.router.navigateByUrl(this.tableAccess.firstPermittedRoute() ?? NO_MENU_LANDING);
+    this.tableAccess.ensureLoaded().subscribe({ next: go, error: go });
   }
 
   closeSsoRedirect(): void {

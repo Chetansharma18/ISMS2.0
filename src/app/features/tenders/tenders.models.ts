@@ -108,6 +108,8 @@ export interface EoiFormData {
   eoiDurationUnit: EoiDurationUnit;
   eoiCategory: string;
   description: string;
+  /** "2026-27": the EMD and processing fee below are filled from its Scheme Finance and cannot be typed. */
+  financialYear?: string;
   emdFee: string;
   processFee: string;
   attachments: EoiAttachment[];

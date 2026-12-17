@@ -11,7 +11,7 @@ import { Step1OrgDetails, OfficerInCharge, Step3AuthorizedPerson, Step4BankDetai
 import { MemoryStoreService } from '../../../../core/services/memory-store.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PortalNotificationService } from '../../../../core/services/portal-notification.service';
-import { formatDateTime, formatInr } from '../../../../shared/utils';
+import { formatDateTime, formatInr, scrollPageToTop } from '../../../../shared/utils';
 import { StepperStep } from '../../../../shared/components/stepper/stepper.component';
 import { EoiApplyService } from './eoi-apply.service';
 import { EoiAnswerValue, EoiApplication, EoiApplyDocument, EoiCustomField, EoiPaymentFee } from './eoi-apply.model';
@@ -19,6 +19,7 @@ import {
   NoticeHeader,
   PaymentReturn,
   answerErrors,
+  completedApplySteps,
   errorText,
   initialAnswers,
   noticeHeader,
@@ -189,12 +190,8 @@ export class SchemeFormState {
     { label: 'Submission Receipt' }
   ]);
 
-  readonly completedWizardSteps = computed(() => {
-    const done: number[] = [];
-    if (this.procFeePaid()) done.push(this.stepIndexProcFee());
-    if (this.submitted()) done.push(this.stepIndexEmd(), this.stepIndexReceipts());
-    return done;
-  });
+  /** From the backend's step status and fees, not from the step the applicant is on. */
+  readonly completedWizardSteps = computed(() => completedApplySteps(this.application()));
 
   // ---- Fees (RPP) -----------------------------------------------------------------------------
 
@@ -313,7 +310,7 @@ export class SchemeFormState {
   goToStep(step: number): void {
     if (step < 1 || step > this.wizardSteps().length) return;
     this.currentStep.set(step);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
   }
 
   /** The profile is locked to the OTR, so leaving the step saves nothing. */
@@ -364,6 +361,66 @@ export class SchemeFormState {
   removeProposalRow(list: ProposalRowList, index: number): void {
     this.proposal.update(p => ({ ...p, [list]: (p[list] as object[]).filter((_, i) => i !== index) }));
     this.proposalErrors.update(e => withoutListErrors(e, list));
+  }
+
+  /** The placement row whose proof is being uploaded (index), for the button's loader. */
+  readonly uploadingProof = signal<number | null>(null);
+
+  /** Uploads the supporting proof of a training & placement row; its id is kept in the row and saved with the form. */
+  uploadPlacementProof(index: number, file: File): void {
+    const app = this.application();
+    if (!app || this.uploadingProof() !== null) return;
+    const path = `trainingPlacements[${index}].proofDocumentId`;
+    this.uploadingProof.set(index);
+    this.api
+      .uploadProposalFile(app.id, file, `Placement proof, row ${index + 1}`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: saved => {
+          this.uploadingProof.set(null);
+          this.proposal.update(p => ({
+            ...p,
+            trainingPlacements: p.trainingPlacements.map((row, i) =>
+              i === index ? { ...row, proofDocumentId: saved.documentId, proofFileName: saved.fileName } : row)
+          }));
+          this.clearProposalError(path);
+        },
+        error: (error: unknown) => {
+          this.uploadingProof.set(null);
+          this.proposalErrors.update(e => ({ ...e, [path]: errorText(error, 'The file could not be uploaded.') }));
+        }
+      });
+  }
+
+  removePlacementProof(index: number): void {
+    this.proposal.update(p => ({
+      ...p,
+      trainingPlacements: p.trainingPlacements.map((row, i) => (i === index ? { ...row, proofDocumentId: null, proofFileName: null } : row))
+    }));
+  }
+
+  /** A file of the EOI Form by its document id (the Preview's proof links). */
+  viewProposalFile(documentId: number): void {
+    const app = this.application();
+    if (!app) return;
+    this.api
+      .documentBlob(app.id, documentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: blob => this.openBlob(blob), error: () => this.notifications?.error('The file could not be opened.') });
+  }
+
+  viewPlacementProof(index: number): void {
+    const app = this.application();
+    const docId = this.proposal().trainingPlacements[index]?.proofDocumentId;
+    if (!app || !docId) return;
+    this.api
+      .documentBlob(app.id, docId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: blob => this.openBlob(blob),
+        error: (error: unknown) =>
+          this.proposalErrors.update(e => ({ ...e, [`trainingPlacements[${index}].proofDocumentId`]: errorText(error, 'The file could not be opened.') }))
+      });
   }
 
   private clearProposalError(path: string): void {

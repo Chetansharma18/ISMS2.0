@@ -138,12 +138,11 @@ export class AppComponent {
   isHelpSupportRoute = signal<boolean>(this.getInitialRoute().isHelpSupport);
   isMobileSidebarOpen = signal<boolean>(false);
 
-  readonly showHeader = () => {
-    return !this.isHelpSupportRoute();
-  };
+  // Help & Support is a normal portal page: the header always, and the sidebar for a signed-in user.
+  readonly showHeader = () => true;
 
   readonly showSidebar = () => {
-    return !!this.authService.currentUser() && !this.isLandingRoute() && !this.isSsoRoute() && !this.isHelpSupportRoute();
+    return !!this.authService.currentUser() && !this.isLandingRoute() && !this.isSsoRoute();
   };
 
   constructor() {

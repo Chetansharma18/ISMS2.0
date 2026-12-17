@@ -2172,3 +2172,46 @@ app-loader.loader-inverse {
     height: 38px;
   }
 }
+
+/* app-table: the second column opens the record like the row's View (eye) button does (TableComponent.openRowView).
+   Styled only on rows that have a View button, so other tables keep plain text: navy at rest, underlined on hover.
+   Outside @layer on purpose, so the navy wins over a screen's text-colour class on the cell (e.g. text-slate-800). */
+/* app-table: pinned columns while the table scrolls sideways (TableComponent.pins): S. No. + the second column on the
+   left, the Action column on the right. They take the row's background (white, blush on hover, a screen's row colour),
+   draw their divider as a shadow (collapsed borders do not move with sticky cells), and add a soft shadow on the inner
+   edge while columns are scrolled under them. */
+.app-pin {
+  position: sticky;
+  z-index: 2;
+  background-color: inherit;
+}
+th.app-pin {
+  z-index: 3;
+}
+.app-pin-edge-left {
+  box-shadow: inset -1px 0 0 #EADCE2;
+}
+.app-pin-edge-right {
+  box-shadow: inset 1px 0 0 #EADCE2;
+}
+.app-pin-edge-left.app-pin-shadow {
+  box-shadow: inset -1px 0 0 #EADCE2, 6px 0 8px -6px rgba(37, 33, 42, 0.28);
+}
+.app-pin-edge-right.app-pin-shadow {
+  box-shadow: inset 1px 0 0 #EADCE2, -6px 0 8px -6px rgba(37, 33, 42, 0.28);
+}
+
+/* app-table: a column of short values stays on one line, including a value with a badge laid out in a wrapping flex
+   row ("v2 [Current]"), which would otherwise drop the badge under the value when the column is narrow. */
+td.app-cell-oneline .flex-wrap {
+  flex-wrap: nowrap;
+}
+
+tr:has(app-icon[data-icon="eye"]) > td.app-table-view-cell {
+  cursor: pointer;
+  color: var(--color-navy);
+}
+tr:has(app-icon[data-icon="eye"]) > td.app-table-view-cell:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -1,5 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { catchError, map, of } from 'rxjs';
+import { catchError, map, of, timeout } from 'rxjs';
+
+/** The landing page gives up on the tenders after this and offers "Try Again" (the API's own limit is longer). */
+export const PUBLIC_LOAD_TIMEOUT_MS = 15_000;
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { toPaginated } from '../../../core/http/response-adapter';
@@ -141,6 +144,7 @@ export class PublicTenderService {
         flags: { skipErrorToast: true }
       })
       .pipe(
+        timeout({ first: PUBLIC_LOAD_TIMEOUT_MS }),
         map(res => toPaginated<EoiOpenNotice>(res).items.map(mapNoticeToPublicTender)),
         catchError(() => {
           this.error.set('Unable to load tenders.');

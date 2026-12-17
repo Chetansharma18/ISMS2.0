@@ -16,7 +16,8 @@ import {
   InputDirective,
   LoaderComponent,
   StepperComponent,
-  StepperStep
+  StepperStep,
+  scrollPageToTop
 } from '../../shared';
 import {
   OTR_GENERAL_ERRORS,
@@ -178,6 +179,7 @@ const STEP_PERMISSION_TABLE: Record<string, string> = {
               [steps]="stepperSteps()"
               [currentStep]="activeStep()"
               [completedSteps]="completedSteps()"
+              [positionCompletes]="false"
               (stepClick)="goToStep($event)"
             />
           </div>
@@ -478,8 +480,13 @@ export class RegistrationShellComponent implements OnInit {
   readonly completedSteps = computed(() => {
     const form = this.form();
     if (!form) return [];
-    const saved = savedStepNumbers(form, this.records());
-    return this.readOnly() ? [...saved, form.steps[form.steps.length - 1].number] : saved;
+    // A step is done when the backend holds its record and it has no open error messages.
+    const errors = this.errors();
+    const saved = savedStepNumbers(form, this.records()).filter(n => {
+      const key = form.steps.find(s => s.number === n)?.key;
+      return !key || Object.keys(errors[key] ?? {}).length === 0;
+    });
+    return this.isSubmittedState() ? [...saved, form.steps[form.steps.length - 1].number] : saved;
   });
   readonly activeStepDef = computed(() => this.form()?.steps.find(s => s.number === this.activeStep()));
   readonly activeValues = computed(() => {
@@ -981,13 +988,7 @@ export class RegistrationShellComponent implements OnInit {
   }
 
   private scrollToTop(): void {
-    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-      try {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } catch {
-        /* not available (tests) */
-      }
-    }
+    scrollPageToTop();
   }
 
   private valuesFrom(form: OtrFormDef, records: OtrRecords): Record<string, OtrStepValues> {

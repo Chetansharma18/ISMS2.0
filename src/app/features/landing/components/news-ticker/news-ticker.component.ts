@@ -3,10 +3,13 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { timeout } from 'rxjs';
+import { PUBLIC_LOAD_TIMEOUT_MS } from '../../services/public-tender.service';
 import { API_ENDPOINTS, buildApiUrl } from '../../../../core/config/api.config';
 import { HttpService } from '../../../../core/http/http.service';
 import { ApiActions, actionEndpoint, listActionsOf, recordActionsOf } from '../../../../core/http/api-actions';
@@ -72,8 +75,14 @@ function extractFileName(raw: unknown): string | undefined {
 
         <!-- Continuous Sliding Announcements -->
         @if (announcements().length > 0) {
-          <div class="ticker-viewport flex-1 min-w-0 overflow-hidden h-full flex items-center">
-            <div class="ticker-track flex whitespace-nowrap items-center">
+          <div
+            class="ticker-viewport flex-1 min-w-0 overflow-hidden h-full flex items-center"
+            (mouseenter)="hovering.set(true)"
+            (mouseleave)="hovering.set(false)"
+            (focusin)="onFocusIn($event)"
+            (focusout)="keyboardFocus.set(false)"
+          >
+            <div class="ticker-track flex whitespace-nowrap items-center" [class.ticker-paused]="paused()">
               @for (isDuplicate of [false, true]; track isDuplicate) {
                 <div class="flex items-center" [attr.aria-hidden]="isDuplicate ? 'true' : null">
                   @for (item of announcements(); track item.id) {
@@ -100,6 +109,19 @@ function extractFileName(raw: unknown): string | undefined {
               }
             </div>
           </div>
+        } @else if (loading()) {
+          <div class="flex-1 flex items-center gap-3" aria-busy="true" aria-label="Loading the latest news">
+            <span class="h-3 w-24 rounded bg-white/20 animate-pulse"></span>
+            <span class="h-3 w-full max-w-md rounded bg-white/15 animate-pulse"></span>
+          </div>
+        } @else if (failed()) {
+          <p class="flex-1 flex items-center gap-3 text-[13px] sm:text-[14px] text-white/85 font-normal" role="status">
+            <span>News is not available right now.</span>
+            <!-- ui-guard-allow: inline retry link on the dark ticker bar -->
+            <button type="button" class="text-[#FCD34D] underline underline-offset-4 bg-transparent border-0 p-0 cursor-pointer" (click)="loadNews()">
+              Try again
+            </button>
+          </p>
         } @else {
           <p class="flex-1 text-[13px] sm:text-[14px] text-white/85 font-normal">
             No new announcements at present.
@@ -157,8 +179,9 @@ function extractFileName(raw: unknown): string | undefined {
       will-change: transform;
     }
 
-    .ticker-viewport:hover .ticker-track,
-    .ticker-viewport:focus-within .ticker-track {
+    /* Paused by state (hover, keyboard focus, open news), not :focus-within: a clicked item keeps focus after its
+       popup closes, which would leave the ticker stopped. */
+    .ticker-track.ticker-paused {
       animation-play-state: paused;
     }
   `]
@@ -169,20 +192,35 @@ export class NewsTickerComponent implements OnInit {
 
   readonly announcements = signal<AnnouncementItem[]>([]);
   readonly selectedAnnouncement = signal<AnnouncementItem | null>(null);
+  readonly loading = signal(true);
+  readonly failed = signal(false);
+  /** The ticker stops while the pointer is on it, while a keyboard user is on one of its items, and while a news item is open. */
+  readonly hovering = signal(false);
+  readonly keyboardFocus = signal(false);
+  readonly paused = computed(() => this.hovering() || this.keyboardFocus() || !!this.selectedAnnouncement());
+
+  /** Only keyboard focus pauses (Tab); the focus a mouse click leaves behind does not. */
+  onFocusIn(event: FocusEvent): void {
+    const target = event.target as HTMLElement | null;
+    this.keyboardFocus.set(!!target?.matches?.(':focus-visible'));
+  }
 
   ngOnInit(): void {
     this.loadNews();
   }
 
-  private loadNews(): void {
+  loadNews(): void {
+    this.loading.set(true);
+    this.failed.set(false);
     this.http
       .call<unknown>(API_ENDPOINTS.NEWS.LIST, {
         params: { page: 1, pageSize: 10, attachmenturl: true },
         flags: { skipErrorToast: true }
       })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(timeout({ first: PUBLIC_LOAD_TIMEOUT_MS }), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: res => {
+          this.loading.set(false);
           const root = res && typeof res === 'object' ? (res as Record<string, unknown>) : {};
           const rawItems = Array.isArray(root['items']) ? root['items'] : Array.isArray(res) ? res : [];
           // Actions come per item, or once for the list as templates ("/api/news/{id}").
@@ -211,6 +249,8 @@ export class NewsTickerComponent implements OnInit {
           this.announcements.set(mapped);
         },
         error: () => {
+          this.loading.set(false);
+          this.failed.set(true);
           this.announcements.set([]);
         }
       });

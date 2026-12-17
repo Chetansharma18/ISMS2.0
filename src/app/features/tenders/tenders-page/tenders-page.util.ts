@@ -589,6 +589,13 @@ export interface EoiValidationOptions {
   keptDates?: { publishedDate: string; submissionDate: string } | null;
   maxDurationYears?: number;
   maxSubmissionDays?: number;
+  /** Finance Master has no Scheme Finance for the chosen scheme and financial year (the backend checks again). */
+  financeMissing?: boolean;
+}
+
+/** The message shown when the scheme has no Scheme Finance for the chosen financial year. */
+export function financeMissingMessage(scheme: string, financialYear: string): string {
+  return `${scheme} has no Scheme Finance for ${financialYear}. Add it in Finance Master (Scheme Finance) first.`;
 }
 
 export interface EoiValidationResult {
@@ -681,26 +688,11 @@ export function validateEoiFormComplete(
     errors['description'] = descErr;
   }
 
-  // 9. EMD Fee
-  const emdErr = validateFee(
-    d.emdFee,
-    'EMD Fee',
-    null,
-    d.isFeeExempted
-  );
-  if (emdErr) {
-    errors['emdFee'] = emdErr;
-  }
-
-  // 10. Process Fee
-  const procErr = validateFee(
-    d.processFee,
-    'Process Fee',
-    null,
-    d.isFeeExempted
-  );
-  if (procErr) {
-    errors['processFee'] = procErr;
+  // 9. Financial Year: its Scheme Finance gives the EMD and processing fee (not typed on the EOI).
+  if (!(d.financialYear ?? '').trim()) {
+    errors['financialYear'] = 'Please select the financial year.';
+  } else if (options?.financeMissing) {
+    errors['financialYear'] = financeMissingMessage(d.scheme, d.financialYear!);
   }
 
   // 11. Documents

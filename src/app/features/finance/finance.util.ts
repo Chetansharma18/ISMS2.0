@@ -1,51 +1,32 @@
-import type { BadgeVariant } from '../../shared/components/table/table.types';
 import type { ApiLinks, FormField } from '../orders/order-api';
 
 /*
- * Finance Master (backend Features/Finance, /api/finance): Scheme Finance and Course Finance are versioned records
- * (Draft -> Approved -> Superseded). Lists send one row per scheme / course (the version in force, else the draft),
- * `availableFilters` and `actions`; every row sends the actions the caller may take now (edit / delete / approve with
- * If-Match, revise, history, pending = the revision draft waiting for approval).
+ * Finance Master (backend Features/Finance, /api/finance): plain save and edit, no draft or approval.
+ * - Scheme Finance: one row per scheme and financial year (EMD, processing fee, budget, what IPAs used, remaining).
+ * - Course Finance: one row per course (batch size, class fee C, hostel fee H).
+ * Lists send `availableFilters` and `actions`; every row sends the actions the caller may take (view, edit with If-Match).
+ * Permissions: tables FinanceSchemes / FinanceCourses, GET view, POST add, PUT edit.
  */
 
 export type FinanceType = 'scheme' | 'course';
-export type FinanceTab = 'schemes' | 'courses' | 'approvals';
+export type FinanceTab = 'schemes' | 'courses';
 
 export const FINANCE_TABLES: Record<FinanceTab, string> = {
   schemes: 'FinanceSchemes',
-  courses: 'FinanceCourses',
-  approvals: 'FinanceApprove'
+  courses: 'FinanceCourses'
 };
 
 export const FINANCE_TAB_LABELS: Record<FinanceTab, string> = {
   schemes: 'Scheme Finance',
-  courses: 'Course Finance',
-  approvals: 'Approvals'
+  courses: 'Course Finance'
 };
 
-export interface FinanceAccount {
-  allotted: number;
-  reserved: number;
-  used: number;
-  available: number;
-}
-
-/** Fields both types share. */
-export interface FinanceRecordBase {
+interface FinanceRecordBase {
   id: number;
-  version: number;
-  versionLabel: string;
-  effectiveFrom: string;
-  effectiveTo?: string | null;
-  status: string;
-  remark?: string | null;
-  preparedBy: string;
-  approvedBy?: string | null;
-  approvedAt?: string | null;
+  createdBy: string;
   createdAt: string;
+  lastModifiedBy?: string | null;
   updatedAt?: string | null;
-  pendingRevisionId?: number | null;
-  blockers: string[];
   concurrencyStamp: string;
   actions: ApiLinks;
   /** Row number on screen (not from the backend). */
@@ -55,9 +36,13 @@ export interface FinanceRecordBase {
 export interface SchemeFinance extends FinanceRecordBase {
   schemeId: number;
   schemeName: string;
+  financialYear: string;
   budget: number;
-  eoiRefNo?: string | null;
-  account?: FinanceAccount | null;
+  emdAmount: number;
+  processFee: number;
+  /** What the year's signed IPAs reserved plus what published ones used. */
+  usedByIpas: number;
+  remainingBudget: number;
 }
 
 export interface HostelFee {
@@ -83,77 +68,23 @@ export interface CourseFinance extends FinanceRecordBase {
   costPerTraineeNr?: number | null;
   costPerBatchNr?: number | null;
   batchSize: number;
-  carriedTo: string[];
+  remark?: string | null;
+  /** What stops an IPA from using the fee (shown, not blocking the list). */
+  blockers?: string[];
 }
 
 export type FinanceRecord = SchemeFinance | CourseFinance;
 
-/** One draft of GET /finance/approvals. */
-export interface FinanceApproval {
-  type: FinanceType;
-  typeLabel: string;
-  id: number;
-  name: string;
-  code?: string | null;
-  version: number;
-  versionLabel: string;
-  isRevision: boolean;
-  summary: string;
-  preparedBy: string;
-  changedAt: string;
-  blockers: string[];
-  selfPrepared: boolean;
-  concurrencyStamp: string;
-  actions: ApiLinks;
-  sNo?: number;
-}
-
-export interface FinanceEntry {
-  id: number;
-  kind: string;
-  amount: number;
-  availableAfter: number;
-  sourceType: string;
-  sourceId: number;
-  reason?: string | null;
-  by: string;
-  at: string;
-}
-
-export interface FinanceHistory<T extends FinanceRecord = FinanceRecord> {
-  versions: T[];
-  account?: FinanceAccount | null;
-  entries: FinanceEntry[];
-}
-
-export function typeOfTab(tab: FinanceTab): FinanceType | null {
-  return tab === 'schemes' ? 'scheme' : tab === 'courses' ? 'course' : null;
+export function typeOfTab(tab: FinanceTab): FinanceType {
+  return tab === 'schemes' ? 'scheme' : 'course';
 }
 
 export function isScheme(record: FinanceRecord): record is SchemeFinance {
   return 'schemeId' in record;
 }
 
-/** The scheme (or course) a record belongs to: one list row per key. */
-export function keyOf(record: FinanceRecord): number {
-  return isScheme(record) ? record.schemeId : record.courseId;
-}
-
 export function nameOf(record: FinanceRecord): string {
-  return isScheme(record) ? record.schemeName : `${record.courseName} (${record.courseCode})`;
-}
-
-export function statusBadge(status: string): BadgeVariant {
-  switch (status) {
-    case 'Approved':
-      return 'success';
-    case 'Draft':
-      return 'warning';
-    case 'Superseded':
-      return 'neutral';
-    default:
-      return 'info';
-  }
+  return isScheme(record) ? `${record.schemeName} (${record.financialYear})` : `${record.courseName} (${record.courseCode})`;
 }
 
 /** Query of a list call: paging plus the non-empty filter values. */
@@ -172,25 +103,21 @@ export function numbered<T extends { sNo?: number }>(rows: T[], page: number, pa
   return rows.map((r, i) => ({ ...r, sNo: start + i + 1 }));
 }
 
-/**
- * The list after a save: the saved record takes the row of its scheme / course (the backend sends one row per key),
- * a new key goes on top (the list is newest first).
- */
+/** The list after a save: the saved record replaces its row (same id), a new one goes on top. */
 export function upsertRow<T extends FinanceRecord>(rows: T[], saved: T): T[] {
-  const key = keyOf(saved);
-  const index = rows.findIndex(r => keyOf(r) === key);
+  const index = rows.findIndex(r => r.id === saved.id);
   if (index < 0) return [saved, ...rows];
   return rows.map((r, i) => (i === index ? saved : r));
 }
 
-export function removeRow<T extends FinanceRecord>(rows: T[], record: FinanceRecord): T[] {
-  const key = keyOf(record);
-  return rows.filter(r => keyOf(r) !== key);
-}
-
-/** The form values of a saved draft (edit), in the shape of the backend form fields. */
+/** The form values of a saved record (edit), in the shape of the backend form fields. */
 export function valuesOf(record: FinanceRecord): Record<string, unknown> {
-  if (isScheme(record)) return { schemeId: String(record.schemeId), budget: record.budget, remark: record.remark ?? '' };
+  if (isScheme(record)) {
+    return {
+      financialYear: record.financialYear, schemeId: String(record.schemeId),
+      emdAmount: record.emdAmount, processFee: record.processFee, budget: record.budget
+    };
+  }
   return {
     courseId: String(record.courseId),
     batchSize: record.batchSize,
@@ -204,7 +131,7 @@ export function valuesOf(record: FinanceRecord): Record<string, unknown> {
 
 export function defaultValues(type: FinanceType): Record<string, unknown> {
   return type === 'scheme'
-    ? { schemeId: '', budget: null, remark: '' }
+    ? { financialYear: '', schemeId: '', emdAmount: null, processFee: null, budget: null }
     : { sectorId: '', courseId: '', batchSize: 30, allowNonResidential: true, allowResidential: false, classFeeC: null, hostels: [], remark: '' };
 }
 
@@ -215,13 +142,17 @@ const id = (v: unknown): number | null => {
 };
 
 /**
- * The POST / PUT body. The scheme / course is sent on create only (a saved draft keeps it). Hostel fees go only with
+ * The POST / PUT body. The financial year and scheme (or the course) are sent on create only. Hostel fees go only with
  * residential pricing; incomplete rows are left out.
  */
 export function requestOf(type: FinanceType, values: Record<string, unknown>, editing: boolean): Record<string, unknown> {
-  const remark = String(values['remark'] ?? '').trim();
   if (type === 'scheme') {
-    return { ...(editing ? {} : { schemeId: id(values['schemeId']) }), budget: num(values['budget']), remark };
+    return {
+      ...(editing ? {} : { financialYear: String(values['financialYear'] ?? '').trim() || null, schemeId: id(values['schemeId']) }),
+      emdAmount: num(values['emdAmount']),
+      processFee: num(values['processFee']),
+      budget: num(values['budget'])
+    };
   }
   const residential = !!values['allowResidential'];
   const hostels = residential && Array.isArray(values['hostels'])
@@ -236,7 +167,7 @@ export function requestOf(type: FinanceType, values: Record<string, unknown>, ed
     allowResidential: residential,
     classFeeC: num(values['classFeeC']),
     hostels,
-    remark
+    remark: String(values['remark'] ?? '').trim()
   };
 }
 
@@ -252,9 +183,9 @@ export function missingOf(fields: FormField[], values: Record<string, unknown>):
 }
 
 /**
- * The fields as the dialog shows them. Edit: the scheme / course cannot change (and the sector filter is not needed).
- * Course add: the course list is narrowed to the chosen sector (each option's `parent` is its sector id); hostel fees
- * only show with residential pricing.
+ * The fields as the dialog shows them. Edit: the financial year, scheme and course cannot change (and the sector filter
+ * is not needed). Course add: the course list is narrowed to the chosen sector (each option's `parent` is its sector
+ * id); hostel fees only show with residential pricing.
  */
 export function shownFields(type: FinanceType, fields: FormField[], values: Record<string, unknown>, editing: boolean): FormField[] {
   const sector = String(values['sectorId'] ?? '');
@@ -262,7 +193,7 @@ export function shownFields(type: FinanceType, fields: FormField[], values: Reco
     .filter(f => !(editing && f.key === 'sectorId'))
     .filter(f => !(type === 'course' && f.key === 'hostels' && !values['allowResidential']))
     .map(f => {
-      if (editing && (f.key === 'schemeId' || f.key === 'courseId')) return { ...f, readOnly: true };
+      if (editing && (f.key === 'schemeId' || f.key === 'courseId' || f.key === 'financialYear')) return { ...f, readOnly: true };
       if (type === 'course' && f.key === 'courseId' && sector && f.options) {
         return { ...f, options: f.options.filter(o => !o.parent || o.parent === sector || o.value === String(values['courseId'] ?? '')) };
       }
@@ -271,17 +202,21 @@ export function shownFields(type: FinanceType, fields: FormField[], values: Reco
 }
 
 /**
- * Edit: the form's scheme list offers only schemes without a Scheme Finance, so the draft's own scheme is added for
- * the (read-only) select to show it. The course form already includes the course it was asked for.
+ * Edit: the form's lists may not hold the record's own scheme, year or course (an inactive scheme, an older year), so
+ * they are added for the (read-only) select to show them.
  */
 export function withOwnOption(fields: FormField[], record: FinanceRecord | null): FormField[] {
   if (!record) return fields;
-  const key = isScheme(record) ? 'schemeId' : 'courseId';
-  const value = String(keyOf(record));
-  const label = isScheme(record) ? record.schemeName : `${record.courseName} (${record.courseCode})`;
-  return fields.map(f =>
-    f.key === key && !(f.options ?? []).some(o => String(o.value) === value) ? { ...f, options: [{ value, label }, ...(f.options ?? [])] } : f
-  );
+  const own: Record<string, { value: string; label: string }> = isScheme(record)
+    ? {
+        schemeId: { value: String(record.schemeId), label: record.schemeName },
+        financialYear: { value: record.financialYear, label: record.financialYear }
+      }
+    : { courseId: { value: String(record.courseId), label: `${record.courseName} (${record.courseCode})` } };
+  return fields.map(f => {
+    const o = own[f.key];
+    return o && !(f.options ?? []).some(x => String(x.value) === o.value) ? { ...f, options: [o, ...(f.options ?? [])] } : f;
+  });
 }
 
 /** A mode the course cannot be priced for (Course Master has no days) is switched off. */
@@ -309,22 +244,20 @@ export function dateText(value: string | null | undefined): string {
 
 /** Label / value pairs of a record for the view dialog. */
 export function detailsOf(record: FinanceRecord): { label: string; value: string }[] {
-  const common = [
-    { label: 'Version', value: `${record.versionLabel} · ${record.status}` },
-    { label: 'In Force', value: record.status === 'Draft' ? 'From approval' : `${dateText(record.effectiveFrom)}${record.effectiveTo ? ' to ' + dateText(record.effectiveTo) : ''}` },
-    { label: 'Prepared By', value: record.preparedBy || '-' },
-    { label: 'Approved By', value: record.approvedBy ? `${record.approvedBy} · ${dateText(record.approvedAt)}` : '-' }
+  const saved = [
+    { label: 'Added By', value: `${record.createdBy || '-'} · ${dateText(record.createdAt)}` },
+    { label: 'Last Edited', value: record.updatedAt ? `${record.lastModifiedBy || '-'} · ${dateText(record.updatedAt)}` : '-' }
   ];
   if (isScheme(record)) {
-    const a = record.account;
     return [
+      { label: 'Financial Year', value: record.financialYear },
       { label: 'Scheme', value: record.schemeName },
+      { label: 'EMD', value: rupees(record.emdAmount) },
+      { label: 'Processing Fee', value: rupees(record.processFee) },
       { label: 'Budget', value: rupees(record.budget) },
-      { label: 'Reserved / Used', value: a ? `${rupees(a.reserved)} / ${rupees(a.used)}` : '-' },
-      { label: 'Available', value: a ? rupees(a.available) : '-' },
-      { label: 'EOI Ref No.', value: record.eoiRefNo || '-' },
-      ...common,
-      { label: 'Remark', value: record.remark || '-' }
+      { label: 'Used by IPAs', value: rupees(record.usedByIpas) },
+      { label: 'Remaining Budget', value: rupees(record.remainingBudget) },
+      ...saved
     ];
   }
   const modes = [
@@ -345,8 +278,7 @@ export function detailsOf(record: FinanceRecord): { label: string; value: string
         ? record.hostels.map(h => `R.Cat ${h.residentialCategory}: H ${rupees(h.hostelFeeH)}, T ${rupees(h.costPerTrainee)}`).join('; ')
         : '-'
     },
-    { label: 'Carried to EOIs', value: record.carriedTo.join(', ') || '-' },
-    ...common,
+    ...saved,
     { label: 'Remark', value: record.remark || '-' }
   ];
 }

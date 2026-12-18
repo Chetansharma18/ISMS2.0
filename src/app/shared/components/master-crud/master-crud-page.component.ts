@@ -34,7 +34,7 @@ import { SwitchComponent } from '../switch/switch.component';
 import { PageShellComponent } from '../../templates/page-shell/page-shell.component';
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
 import { ListViewToolsComponent } from '../list-view-tools/list-view-tools.component';
-import { AUDIT_COLUMN_KEYS, AuditDateField, DateRange, EMPTY_DATE_RANGE, dateRangeQuery, filterByDateRange, isDateRangeActive, rowsHaveDate, visibleColumns, withAuditColumns } from '../../utils/list-view.util';
+import { AUDIT_ACTOR_SEARCH, AUDIT_LOG_TABLE, AuditField, DateRange, EMPTY_DATE_RANGE, auditAwareColumns, auditFieldsIn, dateRangeQuery, filterByDateRange, isDateRangeActive, visibleColumns, withAuditColumns } from '../../utils/list-view.util';
 import { DataEngineService, ResourceRepository } from '../../../core/services/data-engine.service';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { HttpService } from '../../../core/http/http.service';
@@ -262,6 +262,9 @@ const ADD_FORM = '\u0000add';
         @if (!isServer() || serverFilters().length > 0) {
           <app-master-filter-bar
             [(searchQuery)]="searchQuery"
+            [searchFieldOptions]="searchFieldOptions()"
+            [searchField]="searchField()"
+            (searchFieldChange)="onSearchFieldChange($event)"
             [showSearch]="!isServer()"
             [searchPlaceholder]="config.searchPlaceholder || 'Search ' + config.entityLabel.toLowerCase() + '...'"
             [(status)]="statusFilter"
@@ -812,6 +815,23 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private repo!: ResourceRepository<T>;
 
   searchQuery = signal<string>('');
+  /** "Search by": the one field the search box looks in; '' = every field in `config.searchFields`. */
+  readonly searchField = signal<string>('');
+  /**
+   * The Search by choices: the screen's search fields, named like their columns, then Created By / Updated By
+   * (SSO ID) for a role that may read the Audit Log, once the rows carry them.
+   */
+  readonly searchFieldOptions = computed(() => {
+    const fields = (this.config?.searchFields ?? []).map(String);
+    const labelOf = (key: string) =>
+      [...(this.config.columns ?? []), ...(this.config.fields ?? [])].find(c => c.key === key)?.label ?? humanizeKey(key);
+    const seen = this.seenAuditDates();
+    const actors = this.canSeeAuditActors()
+      ? AUDIT_ACTOR_SEARCH.filter(a => seen.has(a.value))
+      : [];
+    if (fields.length + actors.length < 2) return [];
+    return [...fields.map(f => ({ value: f, label: labelOf(f) })), ...actors];
+  });
   showModal = signal<boolean>(false);
   editingId = signal<string | null>(null);
 
@@ -944,6 +964,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.filterValues.set({});
     this.dateRange.set(EMPTY_DATE_RANGE);
     this.searchQuery.set('');
+    this.searchField.set('');
     if (!this.isServer()) this.load();
   }
 
@@ -984,11 +1005,12 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       });
     }
 
-    // 3. Search query
+    // 3. Search query: in the chosen "Search by" field, or in every search field
     if (q) {
-      list = list.filter((item: any) =>
-        this.config.searchFields.some(f => String(item[f] ?? '').toLowerCase().includes(q))
-      );
+      const field = this.searchField();
+      const chosen = !!field && (this.config.searchFields.includes(field as never) || this.searchFieldOptions().some(o => o.value === field));
+      const fields: string[] = chosen ? [field] : this.config.searchFields;
+      list = list.filter((item: any) => fields.some(f => String(item[f] ?? '').toLowerCase().includes(q)));
     }
 
     // 4. Created / Updated date range
@@ -997,23 +1019,26 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   tableColumns = signal<TableColumn<T>[]>([]);
   /**
-   * The audit dates the list has shown so far. Kept when a filter leaves no rows (a date range on a server-paged
-   * list can return an empty page), so the date filter and its Clear button stay on screen.
+   * The audit fields (dates, Created By / Updated By) the list has shown so far. Kept when a filter leaves no rows
+   * (a date range on a server-paged list can return an empty page), so the filter, its Clear button and the
+   * ticked columns stay on screen. A reload with new rows adds what they carry.
    */
-  private readonly seenAuditDates = signal<ReadonlySet<AuditDateField>>(new Set());
+  private readonly seenAuditDates = signal<ReadonlySet<AuditField>>(new Set());
   private readonly trackAuditDates = effect(() => {
     const rows = this.items();
     const seen = untracked(() => this.seenAuditDates());
-    const found = AUDIT_COLUMN_KEYS.filter(k => !seen.has(k) && rowsHaveDate(rows, k));
+    const found = auditFieldsIn(rows).filter(k => !seen.has(k));
     if (found.length) untracked(() => this.seenAuditDates.set(new Set([...seen, ...found])));
   });
-  /** The columns, without Created At / Last Updated At when the list has never had that date. */
-  readonly availableColumns = computed(() => {
-    const seen = this.seenAuditDates();
-    return this.tableColumns().filter(
-      c => !c.hideable || !(AUDIT_COLUMN_KEYS as readonly string[]).includes(c.key) || seen.has(c.key as AuditDateField)
-    );
-  });
+  /**
+   * Created By / Updated By: only for a role that may read the Audit Log (the backend sends them only then too).
+   * Follows the permissions as they reload, so a granted or revoked permission shows without a page reload.
+   */
+  readonly canSeeAuditActors = computed(() => this.tableAccess.loaded() && this.tableAccess.can(AUDIT_LOG_TABLE, 'GET'));
+  /** The columns, without an audit column the list has never had a value for. */
+  readonly availableColumns = computed(() =>
+    auditAwareColumns(this.tableColumns(), this.seenAuditDates(), this.canSeeAuditActors())
+  );
   /** The table's columns without the optional ones the user has not ticked in "Columns". */
   readonly displayColumns = computed(() => visibleColumns(this.availableColumns(), this.shownColumns()));
   /** The date range filter: client-side lists whose rows carry a creation date. */
@@ -1050,6 +1075,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       this.dateRange.set(EMPTY_DATE_RANGE);
       this.seenAuditDates.set(new Set());
       this.searchQuery.set('');
+      this.searchField.set('');
       this.statusFilter.set('ALL');
       this.initFromConfig();
     }
@@ -1124,7 +1150,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       ...this.serverFilterValues()
     };
     const q = this.searchQuery().trim();
-    if (q) params['search'] = q;
+    // The backend's search looks in its own fields; a "Search by" field is matched on the screen over the full list.
+    if (q && !this.searchField()) params['search'] = q;
     if (this.statusFilter() !== 'ALL') params['status'] = this.statusFilter();
 
     const seq = ++this.loadSeq;
@@ -1144,6 +1171,13 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         this.openPendingView();
       }
     });
+  }
+
+  /** A new "Search by" field: reload, so a field the backend's own search skips is matched over every record. */
+  onSearchFieldChange(field: string): void {
+    if (field === this.searchField()) return;
+    this.searchField.set(field);
+    if (!this.isServer() && this.searchQuery().trim()) this.load();
   }
 
   onSearchChange(val: string): void {

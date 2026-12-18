@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, TemplateRef, computed, input, model, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, TemplateRef, computed, inject, input, model, output, signal } from '@angular/core';
+import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { BreadcrumbItem, PageHeaderComponent } from '../../components/page-header/page-header.component';
 import { TableComponent } from '../../components/table/table.component';
 import { TableColumn } from '../../components/table/table.types';
@@ -9,6 +10,7 @@ import { MasterFilterConfig } from '../../components/master-crud/master-crud.typ
 import { FilterSnapshot, FilterState } from '../../services/filter-engine.service';
 import { ListViewToolsComponent } from '../../components/list-view-tools/list-view-tools.component';
 import {
+  AUDIT_LOG_TABLE,
   DateRange,
   EMPTY_DATE_RANGE,
   filterByDateRange,
@@ -149,11 +151,16 @@ export class ListPageComponent {
 
   readonly rowClicked = output<unknown>();
 
+  private readonly tableAccess = inject(TableAccessService);
+  /** Created By / Updated By: only for a role that may read the Audit Log. */
+  protected readonly canSeeAuditActors = computed(() => this.tableAccess.loaded() && this.tableAccess.can(AUDIT_LOG_TABLE, 'GET'));
   protected readonly dateRange = signal<DateRange>(EMPTY_DATE_RANGE);
   protected readonly shownColumns = signal<string[]>([]);
   protected readonly hasDates = computed(() => this.auditColumns() && rowsHaveDate(this.data(), 'createdAt'));
   protected readonly availableColumns = computed(() =>
-    this.auditColumns() ? withAvailableAuditColumns(withAuditColumns(this.columns()), this.data()) : this.columns()
+    this.auditColumns()
+      ? withAvailableAuditColumns(withAuditColumns(this.columns()), this.data(), this.canSeeAuditActors())
+      : this.columns()
   );
   protected readonly hasViewTools = computed(() => this.hasDates() || this.availableColumns().some(c => c.hideable));
   protected readonly shownTableColumns = computed(() => visibleColumns(this.availableColumns(), this.shownColumns()));

@@ -43,6 +43,21 @@ export interface StatusFilterOption {
 
       @if (showSearch() || showStatusFilter() || filters().length > 0) {
         <div class="flex flex-wrap items-end gap-3 w-full">
+          <!-- Search by: which field the search box looks in (All fields by default) -->
+          @if (showSearch() && searchFieldOptions().length > 0) {
+            <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[175px]">
+              <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">Search by</label>
+              <app-dropdown
+                class="w-full"
+                [size]="inputSize()"
+                ariaLabel="Field to search in"
+                [options]="searchByOptions()"
+                [value]="searchField()"
+                (valueChange)="onSearchFieldChange($event)"
+              />
+            </div>
+          }
+
           <!-- Search Input with Search Icon & Clear Button -->
           @if (showSearch()) {
             <div
@@ -58,7 +73,7 @@ export interface StatusFilterOption {
                   appInput
                   [size]="inputSize()"
                   type="text"
-                  [placeholder]="searchPlaceholder()"
+                  [placeholder]="searchFieldPlaceholder()"
                   [ngModel]="resolvedSearchQuery()"
                   (ngModelChange)="onSearchChange($event)"
                   class="w-full pl-9 pr-8 text-[13px] font-normal"
@@ -179,6 +194,10 @@ export class MasterFilterBarComponent {
   readonly showSearch = input<boolean>(true);
   readonly searchQuery = model<string>('');
   readonly searchPlaceholder = input<string>('Search records...');
+  /** Fields the search box can be limited to ("Search by"). Empty: no Search by dropdown. */
+  readonly searchFieldOptions = input<readonly { value: string; label: string }[]>([]);
+  /** The chosen field; '' = all fields. */
+  readonly searchField = model<string>('');
 
   readonly status = model<string>('ALL');
   readonly showStatusFilter = input<boolean>(true);
@@ -204,6 +223,17 @@ export class MasterFilterBarComponent {
   readonly resolvedStatus = computed(() => this.state()?.status() ?? this.status());
   readonly resolvedTab = computed(() => this.state()?.tab() ?? this.tab());
   readonly resolvedFilterValues = computed(() => this.state()?.filterValues() ?? this.filterValues());
+
+  protected readonly searchByOptions = computed<DropdownOption[]>(() => [
+    { value: '', label: 'All fields' },
+    ...this.searchFieldOptions().map(o => ({ value: o.value, label: o.label }))
+  ]);
+
+  /** "Search Doc Name..." while a field is chosen, else the screen's own placeholder. */
+  protected readonly searchFieldPlaceholder = computed(() => {
+    const field = this.searchFieldOptions().find(o => o.value === this.searchField());
+    return field ? `Search ${field.label}...` : this.searchPlaceholder();
+  });
 
   readonly hasOtherFilters = computed<boolean>(() => {
     return this.showStatusFilter() || (this.filters() && this.filters().length > 0);
@@ -232,6 +262,7 @@ export class MasterFilterBarComponent {
     const st = this.state();
     if (st) return st.isActive();
     if (this.resolvedSearchQuery().trim()) return true;
+    if (this.searchField()) return true;
     if (this.showStatusFilter() && this.resolvedStatus() !== 'ALL') return true;
     const fv = this.resolvedFilterValues();
     return Object.values(fv).some(v => !!v);
@@ -260,6 +291,11 @@ export class MasterFilterBarComponent {
     this.emitChange();
   }
 
+  onSearchFieldChange(val: string): void {
+    this.searchField.set(val ?? '');
+    this.emitChange();
+  }
+
   onStatusChange(val: string): void {
     this.status.set(val);
     this.state()?.setStatus(val);
@@ -280,6 +316,7 @@ export class MasterFilterBarComponent {
 
   onReset(): void {
     this.searchQuery.set('');
+    this.searchField.set('');
     this.status.set('ALL');
     this.tab.set('all');
     this.filterValues.set({});

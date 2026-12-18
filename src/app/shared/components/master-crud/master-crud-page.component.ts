@@ -12,13 +12,15 @@ import {
   DestroyRef,
   signal,
   computed,
+  effect,
+  untracked,
   inject,
   ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Observable, catchError, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
+import { Observable, catchError, combineLatest, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
@@ -31,12 +33,15 @@ import { InputDirective } from '../form-controls/input/input.directive';
 import { SwitchComponent } from '../switch/switch.component';
 import { PageShellComponent } from '../../templates/page-shell/page-shell.component';
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
+import { ListViewToolsComponent } from '../list-view-tools/list-view-tools.component';
+import { AUDIT_COLUMN_KEYS, AuditDateField, DateRange, EMPTY_DATE_RANGE, dateRangeQuery, filterByDateRange, isDateRangeActive, rowsHaveDate, visibleColumns, withAuditColumns } from '../../utils/list-view.util';
 import { DataEngineService, ResourceRepository } from '../../../core/services/data-engine.service';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { HttpService } from '../../../core/http/http.service';
 import { ApiActionName, actionEndpoint, actionOf, actionsOf, recordActionsOf } from '../../../core/http/api-actions';
 import { MasterAddForm, MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage } from './master-crud.types';
 import { masterFieldError } from './master-field-validation.util';
+import { formatExtensionList, isExtensionListField } from '../../utils/field-validation.util';
 import { detailBulletList, fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
 import { FormFileUploadComponent } from '../form-controls/form-file-upload/form-file-upload.component';
 import type { FileDoc } from '../../../features/registration/models/otr-form.model';
@@ -68,6 +73,7 @@ const ADD_FORM = '\u0000add';
     FormsModule,
     PageHeaderComponent,
     TableComponent,
+    ListViewToolsComponent,
     ActionModalComponent,
     ButtonComponent,
     IconComponent,
@@ -267,13 +273,22 @@ const ADD_FORM = '\u0000add';
             [filteredCount]="isServer() ? serverTotal() : filteredItems().length"
             [itemUnit]="config.itemUnit"
             (resetFilters)="resetFilters()"
-          />
+          >
+            <!-- Created / Updated date range (client-side lists) and the optional-columns picker -->
+            <app-list-view-tools
+              [columns]="availableColumns()"
+              [(shown)]="shownColumns"
+              [(dateRange)]="dateRange"
+              [showDateFilter]="showDateFilter()"
+              [storageKey]="'master:' + config.dataKey"
+            />
+          </app-master-filter-bar>
         }
 
         <!-- Master Table -->
         <app-table
           [rowClass]="getRowClass"
-          [columns]="tableColumns()"
+          [columns]="displayColumns()"
           [data]="isServer() ? items() : filteredItems()"
           [loading]="loading()"
           [pagination]="true"
@@ -699,6 +714,7 @@ const ADD_FORM = '\u0000add';
                     [attr.maxlength]="field.maxLength || null"
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
+                    (blur)="tidyTextField(field)"
                     [disabled]="isLocked(field)"
                     [invalid]="fieldInvalid(field)"
                     [class.is-edited]="isFieldEdited(field)"
@@ -812,6 +828,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   readonly statusFilter = signal<'ALL' | 'Active' | 'Inactive'>('ALL');
   readonly filterValues = signal<Record<string, string>>({});
+  /** Created / Updated range (client-side lists), see app-list-view-tools. */
+  readonly dateRange = signal<DateRange>(EMPTY_DATE_RANGE);
+  /** Keys of the optional (`hideable`) columns the user chose to show. */
+  readonly shownColumns = signal<string[]>([]);
 
   // ---- Server-side list (config.serverList) ----
   /** The filters the backend offered; null until the first response that carried them. */
@@ -819,8 +839,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   readonly serverFilters = computed(() => this.serverFilterDefs() ?? []);
   readonly serverPage = signal(1);
   readonly serverTotal = signal(0);
-  /** Filter changes (typing in a text filter) fetch page 1 once the user pauses. */
-  private readonly filterChanges$ = toObservable(this.filterValues);
+  /** Filter or date range changes (typing in a text filter) fetch page 1 once the user pauses. */
+  private readonly filterChanges$ = combineLatest([toObservable(this.filterValues), toObservable(this.dateRange)]);
 
   isServer(): boolean {
     return !!this.config?.serverList;
@@ -834,9 +854,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     if (this.isServer()) this.fetchServerPage(page);
   }
 
-  /** Values to send: non-empty ones only. */
+  /** Values to send: non-empty ones only, plus the date range when the backend filters by date. */
   private serverFilterValues(): Record<string, string> {
-    return Object.fromEntries(Object.entries(this.filterValues()).filter(([, v]) => v !== '' && v != null));
+    const values = Object.fromEntries(Object.entries(this.filterValues()).filter(([, v]) => v !== '' && v != null));
+    return this.isServer() && this.config?.serverDateFilter ? { ...values, ...dateRangeQuery(this.dateRange()) } : values;
   }
 
   private initialUsed = false;
@@ -921,6 +942,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   resetFilters(): void {
     this.statusFilter.set('ALL');
     this.filterValues.set({});
+    this.dateRange.set(EMPTY_DATE_RANGE);
     this.searchQuery.set('');
     if (!this.isServer()) this.load();
   }
@@ -969,10 +991,38 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       );
     }
 
-    return list;
+    // 4. Created / Updated date range
+    return filterByDateRange(list, this.dateRange());
   });
 
   tableColumns = signal<TableColumn<T>[]>([]);
+  /**
+   * The audit dates the list has shown so far. Kept when a filter leaves no rows (a date range on a server-paged
+   * list can return an empty page), so the date filter and its Clear button stay on screen.
+   */
+  private readonly seenAuditDates = signal<ReadonlySet<AuditDateField>>(new Set());
+  private readonly trackAuditDates = effect(() => {
+    const rows = this.items();
+    const seen = untracked(() => this.seenAuditDates());
+    const found = AUDIT_COLUMN_KEYS.filter(k => !seen.has(k) && rowsHaveDate(rows, k));
+    if (found.length) untracked(() => this.seenAuditDates.set(new Set([...seen, ...found])));
+  });
+  /** The columns, without Created At / Last Updated At when the list has never had that date. */
+  readonly availableColumns = computed(() => {
+    const seen = this.seenAuditDates();
+    return this.tableColumns().filter(
+      c => !c.hideable || !(AUDIT_COLUMN_KEYS as readonly string[]).includes(c.key) || seen.has(c.key as AuditDateField)
+    );
+  });
+  /** The table's columns without the optional ones the user has not ticked in "Columns". */
+  readonly displayColumns = computed(() => visibleColumns(this.availableColumns(), this.shownColumns()));
+  /** The date range filter: client-side lists whose rows carry a creation date. */
+  readonly showDateFilter = computed(
+    () =>
+      (!this.isServer() || !!this.config?.serverDateFilter) &&
+      this.config?.auditColumns !== false &&
+      (this.seenAuditDates().has('createdAt') || isDateRangeActive(this.dateRange()))
+  );
   customTemplates = signal<Record<string, TemplateRef<unknown>>>({});
 
   ngOnInit(): void {
@@ -997,6 +1047,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       this.serverPage.set(1);
       this.serverTotal.set(0);
       this.filterValues.set({});
+      this.dateRange.set(EMPTY_DATE_RANGE);
+      this.seenAuditDates.set(new Set());
       this.searchQuery.set('');
       this.statusFilter.set('ALL');
       this.initFromConfig();
@@ -1037,13 +1089,15 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   private buildColumns(items?: T[]): void {
     const sample = items && items.length > 0 ? (items[0] as Record<string, unknown>) : null;
+    // Created At / Updated At (hidden until ticked in "Columns") unless the screen turned them off.
+    const configured = this.config.auditColumns === false ? [...this.config.columns] : withAuditColumns(this.config.columns);
     const baseCols = sample
-      ? this.config.columns.filter(c => {
+      ? configured.filter(c => {
           if (c.key === 'sNo' || c.key === '$index' || c.key === 'status' || c.key === 'action') return true;
           const topKey = c.key.split('.')[0];
           return Object.prototype.hasOwnProperty.call(sample, c.key) || Object.prototype.hasOwnProperty.call(sample, topKey);
         })
-      : [...this.config.columns];
+      : configured;
     const cols = [...baseCols];
     const actionWidth = this.config.actionColumnWidth || (this.config.hideViewAction ? 'w-36 min-w-[145px]' : 'w-44 min-w-[175px]');
     cols.push({ key: 'action', label: 'Action', align: 'center', type: 'custom', width: actionWidth });
@@ -1551,7 +1605,14 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.viewAfterLoad = id !== undefined && id !== null && String(id) !== '' ? { id: String(id), fallback: saved } : null;
   }
 
+  /** On leaving a text box: "Allowed Extensions" gets its dots (`pdf, jpg` -> `.pdf,.jpg`). */
+  protected tidyTextField(field: MasterFieldConfig): void {
+    if (!isExtensionListField(field.key)) return;
+    const value = this.formData[field.key];
+    if (typeof value === 'string') this.formData[field.key] = formatExtensionList(value);
+  }
   submit(thenView = false): void {
+    for (const f of this.formFields()) this.tidyTextField(f);
     if (this.saving() || !this.hasFormChanges()) return;
     this.savingThenView.set(thenView && !this.editingId());
     thenView = this.savingThenView();

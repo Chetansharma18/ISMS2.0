@@ -20,9 +20,9 @@ describe('permission-bulk.util', () => {
     const all = withAllAccess(row(), true);
     expect([all.get, all.post, all.put]).toEqual([true, true, true]);
     expect(hasAllAccess(all)).toBe(true);
-    // Unticking keeps View: a permission needs one access right.
+    // Unticking clears every method.
     const none = withAllAccess(all, false);
-    expect([none.get, none.post, none.put]).toEqual([true, false, false]);
+    expect([none.get, none.post, none.put]).toEqual([false, false, false]);
   });
 
   it('leaves a method the table does not have (null) alone', () => {

@@ -368,6 +368,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           (pageChange)="loadPage($event)"
           itemUnit="permissions"
           [rowClass]="rowClass"
+          [trackBy]="trackRow"
           [emptyMessage]="roleId() ? 'No features match the filters.' : 'No permissions found. Change the filters, or pick a role to see all its features.'"
           [customTemplates]="{ select: selectTpl, table: tableTpl, access: accessTpl, menu: menuTpl, action: actionTpl }"
         />
@@ -427,7 +428,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       <!-- Access ticks: each change is saved at once -->
       <ng-template #accessTpl let-row>
         <div class="flex items-center gap-4 select-none py-1">
-          <!-- "All": ticks every method the table has at once (unticking keeps View) -->
+          <!-- "All": ticks every method the table has at once (unticking clears them all) -->
           @if (offersAll(row)) {
             <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700" [class.cursor-pointer]="canEdit()">
               <input
@@ -1181,6 +1182,8 @@ export class PermissionMasterComponent implements OnInit {
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[160px]' }
   ]);
 
+  /** Rows are tracked by `roleId/tableName`: every feature a role has no row for has id 0. */
+  protected readonly trackRow = (row: PermissionRow): string => row.key;
   protected readonly rowClass = (row: PermissionRow): string =>
     row.granted === false ? '!bg-slate-50/70' : row.status ? 'bg-white' : 'opacity-60 !bg-slate-100/70';
 
@@ -1335,7 +1338,7 @@ export class PermissionMasterComponent implements OnInit {
   protected readonly offersAll = offersAll;
   protected readonly hasAllAccess = hasAllAccess;
 
-  /** The row's "All" tick: View, Add and Edit together, saved at once (unticking keeps View only). */
+  /** The row's "All" tick: View, Add and Edit together, saved at once (unticking clears them all). */
   toggleAllAccess(row: PermissionRow, event: Event): void {
     const next = withAllAccess(row, (event.target as HTMLInputElement).checked);
     if (next.get === row.get && next.post === row.post && next.put === row.put) return;
@@ -1344,13 +1347,7 @@ export class PermissionMasterComponent implements OnInit {
 
   toggleAccess(row: PermissionRow, key: AccessKey, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
-    const next = { ...row, [key]: checked };
-    if (!next.get && !next.post && !next.put) {
-      (event.target as HTMLInputElement).checked = true;
-      this.notifications.warning('A permission needs at least one access right. Switch it off with Active instead.');
-      return;
-    }
-    this.update(row, next);
+    this.update(row, { ...row, [key]: checked });
   }
 
   protected descriptionOf(row: PermissionRow): string {

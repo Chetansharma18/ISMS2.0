@@ -24,14 +24,13 @@ export function hasAllAccess(row: AccessRow): boolean {
 }
 
 /**
- * The row after ticking (true) or unticking (false) "All": every method the table has follows. A permission needs
- * one access right, so unticking keeps View (or the first method the table has).
+ * The row after ticking (true) or unticking (false) "All": every method the table has follows. Unticking clears
+ * them all; a row with no access right gives the role nothing (the backend counts it as not allowed).
  */
 export function withAllAccess<T extends AccessRow>(row: T, on: boolean): T {
   const keys = existingAccess(row);
   const next = { ...row };
   for (const k of keys) next[k] = on as T[AccessKey];
-  if (!on && keys.length > 0) next[keys.includes('get') ? 'get' : keys[0]] = true as T[AccessKey];
   return next;
 }
 

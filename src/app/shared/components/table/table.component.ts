@@ -586,6 +586,8 @@ export class TableComponent {
   @Input() emptyMessage = 'No records found';
   @Input() customTemplates: Record<string, TemplateRef<any>> = {};
   @Input() rowClass?: (row: any, index: number) => string;
+  /** Gives each row a unique key for `@for` tracking. Set it when `id` is not unique (e.g. several rows with id 0). */
+  @Input() trackBy?: (row: any, index: number) => unknown;
 
   /**
    * Server-side paging: the total number of records on the backend. When set, `data` is the current page only
@@ -896,6 +898,7 @@ export class TableComponent {
   }
 
   getTrackBy(item: any, index: number): any {
+    if (this.trackBy) return this.trackBy(item, index);
     return item?.id ?? item?.referenceNo ?? item?.eoiRefNo ?? index;
   }
 

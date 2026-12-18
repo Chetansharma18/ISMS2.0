@@ -125,9 +125,9 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
             <p class="mt-3 text-xs font-semibold text-rose-700" role="alert">{{ flow.error() }}</p>
           }
           @if (flow.roles().length > 1) {
-            <p class="mt-3.5 mb-0 flex items-center gap-2 border-t border-[#F0E4EA] pt-3 text-xs whitespace-nowrap text-[#625663]">
+            <p class="mt-3.5 mb-0 flex items-center gap-2 border-t border-[#F0E4EA] pt-3 text-xs text-[#625663]">
               <app-icon name="switch-horizontal" size="xs" class="shrink-0 text-[#7C0E44]" />
-              <span class="truncate">Switch roles anytime from your profile menu.</span>
+              <span>You can change your active role anytime from the top-right profile menu.</span>
             </p>
           }
         </app-modal>

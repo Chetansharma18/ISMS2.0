@@ -265,7 +265,12 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
                     [class.cursor-pointer]="col.sortable"
                     (click)="col.sortable && toggleSort(col.key)"
                   >
-                    <span [class.text-center]="(col.headerAlign || col.align) === 'center'" class="inline-block">{{ col.label }}</span>
+                    <span [class.text-center]="(col.headerAlign || col.align) === 'center'" class="inline-block">
+                      {{ col.label }}
+                      @if (col.subLabel) {
+                        <span class="block text-[10.5px] font-normal opacity-80">{{ col.subLabel }}</span>
+                      }
+                    </span>
                     @if (col.sortable && sortKey() === col.key) {
                       <span class="text-[11px] text-brand shrink-0">
                         {{ sortAsc() ? '▲' : '▼' }}

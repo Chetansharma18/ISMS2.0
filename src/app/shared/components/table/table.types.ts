@@ -17,6 +17,8 @@ export interface TableColumn<T = any> {
   key: string;
   /** Display label for table header */
   label: string;
+  /** Optional secondary line shown below the header label (e.g. '(dd/mm/yyyy)') */
+  subLabel?: string;
   /** Presentation type */
   type?: ColumnType;
   /** Column alignment: 'left' | 'center' | 'right' */

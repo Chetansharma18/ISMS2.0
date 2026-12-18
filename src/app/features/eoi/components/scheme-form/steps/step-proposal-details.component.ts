@@ -15,7 +15,9 @@ import {
   ProposalSectionStatus,
   RESIDENTIAL_TYPES,
   completedFinancialYears,
+  countText,
   otrPersonDetails,
+  residentialTotal,
   sectionOfPath,
   sectionStatus,
   upcomingFinancialYears,
@@ -248,22 +250,26 @@ const YES_NO = ['Yes', 'No'];
                 <div class="md:col-span-2 lg:col-span-4 pt-1">
                   <p class="mb-2 text-[11.5px] font-semibold text-slate-600">Residential Facility (if applicable)</p>
                   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-4">
-                    <div class="md:col-span-2">
+                    <div class="md:col-span-2 lg:col-span-4">
                       <app-form-field label="Address of Residential Facility" [id]="'pd-tc-' + i + '-resaddr'" [error]="err('trainingCentres[' + i + '].residentialAddress')">
                         <textarea appInput rows="2" maxlength="500" class="w-full" [id]="'pd-tc-' + i + '-resaddr'"
                           [ngModel]="row.residentialAddress" (ngModelChange)="rowField('trainingCentres', i, 'residentialAddress', $event)"
                           [invalid]="!!err('trainingCentres[' + i + '].residentialAddress')"></textarea>
                       </app-form-field>
                     </div>
-                    <app-form-field label="Capacity (Boys)" [id]="'pd-tc-' + i + '-resboys'" [error]="err('trainingCentres[' + i + '].residentialCapacityBoys')">
+                    <app-form-field label="Residential Seats (Boys)" [id]="'pd-tc-' + i + '-resboys'" [error]="err('trainingCentres[' + i + '].residentialCapacityBoys')">
                       <input appInput size="sm" type="number" min="0" [max]="maxResidential" step="1" class="w-full tabular-nums" [id]="'pd-tc-' + i + '-resboys'"
                         [ngModel]="row.residentialCapacityBoys" (ngModelChange)="rowField('trainingCentres', i, 'residentialCapacityBoys', $event)"
                         [invalid]="!!err('trainingCentres[' + i + '].residentialCapacityBoys')" />
                     </app-form-field>
-                    <app-form-field label="Capacity (Girls)" [id]="'pd-tc-' + i + '-resgirls'" [error]="err('trainingCentres[' + i + '].residentialCapacityGirls')">
+                    <app-form-field label="Residential Seats (Girls)" [id]="'pd-tc-' + i + '-resgirls'" [error]="err('trainingCentres[' + i + '].residentialCapacityGirls')">
                       <input appInput size="sm" type="number" min="0" [max]="maxResidential" step="1" class="w-full tabular-nums" [id]="'pd-tc-' + i + '-resgirls'"
                         [ngModel]="row.residentialCapacityGirls" (ngModelChange)="rowField('trainingCentres', i, 'residentialCapacityGirls', $event)"
                         [invalid]="!!err('trainingCentres[' + i + '].residentialCapacityGirls')" />
+                    </app-form-field>
+                    <app-form-field label="Total Residential Seats" [id]="'pd-tc-' + i + '-restotal'">
+                      <input appInput size="sm" type="text" readonly tabindex="-1" class="w-full tabular-nums" [id]="'pd-tc-' + i + '-restotal'"
+                        [value]="countText(residentialTotal(row))" aria-label="Total residential seats (boys + girls)" />
                     </app-form-field>
                   </div>
                 </div>
@@ -483,6 +489,8 @@ export class StepProposalDetailsComponent {
   protected readonly yesNo = YES_NO;
   protected readonly maxRows = MAX_ROWS;
   protected readonly maxResidential = MAX_RESIDENTIAL_CAPACITY;
+  protected readonly countText = countText;
+  protected readonly residentialTotal = residentialTotal;
 
   /** A placement proof picked in the file dialog: checked here (type, 25 MB), then uploaded. */
   protected pickProof(index: number, event: Event): void {

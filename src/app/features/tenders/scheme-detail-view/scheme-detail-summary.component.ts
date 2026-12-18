@@ -39,12 +39,12 @@ import { formatFeeDisplay } from './scheme-detail-view.util';
         </div>
 
         <div class="space-y-1">
-          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">EOI Publication Date</dt>
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Date of Opening (dd/mm/yyyy)</dt>
           <dd class="text-[13.5px] font-semibold text-slate-900 tabular-nums">{{ scheme().datePublished || '-' }}</dd>
         </div>
 
         <div class="space-y-1">
-          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Date of Closing</dt>
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Date of Closing (dd/mm/yyyy)</dt>
           <dd class="text-[13.5px] font-bold text-rose-600 tabular-nums">{{ scheme().closingDate || '-' }}</dd>
         </div>
 

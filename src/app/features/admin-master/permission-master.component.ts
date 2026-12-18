@@ -434,7 +434,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
                 type="checkbox"
                 class="h-4 w-4 cursor-pointer accent-primary"
                 [checked]="hasAllAccess(row)"
-                [disabled]="!canEdit() || saving()"
+                [disabled]="!canEdit() || isRowSaving(row.key)"
                 (change)="toggleAllAccess(row, $event)"
               />
               <span>All</span>
@@ -448,7 +448,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
                   type="checkbox"
                   class="h-4 w-4 cursor-pointer accent-primary"
                   [checked]="row[opt.key]"
-                  [disabled]="!canEdit() || saving()"
+                  [disabled]="!canEdit() || isRowSaving(row.key)"
                   (change)="toggleAccess(row, opt.key, $event)"
                 />
                 <span>{{ opt.label }}</span>
@@ -464,7 +464,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           <app-switch
             [checked]="row.enableInMenu"
             [label]="row.enableInMenu ? 'Shown in menu' : 'Not in menu'"
-            [disabled]="!canEdit() || saving() || row.granted === false"
+            [disabled]="!canEdit() || isRowSaving(row.key) || row.granted === false"
             (toggled)="toggleMenu(row, $event)"
           />
           @if (row.enableInMenu) {
@@ -476,7 +476,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               [attr.aria-label]="'Menu name for ' + row.tableLabel"
               [value]="row.menuCallingName ?? ''"
               [placeholder]="row.tableLabel"
-              [disabled]="!canEdit() || saving()"
+              [disabled]="!canEdit() || isRowSaving(row.key)"
               (change)="saveMenuName(row, $any($event.target).value)"
               (keydown.enter)="$any($event.target).blur()"
             />
@@ -497,7 +497,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               <app-switch
                 [checked]="row.granted !== false && row.status"
                 [label]="row.granted === false ? 'Not allowed' : row.status ? 'Active' : 'Inactive'"
-                [disabled]="saving()"
+                [disabled]="isRowSaving(row.key)"
                 (toggled)="toggleStatus(row)"
               />
             </div>
@@ -715,6 +715,8 @@ export class PermissionMasterComponent implements OnInit {
   protected readonly pageSize = LIST_PAGE_SIZE;
   readonly loading = signal(true);
   readonly saving = signal(false);
+  /** Keys (`roleId/tableName`) of the rows being saved: only those rows' controls are disabled meanwhile. */
+  readonly savingRowIds = signal<ReadonlySet<string>>(new Set());
   /** Ignores answers to requests that a newer page or filter change replaced. */
   private loadSeq = 0;
 
@@ -1383,40 +1385,63 @@ export class PermissionMasterComponent implements OnInit {
 
   /** PATCH /api/roles/permissions/{id}/status. A feature without a row is given View access (POST) instead. */
   toggleStatus(row: PermissionRow): void {
-    this.saving.set(true);
+    if (this.isRowSaving(row.key)) return;
+    this.setRowSaving(row.key, true);
     const call$ = row.granted === false
       ? this.create$(row, { get: true, post: false, put: false })
-      : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, { id: row.id, body: { status: !row.status } });
+      : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, {
+          id: row.id,
+          body: { status: !row.status },
+          flags: { skipLoading: true }
+        });
     call$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: res => this.afterSave(res),
+        next: res => this.afterRowSave(row.key, res),
         error: () => this.afterFailedSave(row)
       });
   }
 
   // ---- internals ----
 
+  /** The row is being saved (by row key: every feature a role has no row for yet has id 0). */
+  protected isRowSaving(key: string): boolean {
+    return this.savingRowIds().has(key);
+  }
+
+  private setRowSaving(key: string, busy: boolean): void {
+    this.savingRowIds.update(prev => {
+      const next = new Set(prev);
+      if (busy) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }
+
   /**
    * PUT /api/roles/permissions/{id} with the row's new values. A feature the role has no row for is created (POST)
    * with them instead, active.
    */
   private update(row: PermissionRow, next: PermissionRow): void {
-    this.saving.set(true);
+    if (this.isRowSaving(row.key)) return;
+    this.setRowSaving(row.key, true);
     const call$ = row.granted === false
       ? this.create$(row, next)
-      : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, { id: row.id, body: toRolePermissionBody(next) });
+      : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, {
+          id: row.id,
+          body: toRolePermissionBody(next),
+          flags: { skipLoading: true }
+        });
     call$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: res => this.afterSave(res),
+        next: res => this.afterRowSave(row.key, res),
         error: () => this.afterFailedSave(row)
       });
   }
 
-  /** A PUT / PATCH answered: show the saved row from the answer, and refresh the user's own menu and buttons. */
-  private afterSave(response: unknown): void {
-    this.saving.set(false);
+  private afterRowSave(rowKey: string, response: unknown): void {
+    this.setRowSaving(rowKey, false);
     this.applySaved(response);
     this.syncOwnPermissions();
   }
@@ -1426,7 +1451,7 @@ export class PermissionMasterComponent implements OnInit {
    * the user flipped goes back to what is saved.
    */
   private afterFailedSave(row: PermissionRow): void {
-    this.saving.set(false);
+    this.setRowSaving(row.key, false);
     // By key: every feature without a row has id 0.
     this.rows.update(list => list.map(r => (r.key === row.key ? { ...row } : r)));
   }

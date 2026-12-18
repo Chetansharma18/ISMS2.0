@@ -329,36 +329,50 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
           >
           </app-table>
 
-          <!-- Scheme name centered, with inline "NEW" / "Expired" / "Pending" status tags -->
+          <!-- Scheme name centered, with top-left "NEW" / "EXPIRED" corner badge and inline "Pending" status tag -->
           <ng-template #schemeNameTemplate let-item>
+            @if (isSchemeExpired(item)) {
+              <svg
+                viewBox="0 0 40 40"
+                class="pointer-events-none select-none absolute top-0 left-0 w-11 h-11"
+                role="img"
+                [attr.aria-label]="'Expired, closing date ' + item.closingDate"
+              >
+                <title>Scheme Expired &bull; Closing Date: {{ item.closingDate }}</title>
+                <polygon points="0,19 19,0 38,0 0,38" fill="#DC2626" />
+                <text
+                  x="14.2"
+                  y="14.2"
+                  fill="#FFFFFF"
+                  font-size="6.2"
+                  font-weight="800"
+                  letter-spacing="0.4"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  transform="rotate(-45 14.2 14.2)"
+                >
+                  EXPIRED
+                </text>
+              </svg>
+            } @else if (isNewScheme(item)) {
+              <img
+                src="new-badge.png"
+                alt="NEW"
+                title="Newly Added Scheme"
+                class="pointer-events-none select-none absolute top-0 left-0 w-9 h-9 object-contain"
+              />
+            }
             <div class="flex flex-wrap items-center justify-center gap-1.5 min-h-[28px] px-1">
               <span class="text-slate-800 font-medium text-[13px] leading-snug text-center">{{ item.schemeName }}</span>
-              @if (isSchemeExpired(item) || isNewScheme(item) || draftFor(item.refNo)) {
+              @if (draftFor(item.refNo); as draft) {
                 <span class="inline-flex items-center gap-1 shrink-0">
-                  @if (isSchemeExpired(item)) {
-                    <span
-                      class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wide uppercase bg-rose-50 text-rose-700 border border-rose-200 leading-none"
-                      title="Scheme Expired &bull; Closing Date: {{ item.closingDate }}"
-                    >
-                      Expired
-                    </span>
-                  } @else if (isNewScheme(item)) {
-                    <span
-                      class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase bg-[#DC2626] text-white leading-none"
-                      title="Newly Added Scheme"
-                    >
-                      NEW
-                    </span>
-                  }
-                  @if (draftFor(item.refNo); as draft) {
-                    <span
-                      class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-amber-300 bg-amber-100 text-amber-800 text-[9px] font-semibold leading-none"
-                      title="Application Pending &bull; Step {{ draft.step }} of {{ draftStepCount }}"
-                    >
-                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
-                      Pending
-                    </span>
-                  }
+                  <span
+                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-amber-300 bg-amber-100 text-amber-800 text-[9px] font-semibold leading-none"
+                    title="Application Pending &bull; Step {{ draft.step }} of {{ draftStepCount }}"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+                    Pending
+                  </span>
                 </span>
               }
             </div>
@@ -428,6 +442,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
       <app-action-modal
         [isOpen]="showConfirmSubmitEoiModal()"
         [showCloseButton]="false"
+        [primaryLoading]="isSubmitting()"
         title="Confirm Submission"
         description="Are you sure you want to submit this EOI configuration?"
         primaryLabel="Submit EOI"
@@ -564,6 +579,7 @@ export class TendersPageComponent {
   readonly keptDates = signal<{ publishedDate: string; submissionDate: string } | null>(null);
   /** Edit confirmed, waiting for the corrigendum (optional, or required once closed) before it is saved. */
   private pendingEditSave = false;
+  private closingAfterSave = false;
   private pendingApplyAfterOtrDismiss = false;
 
   pageSize = 10;
@@ -604,15 +620,15 @@ export class TendersPageComponent {
     },
     {
       key: 'datePublished',
-      label: 'Published Date',
+      label: 'Date of Opening (dd/mm/yyyy)',
       type: 'date',
-      placeholder: 'Filter by Publication Date'
+      placeholder: 'Filter by Date of Opening'
     },
     {
       key: 'closingDate',
-      label: 'Closing Date',
+      label: 'Date of Closing (dd/mm/yyyy)',
       type: 'date',
-      placeholder: 'Filter by Closing Date'
+      placeholder: 'Filter by Date of Closing'
     }
   ]);
 
@@ -788,6 +804,7 @@ export class TendersPageComponent {
     this.loadMasterOptions();
 
     this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (this.closingAfterSave) return;
       const action = params['action'];
       const configure = params['configure'] === 'true' || action === 'create' || action === 'configure';
       if (configure) {
@@ -815,6 +832,7 @@ export class TendersPageComponent {
 
     effect(() => {
       const list = this.schemes();
+      if (this.closingAfterSave) return;
       const action = this.route.snapshot.queryParams['action'];
       const refNo = this.route.snapshot.queryParams['refNo'];
       if (action === 'edit' && refNo && list.length > 0 && !this.showConfigureScreen()) {
@@ -889,13 +907,15 @@ export class TendersPageComponent {
     },
     {
       key: 'datePublished',
-      label: 'EOI Publication Date',
+      label: 'Date of Opening',
+      subLabel: '(dd/mm/yyyy)',
       align: 'center',
       cellClass: 'whitespace-nowrap text-[12.5px] font-normal text-slate-700'
     },
     {
       key: 'closingDate',
       label: 'Date of Closing',
+      subLabel: '(dd/mm/yyyy)',
       align: 'center',
       type: 'custom',
       cellClass: 'whitespace-nowrap text-[12.5px] font-normal text-slate-700'
@@ -1465,8 +1485,9 @@ export class TendersPageComponent {
   }
 
   confirmSubmitNewEoi(): void {
-    this.showConfirmSubmitEoiModal.set(false);
+    if (this.isSubmitting()) return;
     if (this.editingDetail) {
+      this.showConfirmSubmitEoiModal.set(false);
       // Edit: ask for the corrigendum first (required for a closed EOI); the edit is saved when that dialog is submitted.
       this.pendingEditSave = true;
       this.corrigendumRequired.set(!!this.editingDetail.requiresCorrigendum);
@@ -1478,6 +1499,7 @@ export class TendersPageComponent {
   }
 
   closeConfirmSubmitEoiModal(): void {
+    if (this.isSubmitting()) return;
     this.showConfirmSubmitEoiModal.set(false);
   }
 
@@ -1493,12 +1515,21 @@ export class TendersPageComponent {
     save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: saved => {
         const finish = (showSuccess = true) => {
+          this.closingAfterSave = true;
           this.isSubmitting.set(false);
+          this.showConfirmSubmitEoiModal.set(false);
           this.showConfigureScreen.set(false);
+          this.selectedScheme.set(null);
           this.editingSchemeRefNo.set(null);
           this.editingDetail = null;
           this.keptDates.set(null);
-          this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+          this.newEoiSubmitted.set(false);
+          this.eoiCurrentStep.set(1);
+          void this.router.navigate(['/admin/eoi-configuration'], { queryParams: {}, replaceUrl: true }).finally(() => {
+            this.closingAfterSave = false;
+            scrollPageToTop();
+          });
+          this.schemeService.loadSchemes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
           if (showSuccess) {
             const ref = saved.refNo || this.newEoiData.refNo;
             if (saveAsDraft) {
@@ -1528,8 +1559,11 @@ export class TendersPageComponent {
       },
       error: (error: unknown) => {
         this.isSubmitting.set(false);
+        this.showConfirmSubmitEoiModal.set(false);
         this.showConfigureScreen.set(true);
-        this.fileError.set(this.errorText(error));
+        const msg = this.errorText(error);
+        this.fileError.set(msg);
+        this.notifications.error(msg);
         if (error instanceof ApiError && error.fieldErrors.length > 0) {
           const first = Object.keys(mapSaveErrors(error.fieldErrors))[0];
           if (first) this.focusField(first);

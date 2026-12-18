@@ -93,7 +93,7 @@ export const emptyActionPlanRow = (): EoiActionPlanRow => ({
   candidatesPerYear: null
 });
 
-/** Residential capacity per centre (boys or girls), as the backend allows. */
+/** Most residential seats per centre (boys or girls), as the backend allows. */
 export const MAX_RESIDENTIAL_CAPACITY = 10_000;
 
 export const ROW_FACTORIES: Record<ProposalRowList, () => object> = {
@@ -319,8 +319,8 @@ function validateProposalSections(form: ProposalForm, complete: boolean): Propos
     c.text(P + 'address', r.address, 'the address', 500);
     c.text(P + 'nearestLandmark', r.nearestLandmark, 'the nearest landmark', 200);
     c.text(P + 'residentialAddress', r.residentialAddress, 'the residential facility address', 500, false);
-    c.optionalNumber(P + 'residentialCapacityBoys', r.residentialCapacityBoys, 'the residential capacity for boys', 0, MAX_RESIDENTIAL_CAPACITY);
-    c.optionalNumber(P + 'residentialCapacityGirls', r.residentialCapacityGirls, 'the residential capacity for girls', 0, MAX_RESIDENTIAL_CAPACITY);
+    c.optionalNumber(P + 'residentialCapacityBoys', r.residentialCapacityBoys, 'the residential seats for boys', 0, MAX_RESIDENTIAL_CAPACITY);
+    c.optionalNumber(P + 'residentialCapacityGirls', r.residentialCapacityGirls, 'the residential seats for girls', 0, MAX_RESIDENTIAL_CAPACITY);
   });
 
   c.list('trainingPlacements', form.trainingPlacements.length, 'training & placement rows', 1, MAX_ROWS);
@@ -465,6 +465,13 @@ export function countText(v: number | null | undefined): string {
   return v === null || v === undefined ? '-' : new Intl.NumberFormat('en-IN').format(v);
 }
 
+/** Boys + girls residential seats of a training centre; null when neither is filled in. */
+export function residentialTotal(row: Pick<EoiTrainingCentreRow, 'residentialCapacityBoys' | 'residentialCapacityGirls'>): number | null {
+  const seats = [row.residentialCapacityBoys, row.residentialCapacityGirls]
+    .map(v => (v === null || v === undefined || `${v}`.trim() === '' ? null : Number(v)))
+    .filter((v): v is number => v !== null && Number.isFinite(v));
+  return seats.length === 0 ? null : seats.reduce((sum, v) => sum + v, 0);
+}
 export function plainText(v: string | null | undefined): string {
   return cleanText(v) ?? '-';
 }

@@ -89,6 +89,22 @@ export function normalizeAllowedExtensions(raw: string | string[] | null | undef
     .map(ext => (ext.startsWith('.') ? ext : `.${ext}`));
 }
 
+/**
+ * An "allowed extensions" text as the backend stores it: `pdf, JPG;.png` -> `.pdf,.jpg,.png`. Every extension gets
+ * its leading dot, lower case, duplicates dropped; commas, semicolons and spaces all separate. Empty stays empty.
+ */
+export function formatExtensionList(raw: string | null | undefined): string {
+  const exts = String(raw ?? '')
+    .split(/[\s,;]+/)
+    .map(e => e.replace(/^\.+/, '').trim().toLowerCase())
+    .filter(Boolean)
+    .map(e => `.${e}`);
+  return [...new Set(exts)].join(',');
+}
+/** True for a form field holding allowed extensions (`allowedExtensions`, any case). */
+export function isExtensionListField(key: string | null | undefined): boolean {
+  return (key ?? '').toLowerCase() === 'allowedextensions';
+}
 export function compileValidationRegex(pattern: string | null | undefined): RegExp | null {
   const trimmed = pattern?.trim();
   if (!trimmed) return null;

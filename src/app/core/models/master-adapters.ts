@@ -59,7 +59,8 @@ function buildRequest(
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(patch)) {
-    if (value === undefined || key === 'id' || key === 'sNo' || drop.includes(key)) continue;
+    // createdAt / updatedAt: read-only audit times the rows carry for the list screens, never sent.
+    if (value === undefined || key === 'id' || key === 'sNo' || key === 'createdAt' || key === 'updatedAt' || drop.includes(key)) continue;
     if (key === 'status') {
       body['isActive'] = value !== 'Inactive';
       continue;

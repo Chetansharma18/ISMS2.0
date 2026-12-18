@@ -10,6 +10,7 @@ import {
   normalizeProposalPath,
   proposalErrorsFrom,
   proposalForm,
+  residentialTotal,
   sectionOfPath,
   sectionStatus,
   toProposalRequest,
@@ -240,5 +241,11 @@ describe('display', () => {
   it('formats amounts with Indian grouping', () => {
     expect(amountText(92100536)).toBe('\u20B99,21,00,536');
     expect(amountText(null)).toBe('-');
+  });
+  it('adds boys and girls residential seats, and is empty when neither is given', () => {
+    expect(residentialTotal({ residentialCapacityBoys: 12, residentialCapacityGirls: 8 })).toBe(20);
+    expect(residentialTotal({ residentialCapacityBoys: null, residentialCapacityGirls: 3 })).toBe(3);
+    expect(residentialTotal({ residentialCapacityBoys: 0, residentialCapacityGirls: null })).toBe(0);
+    expect(residentialTotal({ residentialCapacityBoys: null, residentialCapacityGirls: null })).toBeNull();
   });
 });

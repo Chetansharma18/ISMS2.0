@@ -231,12 +231,11 @@ describe('PermissionMasterComponent (/api/roles/permissions)', () => {
     expect(calls.some(c => c.method === 'DELETE')).toBe(false);
   });
 
-  it('refuses to leave a permission without any access right', () => {
+  it('saves a permission with every access right unticked', () => {
     const comp = createFiltered();
-    const target = { checked: false };
-    comp.toggleAccess(comp.rows().find(r => r.id === 20)!, 'get', { target } as any); // only View
-    expect(calls.some(c => c.method === 'PUT')).toBe(false);
-    expect(target.checked).toBe(true);
+    comp.toggleAccess(comp.rows().find(r => r.id === 20)!, 'get', { target: { checked: false } } as any); // only View
+    expect(calls.at(-1)).toMatchObject({ method: 'PUT', url: '/roles/permissions/20' });
+    expect(calls.at(-1)?.body).toEqual(expect.objectContaining({ methodAllowGet: false }));
   });
 
   it('shows the process help, offers the missing tables and ticks them off after adding', () => {

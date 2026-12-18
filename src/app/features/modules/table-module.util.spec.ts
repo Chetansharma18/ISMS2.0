@@ -9,7 +9,8 @@ import {
   moduleShape,
   toModuleBody,
   toModuleData,
-  toModuleItem
+  toModuleItem,
+  toModuleFilters
 } from './table-module.util';
 
 describe('table-module.util (generic page of a permitted table)', () => {
@@ -130,7 +131,7 @@ describe('table-module.util (generic page of a permitted table)', () => {
       });
       expect(data.paging).toEqual({ page: 2, pageSize: 10, totalCount: 14 });
       expect(data.filters).toEqual([
-        { key: 'search', label: 'Search', type: 'text', placeholder: 'Search search...' },
+        { key: 'search', label: 'Search', type: 'text', placeholder: 'Search...' },
         { key: 'status', label: 'Status', type: 'select', choices: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] },
         { key: 'attachmentType', label: 'Attachment Type', type: 'select', choices: [{ value: 'pdf', label: 'pdf' }, { value: 'link', label: 'link' }] }
       ]);
@@ -165,5 +166,19 @@ describe('table-module.util (generic page of a permitted table)', () => {
     expect(moduleCellText('2026-01-02')).toBe('2026-01-02');
     expect(moduleCellText('2026-01-02T10:00:00Z')).toContain('2026');
     expect(fieldLabel('createdAt')).toBe('Created At');
+  });
+});
+
+describe('toModuleFilters: Search by', () => {
+  it('keeps the backend placeholder of a select and names the Search box plainly', () => {
+    const filters = toModuleFilters({
+      items: [],
+      availableFilters: [
+        { key: 'searchBy', type: 'select', label: 'Search by', placeholder: 'All fields', options: [{ value: 'code', label: 'Code' }] },
+        { key: 'search', type: 'text', label: 'Search' }
+      ]
+    })!;
+    expect(filters[0]).toEqual({ key: 'searchBy', label: 'Search by', type: 'select', choices: [{ value: 'code', label: 'Code' }], placeholder: 'All fields' });
+    expect(filters[1]).toEqual({ key: 'search', label: 'Search', type: 'text', placeholder: 'Search...' });
   });
 });

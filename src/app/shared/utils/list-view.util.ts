@@ -1,9 +1,10 @@
 import type { TableColumn } from '../components/table/table.types';
-import { formatDateTime } from './date.util';
+import { formatDate, formatTime } from './date.util';
 
 /**
- * Created At / Updated At on list screens: the two audit columns (hidden until the user ticks them in the
- * filter bar's "Columns" picker), the date range filter, and which optional columns a screen shows.
+ * Audit columns on list screens: Created At / Updated At, and Created By / Updated By (SSO IDs) for roles that may
+ * read the Audit Log. All hidden until the user ticks them in the filter bar's "Columns" picker. Also the date
+ * range filter, and which optional columns a screen shows.
  */
 
 /** The record date a date range filter looks at. */
@@ -23,19 +24,26 @@ export const AUDIT_DATE_FIELDS: readonly { value: AuditDateField; label: string 
   { value: 'updatedAt', label: 'Updated' }
 ];
 
-/** Keys of the audit date columns, in the order they are shown. */
+/** Keys of the audit date columns. */
 export const AUDIT_COLUMN_KEYS: readonly AuditDateField[] = ['createdAt', 'updatedAt'];
 
 /**
- * Who created / last changed a record ("Name (SSO ID)"). The backend adds them only for department staff
- * (ApiFieldPolicyFilter / AuditActorNames), so public users never get these columns.
+ * Who created / last changed a record, as an SSO ID. The backend adds these to list rows only for roles that may
+ * read the Audit Log (AuditActorResultFilter); screens also check that permission (`AUDIT_LOG_TABLE`, GET).
  */
-export type AuditActorField = 'createdByName' | 'updatedByName';
-export const AUDIT_ACTOR_KEYS: readonly AuditActorField[] = ['createdByName', 'updatedByName'];
+export type AuditActorField = 'createdBySsoId' | 'lastModifiedBySsoId';
+export const AUDIT_ACTOR_KEYS: readonly AuditActorField[] = ['createdBySsoId', 'lastModifiedBySsoId'];
+/** Search by choices for the actors (searchBy values the backend accepts from Audit Log readers). */
+export const AUDIT_ACTOR_SEARCH: readonly { value: AuditActorField; label: string }[] = [
+  { value: 'createdBySsoId', label: 'Created By (SSO ID)' },
+  { value: 'lastModifiedBySsoId', label: 'Updated By (SSO ID)' }
+];
+/** The table whose GET permission shows the Created By / Updated By columns. */
+export const AUDIT_LOG_TABLE = 'AuditLogs';
 
-/** Every optional audit column: the dates and who made them. */
+/** Every optional audit column key (dates and actors). */
 export type AuditField = AuditDateField | AuditActorField;
-export const AUDIT_FIELD_KEYS: readonly AuditField[] = ['createdAt', 'createdByName', 'updatedAt', 'updatedByName'];
+export const AUDIT_FIELD_KEYS: readonly AuditField[] = [...AUDIT_COLUMN_KEYS, ...AUDIT_ACTOR_KEYS];
 
 /**
  * A backend timestamp as a Date. The API sends UTC without a zone ("2026-12-17T08:21:00"), so a value without one
@@ -51,10 +59,13 @@ export function auditDate(value: unknown): Date | null {
   return Number.isNaN(time) ? null : new Date(time);
 }
 
-/** "05 Mar 2026, 02:07 PM" in the user's time zone, or "-". */
+/** The format the audit date columns show, named under their header. */
+export const AUDIT_DATE_FORMAT = 'DD/MM/YYYY, hh:mm AM/PM';
+
+/** "05/03/2026, 02:07 PM" (AUDIT_DATE_FORMAT) in the user's time zone, or "-". */
 export function auditDateText(value: unknown): string {
   const d = auditDate(value);
-  return d ? formatDateTime(d) : '-';
+  return d ? `${formatDate(d)}, ${formatTime(d)}` : '-';
 }
 
 const pick = (raw: Record<string, unknown>, keys: readonly string[]): string | null => {
@@ -65,53 +76,65 @@ const pick = (raw: Record<string, unknown>, keys: readonly string[]): string | n
   return null;
 };
 
-/** Created / last updated time of a backend record, whatever the API calls them. Missing ones are left out. */
-export function auditDatesOf(raw: unknown): Partial<Record<AuditDateField, string>> {
+/**
+ * Created / updated time of a backend record, whatever the API calls them, and (when the backend sent them) the
+ * SSO IDs of who created / last changed it. Missing ones are left out.
+ */
+export function auditDatesOf(raw: unknown): Partial<Record<AuditField, string>> {
   if (!raw || typeof raw !== 'object') return {};
   const r = raw as Record<string, unknown>;
+  const found: Partial<Record<AuditField, string>> = {};
   const createdAt = pick(r, ['createdAt', 'created_at', 'createdOn', 'CreatedAt']);
   const updatedAt = pick(r, ['updatedAt', 'updated_at', 'lastModifiedAt', 'modifiedAt', 'UpdatedAt']);
-  return { ...(createdAt ? { createdAt } : {}), ...(updatedAt ? { updatedAt } : {}) };
+  if (createdAt) found.createdAt = createdAt;
+  if (updatedAt) found.updatedAt = updatedAt;
+  for (const key of AUDIT_ACTOR_KEYS) {
+    const v = actorText(r[key]);
+    if (v) found[key] = v;
+  }
+  return found;
 }
 
-/** Who created / last changed a backend record (the names the backend adds for department staff). */
-export function auditActorsOf(raw: unknown): Partial<Record<AuditActorField, string>> {
-  if (!raw || typeof raw !== 'object') return {};
-  const r = raw as Record<string, unknown>;
-  const createdByName = pick(r, ['createdByName']);
-  const updatedByName = pick(r, ['updatedByName']);
-  return { ...(createdByName ? { createdByName } : {}), ...(updatedByName ? { updatedByName } : {}) };
+/** An actor value as text: numbers as digits; anything that is not text or a number is left out. */
+function actorText(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
 }
 
-/** A row with the record's audit dates and who made them added when the row does not already carry them. */
+/** An SSO ID for a cell, or "-". */
+export function auditActorText(value: unknown): string {
+  return actorText(value) || '-';
+}
+
+/** A row with the record's audit dates and who made them (SSO IDs) added when the row does not already carry them. */
 export function withAuditDates<T>(row: T, raw: unknown): T {
   if (!row || typeof row !== 'object') return row;
-  const dates = { ...auditDatesOf(raw), ...auditActorsOf(raw) };
+  const dates = auditDatesOf(raw);
   const r = row as Record<string, unknown>;
   const missing = Object.entries(dates).filter(([k]) => r[k] === undefined || r[k] === null || r[k] === '');
   return missing.length ? ({ ...row, ...Object.fromEntries(missing) } as T) : row;
 }
 
-/** The Created At / By and Updated At / By columns, hidden until the user shows them. */
+/**
+ * Created At, Created By, Updated At and Updated By, each its own column, hidden until the user shows it. The
+ * small grey line under each header says what the cells hold: the date format, or "SSO ID".
+ */
 export function auditColumns<T = any>(): TableColumn<T>[] {
-  const byText = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : '-');
-  return [
-    { key: 'createdAt', label: 'Created At', width: 'min-w-[150px]', cellClass: 'tabular-nums whitespace-nowrap',
-      hideable: true, defaultHidden: true, format: v => auditDateText(v) },
-    { key: 'createdByName', label: 'Created By', width: 'min-w-[150px]', hideable: true, defaultHidden: true, format: byText },
-    { key: 'updatedAt', label: 'Updated At', width: 'min-w-[150px]', cellClass: 'tabular-nums whitespace-nowrap',
-      hideable: true, defaultHidden: true, format: v => auditDateText(v) },
-    { key: 'updatedByName', label: 'Updated By', width: 'min-w-[150px]', hideable: true, defaultHidden: true, format: byText }
-  ];
-}
-
-/** True when at least one row has a value for the audit column (a date, or a name for the "By" columns). */
-export function rowsHaveAudit(rows: readonly unknown[], field: AuditField): boolean {
-  if ((AUDIT_COLUMN_KEYS as readonly string[]).includes(field)) return rowsHaveDate(rows, field as AuditDateField);
-  return rows.some(r => {
-    const v = r && typeof r === 'object' ? (r as Record<string, unknown>)[field] : null;
-    return typeof v === 'string' && !!v.trim();
+  const date = (key: AuditDateField, label: string): TableColumn<T> => ({
+    key, label, subLabel: AUDIT_DATE_FORMAT, width: 'min-w-[160px]', cellClass: 'tabular-nums whitespace-nowrap',
+    hideable: true, defaultHidden: true, format: v => auditDateText(v)
   });
+  const actor = (key: AuditActorField, label: string): TableColumn<T> => ({
+    key, label, subLabel: 'SSO ID', width: 'min-w-[130px]', cellClass: 'whitespace-nowrap',
+    hideable: true, defaultHidden: true, format: v => auditActorText(v)
+  });
+  return [
+    date('createdAt', 'Created At'),
+    actor('createdBySsoId', 'Created By'),
+    date('updatedAt', 'Updated At'),
+    actor('lastModifiedBySsoId', 'Updated By')
+  ];
 }
 
 /** The columns with Created At / Updated At added before the Action column (kept when already there). */
@@ -128,9 +151,36 @@ export function rowsHaveDate(rows: readonly unknown[], field: AuditDateField): b
   return rows.some(r => !!r && typeof r === 'object' && !!auditDate((r as Record<string, unknown>)[field]));
 }
 
-/** The columns without the audit columns (Created At / By, Updated At / By) that no row has a value for. */
-export function withAvailableAuditColumns<T>(columns: readonly TableColumn<T>[], rows: readonly unknown[]): TableColumn<T>[] {
-  return columns.filter(c => !(AUDIT_FIELD_KEYS as readonly string[]).includes(c.key) || !c.hideable || rowsHaveAudit(rows, c.key as AuditField));
+/** True when at least one row has a value for the audit column (a valid date, or an actor). */
+export function rowsHaveAuditValue(rows: readonly unknown[], field: AuditField): boolean {
+  if ((AUDIT_COLUMN_KEYS as readonly string[]).includes(field)) return rowsHaveDate(rows, field as AuditDateField);
+  return rows.some(r => !!r && typeof r === 'object' && !!actorText((r as Record<string, unknown>)[field]));
+}
+
+/** The audit fields at least one row has a value for. */
+export function auditFieldsIn(rows: readonly unknown[]): AuditField[] {
+  return AUDIT_FIELD_KEYS.filter(k => rowsHaveAuditValue(rows, k));
+}
+
+/**
+ * The columns an audit-aware list may show: an optional audit column only when its field is in `available`, and
+ * Created By / Updated By only with `canSeeActors` (the Audit Log GET permission).
+ */
+export function auditAwareColumns<T>(
+  columns: readonly TableColumn<T>[],
+  available: ReadonlySet<string>,
+  canSeeActors: boolean
+): TableColumn<T>[] {
+  return columns.filter(c => {
+    if (!c.hideable || !(AUDIT_FIELD_KEYS as readonly string[]).includes(c.key)) return true;
+    if ((AUDIT_ACTOR_KEYS as readonly string[]).includes(c.key) && !canSeeActors) return false;
+    return available.has(c.key);
+  });
+}
+
+/** The columns without the audit columns no row has a value for (Created By / Updated By need `canSeeActors`). */
+export function withAvailableAuditColumns<T>(columns: readonly TableColumn<T>[], rows: readonly unknown[], canSeeActors = true): TableColumn<T>[] {
+  return auditAwareColumns(columns, new Set(auditFieldsIn(rows)), canSeeActors);
 }
 
 /** Keys of the optional columns shown when the user has not chosen yet. */

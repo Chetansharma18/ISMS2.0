@@ -33,6 +33,9 @@ export interface PortalUser {
   createdAt: string | null;
   lastLogin: string | null;
   updatedAt: string | null;
+  /** Who created / last changed the user, as an SSO ID: sent only to roles that may read the Audit Log. */
+  createdBySsoId?: string;
+  lastModifiedBySsoId?: string;
   roles: PortalUserRole[];
 }
 
@@ -76,6 +79,8 @@ export function toPortalUser(item: unknown): PortalUser {
     createdAt: first(raw, 'created_at', 'createdAt') || null,
     lastLogin: first(raw, 'last_login', 'lastLogin') || null,
     updatedAt: first(raw, 'updated_at', 'updatedAt') || null,
+    ...(first(raw, 'createdBySsoId') ? { createdBySsoId: first(raw, 'createdBySsoId') } : {}),
+    ...(first(raw, 'lastModifiedBySsoId') ? { lastModifiedBySsoId: first(raw, 'lastModifiedBySsoId') } : {}),
     roles
   };
 }

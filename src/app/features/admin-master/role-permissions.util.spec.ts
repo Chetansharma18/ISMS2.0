@@ -117,7 +117,7 @@ describe('role permissions', () => {
 
   it('turns every backend filter into a filter-bar filter, whatever its type', () => {
     expect(toModuleFilters(PAGE)).toEqual([
-      { key: 'search', label: 'Search', type: 'text', placeholder: 'Search search...' },
+      { key: 'search', label: 'Search', type: 'text', placeholder: 'Search...' },
       { key: 'roleId', label: 'Role', type: 'select', choices: [{ value: '1008', label: 'admin' }] },
       { key: 'tableName', label: 'Table', type: 'select', choices: [{ value: 'News', label: 'News' }, { value: 'Roles', label: 'Roles' }] },
       { key: 'status', label: 'Status', type: 'select', choices: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] }

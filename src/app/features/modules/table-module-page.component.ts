@@ -32,6 +32,7 @@ import {
   TableComponent
 } from '../../shared';
 import { PermissionMasterComponent } from '../admin-master/permission-master.component';
+import { RoleUsersPanelComponent } from '../users/role-users-panel.component';
 import { FormInputComponent } from '../../shared/components/form-controls/form-input/form-input.component';
 import { FormSelectComponent } from '../../shared/components/form-controls/form-select/form-select.component';
 import { FormTextareaComponent } from '../../shared/components/form-controls/form-textarea/form-textarea.component';
@@ -131,6 +132,7 @@ interface FormStepSummary {
     ButtonComponent,
     LoaderComponent,
     PermissionMasterComponent,
+    RoleUsersPanelComponent,
     EmptyStateComponent,
     IconComponent,
     InputDirective,
@@ -1102,7 +1104,11 @@ interface FormStepSummary {
     <!-- Roles > View: the role's permissions, assigned from here too ("Save & Assign" opens this) -->
     <ng-template #rolePermissions let-item>
       @defer {
-        <app-permission-master [roleId]="item.id" />
+        <div class="space-y-5">
+          <app-permission-master [roleId]="item.id" />
+          <!-- Who holds the role: since when, given by whom, for how long -->
+          <app-role-users-panel [roleId]="item.id" />
+        </div>
       } @loading {
         <app-loader variant="content" text="Loading permissions" />
       }

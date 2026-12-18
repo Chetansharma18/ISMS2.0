@@ -157,7 +157,12 @@ const emptyForm = (roleId = ''): PermissionForm => ({
     @if (roleId()) {
       <!-- Embedded on a role's details: only that role's permissions -->
       <!-- No Assign button: every feature is listed, and access is given from its row -->
-      <app-section-card title="Permissions" subtitle="What this role may do in each feature. Every change is saved at once.">
+      <app-section-card
+        collapsible
+        [(open)]="embeddedOpen"
+        title="Permissions"
+        subtitle="What this role may do in each feature. Every change is saved at once."
+      >
         <ng-container *ngTemplateOutlet="body" />
       </app-section-card>
     } @else {
@@ -688,6 +693,8 @@ export class PermissionMasterComponent implements OnInit {
    * frame and without the Role filter; the dialog's role is fixed. Null: the full Role Permissions screen.
    */
   readonly roleId = input<string | null>(null);
+  /** Embedded on a role: the Permissions section is open (it can be collapsed). */
+  readonly embeddedOpen = signal(true);
 
   /** The filter bar's filters: all the backend's, minus the Role filter when embedded on a role. */
   protected readonly visibleFilters = computed(() =>

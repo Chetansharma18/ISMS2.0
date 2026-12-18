@@ -7,6 +7,7 @@ import {
   defaultShownColumns,
   filterByDateRange,
   isDateRangeActive,
+  rowsHaveAudit,
   rowsHaveDate,
   visibleColumns,
   withAuditColumns,
@@ -44,9 +45,9 @@ describe('audit dates', () => {
 describe('audit columns', () => {
   it('go before the Action column, hidden by default, once', () => {
     const withAudit = withAuditColumns(cols);
-    expect(withAudit.map(c => c.key)).toEqual(['sNo', 'name', 'createdAt', 'updatedAt', 'action']);
-    expect(withAudit.filter(c => c.defaultHidden).map(c => c.key)).toEqual(['createdAt', 'updatedAt']);
-    expect(withAuditColumns(withAudit)).toHaveLength(5);
+    expect(withAudit.map(c => c.key)).toEqual(['sNo', 'name', 'createdAt', 'createdByName', 'updatedAt', 'updatedByName', 'action']);
+    expect(withAudit.filter(c => c.defaultHidden).map(c => c.key)).toEqual(['createdAt', 'createdByName', 'updatedAt', 'updatedByName']);
+    expect(withAuditColumns(withAudit)).toHaveLength(7);
     expect(defaultShownColumns(withAudit)).toEqual([]);
   });
 
@@ -54,6 +55,23 @@ describe('audit columns', () => {
     const withAudit = withAuditColumns(cols);
     expect(visibleColumns(withAudit, []).map(c => c.key)).toEqual(['sNo', 'name', 'action']);
     expect(visibleColumns(withAudit, ['updatedAt']).map(c => c.key)).toEqual(['sNo', 'name', 'updatedAt', 'action']);
+  });
+
+  it('add Created By / Updated By next to their dates, shown only when the backend sent the names', () => {
+    const withAudit = withAuditColumns(cols);
+    expect(withAudit.map(c => c.key)).toEqual(['sNo', 'name', 'createdAt', 'createdByName', 'updatedAt', 'updatedByName', 'action']);
+    // A public user gets no names (the backend leaves them out): only the date columns remain.
+    const publicRows = [{ createdAt: '2026-01-01T00:00:00', updatedAt: '2026-02-01T00:00:00' }];
+    expect(withAvailableAuditColumns(withAudit, publicRows).map(c => c.key)).toEqual(['sNo', 'name', 'createdAt', 'updatedAt', 'action']);
+    const staffRows = [{ createdAt: '2026-01-01T00:00:00', createdByName: 'Admin One (RJ.ADMIN)' }];
+    expect(withAvailableAuditColumns(withAudit, staffRows).map(c => c.key)).toEqual(['sNo', 'name', 'createdAt', 'createdByName', 'action']);
+    expect(rowsHaveAudit(staffRows, 'createdByName')).toBe(true);
+    expect(rowsHaveAudit(staffRows, 'updatedByName')).toBe(false);
+  });
+
+  it('copy the names onto a mapped row', () => {
+    expect(withAuditDates({ id: '1' }, { createdByName: 'Admin One (RJ.ADMIN)', updatedByName: 'System' }))
+      .toEqual({ id: '1', createdByName: 'Admin One (RJ.ADMIN)', updatedByName: 'System' });
   });
 
   it('are left out when no row has the date', () => {

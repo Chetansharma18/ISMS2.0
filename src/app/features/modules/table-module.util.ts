@@ -202,7 +202,9 @@ export interface ModuleShape {
 }
 
 /** Fields the backend fills in itself, never typed in the form. */
-const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
+// createdByName / updatedByName and the *_user_id stamps: audit values (shown in the optional Created / Updated By
+// columns), never a field of the record's form or a column of its own.
+const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|createdByName|updatedByName|created_by_user_id|last_modified_by_user_id|createdByUserId|lastModifiedByUserId|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
 const LONG_TEXT_KEY = /description|content|remarks?|body|message|details|address|notes?/i;
 const FLAG_OPTIONS = ['Yes', 'No'];
 

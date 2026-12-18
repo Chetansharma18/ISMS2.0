@@ -34,7 +34,7 @@ import { SwitchComponent } from '../switch/switch.component';
 import { PageShellComponent } from '../../templates/page-shell/page-shell.component';
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
 import { ListViewToolsComponent } from '../list-view-tools/list-view-tools.component';
-import { AUDIT_COLUMN_KEYS, AuditDateField, DateRange, EMPTY_DATE_RANGE, dateRangeQuery, filterByDateRange, isDateRangeActive, rowsHaveDate, visibleColumns, withAuditColumns } from '../../utils/list-view.util';
+import { AUDIT_FIELD_KEYS, AuditField, DateRange, EMPTY_DATE_RANGE, dateRangeQuery, filterByDateRange, isDateRangeActive, rowsHaveAudit, visibleColumns, withAuditColumns } from '../../utils/list-view.util';
 import { DataEngineService, ResourceRepository } from '../../../core/services/data-engine.service';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { HttpService } from '../../../core/http/http.service';
@@ -1000,18 +1000,19 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
    * The audit dates the list has shown so far. Kept when a filter leaves no rows (a date range on a server-paged
    * list can return an empty page), so the date filter and its Clear button stay on screen.
    */
-  private readonly seenAuditDates = signal<ReadonlySet<AuditDateField>>(new Set());
+  private readonly seenAuditDates = signal<ReadonlySet<AuditField>>(new Set());
   private readonly trackAuditDates = effect(() => {
     const rows = this.items();
     const seen = untracked(() => this.seenAuditDates());
-    const found = AUDIT_COLUMN_KEYS.filter(k => !seen.has(k) && rowsHaveDate(rows, k));
+    // Dates, and who made them (the backend sends the names only to department staff).
+    const found = AUDIT_FIELD_KEYS.filter(k => !seen.has(k) && rowsHaveAudit(rows, k));
     if (found.length) untracked(() => this.seenAuditDates.set(new Set([...seen, ...found])));
   });
-  /** The columns, without Created At / Last Updated At when the list has never had that date. */
+  /** The columns, without an audit column (Created At / By, Updated At / By) the list has never had a value for. */
   readonly availableColumns = computed(() => {
     const seen = this.seenAuditDates();
     return this.tableColumns().filter(
-      c => !c.hideable || !(AUDIT_COLUMN_KEYS as readonly string[]).includes(c.key) || seen.has(c.key as AuditDateField)
+      c => !c.hideable || !(AUDIT_FIELD_KEYS as readonly string[]).includes(c.key) || seen.has(c.key as AuditField)
     );
   });
   /** The table's columns without the optional ones the user has not ticked in "Columns". */

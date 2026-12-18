@@ -156,8 +156,11 @@ export function isSchemeClosed(scheme: SchemeTender | null | undefined, now: num
   return false;
 }
 
-/** Edits are only allowed within 24 hours of scheme creation. */
+/** Edits are disabled once a committee is created or when the backend marks the EOI non-editable. */
 export function isEditDisabled(scheme: SchemeTender, now: number = Date.now()): boolean {
+  if ((scheme.committeeCount ?? 0) > 0 || !!scheme.committeeApprover || (scheme.committeeMembers?.length ?? 0) > 0) {
+    return true;
+  }
   // The backend decides when it sends the flag (drafts stay editable; frozen EOIs never are).
   if (scheme.isEditable !== undefined) return !scheme.isEditable;
   if (!scheme.createdAt) return false;

@@ -119,13 +119,18 @@ const later = (a: string | null, b: string | null): string | null => (!a ? b : !
  */
 export function tableUsers(
   roles: readonly { roleId: number; roleName: string; grantedAt?: string | null; grantedBy?: string | null }[],
-  usersByRole: ReadonlyMap<number, readonly UserRoleListRow[]>
+  usersByRole: ReadonlyMap<number, readonly UserRoleListRow[]>,
+  now: string = new Date().toISOString()
 ): TableUserRow[] {
   const byUser = new Map<number, { user: UserRoleListRow; via: string[]; since: string | null; by: string }>();
   for (const role of roles) {
     for (const user of usersByRole.get(role.roleId) ?? []) {
       const held = user.roles.find(r => r.id === role.roleId);
       if (held && !held.isActive) continue;
+      // A role with a duration counts only inside it, like the backend's permission check.
+      const from = utcIso(held?.validFrom);
+      const to = utcIso(held?.validTo);
+      if ((from && from > now) || (to && to <= now)) continue;
       const entry = byUser.get(user.userId) ?? { user, via: [], since: null, by: '' };
       if (!entry.via.includes(role.roleName)) entry.via.push(role.roleName);
       // Through this role the user has the feature since the later of the two dates, given by whoever made that step.

@@ -3,6 +3,9 @@ export interface AssignedRole {
   id: number;
   name: string;
   isActive: boolean;
+  /** The role holds from / until (backend timestamps); null = no limit. */
+  validFrom?: string | null;
+  validTo?: string | null;
   /** When the user was given the role (backend UTC timestamp), when sent. */
   assignedAt?: string;
   /** SSO ID of who gave the user the role ("System" when seeded), when sent. */
@@ -36,6 +39,8 @@ export function toUserRoleListRow(item: unknown, sNo = 0): UserRoleListRow {
         id: Number(x['id'] ?? x['Id'] ?? 0),
         name: text(x['name'] ?? x['Name']),
         isActive: (x['isActive'] ?? x['IsActive']) !== false,
+        validFrom: text(x['validFrom'] ?? x['ValidFrom']) || null,
+        validTo: text(x['validTo'] ?? x['ValidTo']) || null,
         // Only when sent, so rows without them keep their shape.
         ...(assignedAt ? { assignedAt } : {}),
         ...(assignedBy ? { assignedBy } : {})
@@ -71,4 +76,14 @@ export function rolesWithout(row: UserRoleListRow, roleId: number): number[] {
 /** "Tp (inactive)" -> true: the backend marks inactive roles in its role options; they cannot be assigned. */
 export function isInactiveRoleLabel(label: string): boolean {
   return /\(inactive\)\s*$/i.test(label);
+}
+
+/** Formats a role's validFrom/validTo ISO timestamps as a concise local date range, or empty string if unbounded. */
+export function formatRoleDuration(role: AssignedRole): string {
+  if (!role.validFrom || !role.validTo) return '';
+  const from = new Date(role.validFrom);
+  const to = new Date(role.validTo);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return '';
+  const fmt = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  return `${fmt.format(from)} – ${fmt.format(to)}`;
 }

@@ -278,8 +278,25 @@ const emptyForm = (roleId = ''): PermissionForm => ({
             </button>
           }
           <div class="space-y-3 text-[13px]">
+            <!-- The long process description stays behind the "i" button -->
             @if (help.description) {
-              <p class="whitespace-pre-line text-slate-700">{{ help.description }}</p>
+              <div>
+                <button
+                  appButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [attr.aria-expanded]="processInfoOpen()"
+                  [attr.aria-label]="(processInfoOpen() ? 'Hide' : 'Show') + ' what ' + help.processName + ' needs'"
+                  (click)="processInfoOpen.set(!processInfoOpen())"
+                >
+                  <app-icon name="info-circle" size="sm" />
+                  <span>{{ processInfoOpen() ? 'Hide details' : 'What this process needs' }}</span>
+                </button>
+                @if (processInfoOpen()) {
+                  <p class="mt-2 whitespace-pre-line rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">{{ help.description }}</p>
+                }
+              </div>
             }
             <div class="flex flex-wrap items-center gap-2">
               @for (table of help.tables; track table.tableId; let i = $index) {
@@ -717,6 +734,8 @@ export class PermissionMasterComponent implements OnInit {
 
   /** Help of the process picked in the `processId` filter (from the list answer), or null. */
   readonly processHelp = signal<ProcessHelp | null>(null);
+  /** The process help's long description is shown ("i" button); closed by default. */
+  readonly processInfoOpen = signal(false);
 
   /** True once a filter value is chosen; before that the backend sends no rows, only the filter definitions. */
   readonly hasActiveFilter = computed(() => Object.keys(this.queryFilters(this.filterValues())).length > 0);

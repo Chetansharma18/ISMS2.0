@@ -204,9 +204,10 @@ export interface ModuleShape {
 }
 
 /** Fields the backend fills in itself, never typed in the form. */
-// Includes the audit actors: the id columns and the SSO IDs the backend adds for Audit Log readers (shown in the
-// optional Created By / Updated By columns, never edited).
-const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp|createdBySsoId|lastModifiedBySsoId|created_by_user_id|last_modified_by_user_id|createdByUserId|lastModifiedByUserId|User_created_by_user_id)$/i;
+// Audit values, never a field of the record's form or a column of its own: the id stamps, the SSO IDs the
+// backend adds for Audit Log readers (createdBySsoId / lastModifiedBySsoId) and the older names (createdByName /
+// updatedByName). Shown only in the optional Created By / Updated By columns.
+const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|createdBySsoId|lastModifiedBySsoId|createdByName|updatedByName|created_by_user_id|last_modified_by_user_id|createdByUserId|lastModifiedByUserId|User_created_by_user_id|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
 const LONG_TEXT_KEY = /description|content|remarks?|body|message|details|address|notes?/i;
 const FLAG_OPTIONS = ['Yes', 'No'];
 

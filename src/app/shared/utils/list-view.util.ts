@@ -107,7 +107,7 @@ export function auditActorText(value: unknown): string {
   return actorText(value) || '-';
 }
 
-/** A row with the record's audit dates added when the row does not already carry them. */
+/** A row with the record's audit dates and actors (auditDatesOf) added when the row does not already carry them. */
 export function withAuditDates<T>(row: T, raw: unknown): T {
   if (!row || typeof row !== 'object') return row;
   const dates = auditDatesOf(raw);

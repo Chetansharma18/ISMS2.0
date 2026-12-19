@@ -10,6 +10,9 @@ import {
   normalizeProposalPath,
   proposalErrorsFrom,
   proposalForm,
+  residentialTotal,
+  sectionOfPath,
+  sectionStatus,
   toProposalRequest,
   upcomingFinancialYears,
   validateProposal,
@@ -17,6 +20,29 @@ import {
 } from './proposal-details.util';
 
 const TODAY = new Date(2026, 4, 10); // 10 May 2026
+
+describe('EOI Form section tags', () => {
+  it('maps an error path to its section', () => {
+    expect(sectionOfPath('financials[1].skillTurnover')).toBe('financials');
+    expect(sectionOfPath('organisation.netWorth')).toBe('organisation');
+    expect(sectionOfPath('actionPlan')).toBe('actionPlan');
+    expect(sectionOfPath('_form')).toBeNull();
+  });
+
+  it('shows errors to fix first, then what is still missing, else complete', () => {
+    const shown = { 'financials[0].totalTurnover': 'x', 'financials[1].skillTurnover': 'y', 'organisation.netWorth': 'z' };
+    const missing = { 'trainingCentres': 'Add a centre.' };
+    expect(sectionStatus('financials', shown, missing)).toEqual({ tone: 'danger', label: '2 to fix' });
+    expect(sectionStatus('organisation', shown, missing)).toEqual({ tone: 'danger', label: '1 to fix' });
+    expect(sectionStatus('trainingCentres', shown, missing)).toEqual({ tone: 'warning', label: 'Incomplete' });
+    expect(sectionStatus('actionPlan', shown, missing)).toEqual({ tone: 'success', label: 'Complete' });
+  });
+
+  it('an empty form is incomplete in every section that asks for something', () => {
+    const missing = validateProposal(emptyProposal(TODAY), true);
+    expect(sectionStatus('organisation', {}, missing).label).toBe('Incomplete');
+  });
+});
 
 function filled(): ProposalForm {
   const f = emptyProposal(TODAY);
@@ -215,5 +241,11 @@ describe('display', () => {
   it('formats amounts with Indian grouping', () => {
     expect(amountText(92100536)).toBe('\u20B99,21,00,536');
     expect(amountText(null)).toBe('-');
+  });
+  it('adds boys and girls residential seats, and is empty when neither is given', () => {
+    expect(residentialTotal({ residentialCapacityBoys: 12, residentialCapacityGirls: 8 })).toBe(20);
+    expect(residentialTotal({ residentialCapacityBoys: null, residentialCapacityGirls: 3 })).toBe(3);
+    expect(residentialTotal({ residentialCapacityBoys: 0, residentialCapacityGirls: null })).toBe(0);
+    expect(residentialTotal({ residentialCapacityBoys: null, residentialCapacityGirls: null })).toBeNull();
   });
 });

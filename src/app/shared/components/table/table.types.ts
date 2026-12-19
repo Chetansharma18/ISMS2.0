@@ -17,6 +17,8 @@ export interface TableColumn<T = any> {
   key: string;
   /** Display label for table header */
   label: string;
+  /** Optional secondary line shown below the header label (e.g. '(dd/mm/yyyy)') */
+  subLabel?: string;
   /** Presentation type */
   type?: ColumnType;
   /** Column alignment: 'left' | 'center' | 'right' */
@@ -27,6 +29,10 @@ export interface TableColumn<T = any> {
   width?: string;
   /** Whether column can be sorted */
   sortable?: boolean;
+  /** The user can show or hide this column with the filter bar's "Columns" picker (see shared/utils/list-view.util). */
+  hideable?: boolean;
+  /** A `hideable` column that starts hidden (e.g. Created At / Updated At). */
+  defaultHidden?: boolean;
   /** For status/badge type: map string values to BadgeVariant */
   badgeVariantMap?: Record<string, BadgeVariant>;
   /** Optional custom value formatter */

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, inject, signal, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -14,13 +14,14 @@ import { NotificationService } from '../../core/services/notification.service';
 import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { humanizeTableName, menuLabel, tableApiPath } from '../../core/permissions/permitted-tables.util';
-import { localTodayIso, validateFormFieldInput } from '../../shared/utils/field-validation.util';
+import { formatExtensionList, localTodayIso, validateFormFieldInput } from '../../shared/utils/field-validation.util';
 import type { ResourceRepository } from '../../core/services/data-engine.service';
 import {
   ButtonComponent,
   EmptyStateComponent,
   IconComponent,
   InputDirective,
+  LoaderComponent,
   MasterCrudPageComponent,
   PageHeaderComponent,
   PageShellComponent,
@@ -30,6 +31,8 @@ import {
   SubPageComponent,
   TableComponent
 } from '../../shared';
+import { PermissionMasterComponent } from '../admin-master/permission-master.component';
+import { RoleUsersPanelComponent } from '../users/role-users-panel.component';
 import { FormInputComponent } from '../../shared/components/form-controls/form-input/form-input.component';
 import { FormSelectComponent } from '../../shared/components/form-controls/form-select/form-select.component';
 import { FormTextareaComponent } from '../../shared/components/form-controls/form-textarea/form-textarea.component';
@@ -62,7 +65,7 @@ type LoadState =
   | { status: 'idle' }
   | { status: 'loading' }
   // backendFilters: the endpoint pages and filters on the backend (it accepts `filter`, see table metadata).
-  | { status: 'ready'; path: string; data: ModuleData; backendFilters?: boolean }
+  | { status: 'ready'; path: string; data: ModuleData; backendFilters?: boolean; dateFilters?: boolean }
   | { status: 'error'; message: string };
 
 /** Rows per page when the backend pages the list. */
@@ -127,6 +130,9 @@ interface FormStepSummary {
     CommonModule,
     FormsModule,
     ButtonComponent,
+    LoaderComponent,
+    PermissionMasterComponent,
+    RoleUsersPanelComponent,
     EmptyStateComponent,
     IconComponent,
     InputDirective,
@@ -317,6 +323,7 @@ interface FormStepSummary {
                       type="text"
                       class="w-full tabular-nums"
                       [(ngModel)]="newFieldAllowedExtensions"
+                      (blur)="newFieldAllowedExtensions = formatExtensionList(newFieldAllowedExtensions)"
                       placeholder=".pdf,.jpg,.png"
                     />
                   </div>
@@ -1093,9 +1100,24 @@ interface FormStepSummary {
         }
       </app-page-shell>
     }
+
+    <!-- Roles > View: the role's permissions, assigned from here too ("Save & Assign" opens this) -->
+    <ng-template #rolePermissions let-item>
+      @defer {
+        <div class="space-y-5">
+          <app-permission-master [roleId]="item.id" />
+          <!-- Who holds the role: since when, given by whom, for how long -->
+          <app-role-users-panel [roleId]="item.id" />
+        </div>
+      } @loading {
+        <app-loader variant="content" text="Loading permissions" />
+      }
+    </ng-template>
   `
 })
 export class TableModulePageComponent {
+  /** The Roles screen's permissions panel (config.viewExtra). */
+  private readonly rolePermissionsTpl = viewChild<TemplateRef<{ $implicit: ModuleItem }>>('rolePermissions');
   private readonly route = inject(ActivatedRoute);
   private readonly tableAccess = inject(TableAccessService);
   private readonly tableMetadata = inject(TableMetadataService);
@@ -1168,11 +1190,11 @@ export class TableModulePageComponent {
         // An endpoint whose policy lets this role send `filter` pages and filters on the backend: its first page is
         // asked with filter=true (the filter definitions); later pages and filter changes go without it.
         return this.acceptsBackendFilters(path).pipe(
-          switchMap(backendFilters =>
+          switchMap(({ backendFilters, dateFilters }) =>
             (backendFilters
               ? this.getPage(path, { page: 1, pageSize: SERVER_PAGE_SIZE, filters: {}, includeFilters: true })
               : this.get(path)
-            ).pipe(map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res), backendFilters })))
+            ).pipe(map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res), backendFilters, dateFilters })))
           ),
           // The backend's own answer, also for 403 / 404 / 405: never "screen not available" for an endpoint it has.
           catchError((error: unknown) =>
@@ -1199,7 +1221,10 @@ export class TableModulePageComponent {
     if (s.status !== 'ready' || !s.data.rows) return null;
     const shape = moduleShape(s.data.rows);
     if (!shape) return null;
-    const config = this.buildConfig(s.path, s.data.rows, shape, s.data.listActions ?? null);
+    // Untracked: only a new load may rebuild the config. A rebuilt config recreates the whole master page (the
+    // @for above), which closes an open view. Permissions reload after a save (X-Permissions-Version), e.g. after
+    // assigning a permission on Roles > Save & Assign, and must not throw the user back to the list.
+    const config = untracked(() => this.buildConfig(s.path, s.data.rows!, shape, s.data.listActions ?? null));
     const paging = s.data.paging;
     if (!s.backendFilters || !paging) return config;
 
@@ -1208,6 +1233,8 @@ export class TableModulePageComponent {
     const listActions = s.data.listActions ?? null;
     return {
       ...config,
+      // The endpoint filters by createdFrom / createdTo / updatedFrom / updatedTo: the date range goes to the backend.
+      serverDateFilter: !!s.dateFilters,
       serverPageSize: paging.pageSize || SERVER_PAGE_SIZE,
       serverInitial: {
         items: s.data.rows.map((raw, i) => toModuleItem(raw, i, shape, listActions)),
@@ -1239,13 +1266,18 @@ export class TableModulePageComponent {
    * True when the backend lets this role send `filter` on the endpoint (GET /permissions/table-metadata,
    * `availableFilters`). Cached per endpoint by TableMetadataService; false when it cannot be read.
    */
-  private acceptsBackendFilters(path: string): Observable<boolean> {
+  private acceptsBackendFilters(path: string): Observable<{ backendFilters: boolean; dateFilters: boolean }> {
     const endpoint = path.startsWith('/api/') ? path : `/api${path}`;
     return this.tableMetadata.load(endpoint, this.tableName()).pipe(
-      map(meta => this.tableMetadata.isFilterAllowed(meta, 'filter')),
-      catchError(() => of(false))
+      map(meta => ({
+        backendFilters: this.tableMetadata.isFilterAllowed(meta, 'filter'),
+        // AuditDateQuery on the backend (the list screens' date filter).
+        dateFilters: this.tableMetadata.isFilterAllowed(meta, 'createdFrom') && this.tableMetadata.isFilterAllowed(meta, 'updatedFrom')
+      })),
+      catchError(() => of({ backendFilters: false, dateFilters: false }))
     );
   }
+
 
   /** One page of a backend-paged list: page, size, the selected filters, and `filter=true` only when asked. */
   private getPage(path: string, query: ServerListQuery): Observable<unknown> {
@@ -1673,6 +1705,7 @@ export class TableModulePageComponent {
   protected newFieldRegexPattern = '';
   protected newFieldCustomErrorMessage = '';
   protected newFieldAllowedExtensions = '';
+  protected readonly formatExtensionList = formatExtensionList;
   protected newFieldMaxFileSizeMb: number | null = null;
   protected newFieldVisibilityCondition = '';
   protected readonly fieldTypes = FIELD_TYPE_CHOICES;
@@ -1888,7 +1921,7 @@ export class TableModulePageComponent {
       maxValue: this.newFieldMaxValue,
       regexPattern: this.newFieldRegexPattern.trim() || null,
       customErrorMessage: this.newFieldCustomErrorMessage.trim() || null,
-      allowedExtensions: this.newFieldAllowedExtensions.trim() || null,
+      allowedExtensions: formatExtensionList(this.newFieldAllowedExtensions) || null,
       maxFileSizeMb: this.newFieldMaxFileSizeMb
     };
 
@@ -2040,7 +2073,20 @@ export class TableModulePageComponent {
         Object.fromEntries(shape.fields.map(f => [f.key, form[f.key]])) as Partial<ModuleItem>,
       normalizer: normalize,
       toApiPayload: (payload, current) => toModuleBody(shape, payload as Record<string, unknown>, current),
-      deleteConfirmText: () => `Are you sure you want to delete this ${entity.toLowerCase()}?`
+      deleteConfirmText: () => `Are you sure you want to delete this ${entity.toLowerCase()}?`,
+      ...this.rolePermissionsConfig(tableName)
+    };
+  }
+
+  /**
+   * Roles: "Save & Assign" on Add opens the new role's details, where its permissions are shown and assigned
+   * (the Role Permissions screen embedded for that role). Only with the RolePermissions rights it needs.
+   */
+  private rolePermissionsConfig(tableName: string): Partial<MasterCrudConfig<ModuleItem>> {
+    if (tableName.toLowerCase() !== 'roles' || !this.tableAccess.can('RolePermissions', 'GET')) return {};
+    return {
+      saveAndViewLabel: this.tableAccess.can('RolePermissions', 'POST') ? 'Save & Assign' : undefined,
+      viewExtra: () => this.rolePermissionsTpl()
     };
   }
 

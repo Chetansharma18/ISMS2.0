@@ -1,0 +1,7 @@
+{
+  "task_id": "task-blacklist-integration",
+  "task_description": "Integrate the backend Blacklist feature into the Angular frontend: Blacklist Master screen (PAN search, blacklist, view detail with the organisation's applications, revoke), Blacklist Fee Refunds screen, removal of the old local mock 'Blacklisted users' view in User Management with the sidebar and permission mapping repointed, and blacklist state (On Hold / Closed tags, apply blocked, BlacklistedLeftOut note, MoU/IPA/SDC notes) on existing screens, with backend messages for blacklist error codes.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

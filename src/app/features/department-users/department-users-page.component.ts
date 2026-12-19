@@ -29,6 +29,19 @@ import { humanizeRoleName } from '../../core/auth/sso-session.util';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { toModuleFilters } from '../modules/table-module.util';
+import { ListViewToolsComponent } from '../../shared/components/list-view-tools/list-view-tools.component';
+import {
+  AUDIT_LOG_TABLE,
+  AuditField,
+  DateRange,
+  EMPTY_DATE_RANGE,
+  auditAwareColumns,
+  auditFieldsIn,
+  dateRangeQuery,
+  isDateRangeActive,
+  visibleColumns,
+  withAuditColumns
+} from '../../shared/utils/list-view.util';
 import { pageInfo, pagedItems } from '../admin-master/role-permissions.util';
 import {
   DepartmentUserDetail,
@@ -80,6 +93,7 @@ const LIST_PAGE_SIZE = 10;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    ListViewToolsComponent,
     ButtonComponent,
     DetailFieldComponent,
     DropdownComponent,
@@ -119,8 +133,18 @@ const LIST_PAGE_SIZE = 10;
               [totalCount]="totalCount()"
               [filteredCount]="totalCount()"
               itemUnit="department users"
-              (resetFilters)="setFilters({})"
-            />
+              (resetFilters)="resetAll()"
+            >
+              <!-- Created / Updated date range (sent to the backend) and the optional columns -->
+              <app-list-view-tools
+                [columns]="availableColumns()"
+                [(shown)]="shownColumns"
+                [dateRange]="dateRange()"
+                (dateRangeChange)="setDateRange($event)"
+                [showDateFilter]="seenAuditFields().has('createdAt') || dateActive()"
+                storageKey="department-users"
+              />
+            </app-master-filter-bar>
           }
           @if (!loading() && rows().length === 0) {
             <app-empty-state
@@ -130,7 +154,7 @@ const LIST_PAGE_SIZE = 10;
             />
           } @else {
             <app-table
-              [columns]="columns()"
+              [columns]="displayColumns()"
               [data]="rows()"
               [loading]="loading()"
               [pagination]="true"
@@ -258,7 +282,7 @@ const LIST_PAGE_SIZE = 10;
                   <span class="tabular-nums">{{ user.ssoId }}</span> has never signed in to ISMS.
                   @if (user.departmentUserId) {
                     Already added{{ user.departmentUserRole ? ' with the role ' + roleName(user.departmentUserRole.name) : '' }}: they become active when they first sign in.
-                  } @else if (user.canAdd) {
+                  } @else {
                     Choose a role and add them: they become active with this role when they first sign in. You can map their schemes now.
                   }
                 </span>
@@ -284,9 +308,13 @@ const LIST_PAGE_SIZE = 10;
                   }
                 }
                 @case ('not-found') {
-                  <div class="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-[13px] text-rose-800" role="alert">
-                    <app-icon name="close" size="sm" class="mt-0.5" />
-                    <p>{{ user.ssoMessage || 'Rajasthan SSO has no account with this SSO ID.' }} The person cannot be added until the SSO ID is correct.</p>
+                  <div class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900" role="status">
+                    <app-icon name="clock" size="sm" class="mt-0.5" />
+                    <div>
+                      <p class="font-semibold">Rajasthan SSO did not find this SSO ID.</p>
+                      <p>{{ user.ssoMessage }}</p>
+                      <p class="mt-1 text-xs">You can still add it with a role. Check the spelling: the role is given only when someone signs in with exactly this SSO ID (capital or small letters do not matter).</p>
+                    </div>
                   </div>
                 }
                 @case ('warning') {
@@ -295,7 +323,7 @@ const LIST_PAGE_SIZE = 10;
                     <div>
                       <p class="font-semibold">Details could not be fetched from Rajasthan SSO.</p>
                       <p>{{ user.ssoMessage }}</p>
-                      <p class="mt-1 text-xs">You can still add them; check that the SSO ID is correct.</p>
+                      <p class="mt-1 text-xs">You can still add the SSO ID with a role: their details appear and the role is given when they first sign in.</p>
                     </div>
                   </div>
                 }
@@ -600,7 +628,23 @@ export class DepartmentUsersPageComponent {
   readonly loading = signal(true);
   private loadSeq = 0;
   private readonly filterChanges$ = new Subject<Record<string, string>>();
-  readonly hasActiveFilter = computed(() => Object.keys(this.queryFilters(this.filterValues())).length > 0);
+  readonly hasActiveFilter = computed(() => Object.keys(this.queryFilters(this.filterValues())).length > 0 || this.dateActive());
+  /** Created / Updated date range, sent as createdFrom / createdTo / updatedFrom / updatedTo. */
+  readonly dateRange = signal<DateRange>(EMPTY_DATE_RANGE);
+  readonly dateActive = computed(() => isDateRangeActive(this.dateRange()));
+  /** Keys of the optional columns (Created At / By, Updated At / By) the user ticked in "Columns". */
+  readonly shownColumns = signal<string[]>([]);
+  /**
+   * The audit values the list has shown so far; kept when a filter leaves no rows, so the date filter, its Clear
+   * button and the ticked columns stay on screen.
+   */
+  readonly seenAuditFields = signal<ReadonlySet<AuditField>>(new Set());
+  /** Created By / Updated By: only for a role that may read the Audit Log (the backend sends them only then). */
+  readonly canSeeAuditActors = computed(() => this.tableAccess.loaded() && this.tableAccess.can(AUDIT_LOG_TABLE, 'GET'));
+  readonly availableColumns = computed(() =>
+    auditAwareColumns(withAuditColumns(this.columns()), this.seenAuditFields(), this.canSeeAuditActors())
+  );
+  readonly displayColumns = computed(() => visibleColumns(this.availableColumns(), this.shownColumns()));
 
   readonly columns = computed<TableColumn<DepartmentUserRow>[]>(() => [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
@@ -647,6 +691,17 @@ export class DepartmentUsersPageComponent {
     this.filterChanges$.next(values);
   }
 
+  setDateRange(range: DateRange): void {
+    this.dateRange.set(range);
+    this.loadPage(1);
+  }
+
+  /** Reset: the backend filters and the date range. */
+  resetAll(): void {
+    this.dateRange.set(EMPTY_DATE_RANGE);
+    this.setFilters({});
+  }
+
   /** GET list (page, filters); the first call also asks for the filter definitions. */
   loadPage(page: number): void {
     const seq = ++this.loadSeq;
@@ -654,7 +709,13 @@ export class DepartmentUsersPageComponent {
     this.loading.set(true);
     this.http
       .call<unknown>(API_ENDPOINTS.DEPARTMENT_USERS.LIST, {
-        params: { page, pageSize: LIST_PAGE_SIZE, ...this.queryFilters(this.filterValues()), ...(askFilters ? { filter: true } : {}) },
+        params: {
+          page,
+          pageSize: LIST_PAGE_SIZE,
+          ...this.queryFilters(this.filterValues()),
+          ...dateRangeQuery(this.dateRange()),
+          ...(askFilters ? { filter: true } : {})
+        },
         flags: { skipCache: true }
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -664,7 +725,11 @@ export class DepartmentUsersPageComponent {
           if (askFilters) this.serverFilters.set((toModuleFilters(res) ?? []).map(f => (f.type === 'select' ? { ...f, searchable: true } : f)));
           const info = pageInfo(res, page, LIST_PAGE_SIZE);
           const offset = (info.page - 1) * info.pageSize;
-          this.rows.set(pagedItems(res).items.map((raw, i) => toDepartmentUserRow(raw, offset + i)));
+          const rows = pagedItems(res).items.map((raw, i) => toDepartmentUserRow(raw, offset + i));
+          this.rows.set(rows);
+          const seen = this.seenAuditFields();
+          const found = auditFieldsIn(rows).filter(k => !seen.has(k));
+          if (found.length) this.seenAuditFields.set(new Set([...seen, ...found]));
           this.page.set(info.page);
           this.totalCount.set(info.totalCount);
           this.loading.set(false);

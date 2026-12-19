@@ -38,6 +38,16 @@ describe('MasterFilterBarComponent', () => {
     expect(comp.isFilterActive()).toBe(true);
   });
 
+  it('limits the search to the chosen Search by field and clears it on reset', () => {
+    const comp = createComponent();
+    expect(comp.searchField()).toBe('');
+    comp.onSearchFieldChange('docName');
+    expect(comp.searchField()).toBe('docName');
+    expect(comp.isFilterActive()).toBe(true);
+    comp.onReset();
+    expect(comp.searchField()).toBe('');
+    expect(comp.isFilterActive()).toBe(false);
+  });
   it('resolves static and function filter options properly', () => {
     const comp = createComponent();
     const staticFilter: MasterFilterConfig = {

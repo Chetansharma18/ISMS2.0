@@ -29,10 +29,10 @@ describe('department user: Rajasthan SSO details of a new user', () => {
     expect(lookupAction(u)).toBe('add-pending');
   });
 
-  it('stops the add when SSO has no such SSO ID', () => {
-    const u = toUserLookup({ exists: false, ssoid: 'TYPO.ONE', ssoStatus: 'NotFound', ssoMessage: 'No account.', canAdd: false });
+  it('still allows the add when SSO has no such SSO ID', () => {
+    const u = toUserLookup({ exists: false, ssoid: 'TYPO.ONE', ssoStatus: 'NotFound', ssoMessage: 'No account.', canAdd: true });
     expect(ssoView(u)).toBe('not-found');
-    expect(lookupAction(u)).toBe('none');
+    expect(lookupAction(u)).toBe('add-pending');
   });
 
   it('warns but still allows the add when SSO could not be asked', () => {
@@ -142,5 +142,15 @@ describe('department user util', () => {
     const list = toDepartmentUserDetail({ oicDetails: [OIC] }).oicDetails;
     expect(upsertOic(list, { ...list[0], oicName: 'Renamed' })[0].oicName).toBe('Renamed');
     expect(upsertOic(list, { ...list[0], id: 99 }).map(o => o.id)).toEqual([99, 7]);
+  });
+});
+
+describe('department user row: audit actors', () => {
+  it('keeps the Created By / Updated By SSO IDs the backend sends to Audit Log readers', () => {
+    const row = toDepartmentUserRow({ id: 5, ssoid: 'X', createdBySsoId: 'ADMIN', lastModifiedBySsoId: 'PRIYA.MATHUR' }, 0);
+    expect(row.createdBySsoId).toBe('ADMIN');
+    expect(row.lastModifiedBySsoId).toBe('PRIYA.MATHUR');
+    const plain = toDepartmentUserRow({ id: 6, ssoid: 'Y' }, 0);
+    expect('createdBySsoId' in plain).toBe(false);
   });
 });

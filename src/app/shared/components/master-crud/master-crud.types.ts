@@ -120,6 +120,11 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   itemUnit: string;
   /** Table column definitions (status/action columns are handled automatically) */
   columns: TableColumn<T>[];
+  /**
+   * Adds the Created At / Updated At columns (hidden until the user ticks them in the filter bar's "Columns")
+   * and the date range filter. Defaults to true; false for records without those dates.
+   */
+  auditColumns?: boolean;
   /** Keys of columns whose values are string[] and should render as pill tags */
   tagsColumns?: string[];
   /** Optional custom cell templates keyed by column key */
@@ -128,6 +133,16 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   hasStatus?: boolean;
   /** Primary submit button label in the modal (defaults to 'Save') */
   primaryActionLabel?: string;
+  /**
+   * Add only: a second save button with this label (e.g. "Save & Assign") that saves and then opens the new
+   * record's View, so the next step (e.g. a role's permissions, see `viewExtra`) can be done at once.
+   */
+  saveAndViewLabel?: string;
+  /**
+   * Extra content under the record's details in View (e.g. the permissions of a role). Context `$implicit`: the record.
+   * A function, so a screen can hand over a template it declares in its own view.
+   */
+  viewExtra?: () => import('@angular/core').TemplateRef<{ $implicit: T }> | null | undefined;
   /** Primary submit button label when editing (defaults to 'Update'). */
   editPrimaryActionLabel?: string;
   /** Secondary button label when editing (defaults to 'Discard'). */
@@ -198,6 +213,11 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
    * change fetches through this. The filter definitions are asked for only while the page has none.
    */
   serverList?: (query: ServerListQuery) => import('rxjs').Observable<ServerListPage<T>>;
+  /**
+   * With `serverList`: the backend filters by date (createdFrom / createdTo / updatedFrom / updatedTo, see
+   * AuditDateQuery), so the date range filter is shown and its values go with every page request.
+   */
+  serverDateFilter?: boolean;
   /** Rows per page with `serverList` (defaults to 10). */
   serverPageSize?: number;
   /** The first page (with its filters) when the screen already loaded it: shown without fetching it again. */

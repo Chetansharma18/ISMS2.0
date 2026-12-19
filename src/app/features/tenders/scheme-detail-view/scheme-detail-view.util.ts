@@ -22,6 +22,18 @@ export function isSubmissionClosed(scheme: SchemeTender | null | undefined, now:
 }
 
 /**
+ * The header button of an EOI for the applicant, from their own application (one per EOI):
+ * none yet -> "Apply for EOI" (only while open); a draft -> "Continue Application" (only while open);
+ * submitted (or later) -> "View Application", also after closing. Null: no button ("Submission Closed").
+ */
+export function applyActionOf(myApplicationStatus: string | null | undefined, closed: boolean): { label: string; icon: string } | null {
+  const status = (myApplicationStatus ?? '').trim();
+  if (status && status !== 'Draft') return { label: 'View Application', icon: 'eye' };
+  if (closed) return null;
+  return status === 'Draft' ? { label: 'Continue Application', icon: 'forward' } : { label: 'Apply for EOI', icon: 'forward' };
+}
+
+/**
  * Formats a fee for display: falls back to the given default and
  * inserts a space after a leading rupee sign ("₹50,000" -> "₹ 50,000").
  */

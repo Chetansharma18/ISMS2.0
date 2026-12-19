@@ -70,9 +70,11 @@ export function toModuleFilters(response: unknown): MasterFilterConfig[] | null 
         : { value: String(opt), label: String(opt) }))
       .filter(c => c.value !== '');
     if (type === 'boolean' && choices.length === 0) choices = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }];
+    // The backend's own placeholder wins, e.g. "All fields" on "Search by" (searchBy).
+    const placeholder = typeof def['placeholder'] === 'string' && def['placeholder'].trim() ? def['placeholder'].trim() : undefined;
     if (type === 'date') filters.push({ key, label, type: 'date' });
-    else if (choices.length > 0) filters.push({ key, label, type: 'select', choices });
-    else filters.push({ key, label, type: 'text', placeholder: `Search ${label.toLowerCase()}...` });
+    else if (choices.length > 0) filters.push({ key, label, type: 'select', choices, ...(placeholder ? { placeholder } : {}) });
+    else filters.push({ key, label, type: 'text', placeholder: placeholder ?? (key.toLowerCase() === 'search' ? 'Search...' : `Search ${label.toLowerCase()}...`) });
   }
   return filters;
 }
@@ -202,7 +204,10 @@ export interface ModuleShape {
 }
 
 /** Fields the backend fills in itself, never typed in the form. */
-const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
+// Audit values, never a field of the record's form or a column of its own: the id stamps, the SSO IDs the
+// backend adds for Audit Log readers (createdBySsoId / lastModifiedBySsoId) and the older names (createdByName /
+// updatedByName). Shown only in the optional Created By / Updated By columns.
+const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|createdBySsoId|lastModifiedBySsoId|createdByName|updatedByName|created_by_user_id|last_modified_by_user_id|createdByUserId|lastModifiedByUserId|User_created_by_user_id|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
 const LONG_TEXT_KEY = /description|content|remarks?|body|message|details|address|notes?/i;
 const FLAG_OPTIONS = ['Yes', 'No'];
 
@@ -295,6 +300,9 @@ export function toModuleBody(shape: ModuleShape, values: Record<string, unknown>
   const body: ModuleRow = { ...(current?._raw ?? {}) };
   // The row's buttons (`actions`, see core/http/api-actions) describe the record; they are not part of it.
   delete body['actions'];
+  // Added by the backend for the list (who created / last changed the record), not part of it.
+  delete body['createdBySsoId'];
+  delete body['lastModifiedBySsoId'];
   for (const f of shape.fields) {
     if (!(f.key in values)) continue;
     const v = values[f.key];

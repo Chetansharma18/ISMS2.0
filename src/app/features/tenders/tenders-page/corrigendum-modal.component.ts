@@ -10,7 +10,8 @@ export interface CorrigendumSubmission {
 }
 
 /**
- * Optional "Upload Corrigendum" modal shown after editing an EOI.
+ * "Upload Corrigendum" modal shown when an edited EOI is saved: optional for a scheduled EOI, required
+ * (`required`) for a closed one.
  * Owns its form state (reset every time the modal opens).
  */
 @Component({
@@ -32,12 +33,17 @@ export interface CorrigendumSubmission {
       (secondaryAction)="close.emit()"
       (close)="close.emit()"
     >
-      <h2 class="m-0 text-navy" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
-        Upload Corrigendum (Optional)
+      <h2 class="text-navy" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+        Upload Corrigendum {{ required() ? '(Required)' : '(Optional)' }}
       </h2>
+      @if (required()) {
+        <p class="mt-2 mb-0 text-xs text-slate-600">
+          This EOI has closed. A change to it is published as a corrigendum: upload the corrigendum to save the edit.
+        </p>
+      }
       <div class="mt-4 space-y-4 font-sans text-[13px]">
         <div>
-          <label class="block text-slate-700 font-medium mb-1">Corrigendum Title</label>
+          <label class="block text-slate-700 font-medium mb-1">Corrigendum Title @if (required()) { <span class="text-rose-600">*</span> }</label>
           <input
             appInput
             type="text"
@@ -48,7 +54,7 @@ export interface CorrigendumSubmission {
           />
         </div>
         <div>
-          <label class="block text-slate-700 font-medium mb-1">Upload Corrigendum Document</label>
+          <label class="block text-slate-700 font-medium mb-1">Upload Corrigendum Document @if (required()) { <span class="text-rose-600">*</span> }</label>
           <input
             type="file"
             accept=".pdf,.txt,.jpeg,.jpg,.png,.doc,.docx,.xls,.xlsx"
@@ -65,6 +71,8 @@ export interface CorrigendumSubmission {
 })
 export class CorrigendumModalComponent {
   readonly isOpen = input(false);
+  /** True when the edit cannot be saved without a corrigendum (the backend's requiresCorrigendum). */
+  readonly required = input(false);
 
   readonly submitted = output<CorrigendumSubmission>();
   readonly close = output<void>();
@@ -109,6 +117,10 @@ export class CorrigendumModalComponent {
   }
 
   submitCorrigendum(): void {
+    if (this.required() && (!this.corrigendumFormData.title.trim() || !this.corrigendumFormData.file)) {
+      this.corrigendumFileError.set('Enter the corrigendum title and upload the corrigendum document.');
+      return;
+    }
     this.submitted.emit({ title: this.corrigendumFormData.title, file: this.corrigendumFormData.file });
   }
 }

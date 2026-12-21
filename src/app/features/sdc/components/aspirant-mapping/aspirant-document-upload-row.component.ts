@@ -26,7 +26,7 @@ import { ButtonComponent, IconComponent } from '../../../../shared';
         <!-- Document Information -->
         <div class="min-w-0 flex-1 space-y-0.5">
           <div class="flex flex-wrap items-center gap-1.5">
-            <h4 class="font-bold text-xs sm:text-sm text-slate-900 tracking-tight leading-snug m-0">
+            <h4 class="font-bold text-xs sm:text-sm text-slate-900 tracking-tight leading-snug">
               {{ doc().docName }}
             </h4>
             @if (doc().badgeType === 'mandatory') {
@@ -38,7 +38,7 @@ import { ButtonComponent, IconComponent } from '../../../../shared';
             }
           </div>
 
-          <p class="text-[11.5px] text-slate-500 m-0 leading-normal">
+          <p class="text-[11.5px] text-slate-500 leading-normal">
             {{ doc().description || 'Statutory proof document for applicant eligibility verification' }}
           </p>
         </div>

@@ -23,7 +23,7 @@ import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
 
       <!-- Restrained contrast overlay for readable government typography -->
       <div
-        class="absolute inset-0 bg-gradient-to-r from-[#051E54]/80 via-[#072B73]/55 to-[#0B3D91]/25 pointer-events-none"
+        class="absolute inset-0 bg-gradient-to-r from-[#051E54]/80 via-[#520A2E]/55 to-[#7C0E44]/25 pointer-events-none"
         aria-hidden="true"
       ></div>
 
@@ -32,13 +32,13 @@ import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
         <div class="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12 xl:gap-14 w-full">
           <!-- LEFT COLUMN (~55% width on desktop) -->
           <div class="w-full lg:w-[55%] text-left flex flex-col justify-center">
-            <h1 class="hero-title font-bold text-white tracking-tight leading-[1.16] m-0">
+            <h1 class="hero-title font-bold text-white tracking-tight leading-[1.16]">
               Integrated Scheme Management System
             </h1>
 
-            <div class="w-11 h-[3.5px] bg-[#E11D74] rounded-full my-4" aria-hidden="true"></div>
+            <div class="w-11 h-[3.5px] bg-[#7C0E44] rounded-full my-4" aria-hidden="true"></div>
 
-            <p class="hero-desc font-normal text-white/95 leading-[1.65] m-0">
+            <p class="hero-desc font-normal text-white/95 leading-[1.65]">
               A unified digital platform for the administration and monitoring of skill development schemes, training operations, assessments, certifications and employment outcomes across Rajasthan.
             </p>
           </div>

@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { API_ENDPOINTS } from '../../../../core/config/api.config';
 import { HttpService } from '../../../../core/http/http.service';
+import { OrderApi } from '../../../orders/order-api';
 import {
   BulkUploadDto,
+  EOI_RESULTS_PUBLISH_OTP,
   ESignChallengeDto,
   OrderContent,
   OrderDto,
@@ -24,6 +26,7 @@ const QUIET = { skipErrorToast: true };
 @Injectable({ providedIn: 'root' })
 export class ResultOrdersService {
   private readonly http = inject(HttpService);
+  private readonly orderApi = inject(OrderApi);
 
   overview(eoiId: number): Observable<OrdersOverviewDto> {
     return this.http.call<OrdersOverviewDto>(API_ENDPOINTS.EOI_RESPONSES.ORDERS, { id: eoiId, flags: QUIET });
@@ -75,13 +78,21 @@ export class ResultOrdersService {
     return this.http.call<OrderDto>(API_ENDPOINTS.EOI_RESPONSES.ORDER_ESIGN, { id: `${eoiId}/${orderId}`, body: { challengeId, otp }, flags: QUIET });
   }
 
-  /** Sends the publishing OTP to my mobile. */
-  requestPublishOtp(eoiId: number, round = 1): Observable<ESignChallengeDto> {
-    return this.http.call<ESignChallengeDto>(API_ENDPOINTS.EOI_RESPONSES.RESULTS_CHALLENGE, { id: eoiId, body: { round }, flags: QUIET });
+  /** Sends the publishing OTP to my mobile through the shared POST /api/otp/send (for the next round to publish). */
+  requestPublishOtp(eoiId: number): Observable<ESignChallengeDto> {
+    return this.orderApi.sendOtp(EOI_RESULTS_PUBLISH_OTP, eoiId).pipe(
+      map(sent => ({
+        challengeId: 0,
+        mobileMasked: sent.destinationMasked,
+        expiresAt: sent.expiresAt,
+        resendAvailableAt: sent.resendAllowedAt,
+        tempOtp: sent.demoOtp ?? null
+      }))
+    );
   }
 
-  /** Verifies the publishing OTP and releases the e-signed orders to the applicants. */
-  publish(eoiId: number, challengeId: number, otp: string): Observable<PublishResultDto> {
-    return this.http.call<PublishResultDto>(API_ENDPOINTS.EOI_RESPONSES.RESULTS_PUBLISH, { id: eoiId, body: { challengeId, otp }, flags: QUIET });
+  /** Verifies the publishing OTP and releases the e-signed orders to the applicants. No round = the next one. */
+  publish(eoiId: number, otp: string, round?: number): Observable<PublishResultDto> {
+    return this.http.call<PublishResultDto>(API_ENDPOINTS.EOI_RESPONSES.RESULTS_PUBLISH, { id: eoiId, body: { round, otp }, flags: QUIET });
   }
 }

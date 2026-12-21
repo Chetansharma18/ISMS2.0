@@ -74,7 +74,7 @@ function mapActionVariant(variant?: PopupActionVariant): ButtonVariant {
             <header class="app-popup__header print:hidden">
               <div class="app-popup__title-group">
                 @if (badge()) {
-                  <span class="inline-flex items-center px-2.5 py-0.5 mb-2 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-[#FDF2F8] text-[#0B3D91] border border-[#E2E8F0]">
+                  <span class="inline-flex items-center px-2.5 py-0.5 mb-2 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-[#FDF2F8] text-[#7C0E44] border border-[#E2E8F0]">
                     {{ badge() }}
                   </span>
                 }
@@ -109,7 +109,7 @@ function mapActionVariant(variant?: PopupActionVariant): ButtonVariant {
             [class.p-0!]="noBodyPadding()"
           >
             @if (message()) {
-              <p class="m-0 text-[14px] leading-relaxed text-[#374151] whitespace-pre-line break-words">
+              <p class="text-[14px] leading-relaxed text-[#374151] whitespace-pre-line break-words">
                 {{ message() }}
               </p>
             }

@@ -4,7 +4,6 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { buildApiUrl } from '../config/api.config';
 import { provideApiHttp } from '../http/http.providers';
-import { setResourceMock } from '../mock/mock.config';
 import { createPersistedStore, PersistedStore } from './persisted-store';
 
 interface Mark {
@@ -21,19 +20,17 @@ describe('PersistedStore (API mode)', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    setResourceMock(DATA_KEY, false);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideApiHttp(), provideHttpClientTesting()]
     });
     backend = TestBed.inject(HttpTestingController);
     store = TestBed.runInInjectionContext(() =>
-      createPersistedStore<Mark>({ key: 'test_marks', dataKey: DATA_KEY, seed: [{ id: 'seed', label: 'Seed' }] })
+      createPersistedStore<Mark>({ dataKey: DATA_KEY })
     );
   });
 
   afterEach(() => {
     backend.verify();
-    setResourceMock(DATA_KEY, true);
   });
 
   function loadWith(list: Mark[]): void {
@@ -96,7 +93,7 @@ describe('PersistedStore (API mode)', () => {
 
   it('never writes a read-only store', () => {
     const readOnly = TestBed.runInInjectionContext(() =>
-      createPersistedStore<Mark>({ dataKey: DATA_KEY, seed: [], writable: false })
+      createPersistedStore<Mark>({ dataKey: DATA_KEY, writable: false })
     );
     backend.match(URL).forEach(r => r.flush([{ id: 'a', label: 'A' }]));
     readOnly.items.set([]);

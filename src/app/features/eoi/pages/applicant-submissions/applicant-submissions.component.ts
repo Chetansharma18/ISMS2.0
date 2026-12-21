@@ -66,6 +66,14 @@ const QUIET = { skipErrorToast: true };
               <span>Back</span>
             </button>
 
+            @if (eoiId(); as id) {
+              <!-- The committee's appeals of this EOI (the backend decides which actions each one allows) -->
+              <a appButton variant="outline" size="sm" class="shrink-0" [routerLink]="['/admin/appeals']" [queryParams]="{ eoiId: id }" title="Appeals against this EOI's results">
+                <app-icon name="clipboard" size="sm" />
+                <span>Appeals</span>
+              </a>
+            }
+
             <button
               appButton
               variant="outline"
@@ -99,7 +107,7 @@ const QUIET = { skipErrorToast: true };
         </div>
 
         @if (eoiTitle()) {
-          <p class="m-0 text-xs text-slate-600">
+          <p class="text-xs text-slate-600">
             <span class="font-semibold text-slate-800">{{ eoiTitle() }}</span>
             <span class="tabular-nums text-slate-500"> &middot; {{ eoiRefNo() }}</span>
             @if (myRoles()) { <span class="text-slate-500"> &middot; You: {{ myRoles() }}</span> }
@@ -107,7 +115,7 @@ const QUIET = { skipErrorToast: true };
         }
 
         @if (loadError()) {
-          <p class="m-0 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700" role="alert">{{ loadError() }}</p>
+          <p class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700" role="alert">{{ loadError() }}</p>
         }
       </div>
 

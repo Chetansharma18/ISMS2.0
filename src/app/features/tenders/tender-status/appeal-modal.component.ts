@@ -41,16 +41,16 @@ import { buildAppeal, getAppealDeadline } from './tender-appeal.util';
               <div class="flex items-start gap-2.5">
                 <app-icon name="check" size="sm" class="text-emerald-700 mt-0.5 shrink-0" />
                 <div class="space-y-1">
-                  <h4 class="m-0 text-[13px] font-bold text-emerald-900">
+                  <h4 class="text-[13px] font-bold text-emerald-900">
                     Appeal on Approved Proposal & Terms
                   </h4>
-                  <p class="m-0 text-xs text-emerald-800 leading-relaxed">
+                  <p class="text-xs text-emerald-800 leading-relaxed">
                     Your application <span class="font-semibold">{{ t.appRef }} &bull; {{ t.schemeTitle }}</span> has been approved. You may submit an appeal regarding approved terms, allocated targets, sectors, or conditional remarks:
                   </p>
-                  <p class="m-0 text-xs text-emerald-950 font-semibold italic bg-white/90 p-2.5 rounded border border-emerald-200">
+                  <p class="text-xs text-emerald-950 font-semibold italic bg-white/90 p-2.5 rounded border border-emerald-200">
                     "{{ t.scrutinyRemarks || 'Application proposal meets qualification criteria.' }}"
                   </p>
-                  <p class="m-0 text-[11.5px] text-emerald-700 leading-relaxed pt-0.5 font-medium">
+                  <p class="text-[11.5px] text-emerald-700 leading-relaxed pt-0.5 font-medium">
                     &bull; Appeal button is available for 7 days only from decision date (Deadline: <strong>{{ deadline(t) }}</strong>). Exactly one appeal is permitted per application.
                   </p>
                 </div>
@@ -61,16 +61,16 @@ import { buildAppeal, getAppealDeadline } from './tender-appeal.util';
               <div class="flex items-start gap-2.5">
                 <app-icon name="alert-triangle" size="sm" class="text-rose-600 mt-0.5 shrink-0" />
                 <div class="space-y-1">
-                  <h4 class="m-0 text-[13px] font-bold text-rose-900">
+                  <h4 class="text-[13px] font-bold text-rose-900">
                     Rejection Grounds & 7-Day Appeal Window
                   </h4>
-                  <p class="m-0 text-xs text-rose-800 leading-relaxed">
+                  <p class="text-xs text-rose-800 leading-relaxed">
                     Your application <span class="font-semibold">{{ t.appRef }} &bull; {{ t.schemeTitle }}</span> was rejected with remarks:
                   </p>
-                  <p class="m-0 text-xs text-rose-950 font-semibold italic bg-white/90 p-2.5 rounded border border-rose-200">
+                  <p class="text-xs text-rose-950 font-semibold italic bg-white/90 p-2.5 rounded border border-rose-200">
                     "{{ t.rejectionReason || 'Technical qualification criteria not met.' }}"
                   </p>
-                  <p class="m-0 text-[11.5px] text-rose-700 leading-relaxed pt-0.5 font-medium">
+                  <p class="text-[11.5px] text-rose-700 leading-relaxed pt-0.5 font-medium">
                     &bull; The appeal button is active for 7 days only from decision date (Deadline: <strong>{{ deadline(t) }}</strong>). Once submitted, the department scrutiny committee will review your appeal remarks.
                   </p>
                 </div>
@@ -96,7 +96,7 @@ import { buildAppeal, getAppealDeadline } from './tender-appeal.util';
               [placeholder]="t.submittedStatus === 'Approved' || t.submittedStatus === 'Accepted' ? 'Enter your reasons or request for appeal regarding approved terms, targets or remarks...' : 'Enter your justification or explanation for appeal against the rejection remarks...'"
               class="w-full text-xs"
             ></textarea>
-            <p class="text-[11px] text-slate-500 m-0 leading-normal">
+            <p class="text-[11px] text-slate-500 leading-normal">
               Enter your detailed justification. No document upload is required; the department scrutiny committee will review this statement directly.
             </p>
           </div>

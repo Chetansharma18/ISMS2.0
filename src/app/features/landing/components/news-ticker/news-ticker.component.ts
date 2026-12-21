@@ -3,10 +3,13 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { timeout } from 'rxjs';
+import { PUBLIC_LOAD_TIMEOUT_MS } from '../../services/public-tender.service';
 import { API_ENDPOINTS, buildApiUrl } from '../../../../core/config/api.config';
 import { HttpService } from '../../../../core/http/http.service';
 import { ApiActions, actionEndpoint, listActionsOf, recordActionsOf } from '../../../../core/http/api-actions';
@@ -57,23 +60,29 @@ function extractFileName(raw: unknown): string | undefined {
   },
   template: `
     <div
-      class="w-full bg-[#072B73] text-white border-b border-[#0B3D91]/40 relative z-10 overflow-hidden"
+      class="w-full bg-[#520A2E] text-white border-b border-[#7C0E44]/40 relative z-10 overflow-hidden"
       role="region"
       aria-label="Latest News Announcements"
     >
       <div class="max-w-360 mx-auto w-full h-[44px] sm:h-[46px] px-3 sm:px-6 lg:px-8 flex items-center gap-3 sm:gap-4">
         <!-- Fixed Left Label -->
-        <div class="flex items-center shrink-0 z-10 bg-[#072B73] pr-2">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#3D0521] border border-[#E11D74]/40 text-xs font-semibold tracking-wide text-white select-none">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#F472B6] shrink-0" aria-hidden="true"></span>
+        <div class="flex items-center shrink-0 z-10 bg-[#520A2E] pr-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#3D0521] border border-[#7C0E44]/40 text-xs font-semibold tracking-wide text-white select-none">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#AA5E7A] shrink-0" aria-hidden="true"></span>
             <span>Latest News</span>
           </span>
         </div>
 
         <!-- Continuous Sliding Announcements -->
         @if (announcements().length > 0) {
-          <div class="ticker-viewport flex-1 min-w-0 overflow-hidden h-full flex items-center">
-            <div class="ticker-track flex whitespace-nowrap items-center">
+          <div
+            class="ticker-viewport flex-1 min-w-0 overflow-hidden h-full flex items-center"
+            (mouseenter)="hovering.set(true)"
+            (mouseleave)="hovering.set(false)"
+            (focusin)="onFocusIn($event)"
+            (focusout)="keyboardFocus.set(false)"
+          >
+            <div class="ticker-track flex whitespace-nowrap items-center" [class.ticker-paused]="paused()">
               @for (isDuplicate of [false, true]; track isDuplicate) {
                 <div class="flex items-center" [attr.aria-hidden]="isDuplicate ? 'true' : null">
                   @for (item of announcements(); track item.id) {
@@ -84,7 +93,7 @@ function extractFileName(raw: unknown): string | undefined {
                       (click)="openAnnouncementDetails(item)"
                       class="group inline-flex items-center gap-2.5 text-white hover:text-[#FBCFE8] transition-colors cursor-pointer bg-transparent border-0 p-0 shrink-0 focus:outline-none focus-visible:underline"
                     >
-                      <span class="bg-[#3D0521] text-[#F59E0B] border border-[#E11D74]/40 font-semibold text-[11px] sm:text-[12px] px-2 py-0.5 rounded whitespace-nowrap tabular-nums">
+                      <span class="bg-[#3D0521] text-[#F59E0B] border border-[#7C0E44]/40 font-semibold text-[11px] sm:text-[12px] px-2 py-0.5 rounded whitespace-nowrap tabular-nums">
                         {{ item.date }}
                       </span>
                       <span
@@ -100,8 +109,21 @@ function extractFileName(raw: unknown): string | undefined {
               }
             </div>
           </div>
+        } @else if (loading()) {
+          <div class="flex-1 flex items-center gap-3" aria-busy="true" aria-label="Loading the latest news">
+            <span class="h-3 w-24 rounded bg-white/20 animate-pulse"></span>
+            <span class="h-3 w-full max-w-md rounded bg-white/15 animate-pulse"></span>
+          </div>
+        } @else if (failed()) {
+          <p class="flex-1 flex items-center gap-3 text-[13px] sm:text-[14px] text-white/85 font-normal" role="status">
+            <span>News is not available right now.</span>
+            <!-- ui-guard-allow: inline retry link on the dark ticker bar -->
+            <button type="button" class="text-[#FCD34D] underline underline-offset-4 bg-transparent border-0 p-0 cursor-pointer" (click)="loadNews()">
+              Try again
+            </button>
+          </p>
         } @else {
-          <p class="m-0 flex-1 text-[13px] sm:text-[14px] text-white/85 font-normal">
+          <p class="flex-1 text-[13px] sm:text-[14px] text-white/85 font-normal">
             No new announcements at present.
           </p>
         }
@@ -123,7 +145,7 @@ function extractFileName(raw: unknown): string | undefined {
     >
       @if (selectedAnnouncement(); as detail) {
         <div class="space-y-4">
-          <p class="m-0 text-[14px] text-[#1F2937] leading-relaxed break-words">
+          <p class="text-[14px] text-[#1F2937] leading-relaxed break-words">
             {{ detail.text }}
           </p>
           @if (detail.pdfUrl) {
@@ -133,7 +155,7 @@ function extractFileName(raw: unknown): string | undefined {
               <button
                 type="button"
                 (click)="downloadNotice(detail)"
-                class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0B3D91] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#7C0E44] hover:underline bg-transparent border-0 p-0 cursor-pointer"
               >
                 <app-icon name="download" size="sm" />
                 <span>Download Notice PDF</span>
@@ -157,8 +179,9 @@ function extractFileName(raw: unknown): string | undefined {
       will-change: transform;
     }
 
-    .ticker-viewport:hover .ticker-track,
-    .ticker-viewport:focus-within .ticker-track {
+    /* Paused by state (hover, keyboard focus, open news), not :focus-within: a clicked item keeps focus after its
+       popup closes, which would leave the ticker stopped. */
+    .ticker-track.ticker-paused {
       animation-play-state: paused;
     }
   `]
@@ -169,20 +192,35 @@ export class NewsTickerComponent implements OnInit {
 
   readonly announcements = signal<AnnouncementItem[]>([]);
   readonly selectedAnnouncement = signal<AnnouncementItem | null>(null);
+  readonly loading = signal(true);
+  readonly failed = signal(false);
+  /** The ticker stops while the pointer is on it, while a keyboard user is on one of its items, and while a news item is open. */
+  readonly hovering = signal(false);
+  readonly keyboardFocus = signal(false);
+  readonly paused = computed(() => this.hovering() || this.keyboardFocus() || !!this.selectedAnnouncement());
+
+  /** Only keyboard focus pauses (Tab); the focus a mouse click leaves behind does not. */
+  onFocusIn(event: FocusEvent): void {
+    const target = event.target as HTMLElement | null;
+    this.keyboardFocus.set(!!target?.matches?.(':focus-visible'));
+  }
 
   ngOnInit(): void {
     this.loadNews();
   }
 
-  private loadNews(): void {
+  loadNews(): void {
+    this.loading.set(true);
+    this.failed.set(false);
     this.http
       .call<unknown>(API_ENDPOINTS.NEWS.LIST, {
         params: { page: 1, pageSize: 10, attachmenturl: true },
         flags: { skipErrorToast: true }
       })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(timeout({ first: PUBLIC_LOAD_TIMEOUT_MS }), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: res => {
+          this.loading.set(false);
           const root = res && typeof res === 'object' ? (res as Record<string, unknown>) : {};
           const rawItems = Array.isArray(root['items']) ? root['items'] : Array.isArray(res) ? res : [];
           // Actions come per item, or once for the list as templates ("/api/news/{id}").
@@ -211,6 +249,8 @@ export class NewsTickerComponent implements OnInit {
           this.announcements.set(mapped);
         },
         error: () => {
+          this.loading.set(false);
+          this.failed.set(true);
           this.announcements.set([]);
         }
       });

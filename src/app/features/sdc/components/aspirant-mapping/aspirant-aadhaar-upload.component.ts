@@ -42,7 +42,7 @@ import { ButtonComponent, IconComponent } from '../../../../shared';
 
         <!-- Error message below the input box -->
         @if (errorMessage()) {
-          <div class="form-error-text text-rose-600 font-medium flex items-center gap-1 mt-0.5 m-0 leading-tight" style="font-size: 11px !important; line-height: 14px !important;">
+          <div class="form-error-text text-rose-600 font-medium flex items-center gap-1 mt-0.5 leading-tight" style="font-size: 11px !important; line-height: 14px !important;">
             <app-icon name="error-circle" size="xs" solid class="text-rose-600" />
             <span style="font-size: 11px !important; line-height: 14px !important;">{{ errorMessage() }}</span>
           </div>

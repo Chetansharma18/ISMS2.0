@@ -46,27 +46,27 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
       <div class="w-full max-w-360 mx-auto px-5 sm:px-8 xl:px-12 box-border">
         <!-- Official Section Heading -->
         <div class="mb-5 sm:mb-6">
-          <h2 id="about-isms-heading" class="about-isms__heading m-0 font-sans">
-            About ISMS <span class="text-[#E11D74]">2.0</span>
+          <h2 id="about-isms-heading" class="about-isms__heading font-sans">
+            About ISMS <span class="text-[#D66B20]">2.0</span>
           </h2>
-          <div class="w-10 h-[3px] bg-[#E11D74] rounded-xs mt-2" aria-hidden="true"></div>
+          <div class="w-10 h-[3px] bg-[#D66B20] rounded-xs mt-2" aria-hidden="true"></div>
         </div>
 
         <!-- Balanced Two-Column Layout (Desktop) / Logical Reading Order (Mobile) -->
         <div class="about-isms__layout">
           <!-- Official Platform Information -->
           <div class="about-isms__intro">
-            <h3 class="m-0 font-sans text-[18px] font-semibold leading-[1.35] text-[#1F2937]">
+            <h3 class="font-sans text-[18px] font-semibold leading-[1.35] text-[#1F2937]">
               Integrated Scheme Management System
             </h3>
 
-            <p class="m-0 mt-3 font-sans text-[15px] font-normal leading-[1.6] text-[#4B5563]">
+            <p class="mt-3 font-sans text-[15px] font-normal leading-[1.6] text-[#4B5563]">
               ISMS 2.0 is an integrated e-Governance platform of RSLDC for the planning,
               implementation, monitoring and administration of skill development schemes
               across Rajasthan.
             </p>
 
-            <p class="m-0 mt-2.5 font-sans text-[15px] font-normal leading-[1.6] text-[#4B5563]">
+            <p class="mt-2.5 font-sans text-[15px] font-normal leading-[1.6] text-[#4B5563]">
               The system connects government departments, training providers, candidates
               and certification agencies through a unified digital platform, supporting
               transparent and accountable scheme management.
@@ -74,7 +74,7 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
           </div>
 
           <!-- Meaningful Skill Development Photograph (Unobstructed) -->
-          <figure class="about-isms__media m-0">
+          <figure class="about-isms__media">
             <img
               src="/center-photos/computer-lab.jpg"
               alt="Candidates attending computer and technical skill training at a training centre"
@@ -92,18 +92,18 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
 
           <!-- Compact Integrated Stakeholder Indicators -->
           <div class="about-isms__stakeholders-block">
-            <h3 class="m-0 mb-3 font-sans text-[15px] font-semibold leading-snug text-[#1F2937]">
+            <h3 class="mb-3 font-sans text-[15px] font-semibold leading-snug text-[#1F2937]">
               Integrated Stakeholders
             </h3>
 
-            <ul class="about-isms__stakeholders m-0 p-0 list-none" aria-label="Integrated Stakeholders">
+            <ul class="about-isms__stakeholders p-0 list-none" aria-label="Integrated Stakeholders">
               @for (stakeholder of stakeholders; track stakeholder.id) {
                 <li class="about-isms__stakeholder">
                   <app-icon
                     [name]="stakeholder.icon"
                     size="sm"
                     [stroke]="1.8"
-                    class="text-[#0B3D91] shrink-0 mt-0.5"
+                    class="text-[#7C0E44] shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <span class="font-sans text-[13.5px] sm:text-[14px] font-medium leading-snug text-[#1F2937]">
@@ -119,12 +119,12 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
         <div class="about-isms__lifecycle" aria-labelledby="about-lifecycle-heading">
           <h3
             id="about-lifecycle-heading"
-            class="m-0 mb-5 font-sans text-[18px] sm:text-[20px] font-semibold leading-[1.35] text-[#1F2937]"
+            class="mb-5 font-sans text-[18px] sm:text-[20px] font-semibold leading-[1.35] text-[#1F2937]"
           >
             Integrated Scheme Management Lifecycle
           </h3>
 
-          <ol class="about-isms__process-grid m-0 p-0 list-none">
+          <ol class="about-isms__process-grid p-0 list-none">
             @for (stage of lifecycleStages; track stage.id; let isLast = $last) {
               <li class="about-isms__process-item" [class.about-isms__process-item--last]="isLast">
                 <div class="about-isms__process-icon" aria-hidden="true">
@@ -132,7 +132,7 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
                     [name]="stage.icon"
                     size="md"
                     [stroke]="1.8"
-                    class="text-[#0B3D91]"
+                    class="text-[#7C0E44]"
                   />
                 </div>
                 <span class="font-sans text-[13px] sm:text-[14px] font-medium leading-snug text-[#1F2937]">
@@ -156,7 +156,7 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
       font-weight: 700;
       line-height: 1.25;
       letter-spacing: -0.015em;
-      color: #0B3D91;
+      color: #7C0E44;
     }
 
     .about-isms__layout {
@@ -255,8 +255,8 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
       width: 44px;
       height: 44px;
       border-radius: 9999px;
-      background: #EEF4FF;
-      border: 1px solid #D6E4FF;
+      background: #F6EBF0;
+      border: 1px solid #EBD6DF;
       flex-shrink: 0;
     }
 

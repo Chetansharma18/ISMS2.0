@@ -29,7 +29,7 @@ const TONE_CLASS: Record<NonNullable<BarChartItem['tone']>, string> = {
   host: { class: 'block' },
   template: `
     @if (items().length === 0) {
-      <p class="text-xs text-slate-500 m-0 py-6 text-center">{{ emptyMessage() }}</p>
+      <p class="text-xs text-slate-500 py-6 text-center">{{ emptyMessage() }}</p>
     } @else if (orientation() === 'vertical') {
       <div role="img" [attr.aria-label]="summary()" class="flex items-end gap-1.5 overflow-x-auto pb-1" [style.height.px]="height()">
         @for (bar of bars(); track bar.label + $index) {

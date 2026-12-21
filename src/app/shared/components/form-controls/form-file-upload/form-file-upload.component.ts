@@ -39,17 +39,17 @@ import { LoaderComponent } from '../../loader/loader.component';
       <!-- 0. UPLOADING / IDENTIFYING ANIMATION STATE -->
       @if (uploading) {
         <div
-          class="relative overflow-hidden w-full flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-lg border border-[#0B3D91]/35 bg-[#F8FAFC] shadow-2xs"
+          class="relative overflow-hidden w-full flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-lg border border-[#7C0E44]/35 bg-[#F8FAFC] shadow-2xs"
           role="status"
           aria-live="polite"
         >
           <div class="doc-scan-beam pointer-events-none absolute inset-y-0 w-1/3" aria-hidden="true"></div>
           <div class="relative z-10 flex items-center gap-3 min-w-0">
-            <div class="w-8.5 h-8.5 rounded-md bg-[#FDF2F8] text-[#0B3D91] flex items-center justify-center shrink-0">
+            <div class="w-8.5 h-8.5 rounded-md bg-[#FDF2F8] text-[#7C0E44] flex items-center justify-center shrink-0">
               <app-icon [name]="identifying ? 'identification' : 'document'" size="sm" [stroke]="2" class="animate-pulse" />
             </div>
             <div class="min-w-0">
-              <span class="block text-xs sm:text-[13px] font-semibold text-[#0B3D91] truncate">
+              <span class="block text-xs sm:text-[13px] font-semibold text-[#7C0E44] truncate">
                 {{ uploadPrompt || (identifying ? 'Identifying document...' : 'Uploading & validating document...') }}
               </span>
               <span class="block text-[11px] text-[#625663] font-normal mt-0.5 truncate">
@@ -71,11 +71,11 @@ import { LoaderComponent } from '../../loader/loader.component';
             class="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] transition-colors cursor-pointer shadow-2xs group"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8.5 h-8.5 rounded-md bg-[#F8FAFC] flex items-center justify-center text-[#625663] group-hover:text-[#0B3D91] group-hover:bg-[#EEF4FF] transition-colors shrink-0">
+              <div class="w-8.5 h-8.5 rounded-md bg-[#F8FAFC] flex items-center justify-center text-[#625663] group-hover:text-[#7C0E44] group-hover:bg-[#F8EDF1] transition-colors shrink-0">
                 <app-icon name="document" size="sm" [stroke]="2" />
               </div>
               <div class="min-w-0 text-left">
-                <span class="block text-xs sm:text-[13px] font-semibold text-[#25212A] group-hover:text-[#0B3D91] truncate">
+                <span class="block text-xs sm:text-[13px] font-semibold text-[#25212A] group-hover:text-[#7C0E44] truncate">
                   {{ uploadPrompt || ('Upload ' + (label || 'document')) }}
                 </span>
                 <span class="block text-[11px] text-[#625663] font-normal mt-0.5">
@@ -83,7 +83,7 @@ import { LoaderComponent } from '../../loader/loader.component';
                 </span>
               </div>
             </div>
-            <app-icon name="upload" size="sm" [stroke]="2" class="text-slate-400 group-hover:text-[#0B3D91] shrink-0" />
+            <app-icon name="upload" size="sm" [stroke]="2" class="text-slate-400 group-hover:text-[#7C0E44] shrink-0" />
           </div>
         } @else {
           <div class="flex items-center gap-2.5 flex-wrap">
@@ -114,7 +114,7 @@ import { LoaderComponent } from '../../loader/loader.component';
                 <app-icon name="camera" size="sm" class="text-sky-700 select-none shrink-0" />
               }
               @default {
-                <app-icon name="document" size="sm" class="text-[#0B3D91] select-none shrink-0" />
+                <app-icon name="document" size="sm" class="text-[#7C0E44] select-none shrink-0" />
               }
             }
 

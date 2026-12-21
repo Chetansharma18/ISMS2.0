@@ -12,9 +12,9 @@
                     x2="100%"
                     y2="100%">
 
-      <stop offset="0%" stop-color="#FCE7F3"/>
-      <stop offset="50%" stop-color="#F9A8D4"/>
-      <stop offset="100%" stop-color="#EC4899"/>
+      <stop offset="0%" stop-color="#FCF8FA"/>
+      <stop offset="50%" stop-color="#F2DACE"/>
+      <stop offset="100%" stop-color="#D49A9A"/>
 
     </linearGradient>
 
@@ -24,9 +24,9 @@
                     x2="100%"
                     y2="0%">
 
-      <stop offset="0%" stop-color="#FCE7F3"/>
-      <stop offset="55%" stop-color="#DBEAFE"/>
-      <stop offset="100%" stop-color="#0B3D91"/>
+      <stop offset="0%" stop-color="#F8EDF1"/>
+      <stop offset="55%" stop-color="#F2DACE"/>
+      <stop offset="100%" stop-color="#AA5E7A"/>
 
     </linearGradient>
 
@@ -48,7 +48,7 @@
        L1600 260
        L0 260 Z"
     fill="url(#workspaceBlue)"
-    opacity="0.55"/>
+    opacity="0.45"/>
 
   <path
     d="M0 232
@@ -56,7 +56,7 @@
        C1120 186 1360 150 1600 175
        L1600 260
        L0 260 Z"
-    fill="#0B3D91"
-    opacity="0.22"/>
+    fill="#7C0E44"
+    opacity="0.16"/>
 
 </svg>

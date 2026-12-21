@@ -25,17 +25,21 @@ function filled(): ProposalForm {
     registeringAuthority: ' Registrar of Companies ',
     placeOfRegistration: 'Jaipur',
     isBlacklisted: false,
-    blacklistDetails: null
+    blacklistDetails: null,
+    netWorth: 25000000
   };
   f.financials = f.financials.map(r => ({ ...r, totalTurnover: 92100536, skillTurnover: 92100536 }));
   f.trainingCentres = [{
     district: 'District 1', centreName: 'Centre 1', telephone: '0144000000', classrooms: 2, practicalRooms: 2,
-    separateWashrooms: true, labAvailable: true, address: 'Address 1'
+    separateWashrooms: true, labAvailable: true, address: 'Address 1', nearestLandmark: 'Landmark 1',
+    residentialAddress: null, residentialCapacityBoys: null, residentialCapacityGirls: null
   }];
-  f.trainingPlacements = [{ sector: 'Healthcare', financialYear: '2022-23', trained: 570, placed: 476, proofCount: 476 }];
+  f.trainingPlacements = [{
+    sector: 'Healthcare', financialYear: '2022-23', trained: 570, placed: 476, proofDocumentId: 7, proofFileName: 'proof.pdf'
+  }];
   f.actionPlan = [{
-    year: '2026-27', district: 'District 1', sdcCount: 2, sdcLocation: 'Location 1', sectors: 'Healthcare',
-    courses: 'General Duty Assistant', residentialType: 'Both', batches: 10
+    year: '2026-27', district: 'District 1, District 2', sdcCount: 2, sdcLocation: 'Location 1', sectors: 'Healthcare',
+    courses: 'General Duty Assistant', residentialType: 'Both', batches: 10, candidatesPerYear: 300
   }];
   return f;
 }
@@ -127,6 +131,22 @@ describe('validateProposal', () => {
     expect(errors['financials[1].skillTurnover']).toContain('total turnover');
     expect(errors['trainingPlacements[0].placed']).toContain('number trained');
     expect(errors['actionPlan[0].sdcCount']).toBeTruthy();
+  });
+
+  it('asks for the net worth, landmark, placement proof and candidates; the residential facility is optional', () => {
+    const f = filled();
+    expect(validateProposal(f, true)).toEqual({});
+    f.organisation.netWorth = null;
+    f.trainingCentres[0].nearestLandmark = null;
+    f.trainingCentres[0].residentialCapacityGirls = -1;
+    f.trainingPlacements[0].proofDocumentId = null;
+    f.actionPlan[0].candidatesPerYear = null;
+    expect(Object.keys(validateProposal(f, true)).sort()).toEqual([
+      'actionPlan[0].candidatesPerYear', 'organisation.netWorth', 'trainingCentres[0].nearestLandmark',
+      'trainingCentres[0].residentialCapacityGirls', 'trainingPlacements[0].proofDocumentId'
+    ]);
+    // A draft may leave the proof out.
+    expect(validateProposal(f, false)['trainingPlacements[0].proofDocumentId']).toBeUndefined();
   });
 
   it('checks the rows: three distinct financial years, at least one row per list', () => {

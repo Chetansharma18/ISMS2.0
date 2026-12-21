@@ -15,14 +15,11 @@ import {
   ActionModalComponent,
   ButtonComponent,
   IconComponent,
-  InputDirective,
-  formatInr
+  InputDirective
 } from '../../shared';
 import { SchemeRequirementsService } from '../../core/services/scheme-requirements.service';
 import { MappedSchemeDetail, RequirementType } from '../../core/models/scheme-requirements.model';
 import { SchemeMasterItem } from '../../core/models/admin-masters.model';
-import { MOCK_SCHEME_MASTER_ITEMS } from '../../core/mock/data/admin-masters.mock';
-import { MOCK_SCHEMES } from '../../core/mock/data/schemes.mock';
 import { DataEngineService } from '../../core/services/data-engine.service';
 
 export interface MasterItemTarget {
@@ -60,14 +57,14 @@ export interface MasterItemTarget {
       <!-- Modal Header -->
       <div class="border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-lg bg-[#EEF4FF] text-[#0B3D91] flex items-center justify-center shrink-0">
+          <span class="w-8 h-8 rounded-lg bg-[#F8EDF1] text-[#7C0E44] flex items-center justify-center shrink-0">
             <app-icon name="clipboard-check" size="sm" />
           </span>
           <div class="min-w-0">
-            <h2 class="m-0 text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
               Associated Schemes &amp; Requirement Policies
             </h2>
-            <p class="m-0 text-xs text-slate-500 mt-0.5 truncate max-w-[560px]">
+            <p class="text-xs text-slate-500 mt-0.5 truncate max-w-[560px]">
               {{ targetItem()?.name }}
             </p>
           </div>
@@ -121,17 +118,6 @@ export interface MasterItemTarget {
                     <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
                       EOI: {{ item.categoryName || 'GENERAL' }}
                     </span>
-                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      Budget: {{ formatBudget(item.budget) }}
-                    </span>
-                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
-                      EMD: {{ formatAmount(item.emdAmount) }}
-                    </span>
-                    @if (item.processFees) {
-                      <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-50 text-purple-800 border border-purple-200">
-                        Fee: {{ formatAmount(item.processFees) }}
-                      </span>
-                    }
                   </div>
                 </div>
 
@@ -199,18 +185,6 @@ export interface MasterItemTarget {
                       <span class="font-semibold text-slate-800 text-xs">{{ item.categoryName || 'GENERAL' }}</span>
                     </div>
                     <div>
-                      <span class="text-[10.5px] text-slate-500 font-medium block">Scheme Budget Allocation</span>
-                      <span class="font-bold text-emerald-800 text-xs">{{ formatBudget(item.budget) }}</span>
-                    </div>
-                    <div>
-                      <span class="text-[10.5px] text-slate-500 font-medium block">Earnest Money Deposit (EMD)</span>
-                      <span class="font-bold text-amber-800 text-xs">{{ formatAmount(item.emdAmount) }}</span>
-                    </div>
-                    <div>
-                      <span class="text-[10.5px] text-slate-500 font-medium block">Non-refundable Process Fee</span>
-                      <span class="font-bold text-purple-800 text-xs">{{ formatAmount(item.processFees) }}</span>
-                    </div>
-                    <div>
                       <span class="text-[10.5px] text-slate-500 font-medium block">Scheme Status</span>
                       <span class="font-bold text-emerald-700 text-xs">&bull; Active</span>
                     </div>
@@ -219,7 +193,7 @@ export interface MasterItemTarget {
                   @if (item.description) {
                     <div class="pt-2 border-t border-slate-200">
                       <span class="text-[10.5px] text-slate-500 font-medium block mb-0.5">Scheme Description &amp; Scope:</span>
-                      <p class="m-0 text-slate-700 text-[11.5px] leading-relaxed">{{ item.description }}</p>
+                      <p class="text-slate-700 text-[11.5px] leading-relaxed">{{ item.description }}</p>
                     </div>
                   }
 
@@ -267,7 +241,7 @@ export interface MasterItemTarget {
             </option>
             @for (scheme of unmappedSchemes(); track scheme.id) {
               <option [value]="scheme.schemeName">
-                {{ scheme.schemeName }} (Category: {{ scheme.schemeCategory || 'General' }} | EMD: {{ formatAmount(scheme.amount) }})
+                {{ scheme.schemeName }} (Category: {{ scheme.schemeCategory || 'General' }})
               </option>
             }
           </select>
@@ -276,7 +250,7 @@ export interface MasterItemTarget {
             <input
               type="checkbox"
               [(ngModel)]="newMappingMandatory"
-              class="w-3.5 h-3.5 rounded border-slate-300 text-[#0B3D91] focus:ring-[#0B3D91]"
+              class="w-3.5 h-3.5 rounded border-slate-300 text-[#7C0E44] focus:ring-[#7C0E44]"
             />
             <span>Mandatory</span>
           </label>
@@ -298,15 +272,11 @@ export interface MasterItemTarget {
         @if (selectedSchemePreview(); as s) {
           <div class="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-in fade-in duration-100">
             <div class="min-w-0">
-              <strong class="text-[#0B3D91] font-bold block truncate">{{ s.schemeName }}</strong>
+              <strong class="text-[#7C0E44] font-bold block truncate">{{ s.schemeName }}</strong>
               <div class="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-slate-600">
                 <span>Category: <strong>{{ s.schemeCategory }}</strong></span>
                 <span>&bull;</span>
                 <span>EOI: <strong>{{ s.categoryName }}</strong></span>
-                <span>&bull;</span>
-                <span>Budget: <strong>{{ formatBudget(s.budget) }}</strong></span>
-                <span>&bull;</span>
-                <span>EMD: <strong>{{ formatAmount(s.amount) }}</strong></span>
               </div>
             </div>
             <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0 self-start sm:self-center">
@@ -365,32 +335,8 @@ export class AssociatedSchemesModalComponent {
   }
 
   private loadAllSchemes(): void {
-    // 1. Start with enriched default mock schemes
+    // The schemes from the Scheme Master API only.
     const masterLookup = new Map<string, SchemeMasterItem>();
-    for (const s of MOCK_SCHEME_MASTER_ITEMS) {
-      masterLookup.set(s.schemeName.trim().toLowerCase(), s);
-    }
-
-    // 2. Also incorporate any additional schemes from MOCK_SCHEMES (e.g. PMKVY, Solar)
-    let nextId = masterLookup.size + 1;
-    for (const t of MOCK_SCHEMES) {
-      const key = t.schemeName.trim().toLowerCase();
-      if (!masterLookup.has(key)) {
-        masterLookup.set(key, {
-          sNo: nextId++,
-          id: `sch-${nextId}`,
-          schemeName: t.schemeName,
-          schemeCategory: t.schemeCategory || t.category || 'General',
-          categoryName: t.eoiCategory || 'GENERAL',
-          budget: 50000000,
-          amount: t.emdAmount || 50000,
-          processFees: t.processFeeAmount || 2000,
-          status: 'Active'
-        });
-      }
-    }
-
-    // 3. Query repository for any dynamic schemes added by admin
     this.dataEngine.for<SchemeMasterItem>('SCHEME_MASTERS', { idKey: 'id' }).getAll().subscribe({
       next: (dbItems) => {
         if (dbItems && dbItems.length > 0) {
@@ -491,15 +437,6 @@ export class AssociatedSchemesModalComponent {
     });
   }
 
-  formatBudget(val: number | undefined | null): string {
-    if (val == null) return '₹ 50.00 Cr';
-    return formatInr(val, { fractionDigits: 2 });
-  }
-
-  formatAmount(val: number | undefined | null): string {
-    if (val == null) return '₹ 50,000';
-    return formatInr(val, { fractionDigits: 0 });
-  }
 
   closeModal(): void {
     this.close.emit();

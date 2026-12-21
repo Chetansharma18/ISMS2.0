@@ -35,8 +35,9 @@ import { FormSelectComponent } from '../../shared/components/form-controls/form-
 import { FormTextareaComponent } from '../../shared/components/form-controls/form-textarea/form-textarea.component';
 import { FormFileUploadComponent } from '../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
+import { TableSkeletonComponent } from '../../shared/components/table-skeleton/table-skeleton.component';
 import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
-import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
+import { ModuleFormSchema, toModuleFormBody, toModuleFormSchema } from './module-form.util';
 import { TableMetadataService } from '../../core/permissions/table-metadata.service';
 import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.service';
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
@@ -56,7 +57,6 @@ import {
   toModuleItem
 } from './table-module.util';
 
-const METHOD_LABELS: Record<string, string> = { GET: 'View', POST: 'Add', PUT: 'Edit', DELETE: 'Delete' };
 
 type LoadState =
   | { status: 'idle' }
@@ -141,7 +141,8 @@ interface FormStepSummary {
     FormSelectComponent,
     FormTextareaComponent,
     FormFileUploadComponent,
-    FormSectionComponent
+    FormSectionComponent,
+    TableSkeletonComponent
   ],
   template: `
     @if (crudConfig(); as config) {
@@ -219,7 +220,7 @@ interface FormStepSummary {
                 </div>
                 <div class="sm:col-span-2 sm:pt-6">
                   <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-700">
-                    <input type="checkbox" class="w-4 h-4 accent-[#0B3D91] cursor-pointer" [(ngModel)]="newFieldRequired" />
+                    <input type="checkbox" class="w-4 h-4 accent-[#7C0E44] cursor-pointer" [(ngModel)]="newFieldRequired" />
                     <span>Required</span>
                   </label>
                 </div>
@@ -379,9 +380,8 @@ interface FormStepSummary {
             <app-empty-state title="No data found" />
           }
           @case ('loading') {
-            <app-section-card title="Records">
-              <app-table [columns]="[]" [data]="[]" [loading]="true" />
-            </app-section-card>
+            <!-- Placeholder in the shape of the table screen (filters, header row, rows) until the data arrives -->
+            <app-table-skeleton [rows]="8" [columns]="5" [filters]="2" />
           }
           @case ('ready') {
             @if (s.data.rows) {
@@ -403,7 +403,7 @@ interface FormStepSummary {
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                     <div>
                       <div class="flex items-center gap-2 flex-wrap">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#0B3D91]/10 text-[#0B3D91]">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#7C0E44]/10 text-[#7C0E44]">
                           API Specification & Form Catalog
                         </span>
                         @if (formVersion()) {
@@ -427,7 +427,7 @@ interface FormStepSummary {
                           type="button"
                           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-all cursor-pointer"
                           [class.bg-white]="activeViewMode() === 'form'"
-                          [class.text-[#0B3D91]]="activeViewMode() === 'form'"
+                          [class.text-[#7C0E44]]="activeViewMode() === 'form'"
                           [class.shadow-xs]="activeViewMode() === 'form'"
                           [class.text-slate-600]="activeViewMode() !== 'form'"
                           (click)="activeViewMode.set('form')"
@@ -439,7 +439,7 @@ interface FormStepSummary {
                           type="button"
                           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-all cursor-pointer"
                           [class.bg-white]="activeViewMode() === 'spec'"
-                          [class.text-[#0B3D91]]="activeViewMode() === 'spec'"
+                          [class.text-[#7C0E44]]="activeViewMode() === 'spec'"
                           [class.shadow-xs]="activeViewMode() === 'spec'"
                           [class.text-slate-600]="activeViewMode() !== 'spec'"
                           (click)="activeViewMode.set('spec')"
@@ -461,10 +461,7 @@ interface FormStepSummary {
                         <app-icon name="print" size="xs" />
                         <span>Print / PDF</span>
                       </button>
-                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700">
-                        <app-icon name="shield-check" size="xs" class="text-emerald-600" />
-                        <span>Access: {{ access() || 'View' }}</span>
-                      </span>
+
                     </div>
                   </div>
 
@@ -512,10 +509,10 @@ interface FormStepSummary {
                       <div class="pb-3.5 border-b border-[#E8EEF5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="min-w-0">
                           <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#0B3D91] text-white text-xs font-bold">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#7C0E44] text-white text-xs font-bold">
                               {{ currentFillingStepIndex() + 1 }}
                             </span>
-                            <h2 class="text-lg sm:text-[19px] font-bold text-[#0B3D91] m-0 leading-tight">
+                            <h2 class="text-lg sm:text-[19px] font-bold text-[#7C0E44] leading-tight">
                               {{ currentStep.stepTitle }}
                             </h2>
                             @if (currentStep.hasDynamicForm) {
@@ -526,7 +523,7 @@ interface FormStepSummary {
                             }
                           </div>
                           @if (currentStep.stepSubtitle) {
-                            <p class="text-xs text-slate-500 m-0 mt-1">{{ currentStep.stepSubtitle }}</p>
+                            <p class="text-xs text-slate-500 mt-1">{{ currentStep.stepSubtitle }}</p>
                           }
                         </div>
 
@@ -636,7 +633,7 @@ interface FormStepSummary {
                                         </label>
                                         @if (field.tooltip) {
                                           <span class="relative group/tip inline-flex items-center justify-center cursor-help ml-0.5">
-                                            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#0B3D91] hover:border-[#0B3D91] hover:bg-[#0B3D91]/5 transition-colors">
+                                            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#7C0E44] hover:border-[#7C0E44] hover:bg-[#7C0E44]/5 transition-colors">
                                               i
                                             </span>
                                             <div role="tooltip" class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:flex flex-col items-center z-50 pointer-events-none">
@@ -657,7 +654,7 @@ interface FormStepSummary {
                                               [value]="opt.value"
                                               [checked]="getFieldValue(field.key) === opt.value"
                                               (change)="updateFieldValue(field.key, opt.value)"
-                                              class="w-4 h-4 accent-[#0B3D91] cursor-pointer"
+                                              class="w-4 h-4 accent-[#7C0E44] cursor-pointer"
                                             />
                                             <span>{{ opt.label }}</span>
                                           </label>
@@ -672,13 +669,13 @@ interface FormStepSummary {
                                           type="checkbox"
                                           [checked]="getFieldValue(field.key) === true"
                                           (change)="updateFieldValue(field.key, $any($event.target).checked)"
-                                          class="w-4 h-4 accent-[#0B3D91] cursor-pointer"
+                                          class="w-4 h-4 accent-[#7C0E44] cursor-pointer"
                                         />
                                         <span>{{ field.label }}</span>
                                       </label>
                                       @if (field.tooltip) {
                                         <span class="relative group/tip inline-flex items-center justify-center cursor-help ml-1.5">
-                                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#0B3D91] hover:border-[#0B3D91] hover:bg-[#0B3D91]/5 transition-colors">
+                                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#7C0E44] hover:border-[#7C0E44] hover:bg-[#7C0E44]/5 transition-colors">
                                             i
                                           </span>
                                           <div role="tooltip" class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:flex flex-col items-center z-50 pointer-events-none">
@@ -748,7 +745,7 @@ interface FormStepSummary {
                               size="lg"
                               variant="outline"
                               type="button"
-                              class="border-[#0B3D91] text-[#0B3D91] hover:bg-[#0B3D91]/5 font-semibold"
+                              class="border-[#7C0E44] text-[#7C0E44] hover:bg-[#7C0E44]/5 font-semibold"
                               (click)="openAddFieldModal(currentStep)"
                             >
                               <app-icon name="plus" size="xs" />
@@ -763,7 +760,7 @@ interface FormStepSummary {
                               appButton
                               size="lg"
                               type="button"
-                              class="bg-[#0B3D91] text-white hover:bg-[#072B73]"
+                              class="bg-[#7C0E44] text-white hover:bg-[#680b39]"
                               (click)="nextFillingStep()"
                             >
                               <span>Next Step</span>
@@ -774,7 +771,7 @@ interface FormStepSummary {
                               appButton
                               size="lg"
                               type="button"
-                              class="bg-[#0B3D91] text-white hover:bg-[#072B73]"
+                              class="bg-[#7C0E44] text-white hover:bg-[#680b39]"
                               (click)="goToFillingStep(1)"
                             >
                               <app-icon name="check" />
@@ -856,12 +853,12 @@ interface FormStepSummary {
                         <!-- Step Header Bar -->
                         <div class="bg-gradient-to-r from-slate-50 to-white px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div class="flex items-start gap-3">
-                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#0B3D91] text-white text-xs font-bold shrink-0 mt-0.5 shadow-xs">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#7C0E44] text-white text-xs font-bold shrink-0 mt-0.5 shadow-xs">
                               {{ sIdx + 1 }}
                             </span>
                             <div>
                               <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-base font-bold text-slate-900 m-0">{{ step.stepTitle }}</h4>
+                                <h4 class="text-base font-bold text-slate-900">{{ step.stepTitle }}</h4>
                                 <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 text-slate-700 border border-slate-200" title="Step Key">
                                   {{ step.stepKey }}
                                 </span>
@@ -883,7 +880,7 @@ interface FormStepSummary {
                                 </span>
                               </div>
                               @if (step.stepSubtitle) {
-                                <p class="text-xs text-slate-500 mt-0.5 m-0">{{ step.stepSubtitle }}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ step.stepSubtitle }}</p>
                               }
                             </div>
                           </div>
@@ -896,7 +893,7 @@ interface FormStepSummary {
                                 size="sm"
                                 variant="outline"
                                 type="button"
-                                class="border-[#0B3D91] text-[#0B3D91] hover:bg-[#0B3D91]/5 font-semibold"
+                                class="border-[#7C0E44] text-[#7C0E44] hover:bg-[#7C0E44]/5 font-semibold"
                                 (click)="openAddFieldModal(step)"
                               >
                                 <app-icon name="plus" size="xs" />
@@ -939,7 +936,7 @@ interface FormStepSummary {
                                       <span>{{ field.label }}</span>
                                       @if (field.tooltip) {
                                         <span class="relative group/tip inline-flex items-center justify-center cursor-help ml-0.5">
-                                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-300 text-slate-500 text-[10px] font-bold hover:text-[#0B3D91] hover:border-[#0B3D91] hover:bg-[#0B3D91]/5 transition-colors">
+                                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-300 text-slate-500 text-[10px] font-bold hover:text-[#7C0E44] hover:border-[#7C0E44] hover:bg-[#7C0E44]/5 transition-colors">
                                             i
                                           </span>
                                           <div role="tooltip" class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:flex flex-col items-center z-50 pointer-events-none">
@@ -1077,11 +1074,11 @@ interface FormStepSummary {
                 <!-- General Module Parameters (Fallback for non-step records) -->
                 @if (formSteps().length === 0) {
                   <app-section-card title="Details">
-                    <dl class="grid gap-3 sm:grid-cols-2 m-0 text-[13px]">
+                    <dl class="grid gap-3 sm:grid-cols-2 text-[13px]">
                       @for (f of recordFields(); track f.label) {
                         <div>
                           <dt class="text-slate-500">{{ f.label }}</dt>
-                          <dd class="m-0 mt-0.5 font-medium text-slate-900 break-words">{{ f.value || '-' }}</dd>
+                          <dd class="mt-0.5 font-medium text-slate-900 break-words">{{ f.value || '-' }}</dd>
                         </div>
                       }
                     </dl>
@@ -1093,8 +1090,6 @@ interface FormStepSummary {
             }
           }
         }
-
-        <p class="mt-6 text-xs text-slate-400">Your access: {{ access() || 'None' }}</p>
         }
       </app-page-shell>
     }
@@ -1116,7 +1111,6 @@ export class TableModulePageComponent {
     const table = this.table();
     return table ? menuLabel(table) : humanizeTableName(this.tableName());
   });
-  protected readonly access = computed(() => (this.table()?.methods ?? []).map(m => METHOD_LABELS[m] ?? m).join(', '));
 
   /** Returns true if the user has Add (POST) permission on this specific module / table */
   protected readonly canAdd = computed(() => {
@@ -1141,19 +1135,13 @@ export class TableModulePageComponent {
     return this.canAdd() || this.canUpdate();
   });
 
-  /** The API path to read: only with View access, a valid `apiEndpoint`, and not a command/non-list endpoint. */
+  /**
+   * The API path to read: the table's own `apiEndpoint` from GET /auth/permissions, whenever the role may GET it.
+   * The frontend does not second-guess which endpoints are lists: whatever the endpoint answers is shown.
+   */
   private readonly path = computed(() => {
     const table = this.table();
-    if (!table?.methods.includes('GET')) return null;
-    const p = tableApiPath(table.apiEndpoint);
-    if (
-      !p ||
-      /^\/system(\/|$)/i.test(p) ||
-      /\/(publish|submit|activate|approve|reject|verify|logout|refresh-token|resend|confirm|esign|challenge|upload|download)$/i.test(p)
-    ) {
-      return null;
-    }
-    return p;
+    return table?.methods.includes('GET') ? tableApiPath(table.apiEndpoint) : null;
   });
 
   protected readonly idleMessage = computed(() =>
@@ -1163,7 +1151,7 @@ export class TableModulePageComponent {
   );
 
   protected readonly reloadTrigger = signal<number>(0);
-  protected readonly otrLookups = signal<OtrLookups>({ sectors: [], districts: [] });
+  protected readonly otrLookups = signal<OtrLookups>({ sectors: [], districts: [], states: [] });
 
   private readonly rawLoad = toSignal(
     toObservable(computed(() => ({ path: this.path(), reload: this.reloadTrigger() }))).pipe(
@@ -1173,7 +1161,7 @@ export class TableModulePageComponent {
         if (path.startsWith('/otr/')) {
           this.http.call<unknown>(API_ENDPOINTS.OTR.LOOKUPS, { flags: { skipErrorToast: true } }).pipe(
             map(res => toLookups(res)),
-            catchError(() => of<OtrLookups>({ sectors: [], districts: [] })),
+            catchError(() => of<OtrLookups>({ sectors: [], districts: [], states: [] })),
             takeUntilDestroyed(this.destroyRef)
           ).subscribe(lookups => this.otrLookups.set(lookups));
         }
@@ -1186,12 +1174,10 @@ export class TableModulePageComponent {
               : this.get(path)
             ).pipe(map((res): LoadState => ({ status: 'ready', path, data: toModuleData(res), backendFilters })))
           ),
-          catchError((error: unknown) => {
-            if (error instanceof ApiError && [401, 403, 404, 405].includes(error.status)) {
-              return of<LoadState>({ status: 'idle' });
-            }
-            return of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' });
-          }),
+          // The backend's own answer, also for 403 / 404 / 405: never "screen not available" for an endpoint it has.
+          catchError((error: unknown) =>
+            of<LoadState>({ status: 'error', message: error instanceof ApiError ? error.message : 'Please try again later.' })
+          ),
           startWith<LoadState>({ status: 'loading' })
         );
       })
@@ -1817,11 +1803,11 @@ export class TableModulePageComponent {
     this.deletingFieldKey.set(field.key);
 
     // If viewing the OTR form (/api/otr/form), use the dedicated step fields endpoint
-    const isOtr = this.tableName() === 'OtrForm' || (this.path()?.includes('/api/otr/form') ?? false);
+    const isOtr = this.isOtrForm();
     const deleteOp$ = isOtr
       ? this.http.call<unknown>({
         method: 'DELETE',
-        url: `/api/otr/form/steps/${step.stepKey}/fields/${field.key}`
+        url: otrStepFieldsUrl(step.stepKey, field.key)
       })
       : this.formApi.get(step.formLevelAttachKey || `otr-${step.stepKey.toLowerCase()}`).pipe(
         switchMap(existingForm => {
@@ -1854,6 +1840,12 @@ export class TableModulePageComponent {
         this.notifications.error(err instanceof ApiError ? err.message : 'Failed to delete dynamic field.');
       }
     });
+  }
+
+  /** The OTR form (/api/otr/form): its fields are saved through the OTR step endpoints, not the Form Manager. */
+  private isOtrForm(): boolean {
+    // path() is the table's endpoint without the /api base (tableApiPath), e.g. "/otr/form".
+    return this.tableName() === 'OtrForm' || /\/otr\/form\/?$/i.test(this.path() ?? '');
   }
 
   saveDynamicField(step: FormStepSummary): void {
@@ -1919,10 +1911,10 @@ export class TableModulePageComponent {
     };
 
     // If viewing OTR form (/api/otr/form), post directly to the dedicated OTR steps fields endpoint
-    const isOtr = this.tableName() === 'OtrForm' || (this.path()?.includes('/api/otr/form') ?? false);
+    const isOtr = this.isOtrForm();
     const saveOp$ = isOtr
       ? this.http.call<unknown>(
-        { method: 'POST', url: `/api/otr/form/steps/${step.stepKey}/fields` },
+        { method: 'POST', url: otrStepFieldsUrl(step.stepKey) },
         { body: newField }
       )
       : this.formApi.get(formKey).pipe(
@@ -2042,6 +2034,7 @@ export class TableModulePageComponent {
       reloadAfterSave: true,
       fields,
       addForm: this.addFormLoader(path, createAction ?? null),
+      editForm: this.editFormLoader(path, createAction ?? null),
       createDefaults: () => moduleDefaults(shape),
       buildPayload: (form: Record<string, unknown>) =>
         Object.fromEntries(shape.fields.map(f => [f.key, form[f.key]])) as Partial<ModuleItem>,
@@ -2096,23 +2089,51 @@ export class TableModulePageComponent {
       return this.http.call<unknown>({ method: 'GET', url: `${path}/form` }, { flags: { skipErrorToast: true } }).pipe(
         map(res => toModuleFormSchema(res)),
         map(schema => {
-          cached = schema
-            ? {
-                title: schema.title,
-                fields: schema.fields,
-                defaults: schema.defaults,
-                submit: (values, target) => {
-                  const action = target ?? schema.submitAction ?? createAction;
-                  const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
-                  return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
-                }
-              }
-            : null;
+          cached = schema ? this.toMasterForm(schema, path, createAction) : null;
           return cached;
         }),
         // Not cached: a failed read is tried again on the next Add.
         catchError(() => of(null))
       );
+    };
+  }
+
+  /**
+   * A record's Edit form from GET `path/{id}/form` (e.g. /api/roles/5/form): like the Add form, plus the fields the
+   * caller may not change (shown disabled, e.g. the role name) and the record's current values. Read on every Edit;
+   * once a table answers that it has none, its Add form is used for Edit without asking again.
+   */
+  private editFormLoader(path: string, createAction: ApiAction | null): (id: string) => Observable<MasterAddForm | null> {
+    let unsupported = false;
+    return id => {
+      if (unsupported) return of(null);
+      const url = `${path}/${encodeURIComponent(id)}/form`;
+      return this.http.call<unknown>({ method: 'GET', url }, { flags: { skipErrorToast: true } }).pipe(
+        map(res => toModuleFormSchema(res, { keepReadOnly: true })),
+        map(schema => {
+          if (!schema) unsupported = true;
+          return schema ? this.toMasterForm(schema, path, createAction) : null;
+        }),
+        catchError((err: unknown) => {
+          const status = (err as { status?: number } | null)?.status;
+          if (status === 404 || status === 405) unsupported = true;
+          return of(null);
+        })
+      );
+    };
+  }
+
+  private toMasterForm(schema: ModuleFormSchema, path: string, createAction: ApiAction | null): MasterAddForm {
+    return {
+      title: schema.title,
+      fields: schema.fields,
+      defaults: schema.defaults,
+      values: schema.values,
+      submit: (values, target) => {
+        const action = target ?? schema.submitAction ?? createAction;
+        const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
+        return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
+      }
     };
   }
 
@@ -2133,3 +2154,12 @@ export class TableModulePageComponent {
 }
 
 type ModuleRowList = ModuleRow[];
+
+/**
+ * The OTR step fields endpoint (backend OtrController: POST / DELETE /api/otr/form/steps/{stepKey}/fields[/{fieldKey}]).
+ * Relative to the API base: `http.call` adds `/api` itself, so a path starting with `/api/` would call `/api/api/...`.
+ */
+function otrStepFieldsUrl(stepKey: string, fieldKey?: string): string {
+  const base = `/otr/form/steps/${encodeURIComponent(stepKey)}/fields`;
+  return fieldKey ? `${base}/${encodeURIComponent(fieldKey)}` : base;
+}

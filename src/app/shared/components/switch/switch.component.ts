@@ -18,8 +18,8 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, input, output } f
     <button
       type="button"
       role="switch"
-      class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
-      [class]="checked() ? (color() === 'emerald' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#0B3D91] hover:bg-[#072B73]') : 'bg-slate-300 hover:bg-slate-400'"
+      class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C0E44] focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
+      [class]="checked() ? (color() === 'emerald' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#7C0E44] hover:bg-[#520A2E]') : 'bg-slate-300 hover:bg-slate-400'"
       [attr.aria-checked]="checked()"
       [attr.aria-label]="label()"
       [disabled]="disabled()"

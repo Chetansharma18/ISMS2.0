@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { localTodayIso } from '../../shared/utils/field-validation.util';
+import { toLookups } from './services/otr-registration.service';
 import { OTR_GENERAL_ERRORS, OtrDynamicFieldDto, OtrFullFormResponse, OtrLookups, OtrRecords } from './models/otr-api.model';
 import {
+  stateOptions,
   buildFormDef,
   currentStepNumber,
   displayValue,
@@ -425,5 +427,31 @@ describe('otr-form.util (backend OTR form)', () => {
     expect(
       stepPayloadChanged(ORG, { ...baseValues, organisationName: 'Company 2' }, record, LOOKUPS)
     ).toBe(true);
+  });
+});
+
+describe('OTR State / District lookups', () => {
+  const response = {
+    sectors: [{ id: 1, name: 'Sector 1' }],
+    states: [{ id: 2, code: 'GJ', name: 'Gujarat' }, { id: 1, code: 'RJ', name: 'Rajasthan' }],
+    districts: [
+      { id: 10, name: 'Jaipur', state: 'Rajasthan', stateId: 1 },
+      { id: 11, name: 'Ajmer', state: 'Rajasthan', stateId: 1 }
+    ]
+  };
+
+  it('reads states and the state id of each district', () => {
+    const lookups = toLookups(response);
+    expect(lookups.states?.map(s => s.name)).toEqual(['Gujarat', 'Rajasthan']);
+    expect(lookups.districts[0]).toEqual({ id: 10, name: 'Jaipur', state: 'Rajasthan', stateId: 1 });
+  });
+
+  it('offers every State Master state, also one without districts yet', () => {
+    expect(stateOptions(toLookups(response)).map(o => o.value)).toEqual(['Gujarat', 'Rajasthan']);
+  });
+
+  it('falls back to the states the districts name when the backend sends no states', () => {
+    const old = toLookups({ sectors: [], districts: response.districts });
+    expect(stateOptions(old).map(o => o.value)).toEqual(['Rajasthan']);
   });
 });

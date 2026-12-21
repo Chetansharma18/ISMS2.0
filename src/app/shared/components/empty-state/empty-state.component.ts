@@ -14,7 +14,7 @@ import { IconName } from '../icon/icons';
         <app-icon [name]="icon" size="xl" [stroke]="1.5" />
       </div>
 
-      <h3 class="text-[16px] leading-[24px] font-semibold text-[#25212A] m-0">
+      <h3 class="text-[16px] leading-[24px] font-semibold text-[#25212A]">
         {{ title }}
       </h3>
 

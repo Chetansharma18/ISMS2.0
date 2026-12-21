@@ -37,7 +37,8 @@ export function applicationStatus(app: Pick<EoiStatusApplication, 'status' | 'de
   const status = app.decision?.status ?? app.status;
   switch (status) {
     case 'Draft': return { label: 'Draft (not submitted)', variant: 'neutral' };
-    case 'UnderReview': return { label: 'Under Review', variant: 'submitted' };
+    // Submitted and with the committee: the applicant sees "Submitted" until the result is released.
+    case 'UnderReview': return { label: 'Submitted', variant: 'submitted' };
     case 'Reverted': return { label: 'Clarification Requested', variant: 'returned' };
     case 'Approved': return { label: 'Approved', variant: 'success' };
     case 'Rejected': return { label: 'Rejected', variant: 'danger' };

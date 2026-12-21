@@ -51,9 +51,9 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
         <!-- Organisation Particulars Section -->
         <div>
           <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-bold text-slate-900 m-0">Organisation Profile</h2>
+            <h2 class="text-base font-bold text-slate-900">Organisation Profile</h2>
             <span class="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-medium">
-              &check; One Time Registration Verified
+              &check; Organization Registration Form Verified
             </span>
           </div>
 
@@ -106,7 +106,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
         <!-- Authorized Signatory Section -->
         <div>
           <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-bold text-slate-900 m-0">Authorized Signatory</h2>
+            <h2 class="text-base font-bold text-slate-900">Authorized Signatory</h2>
             <span class="text-xs text-slate-500 font-normal">Official Liaison Person</span>
           </div>
 
@@ -151,7 +151,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
         <!-- Bank & Mandate Section -->
         <div>
           <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-bold text-slate-900 m-0">Bank &amp; Account Details</h2>
+            <h2 class="text-base font-bold text-slate-900">Bank &amp; Account Details</h2>
             <span class="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-medium">
               &check; Mandate Verified
             </span>

@@ -653,7 +653,6 @@ export class PaymentPolicyEditorComponent {
   readonly isReadOnly = computed(() => this.mode() === 'view-published' || this.draft().status !== 'DRAFT');
   readonly canCreate = computed(
     () =>
-      this.tableAccess.isMock() ||
       !this.tableAccess.loaded() ||
       this.tableAccess.can('PaymentPolicies', 'POST') ||
       (this.foundation.isPreviewMode() && !this.tableAccess.table('PaymentPolicies'))

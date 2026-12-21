@@ -66,6 +66,17 @@ function sectorOptions(lookups: OtrLookups): OtrOption[] {
   return lookups.sectors.map(s => ({ value: String(s.id), label: s.name }));
 }
 
+/**
+ * The State / UT choices: the State Master's active states from GET /otr/lookups. Without that list (older backend)
+ * the states named by the districts. The value is the state's name, which the backend stores and the districts use.
+ */
+export function stateOptions(lookups: OtrLookups): OtrOption[] {
+  const fromMaster = (lookups.states ?? []).map(s => s.name.trim()).filter(Boolean);
+  const source = fromMaster.length > 0 ? fromMaster : lookups.districts.map(d => d.state?.trim()).filter((s): s is string => !!s);
+  const names = Array.from(new Map(source.map(n => [n.toLowerCase(), n])).values());
+  return names.sort((a, b) => a.localeCompare(b)).map(s => ({ value: s, label: s }));
+}
+
 function districtsByState(lookups: OtrLookups): Record<string, OtrOption[]> {
   const map: Record<string, OtrOption[]> = {};
   for (const d of lookups.districts) {
@@ -101,6 +112,7 @@ function fixedField(stepKey: string, dto: OtrFixedFieldDto, lookups: OtrLookups)
   };
   if (layout.optionsSource === 'sectors') field.options = sectorOptions(lookups);
   else if (layout.optionsSource === 'districts') field.optionsByParent = districtsByState(lookups);
+  else if (layout.optionsSource === 'states') field.options = stateOptions(lookups);
   else field.options = toOptions(layout.options) ?? dto.options ?? undefined;
   if (type === 'file') {
     const accept = layout.accept ?? (rules?.allowedExtensions?.length ? rules.allowedExtensions.join(',') : OTR_DOCUMENT_ACCEPT);
@@ -677,7 +689,7 @@ export function referenceNumber(records: OtrRecords): string | null {
 
 // ---------------------------------------------------------------- documents
 
-function documentBase(fieldKey: string): string {
+export function documentBase(fieldKey: string): string {
   return fieldKey.endsWith('Doc') ? fieldKey.slice(0, -3) : fieldKey;
 }
 

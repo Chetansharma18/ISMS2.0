@@ -21,6 +21,21 @@ export class LoadingService {
 
   readonly pendingCount = this.pending.asReadonly();
   readonly isLoading = computed(() => this.pending() > 0);
+
+  private readonly reads = signal(0);
+  /**
+   * GET requests in flight (not those flagged skipLoading, e.g. background polling). A table that is still empty
+   * while its screen's first reads run shows filler rows instead of "No records" (TableComponent).
+   */
+  readonly pendingReads = this.reads.asReadonly();
+
+  beginRead(): void {
+    this.reads.update(n => n + 1);
+  }
+
+  endRead(): void {
+    this.reads.update(n => Math.max(0, n - 1));
+  }
   readonly operations = this.ops.asReadonly();
   readonly visibleOperations = computed(() => {
     const visible = this.visibleIds();

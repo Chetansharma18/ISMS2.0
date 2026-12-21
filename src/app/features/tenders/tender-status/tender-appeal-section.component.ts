@@ -25,8 +25,8 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">6</span>
           <div>
-            <h2 id="appeal-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Appeal Request & Department Response</h2>
-            <p class="text-[11.5px] text-slate-500 m-0">Review decision grounds, submit appeal within the 7-day window, and track department decision</p>
+            <h2 id="appeal-heading" class="text-base sm:text-lg font-bold text-slate-900">Appeal Request & Department Response</h2>
+            <p class="text-[11.5px] text-slate-500">Review decision grounds, submit appeal within the 7-day window, and track department decision</p>
           </div>
         </div>
 
@@ -84,7 +84,7 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
               <div class="flex items-center justify-between gap-2 flex-wrap pb-2.5 border-b border-rose-200/80">
                 <div class="flex items-center gap-2">
                   <app-icon name="alert-triangle" size="sm" class="text-rose-600" />
-                  <h3 class="m-0 text-xs font-bold text-rose-950 uppercase tracking-wider">Rejection Remarks</h3>
+                  <h3 class="text-xs font-bold text-rose-950 uppercase tracking-wider">Rejection Remarks</h3>
                 </div>
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
                   Application Rejected
@@ -93,7 +93,7 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
 
               <div class="space-y-1.5">
                 <span class="text-[11px] font-bold text-rose-900 uppercase tracking-wide block">Reason for Rejection:</span>
-                <p class="m-0 text-xs text-rose-950 leading-relaxed whitespace-pre-line bg-white/95 p-3.5 rounded-lg border border-rose-200 font-medium">
+                <p class="text-xs text-rose-950 leading-relaxed whitespace-pre-line bg-white/95 p-3.5 rounded-lg border border-rose-200 font-medium">
                   {{ app().rejectionReason || 'Technical qualification criteria not met.' }}
                 </p>
               </div>
@@ -134,7 +134,7 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
               <div class="flex items-center justify-between gap-2 flex-wrap pb-2.5 border-b border-emerald-200/80">
                 <div class="flex items-center gap-2">
                   <app-icon name="check" size="sm" class="text-emerald-700" />
-                  <h3 class="m-0 text-xs font-bold text-emerald-950 uppercase tracking-wider">Application Approved</h3>
+                  <h3 class="text-xs font-bold text-emerald-950 uppercase tracking-wider">Application Approved</h3>
                 </div>
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
                   Proposal Approved
@@ -143,7 +143,7 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
 
               <div class="space-y-1.5">
                 <span class="text-[11px] font-bold text-emerald-900 uppercase tracking-wide block">Approval Remarks & Status:</span>
-                <p class="m-0 text-xs text-emerald-950 leading-relaxed whitespace-pre-line bg-white/95 p-3.5 rounded-lg border border-emerald-200 font-medium">
+                <p class="text-xs text-emerald-950 leading-relaxed whitespace-pre-line bg-white/95 p-3.5 rounded-lg border border-emerald-200 font-medium">
                   {{ app().scrutinyRemarks || 'Application proposal meets technical qualification and eligibility criteria.' }}
                 </p>
               </div>
@@ -188,7 +188,7 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
               <div class="flex items-center justify-between gap-2 flex-wrap pb-2.5 border-b border-amber-200/80">
                 <div class="flex items-center gap-2">
                   <app-icon name="document" size="sm" class="text-amber-700" />
-                  <h3 class="m-0 text-xs font-bold text-amber-950 uppercase tracking-wider">
+                  <h3 class="text-xs font-bold text-amber-950 uppercase tracking-wider">
                     {{ app().submittedStatus === 'Rejected' ? 'Submit Appeal Justification' : 'Appeal Approved Terms & Remarks' }}
                   </h3>
                 </div>
@@ -199,15 +199,15 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
 
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/95 p-4 rounded-lg border border-amber-200">
                 <div class="space-y-1 max-w-xl">
-                  <h4 class="m-0 text-xs font-bold text-slate-900">
+                  <h4 class="text-xs font-bold text-slate-900">
                     {{ app().submittedStatus === 'Rejected' ? 'Submit Your Appeal Remarks' : 'Submit Appeal on Approved Proposal & Terms' }}
                   </h4>
-                  <p class="m-0 text-xs text-slate-600 leading-relaxed">
+                  <p class="text-xs text-slate-600 leading-relaxed">
                     {{ app().submittedStatus === 'Rejected'
                       ? 'Enter your justification remarks in the appeal form. No document upload is required; the department scrutiny committee will review your justification directly.'
                       : 'Provide your appeal explanation or requested adjustments regarding approved terms, allocated targets, sectors, or conditional remarks.' }}
                   </p>
-                  <p class="m-0 text-[11px] text-amber-800 font-semibold pt-0.5">
+                  <p class="text-[11px] text-amber-800 font-semibold pt-0.5">
                     &bull; Note: The apply appeal button stays for 7 days only from decision date. Exactly one appeal is permitted per application.
                   </p>
                 </div>
@@ -221,9 +221,9 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-2 shadow-2xs">
               <div class="flex items-center gap-2 pb-2 border-b border-slate-200">
                 <app-icon name="clock" size="sm" class="text-slate-500" />
-                <h3 class="m-0 text-xs font-bold text-slate-800 uppercase tracking-wider">Appeal Window Closed</h3>
+                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Appeal Window Closed</h3>
               </div>
-              <p class="m-0 text-xs text-slate-600 leading-relaxed">
+              <p class="text-xs text-slate-600 leading-relaxed">
                 The 7-day period to submit an appeal expired on <strong class="text-slate-800">{{ appealDueDate() }}</strong>. The appeal request button is no longer available.
               </p>
             </div>
@@ -234,7 +234,7 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
                 <div class="flex items-center gap-2">
                   <app-icon name="check" size="sm" class="text-sky-700" />
                   <div>
-                    <h3 class="m-0 text-xs font-bold text-slate-900 uppercase tracking-wider">Your Submitted Appeal Remarks</h3>
+                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Your Submitted Appeal Remarks</h3>
                     <span class="text-[11px] text-slate-500">Submitted on {{ appeal.submittedOn }}</span>
                   </div>
                 </div>
@@ -246,7 +246,7 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
               <!-- Remarks (Text only) -->
               <div class="space-y-1.5 text-xs">
                 <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wide block">Your Remarks / Justification:</span>
-                <p class="m-0 text-slate-900 text-xs leading-relaxed whitespace-pre-line bg-white p-3.5 rounded-lg border border-slate-200 font-medium">
+                <p class="text-slate-900 text-xs leading-relaxed whitespace-pre-line bg-white p-3.5 rounded-lg border border-slate-200 font-medium">
                   {{ appeal.reply }}
                 </p>
               </div>
@@ -257,13 +257,13 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
               <div class="rounded-xl border border-emerald-300 bg-emerald-50/80 p-4 sm:p-5 space-y-2 shadow-2xs">
                 <div class="flex items-center gap-2 pb-2 border-b border-emerald-200">
                   <div class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0">✓</div>
-                  <h3 class="m-0 text-xs font-bold text-emerald-950 uppercase tracking-wider">Appeal Approved by Department</h3>
+                  <h3 class="text-xs font-bold text-emerald-950 uppercase tracking-wider">Appeal Approved by Department</h3>
                 </div>
-                <p class="m-0 text-xs text-emerald-900 leading-relaxed font-medium">
+                <p class="text-xs text-emerald-900 leading-relaxed font-medium">
                   The Department Scrutiny Committee has reviewed your appeal justification and approved your request.
                 </p>
                 @if (appeal.deptRemarks) {
-                  <p class="m-0 text-xs text-emerald-950 bg-white/90 p-3 rounded-lg border border-emerald-200 font-medium">
+                  <p class="text-xs text-emerald-950 bg-white/90 p-3 rounded-lg border border-emerald-200 font-medium">
                     {{ appeal.deptRemarks }}
                   </p>
                 }
@@ -272,12 +272,12 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
               <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-4 sm:p-5 space-y-2 shadow-2xs">
                 <div class="flex items-center gap-2 pb-2 border-b border-rose-200">
                   <app-icon name="close" size="sm" class="text-rose-600" />
-                  <h3 class="m-0 text-xs font-bold text-rose-950 uppercase tracking-wider">Appeal Rejected by Department</h3>
+                  <h3 class="text-xs font-bold text-rose-950 uppercase tracking-wider">Appeal Rejected by Department</h3>
                 </div>
-                <p class="m-0 text-xs text-rose-900 leading-relaxed font-medium">
+                <p class="text-xs text-rose-900 leading-relaxed font-medium">
                   {{ appeal.rejectionReason || appeal.deptRemarks || 'Appeal reviewed and rejected by the scrutiny committee.' }}
                 </p>
-                <p class="m-0 text-[11px] text-slate-500 pt-1">
+                <p class="text-[11px] text-slate-500 pt-1">
                   Only one appeal is permitted per application. The decision of the scrutiny committee is final.
                 </p>
               </div>
@@ -286,9 +286,9 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
               <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5 space-y-2 shadow-2xs">
                 <div class="flex items-center gap-2 pb-2 border-b border-amber-200/80">
                   <app-icon name="clock" size="sm" class="text-amber-600" />
-                  <h3 class="m-0 text-xs font-bold text-amber-950 uppercase tracking-wider">Under Department Scrutiny Review</h3>
+                  <h3 class="text-xs font-bold text-amber-950 uppercase tracking-wider">Under Department Scrutiny Review</h3>
                 </div>
-                <p class="m-0 text-xs text-amber-900 leading-relaxed">
+                <p class="text-xs text-amber-900 leading-relaxed">
                   Your appeal remarks have been submitted to the Department Scrutiny Committee. Once reviewed, the final approval or rejection decision will appear here.
                 </p>
               </div>
@@ -303,8 +303,8 @@ import { canAppeal, getAppealDeadline, remainingDaysText } from './tender-appeal
             <app-icon name="info-circle" size="md" class="text-slate-600" />
           </div>
           <div class="space-y-1 max-w-lg mx-auto">
-            <h3 class="text-sm font-bold text-slate-900 m-0">No Appeal Available</h3>
-            <p class="text-xs text-slate-600 leading-relaxed m-0">
+            <h3 class="text-sm font-bold text-slate-900">No Appeal Available</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
               This application is currently in 
               <strong class="font-semibold text-slate-800">{{ app().submittedStatus }}</strong> status. 
               Appeals can be submitted for applications with Rejected or Approved status within 7 days of decision.

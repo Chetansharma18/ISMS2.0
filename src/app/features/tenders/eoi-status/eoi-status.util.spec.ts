@@ -44,7 +44,7 @@ const approved = {
 
 describe('EOI Status helpers', () => {
   it('shows the decision only once the result is released', () => {
-    expect(applicationStatus(app())).toEqual({ label: 'Under Review', variant: 'submitted' });
+    expect(applicationStatus(app())).toEqual({ label: 'Submitted', variant: 'submitted' });
     expect(applicationStatus(app({ status: 'Reverted' })).label).toBe('Clarification Requested');
     expect(applicationStatus(app({ status: 'Draft' })).label).toBe('Draft (not submitted)');
     expect(applicationStatus(app(approved))).toEqual({ label: 'Approved', variant: 'success' });

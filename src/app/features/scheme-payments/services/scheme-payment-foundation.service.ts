@@ -1,7 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '../../../../environments/environment';
-import { SCHEME_PAYMENT_PREVIEW_SCENARIOS } from '../../../core/mock/data/scheme-payments.mock';
-import { isMockEnabled } from '../../../core/mock/mock.config';
+import { SCHEME_PAYMENT_PREVIEW_SCENARIOS } from '../models/scheme-payments.preview';
 import { StorageService } from '../../../core/services/storage.service';
 import {
   BatchPaymentMilestone,
@@ -32,9 +31,7 @@ const TP_CLAIM_DRAFTS = 'isms_tp_payment_claim_drafts';
 @Injectable({ providedIn: 'root' })
 export class SchemePaymentFoundationService {
   private readonly storage = inject(StorageService);
-  readonly isPreviewMode = computed<boolean>(
-    () => !environment.production && (isMockEnabled('SCHEME_PAYMENTS') || !environment.useMockData)
-  );
+  readonly isPreviewMode = computed<boolean>(() => !environment.production);
 
   readonly scenarios = signal<readonly SchemePaymentPreviewScenario[]>(
     !environment.production ? SCHEME_PAYMENT_PREVIEW_SCENARIOS : []

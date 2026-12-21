@@ -17,11 +17,10 @@ import {
 import type { StatusFilterOption } from '../../../shared/components/master-filter-bar/master-filter-bar.component';
 import type { MasterFilterConfig } from '../../../shared/components/master-crud/master-crud.types';
 import { NotificationService } from '../../../core/services/notification.service';
-import { StorageService } from '../../../core/services/storage.service';
 import { isBeforeClosingDate } from '../tender-status/tender-status.util';
 import { OtrReviewComponent } from '../../registration/parts/otr-review.component';
 import { OtrFormDef, OtrRecords } from '../../registration/models/otr-api.model';
-import { documentsFrom, formSteps, initialStepValues, stepFields } from '../../registration/otr-form.util';
+import { documentBase, documentsFrom, formSteps, initialStepValues, stepFields, stepOfField } from '../../registration/otr-form.util';
 import { OtrRegistrationService } from '../../registration/services/otr-registration.service';
 import type { EoiApplyDocument } from '../../eoi/components/scheme-form/eoi-apply.model';
 import { answerText, errorText, formatBytes } from '../../eoi/components/scheme-form/eoi-apply.util';
@@ -46,7 +45,7 @@ type ListStatus = 'all' | 'UnderReview' | 'Reverted' | 'Approved' | 'Rejected' |
 type DetailTab = 'profile' | 'eoiForm' | 'documents' | 'payments';
 
 const STATUS_LABELS: Record<Exclude<ListStatus, 'all'>, string> = {
-  UnderReview: 'Under Review',
+  UnderReview: 'Submitted',
   Reverted: 'Clarification Requested',
   Approved: 'Approved',
   Rejected: 'Rejected',
@@ -62,7 +61,6 @@ const DETAIL_TABS: FilterTab<DetailTab>[] = [
 
 const MAX_APPEAL_FILES = 5;
 const MAX_EOI_EDITS = 3;
-const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
 
 /**
  * EOI Status: the training partner's EOI applications on the backend, with each one's real-time status:
@@ -107,7 +105,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
         [customTemplates]="{ application: appTpl, status: statusTpl, action: actionTpl }"
       >
         @if (loadError()) {
-          <p beforeTable class="m-0 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700" role="alert">{{ loadError() }}</p>
+          <p beforeTable class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700" role="alert">{{ loadError() }}</p>
         }
 
         <ng-template #appTpl let-row>
@@ -139,8 +137,8 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
           <div class="flex items-center gap-2.5 flex-wrap">
             @if (app.status !== 'Draft' && !app.decision) {
               @if (canEditSubmitted(app)) {
-                <span class="text-xs font-medium text-slate-600 bg-white px-2.5 py-1 rounded-md border border-[#E2E8F0]">
-                  {{ remainingEdits(app) }} of {{ maxEoiEdits }} edits left (till {{ day(app.notice.closingDate) }})
+                <span class="text-xs font-medium text-slate-600 bg-white px-2.5 py-1 rounded-md border border-[#EADCE2]">
+                  {{ remainingEdits(app) }} of {{ maxEditsFor(app) }} edits left (till {{ day(app.notice.closingDate) }})
                 </span>
                 <button appButton variant="primary" size="sm" type="button" (click)="editSubmittedApplication(app)">
                   <app-icon name="edit" size="sm" />
@@ -152,7 +150,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                 </span>
               } @else if (remainingEdits(app) === 0) {
                 <span class="inline-flex items-center px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
-                  All {{ maxEoiEdits }} edits used
+                  All {{ maxEditsFor(app) }} edits used
                 </span>
               }
             }
@@ -163,16 +161,42 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
           </div>
         </div>
 
+        @if (app.status !== 'Draft' && !app.decision && isBeforeDeadline(app)) {
+          <div
+            class="flex items-start gap-2.5 px-4 py-3 rounded-xl border text-xs leading-relaxed"
+            [class.bg-amber-50]="remainingEdits(app) > 0"
+            [class.border-amber-200]="remainingEdits(app) > 0"
+            [class.text-amber-950]="remainingEdits(app) > 0"
+            [class.bg-slate-100]="remainingEdits(app) === 0"
+            [class.border-slate-200]="remainingEdits(app) === 0"
+            [class.text-slate-700]="remainingEdits(app) === 0"
+            role="alert"
+          >
+            <app-icon name="info-circle" size="sm" class="shrink-0 mt-0.5" [class.text-amber-700]="remainingEdits(app) > 0" [class.text-slate-500]="remainingEdits(app) === 0" />
+            <p class="m-0">
+              @if (remainingEdits(app) > 0) {
+                <strong class="font-semibold">Application Editing Notice:</strong>
+                This submitted application can be edited a maximum of <strong>{{ maxEditsFor(app) }} times</strong> before the closing date ({{ day(app.notice.closingDate) }}).
+                <strong>Only documents can be replaced</strong> — registration profile and EOI form details are read-only.
+                You have <strong>{{ remainingEdits(app) }} of {{ maxEditsFor(app) }}</strong> edit attempt{{ remainingEdits(app) === 1 ? '' : 's' }} remaining.
+              } @else {
+                <strong class="font-semibold">Edit Limit Reached:</strong>
+                All <strong>{{ maxEditsFor(app) }} of {{ maxEditsFor(app) }}</strong> allowed edit attempts have been used for this application. No further document replacements are permitted.
+              }
+            </p>
+          </div>
+        }
+
         <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
-            <h1 class="m-0 text-xl sm:text-2xl font-bold text-slate-900">{{ app.notice.schemeName }}</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">{{ app.notice.schemeName }}</h1>
             <app-status-badge [variant]="status().variant">{{ status().label }}</app-status-badge>
           </div>
-          <dl class="m-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 text-xs">
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 text-xs">
             @for (item of summary(); track item.label) {
               <div class="min-w-0">
                 <dt class="text-[11.5px] text-slate-500">{{ item.label }}</dt>
-                <dd class="m-0 mt-1 text-[13px] font-semibold text-slate-900 tabular-nums break-words">{{ item.value }}</dd>
+                <dd class="mt-1 text-[13px] font-semibold text-slate-900 tabular-nums break-words">{{ item.value }}</dd>
               </div>
             }
           </dl>
@@ -180,9 +204,9 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <!-- Progress (Sticky on desktop while right side scrolls) -->
-          <section class="lg:col-span-4 lg:sticky lg:top-4 bg-white rounded-xl border border-[#E2E8F0] shadow-2xs p-5" aria-labelledby="progress-heading">
-            <h2 id="progress-heading" class="m-0 mb-4 text-xs font-bold uppercase tracking-wider text-slate-500">Application Progress</h2>
-            <ol class="m-0 p-0 list-none">
+          <section class="lg:col-span-4 lg:sticky lg:top-4 bg-white rounded-xl border border-[#EADCE2] shadow-2xs p-5" aria-labelledby="progress-heading">
+            <h2 id="progress-heading" class="mb-4 text-xs font-bold uppercase tracking-wider text-slate-500">Application Progress</h2>
+            <ol class="p-0 list-none">
               @for (step of timeline(); track step.key; let last = $last) {
                 <li class="relative flex gap-3 pb-5" [class.pb-0]="last">
                   @if (!last) { <span class="absolute left-[11px] top-6 bottom-0 w-0.5 bg-slate-200" aria-hidden="true"></span> }
@@ -197,9 +221,9 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                     @else if (step.state === 'current') { <span class="w-2 h-2 rounded-full bg-navy"></span> }
                   </span>
                   <div class="min-w-0 text-xs">
-                    <p class="m-0 font-semibold" [class.text-slate-900]="step.state !== 'todo'" [class.text-slate-500]="step.state === 'todo'">{{ step.title }}</p>
-                    @if (step.when) { <p class="m-0 mt-0.5 text-[11px] text-slate-500 tabular-nums">{{ step.when }}</p> }
-                    @if (step.detail) { <p class="m-0 mt-1 text-slate-600 leading-relaxed">{{ step.detail }}</p> }
+                    <p class="font-semibold" [class.text-slate-900]="step.state !== 'todo'" [class.text-slate-500]="step.state === 'todo'">{{ step.title }}</p>
+                    @if (step.when) { <p class="mt-0.5 text-[11px] text-slate-500 tabular-nums">{{ step.when }}</p> }
+                    @if (step.detail) { <p class="mt-1 text-slate-600 leading-relaxed">{{ step.detail }}</p> }
                   </div>
                 </li>
               }
@@ -213,7 +237,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                        [class.border-emerald-200]="d.status === 'Approved'" [class.border-rose-200]="d.status !== 'Approved'"
                        aria-labelledby="result-heading">
                 <div class="flex items-center justify-between gap-3 flex-wrap">
-                  <h2 id="result-heading" class="m-0 text-base font-bold text-slate-900">
+                  <h2 id="result-heading" class="text-base font-bold text-slate-900">
                     {{ d.status === 'Approved' ? 'Your application is approved' : 'Your application is not approved' }}
                   </h2>
                   @if (app.resultOrder) {
@@ -223,15 +247,15 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                     </button>
                   }
                 </div>
-                <dl class="m-0 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                   @if (d.status === 'Approved') {
-                    <div><dt class="text-[11.5px] text-slate-500">Grade</dt><dd class="m-0 mt-1 text-[13px] font-semibold text-slate-900">{{ d.grade || '-' }}</dd></div>
+                    <div><dt class="text-[11.5px] text-slate-500">Grade</dt><dd class="mt-1 text-[13px] font-semibold text-slate-900">{{ d.grade || '-' }}</dd></div>
                   }
-                  <div><dt class="text-[11.5px] text-slate-500">Order No.</dt><dd class="m-0 mt-1 text-[13px] font-semibold text-slate-900 tabular-nums break-all">{{ app.resultOrder?.orderNo || '-' }}</dd></div>
-                  <div><dt class="text-[11.5px] text-slate-500">Released On</dt><dd class="m-0 mt-1 text-[13px] font-semibold text-slate-900 tabular-nums">{{ time(app.resultOrder?.publishedAt) }}</dd></div>
+                  <div><dt class="text-[11.5px] text-slate-500">Order No.</dt><dd class="mt-1 text-[13px] font-semibold text-slate-900 tabular-nums break-all">{{ app.resultOrder?.orderNo || '-' }}</dd></div>
+                  <div><dt class="text-[11.5px] text-slate-500">Released On</dt><dd class="mt-1 text-[13px] font-semibold text-slate-900 tabular-nums">{{ time(app.resultOrder?.publishedAt) }}</dd></div>
                 </dl>
                 @if (d.remarks) {
-                  <p class="m-0 text-xs text-slate-700 leading-relaxed whitespace-pre-line"><span class="font-semibold">Remarks:</span> {{ d.remarks }}</p>
+                  <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line"><span class="font-semibold">Remarks:</span> {{ d.remarks }}</p>
                 }
               </section>
             }
@@ -240,13 +264,13 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
             @if (app.clarification; as c) {
               <section class="bg-white rounded-xl border shadow-2xs p-5 space-y-3" [class.border-amber-200]="c.isOpen" [class.border-slate-200]="!c.isOpen" aria-labelledby="clar-heading">
                 <div class="flex items-center justify-between gap-3 flex-wrap">
-                  <h2 id="clar-heading" class="m-0 text-base font-bold text-slate-900">{{ c.isOpen ? 'Clarification requested' : 'Clarification sent' }}</h2>
+                  <h2 id="clar-heading" class="text-base font-bold text-slate-900">{{ c.isOpen ? 'Clarification requested' : 'Clarification sent' }}</h2>
                   <span class="text-xs text-slate-500 tabular-nums">
                     Requested {{ time(c.requestedAt) }}{{ c.isOpen ? ' · reply by ' + time(c.dueAt) : ' · replied ' + time(c.respondedAt) }}
                   </span>
                 </div>
-                @if (c.comment) { <p class="m-0 text-xs text-slate-700 whitespace-pre-line">{{ c.comment }}</p> }
-                <ul class="m-0 p-0 list-none space-y-2">
+                @if (c.comment) { <p class="text-xs text-slate-700 whitespace-pre-line">{{ c.comment }}</p> }
+                <ul class="p-0 list-none space-y-2">
                   @for (doc of c.documents; track doc) {
                     <li class="flex items-center justify-between gap-3 flex-wrap rounded-lg border border-slate-200 px-3 py-2 text-xs">
                       <span class="font-medium text-slate-800">{{ doc }}</span>
@@ -289,18 +313,18 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
               @if (info.appeal; as appeal) {
                 <section class="bg-white rounded-xl border border-slate-200 shadow-2xs p-5 space-y-3" aria-labelledby="appeal-heading">
                   <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <h2 id="appeal-heading" class="m-0 text-base font-bold text-slate-900">Appeal</h2>
+                    <h2 id="appeal-heading" class="text-base font-bold text-slate-900">Appeal</h2>
                     <app-status-badge [variant]="appeal.status === 'Rejected' || appeal.status === 'Lapsed' ? 'danger' : appeal.status === 'Closed' ? 'success' : 'submitted'">
                       {{ appealLabel(appeal) }}
                     </app-status-badge>
                   </div>
-                  <p class="m-0 text-xs text-slate-500 tabular-nums">Submitted {{ time(appeal.submittedAt) }}</p>
-                  <p class="m-0 text-xs text-slate-700 whitespace-pre-line"><span class="font-semibold">Your reason:</span> {{ appeal.reason }}</p>
+                  <p class="text-xs text-slate-500 tabular-nums">Submitted {{ time(appeal.submittedAt) }}</p>
+                  <p class="text-xs text-slate-700 whitespace-pre-line"><span class="font-semibold">Your reason:</span> {{ appeal.reason }}</p>
                   @if (appeal.authorityRemark) {
-                    <p class="m-0 text-xs text-slate-700 whitespace-pre-line"><span class="font-semibold">Appeal Authority:</span> {{ appeal.authorityRemark }}</p>
+                    <p class="text-xs text-slate-700 whitespace-pre-line"><span class="font-semibold">Appeal Authority:</span> {{ appeal.authorityRemark }}</p>
                   }
                   @if (appeal.status === 'Closed' && appeal.redecidedStatus) {
-                    <p class="m-0 text-xs text-slate-700">
+                    <p class="text-xs text-slate-700">
                       <span class="font-semibold">Result after appeal:</span>
                       {{ appeal.redecidedStatus }}{{ appeal.redecidedGrade ? ' (grade ' + appeal.redecidedGrade + ')' : '' }}{{ appeal.redecidedRemark ? '. ' + appeal.redecidedRemark : '' }}
                     </p>
@@ -317,7 +341,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                   }
                   @if (appeal.canRespond) {
                     <div class="rounded-lg border border-amber-200 bg-amber-50/60 p-3 space-y-2">
-                      <p class="m-0 text-xs text-amber-900">
+                      <p class="text-xs text-amber-900">
                         The committee asked for your response by {{ day(appeal.windowEnd) }}{{ appeal.windowComment ? ': ' + appeal.windowComment : '.' }}
                       </p>
                       @for (doc of appeal.requestedDocuments; track doc) {
@@ -338,7 +362,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
               } @else if (info.canAppeal) {
                 <section class="bg-white rounded-xl border border-slate-200 shadow-2xs p-5 space-y-3" aria-labelledby="new-appeal-heading">
                   <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <h2 id="new-appeal-heading" class="m-0 text-base font-bold text-slate-900">Appeal against the result</h2>
+                    <h2 id="new-appeal-heading" class="text-base font-bold text-slate-900">Appeal against the result</h2>
                     <span class="text-xs text-slate-500 tabular-nums">Open until {{ time(info.appealDeadline) }}</span>
                   </div>
                   <textarea appInput rows="3" class="w-full" placeholder="Why should the result be reconsidered?" aria-label="Reason for the appeal"
@@ -373,7 +397,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                   @if (otrForm(); as form) {
                     <app-otr-review [form]="form" [values]="profileValues()" [documents]="profileDocuments()" [readOnly]="true" (viewDocument)="viewOtrDocument($event)" />
                   } @else {
-                    <p class="m-0 text-xs text-slate-500">{{ otrFormFailed() ? 'The registration form could not be loaded.' : 'Loading the registration profile...' }}</p>
+                    <p class="text-xs text-slate-500">{{ otrFormFailed() ? 'The registration form could not be loaded.' : 'Loading the registration profile...' }}</p>
                   }
                 }
                 @case ('eoiForm') {
@@ -381,12 +405,12 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                   <app-proposal-details-view [details]="app.proposalDetails" [otrPersonName]="otrPerson()" />
                   @if (customAnswers().length > 0) {
                     <div class="space-y-2 pt-2">
-                      <h3 class="m-0 text-[13px] font-semibold text-slate-700">Details Required by this EOI</h3>
-                      <dl class="m-0 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5">
+                      <h3 class="text-[13px] font-semibold text-slate-700">Details Required by this EOI</h3>
+                      <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5">
                         @for (row of customAnswers(); track row.key) {
                           <div class="min-w-0">
                             <dt class="text-[11.5px] font-medium text-slate-500">{{ row.label }}</dt>
-                            <dd class="m-0 text-[13px] text-slate-900 break-words whitespace-pre-line">{{ row.value || '-' }}</dd>
+                            <dd class="text-[13px] text-slate-900 break-words whitespace-pre-line">{{ row.value || '-' }}</dd>
                           </div>
                         }
                       </dl>
@@ -412,16 +436,16 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                   </ng-template>
                 }
                 @case ('payments') {
-                  <dl class="m-0 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                     <div class="rounded-lg border border-slate-200 p-4">
                       <dt class="text-[11.5px] text-slate-500">Processing Fee</dt>
-                      <dd class="m-0 mt-1 text-[13px] font-semibold text-slate-900 tabular-nums">{{ fee(app.processFee) }}</dd>
-                      @if (app.processFee.prn) { <dd class="m-0 mt-1 text-[11px] text-slate-500 tabular-nums">PRN {{ app.processFee.prn }}</dd> }
+                      <dd class="mt-1 text-[13px] font-semibold text-slate-900 tabular-nums">{{ fee(app.processFee) }}</dd>
+                      @if (app.processFee.prn) { <dd class="mt-1 text-[11px] text-slate-500 tabular-nums">PRN {{ app.processFee.prn }}</dd> }
                     </div>
                     <div class="rounded-lg border border-slate-200 p-4">
                       <dt class="text-[11.5px] text-slate-500">EMD</dt>
-                      <dd class="m-0 mt-1 text-[13px] font-semibold text-slate-900 tabular-nums">{{ fee(app.emd) }}</dd>
-                      @if (app.emd.prn) { <dd class="m-0 mt-1 text-[11px] text-slate-500 tabular-nums">PRN {{ app.emd.prn }}</dd> }
+                      <dd class="mt-1 text-[13px] font-semibold text-slate-900 tabular-nums">{{ fee(app.emd) }}</dd>
+                      @if (app.emd.prn) { <dd class="mt-1 text-[11px] text-slate-500 tabular-nums">PRN {{ app.emd.prn }}</dd> }
                     </div>
                   </dl>
                 }
@@ -439,7 +463,6 @@ export class EoiStatusComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
-  private readonly storage = inject(StorageService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly applications = signal<EoiStatusApplication[]>([]);
@@ -470,7 +493,6 @@ export class EoiStatusComponent implements OnInit {
   protected readonly detailTabs = DETAIL_TABS;
   protected readonly maxAppealFiles = MAX_APPEAL_FILES;
   protected readonly maxEoiEdits = MAX_EOI_EDITS;
-  private readonly editCounts = signal<Record<string, number>>(this.readEditCounts());
 
   readonly rows = computed(() => this.applications().map(toStatusRow));
   readonly statusFilterOptions = computed<StatusFilterOption[]>(() => {
@@ -527,7 +549,7 @@ export class EoiStatusComponent implements OnInit {
       { label: 'Scheme Category', value: app.notice.schemeCategory || '-' },
       { label: 'Submitted On', value: statusTime(app.submittedAt) },
       { label: 'Last Date of Submission', value: toDisplayDay(app.notice.closingDate ?? '') || '-' },
-      { label: 'One Time Registration Reference No.', value: app.otrReferenceNo || '-' }
+      { label: 'Organization Registration Form Reference No.', value: app.otrReferenceNo || '-' }
     ];
   });
 
@@ -593,13 +615,15 @@ export class EoiStatusComponent implements OnInit {
   }
 
   usedEdits(app: EoiStatusApplication): number {
-    const serverCount = (app as unknown as { editCount?: number }).editCount ?? 0;
-    const localCount = this.editCounts()[String(app.id)] ?? 0;
-    return Math.max(serverCount, localCount);
+    return app.editCount ?? 0;
+  }
+
+  maxEditsFor(app: EoiStatusApplication): number {
+    return app.maxEdits ?? MAX_EOI_EDITS;
   }
 
   remainingEdits(app: EoiStatusApplication): number {
-    return Math.max(0, MAX_EOI_EDITS - this.usedEdits(app));
+    return Math.max(0, this.maxEditsFor(app) - this.usedEdits(app));
   }
 
   canEditSubmitted(app: EoiStatusApplication): boolean {
@@ -608,24 +632,14 @@ export class EoiStatusComponent implements OnInit {
 
   editSubmittedApplication(app: EoiStatusApplication): void {
     if (!this.canEditSubmitted(app)) return;
-    const nextUsed = this.usedEdits(app) + 1;
-    const updated = { ...this.editCounts(), [String(app.id)]: nextUsed };
-    this.editCounts.set(updated);
-    this.storage.setItem(EOI_EDIT_COUNTS_KEY, updated);
-    const left = Math.max(0, MAX_EOI_EDITS - nextUsed);
-    this.notifications.info(`Editing application (edit ${nextUsed} of ${MAX_EOI_EDITS}${left > 0 ? `, ${left} remaining` : ', last edit'}).`);
     void this.router.navigate(['/scheme-form'], {
       queryParams: {
         eoiId: app.notice.id,
         refNo: app.notice.refNo,
         edit: '1',
-        returnUrl: `/eoi-status?applicationId=${app.id}`
+        returnUrl: this.router.url
       }
     });
-  }
-
-  private readEditCounts(): Record<string, number> {
-    return this.storage.getItem<Record<string, number>>(EOI_EDIT_COUNTS_KEY) ?? {};
   }
 
   refresh(): void {
@@ -682,6 +696,16 @@ export class EoiStatusComponent implements OnInit {
   viewOtrDocument(fieldKey: string): void {
     const form = this.otrForm();
     const field = form ? formSteps(form).flatMap(stepFields).find(f => f.key === fieldKey) : undefined;
+    const step = form ? stepOfField(form, fieldKey) : undefined;
+    const app = this.selected();
+    if (app && step) {
+      const record = (app.profile as OtrRecords | undefined)?.[step.key];
+      const replacedDocId = Number(record?.[`${documentBase(fieldKey)}DocumentId`]);
+      if (Number.isInteger(replacedDocId) && replacedDocId > 0) {
+        this.openBlob(this.api.document(app.id, replacedDocId));
+        return;
+      }
+    }
     if (!field?.documentType) return;
     const doc = this.profileDocuments()[field.key];
     this.otrApi

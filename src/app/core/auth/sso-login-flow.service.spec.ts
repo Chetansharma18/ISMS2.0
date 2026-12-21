@@ -4,7 +4,6 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { buildApiUrl } from '../config/api.config';
 import { provideApiHttp } from '../http/http.providers';
-import { isMockEnabled, setResourceMock } from '../mock/mock.config';
 import type { UserPersona } from '../models/user.model';
 import type { BackendUser } from './auth-api.models';
 import { NotificationService } from '../services/notification.service';
@@ -17,12 +16,10 @@ describe('SsoLoginFlowService', () => {
   let backend: HttpTestingController;
   let flow: SsoLoginFlowService;
   let completeSignIn: ReturnType<typeof vi.fn<(persona: UserPersona, details?: BackendUser | null, redirectTo?: string) => void>>;
-  const authWasMocked = isMockEnabled('AUTH');
 
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
-    setResourceMock('AUTH', false);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideApiHttp(), provideHttpClientTesting()]
     });
@@ -34,7 +31,6 @@ describe('SsoLoginFlowService', () => {
 
   afterEach(() => {
     backend.verify();
-    setResourceMock('AUTH', authWasMocked);
   });
 
   const expectPost = (path: string) => backend.expectOne(r => r.method === 'POST' && r.url === buildApiUrl(path));

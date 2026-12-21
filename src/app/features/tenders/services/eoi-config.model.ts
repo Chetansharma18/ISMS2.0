@@ -10,8 +10,6 @@ export interface EoiSchemeOption {
   schemeCategory: string;
   eoiCategoryId: number | null;
   eoiCategory: string | null;
-  emdFee: number;
-  processFee: number;
 }
 
 export interface EoiOption {
@@ -49,6 +47,17 @@ export interface EoiFormOptions {
   dynamicForms?: EoiOption[] | null;
   /** Active Scheme Category Master entries. */
   schemeCategories?: EoiOption[] | null;
+  /** The Financial Year dropdown ("2026-27"), oldest first. */
+  financialYears?: string[] | null;
+  /** The EMD and processing fee of each Scheme Finance (Finance Master), per scheme and financial year. */
+  schemeFinances?: EoiSchemeFinanceOption[] | null;
+}
+
+export interface EoiSchemeFinanceOption {
+  schemeId: number;
+  financialYear: string;
+  emdAmount: number;
+  processFee: number;
 }
 
 export interface EoiListItem {
@@ -70,6 +79,11 @@ export interface EoiListItem {
   hasApprover: boolean;
   responseCount: number;
   createdAt: string;
+  /** Create Committee is offered once the EOI has closed. */
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
+  /** Editing (a closed EOI) needs a corrigendum uploaded first. */
+  requiresCorrigendum?: boolean;
 }
 
 export interface EoiRequiredDocument {
@@ -86,7 +100,7 @@ export interface EoiRequiredDocument {
 
 export interface EoiAttachmentDto {
   id: number;
-  /** Document | Corrigendum */
+  /** Document | Corrigendum | CommitteeOrder (the committee's office order, internal) */
   kind: string;
   title: string;
   fileName: string;
@@ -115,6 +129,8 @@ export interface EoiDetail {
   publishedDate: string | null;
   closingDate: string | null;
   durationYears: number | null;
+  /** "2026-27": its Scheme Finance gives the EMD and processing fee. Null on an older EOI or an early draft. */
+  financialYear?: string | null;
   emdFee: number;
   processFee: number;
   isFeeExempted: boolean;
@@ -137,6 +153,9 @@ export interface EoiDetail {
   dynamicFormVersion?: number | null;
   publishFields?: unknown[] | null;
   uploadFields?: unknown[] | null;
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
+  requiresCorrigendum?: boolean;
 }
 
 export interface EoiRequiredDocumentInput {
@@ -158,8 +177,8 @@ export interface EoiSaveRequest {
   publishedDate: string | null;
   closingDate: string | null;
   durationYears: number | null;
-  emdFee: number | null;
-  processFee: number | null;
+  /** The EMD and processing fee are taken by the backend from this year's Scheme Finance. */
+  financialYear: string | null;
   isFeeExempted: boolean;
   saveAsDraft: boolean;
   requiredDocuments: EoiRequiredDocumentInput[];
@@ -174,6 +193,10 @@ export interface EoiCommittee {
   description: string | null;
   approver: EoiUser | null;
   members: EoiUser[];
+  /** Office order(s) constituting the committee, newest last. */
+  officeOrders?: EoiAttachmentDto[] | null;
+  canCreateCommittee?: boolean;
+  committeeDisabledReason?: string | null;
 }
 
 /** An EOI open to applicants (EoiOpenNoticeDto). */
@@ -198,7 +221,7 @@ export interface EoiOpenNoticeDetail {
   notice: EoiOpenNotice;
   requiredDocuments: EoiRequiredDocument[];
   attachments: EoiAttachmentDto[];
-  /** False until the applicant's One Time Registration is submitted. */
+  /** False until the applicant's Organization Registration Form is submitted. */
   otrCompleted: boolean;
   acceptsApplications: boolean;
   /** "Publish Details" custom fields with the values the department entered: information shown with the EOI. */

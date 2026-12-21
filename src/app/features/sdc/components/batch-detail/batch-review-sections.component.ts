@@ -33,7 +33,7 @@ function show(value: string | number | null | undefined): string {
     <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4" aria-labelledby="batch-center-heading">
       <div class="pb-3.5 border-b border-slate-100 flex items-center gap-3">
         <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">1</span>
-        <h2 id="batch-center-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Center Details</h2>
+        <h2 id="batch-center-heading" class="text-base sm:text-lg font-bold text-slate-900">Center Details</h2>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-y-3.5 gap-x-6 text-xs">
@@ -60,7 +60,7 @@ function show(value: string | number | null | undefined): string {
     <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4" aria-labelledby="batch-details-heading">
       <div class="pb-3.5 border-b border-slate-100 flex items-center gap-3">
         <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">2</span>
-        <h2 id="batch-details-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Batch Details</h2>
+        <h2 id="batch-details-heading" class="text-base sm:text-lg font-bold text-slate-900">Batch Details</h2>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-y-3.5 gap-x-6 text-xs">
@@ -109,7 +109,7 @@ function show(value: string | number | null | undefined): string {
     <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4" aria-labelledby="batch-course-heading">
       <div class="pb-3.5 border-b border-slate-100 flex items-center gap-3">
         <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">3</span>
-        <h2 id="batch-course-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Course Details</h2>
+        <h2 id="batch-course-heading" class="text-base sm:text-lg font-bold text-slate-900">Course Details</h2>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-y-3.5 gap-x-6 text-xs">
@@ -149,7 +149,7 @@ function show(value: string | number | null | undefined): string {
       <div class="pb-3.5 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">4</span>
-          <h2 id="batch-faculty-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Faculty Details</h2>
+          <h2 id="batch-faculty-heading" class="text-base sm:text-lg font-bold text-slate-900">Faculty Details</h2>
         </div>
         <span class="text-[11px] text-slate-500">{{ faculty().length }} trainer(s) added</span>
       </div>
@@ -161,7 +161,7 @@ function show(value: string | number | null | undefined): string {
       <div class="pb-3.5 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">5</span>
-          <h2 id="batch-camera-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Camera Configuration</h2>
+          <h2 id="batch-camera-heading" class="text-base sm:text-lg font-bold text-slate-900">Camera Configuration</h2>
         </div>
         <span class="text-[11px] text-slate-500">{{ cameras().length }} camera(s) added</span>
       </div>
@@ -173,7 +173,7 @@ function show(value: string | number | null | undefined): string {
       <div class="pb-3.5 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">6</span>
-          <h2 id="batch-hostel-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Hostel Details</h2>
+          <h2 id="batch-hostel-heading" class="text-base sm:text-lg font-bold text-slate-900">Hostel Details</h2>
         </div>
         <span class="text-[11px] text-slate-500">{{ hostels().length }} hostel(s) added</span>
       </div>
@@ -185,15 +185,15 @@ function show(value: string | number | null | undefined): string {
       <div class="pb-3.5 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">7</span>
-          <h2 id="batch-remarks-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">Department Remarks</h2>
+          <h2 id="batch-remarks-heading" class="text-base sm:text-lg font-bold text-slate-900">Department Remarks</h2>
         </div>
         <span class="text-[11px] text-slate-500">{{ remarks().length }} remark(s)</span>
       </div>
 
       @if (remarks().length === 0) {
-        <p class="m-0 text-xs text-slate-500">No remarks have been recorded on this batch yet.</p>
+        <p class="text-xs text-slate-500">No remarks have been recorded on this batch yet.</p>
       } @else {
-        <ul class="m-0 p-0 list-none space-y-3">
+        <ul class="p-0 list-none space-y-3">
           @for (remark of remarks(); track remark.id) {
             <li class="border border-slate-200 rounded-lg p-3.5 text-xs">
               <div class="flex flex-wrap items-start justify-between gap-2">
@@ -203,7 +203,7 @@ function show(value: string | number | null | undefined): string {
                   <span class="block text-[11px] text-slate-500 mt-1">{{ when(remark.at) }}</span>
                 </div>
               </div>
-              <p class="m-0 mt-2 text-slate-700 leading-relaxed whitespace-pre-line">{{ remark.text }}</p>
+              <p class="mt-2 text-slate-700 leading-relaxed whitespace-pre-line">{{ remark.text }}</p>
             </li>
           }
         </ul>

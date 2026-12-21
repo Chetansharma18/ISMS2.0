@@ -42,13 +42,13 @@ export type NewUserCategory = 'student' | 'citizen';
             <div
               (click)="selectCategory('student')"
               class="group relative rounded-xl border-2 p-4 sm:p-4.5 transition-all cursor-pointer select-none"
-              [class.border-[#0B3D91]]="selectedCategory() === 'student'"
-              [class.bg-[#EEF4FF]]="selectedCategory() === 'student'"
+              [class.border-[#7C0E44]]="selectedCategory() === 'student'"
+              [class.bg-[#F8EDF1]]="selectedCategory() === 'student'"
               [class.ring-2]="selectedCategory() === 'student'"
-              [class.ring-[#0B3D91]/15]="selectedCategory() === 'student'"
+              [class.ring-[#7C0E44]/15]="selectedCategory() === 'student'"
               [class.border-slate-200]="selectedCategory() !== 'student'"
               [class.bg-white]="selectedCategory() !== 'student'"
-              [class.hover:border-[#E11D74]]="selectedCategory() !== 'student'"
+              [class.hover:border-[#7C0E44]]="selectedCategory() !== 'student'"
               [class.hover:bg-slate-50]="selectedCategory() !== 'student'"
             >
               <div class="flex items-start gap-3.5">
@@ -56,9 +56,9 @@ export type NewUserCategory = 'student' | 'citizen';
                 <div class="mt-0.5 shrink-0">
                   <div
                     class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors"
-                    [class.border-[#0B3D91]]="selectedCategory() === 'student'"
+                    [class.border-[#7C0E44]]="selectedCategory() === 'student'"
                     [class.border-slate-300]="selectedCategory() !== 'student'"
-                    [class.bg-[#0B3D91]]="selectedCategory() === 'student'"
+                    [class.bg-[#7C0E44]]="selectedCategory() === 'student'"
                   >
                     @if (selectedCategory() === 'student') {
                       <div class="w-2 h-2 rounded-full bg-white"></div>
@@ -67,23 +67,23 @@ export type NewUserCategory = 'student' | 'citizen';
                 </div>
 
                 <!-- Icon -->
-                <div class="w-10 h-10 rounded-lg bg-[#EEF4FF] text-[#0B3D91] flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-lg bg-[#F8EDF1] text-[#7C0E44] flex items-center justify-center shrink-0">
                   <app-icon name="academic-cap" size="lg" [stroke]="2" />
                 </div>
 
                 <!-- Content -->
                 <div class="flex-1">
                   <div class="flex items-center gap-2">
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 m-0">
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">
                       Aspirant
                     </h3>
                   </div>
 
-                  <div class="mt-1 text-xs font-semibold text-[#0B3D91]">
+                  <div class="mt-1 text-xs font-semibold text-[#7C0E44]">
                     Training Related Interest
                   </div>
 
-                  <p class="mt-1 text-xs text-slate-600 leading-relaxed m-0">
+                  <p class="mt-1 text-xs text-slate-600 leading-relaxed">
                     Interested in taking up skill training programs, enrolling in specialized courses, tracking batch learning, and obtaining state certifications.
                   </p>
                 </div>
@@ -95,7 +95,7 @@ export type NewUserCategory = 'student' | 'citizen';
               (click)="selectCategory('citizen')"
               class="group relative rounded-xl border-2 p-4 sm:p-4.5 transition-all cursor-pointer select-none"
               [class.border-navy]="selectedCategory() === 'citizen'"
-              [class.bg-[#EEF4FF]]="selectedCategory() === 'citizen'"
+              [class.bg-[#F8EDF1]]="selectedCategory() === 'citizen'"
               [class.ring-2]="selectedCategory() === 'citizen'"
               [class.ring-navy/15]="selectedCategory() === 'citizen'"
               [class.border-slate-200]="selectedCategory() !== 'citizen'"
@@ -126,7 +126,7 @@ export type NewUserCategory = 'student' | 'citizen';
                 <!-- Content -->
                 <div class="flex-1">
                   <div class="flex items-center gap-2">
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 m-0">
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">
                       Citizen
                     </h3>
                   </div>
@@ -135,7 +135,7 @@ export type NewUserCategory = 'student' | 'citizen';
                     Express Interest &amp; Conduct Schemes
                   </div>
 
-                  <p class="mt-1 text-xs text-slate-600 leading-relaxed m-0">
+                  <p class="mt-1 text-xs text-slate-600 leading-relaxed">
                     Express interest to conduct skill training programs, submit Expression of Interest (EOI).
                   </p>
                 </div>

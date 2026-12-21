@@ -406,7 +406,7 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
         (close)="closeRefundModal()"
       >
         <div class="space-y-3 text-xs">
-          <p class="m-0 text-slate-600 leading-relaxed">
+          <p class="text-slate-600 leading-relaxed">
             Initiates a full refund through the Rajasthan Payment Platform (RPP) for eligible module transactions.
           </p>
           <div>

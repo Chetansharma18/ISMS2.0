@@ -88,7 +88,7 @@ function noteOf(mark: AttendanceMark | undefined): string {
           </div>
         } @else {
           <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <p class="m-0 text-amber-700">No device is linked to this batch. Link the DoITC biometric device to record punches; until then, attendance can only be marked offline.</p>
+            <p class="text-amber-700">No device is linked to this batch. Link the DoITC biometric device to record punches; until then, attendance can only be marked offline.</p>
             <button appButton size="sm" type="button" (click)="deviceModalOpen.set(true)">
               <app-icon name="plus" size="sm" />
               <span>Link Device</span>
@@ -119,7 +119,7 @@ function noteOf(mark: AttendanceMark | undefined): string {
         </div>
 
         @if (notice()) {
-          <p class="m-0 mt-3 text-xs text-amber-700">{{ notice() }}</p>
+          <p class="mt-3 text-xs text-amber-700">{{ notice() }}</p>
         }
 
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">

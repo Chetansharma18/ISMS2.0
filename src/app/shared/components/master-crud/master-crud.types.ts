@@ -5,7 +5,7 @@ import { TableColumn } from '../table/table.types';
  * against `allowedExtensions` and `maxFileSizeMb`.
  */
 export type MasterFieldType =
-  | 'text' | 'number' | 'textarea' | 'select' | 'multiselect' | 'permissions' | 'boolean' | 'url' | 'file';
+  | 'text' | 'number' | 'textarea' | 'select' | 'multiselect' | 'permissions' | 'boolean' | 'url' | 'file' | 'date';
 
 export interface MasterFieldConfig<T = any> {
   /** Key on the form data object (not necessarily the same as the entity key) */
@@ -21,6 +21,9 @@ export interface MasterFieldConfig<T = any> {
   allowedExtensions?: string[];
   /** 'file': largest allowed size in MB. */
   maxFileSizeMb?: number;
+  /** 'date': earliest / latest selectable day (yyyy-mm-dd). The value is a yyyy-mm-dd string. */
+  minDate?: string;
+  maxDate?: string;
   /** Minimum numeric value (only used for type: 'number') */
   min?: number;
   max?: number;
@@ -32,6 +35,12 @@ export interface MasterFieldConfig<T = any> {
   rows?: number;
   /** Column span out of a 3-column responsive grid (1, 2 or 3). Defaults to 3 (full width). */
   colSpan?: 1 | 2 | 3;
+  /** Set on Add only: shown read-only on Edit (e.g. a role name). Text, number, url, date and select fields. */
+  lockedOnEdit?: boolean;
+  /** Shown disabled and never sent (the backend marked it read-only, e.g. a role name on its Edit form). */
+  readOnly?: boolean;
+  /** A short help line under the field. */
+  hint?: string;
 }
 
 export interface MasterFilterConfig {
@@ -43,6 +52,8 @@ export interface MasterFilterConfig {
   /** Options whose sent value differs from the label (e.g. backend `{ label: 'Active', value: true }`). */
   choices?: { value: string; label: string }[];
   placeholder?: string;
+  /** 'select' only: a search box inside the dropdown to find an option by typing (long lists such as roles, tables). */
+  searchable?: boolean;
 }
 
 /** One page request of a server-paged list (backend filters, see `MasterCrudConfig.serverList`). */
@@ -72,6 +83,8 @@ export interface MasterAddForm {
   fields: MasterFieldConfig[];
   /** Starting values by field key (the backend's `defaultValue`s). */
   defaults: Record<string, unknown>;
+  /** Edit form: the record's current values as the backend sent them with the form (they win over the row's). */
+  values?: Record<string, unknown>;
   /**
    * Sends the entered values (by field key; a 'file' field holds its `File`) to the form's own submit action, or to
    * `action` when given (Edit: the record's "edit" action, e.g. PUT /api/news/9), in the form's content type.
@@ -196,4 +209,9 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
    * has no form (then `fields` are used as before).
    */
   addForm?: () => import('rxjs').Observable<MasterAddForm | null>;
+  /**
+   * The record's own Edit form (e.g. GET /api/roles/5/form), with its read-only fields and current values. Used on
+   * Edit instead of `addForm`; emits null when the backend has none (then `addForm` is used).
+   */
+  editForm?: (id: string) => import('rxjs').Observable<MasterAddForm | null>;
 }

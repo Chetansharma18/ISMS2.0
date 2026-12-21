@@ -227,7 +227,7 @@ export function aspirantStatusClass(status: AspirantTrainingStatus): string {
           (close)="dropping.set(null)"
         >
           <div class="space-y-3 text-xs text-slate-700">
-            <p class="m-0">
+            <p>
               The seat in batch <strong class="tabular-nums">{{ target.batchCode }}</strong> is freed. You can register a replacement now or later,
               also after registration for new aspirants has closed.
             </p>

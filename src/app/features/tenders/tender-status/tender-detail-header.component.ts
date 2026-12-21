@@ -21,7 +21,7 @@ import { canEditTender, remainingEdits } from './tender-status.util';
       </div>
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">Application Details</h1>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Application Details</h1>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           @if (isEditing()) {
@@ -52,7 +52,7 @@ import { canEditTender, remainingEdits } from './tender-status.util';
         </div>
       </div>
 
-      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
         {{ tender().schemeTitle || tender().schemeName }}
       </p>
     </div>

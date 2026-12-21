@@ -17,6 +17,16 @@ export interface ModuleFormSchema {
   multipart: boolean;
   /** Field keys whose backend option values are numeric so JSON submits preserve number types. */
   numericKeys?: string[];
+  /** Edit form: the record's current values (`values`). */
+  values?: Record<string, unknown>;
+}
+
+export interface ModuleFormOptions {
+  /**
+   * Edit form: read-only fields are kept and shown disabled (e.g. the role name) instead of being left out.
+   * They are never sent either way.
+   */
+  keepReadOnly?: boolean;
 }
 
 const FIELD_TYPES: Record<string, MasterFieldType> = {
@@ -30,6 +40,7 @@ const FIELD_TYPES: Record<string, MasterFieldType> = {
   checkbox: 'boolean',
   switch: 'boolean',
   url: 'url',
+  date: 'date',
   file: 'file',
   select: 'select',
   multiselect: 'multiselect'
@@ -93,9 +104,10 @@ function parseFieldOptions(raw: unknown): ParsedFieldOptions {
 
 /**
  * The form schema, or null when the response is not one. Read-only fields (the field's `readOnly`, or listed in
- * `readOnlyFields`) are left out: the backend sets them.
+ * `readOnlyFields`) are left out, as the backend sets them; with `keepReadOnly` (Edit) they are kept as
+ * disabled fields.
  */
-export function toModuleFormSchema(res: unknown): ModuleFormSchema | null {
+export function toModuleFormSchema(res: unknown, options: ModuleFormOptions = {}): ModuleFormSchema | null {
   if (!res || typeof res !== 'object') return null;
   const body = res as Record<string, unknown>;
   if (!Array.isArray(body['fields'])) return null;
@@ -113,7 +125,9 @@ export function toModuleFormSchema(res: unknown): ModuleFormSchema | null {
     if (!item || typeof item !== 'object') continue;
     const f = item as Record<string, unknown>;
     const key = str(f['key']);
-    if (!key || f['readOnly'] === true || readOnly.has(key.toLowerCase())) continue;
+    if (!key) continue;
+    const isReadOnly = f['readOnly'] === true || readOnly.has(key.toLowerCase());
+    if (isReadOnly && !options.keepReadOnly) continue;
 
     const type = FIELD_TYPES[(str(f['type']) ?? 'text').toLowerCase()] ?? 'text';
     const extensions = Array.isArray(f['allowedExtensions'])
@@ -137,7 +151,9 @@ export function toModuleFormSchema(res: unknown): ModuleFormSchema | null {
       allowedExtensions: extensions && extensions.length > 0 ? extensions : undefined,
       maxFileSizeMb: num(f['maxFileSizeMb']),
       rows: type === 'textarea' ? 4 : undefined,
-      colSpan: 3
+      colSpan: 3,
+      hint: str(f['hint']),
+      ...(isReadOnly ? { readOnly: true } : {})
     });
 
     if (f['defaultValue'] !== undefined && f['defaultValue'] !== null) defaults[key] = f['defaultValue'];
@@ -145,6 +161,10 @@ export function toModuleFormSchema(res: unknown): ModuleFormSchema | null {
     else if (type === 'multiselect') defaults[key] = [];
   }
 
+  const rawValues = body['values'];
+  const values = rawValues && typeof rawValues === 'object' && !Array.isArray(rawValues)
+    ? (rawValues as Record<string, unknown>)
+    : undefined;
   const submit = body['submitAction'];
   const contentType = submit && typeof submit === 'object' ? str((submit as Record<string, unknown>)['contentType']) : undefined;
   return {
@@ -153,7 +173,8 @@ export function toModuleFormSchema(res: unknown): ModuleFormSchema | null {
     defaults,
     submitAction: parseApiAction(submit),
     multipart: (contentType ?? '').toLowerCase().startsWith('multipart/') || fields.some(f => f.type === 'file'),
-    ...(numericKeys.length > 0 ? { numericKeys } : {})
+    ...(numericKeys.length > 0 ? { numericKeys } : {}),
+    ...(values ? { values } : {})
   };
 }
 
@@ -172,19 +193,23 @@ function toTypedValue(value: unknown, numeric: boolean): unknown {
   return typeof value === 'string' && NUMERIC_RE.test(value.trim()) ? Number(value.trim()) : value;
 }
 
-/** The request body for the entered values: FormData (files as files, others as text) or a JSON object. */
+/**
+ * The request body for the entered values: FormData (files as files, others as text) or a JSON object. Read-only
+ * fields are left out: the backend keeps their stored value.
+ */
 export function toModuleFormBody(schema: ModuleFormSchema, values: Record<string, unknown>): FormData | Record<string, unknown> {
+  const sent = schema.fields.filter(f => !f.readOnly);
   if (!schema.multipart) {
     const numericSet = new Set(schema.numericKeys ?? []);
     const json: Record<string, unknown> = {};
-    for (const f of schema.fields) {
+    for (const f of sent) {
       const v = cleaned(values[f.key]);
       if (v !== undefined) json[f.key] = toTypedValue(v, numericSet.has(f.key));
     }
     return json;
   }
   const fd = new FormData();
-  for (const f of schema.fields) {
+  for (const f of sent) {
     const v = cleaned(values[f.key]);
     if (v === undefined) continue;
     if (typeof File !== 'undefined' && v instanceof File) fd.append(f.key, v, v.name);

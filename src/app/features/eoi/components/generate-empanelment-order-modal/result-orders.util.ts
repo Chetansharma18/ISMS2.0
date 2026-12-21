@@ -139,12 +139,20 @@ export interface ReadinessDto {
   canPublish: boolean;
 }
 
-/** POST /results/publish/challenge: the e-sign OTP was sent to this mobile. */
+/** Shared OTP action (POST /api/otp/send) that confirms publishing the results of an EOI (id = EOI id). */
+export const EOI_RESULTS_PUBLISH_OTP = 'eoi-results-publish';
+
+/**
+ * An OTP was sent to this mobile: POST /orders/{id}/esign/challenge (order e-sign), or the publishing OTP of
+ * POST /api/otp/send mapped to this shape (challengeId 0: the publish endpoint does not need it).
+ * tempOtp: only on test systems without a real SMS gateway (the backend returns null otherwise).
+ */
 export interface ESignChallengeDto {
   challengeId: number;
   mobileMasked: string;
   expiresAt: string;
   resendAvailableAt: string;
+  tempOtp?: string | null;
 }
 
 export interface PublishResultDto {
@@ -339,7 +347,7 @@ export function eSignActionFor(o: OrderDto, type: OrderType = o.type === 'Reject
   const who = signer?.name || signer?.authorityName || 'the signing authority';
   let note = '';
   if (!done && !signer?.canESign) {
-    if (!signer?.ssoId) note = 'No signing authority is set. Choose one in the draft editor.';
+    if (!signer?.ssoId) note = 'No signing authority is set. Choose one under Draft Orders.';
     else if (!signer.isMe) note = `Only ${who} can e-sign this order.`;
     else if (o.isStale) note = 'A decision changed after this draft was generated. Generate a new draft first.';
     else if (o.status === 'Final') note = 'The signed copy is uploaded; the committee OTP sign-off completes it.';

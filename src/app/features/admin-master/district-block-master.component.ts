@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 import { FilterTabsComponent, MasterCrudConfig, MasterCrudPageComponent } from '../../shared';
 import { DistrictBlockMasterItem, DistrictMasterItem } from '../../core/models/admin-masters.model';
 import { withDistrictNames } from '../../core/models/master-adapters';
@@ -12,16 +12,21 @@ import {
   DISTRICT_BLOCK_TABS,
   DISTRICT_TABLE,
   DistrictBlockTab,
+  activeStateNames,
   blockConfig,
   districtConfig,
   tabFromQuery,
   toDistrictItem,
-  withBlockCounts
+  withBlockCounts,
+  withBlockStates
 } from './district-block-master.util';
 
 export type { DistrictBlockMasterItem, DistrictMasterItem };
 
 type BlockRow = DistrictBlockMasterItem & { districtId?: number };
+
+/** State Master's backend table (GET /auth/permissions). */
+const STATE_TABLE = 'MasterStates';
 
 /**
  * District & Block Master (/admin/master/district-block): a District tab and a Block tab, each a master table with
@@ -53,6 +58,8 @@ export class DistrictBlockMasterComponent {
 
   /** Districts as last read: the Block tab's District dropdown and filter. */
   readonly districts = signal<DistrictMasterItem[]>([]);
+  /** Active State Master names: the District form's State dropdown and the District tab's State filter. */
+  readonly states = signal<string[]>([]);
 
   /** The tabs the user may read (both when neither table is known, e.g. mock sign-in). */
   private readonly allowedTabs = computed<DistrictBlockTab[]>(() => {
@@ -66,19 +73,42 @@ export class DistrictBlockMasterComponent {
   private readonly queryTab = toSignal(this.route.queryParamMap.pipe(map(p => p.get('tab'))), { initialValue: null });
   readonly tab = computed<DistrictBlockTab>(() => tabFromQuery(this.queryTab(), this.allowedTabs()));
 
-  readonly districtConfig: MasterCrudConfig<DistrictMasterItem> = districtConfig(rows =>
-    this.blocks().pipe(map(blocks => (blocks ? withBlockCounts(rows, blocks) : rows)), tap(list => this.districts.set(list)))
+  readonly districtConfig: MasterCrudConfig<DistrictMasterItem> = districtConfig(
+    rows =>
+      this.loadStates().pipe(
+        switchMap(() => this.blocks()),
+        map(blocks => (blocks ? withBlockCounts(rows, blocks) : rows)),
+        tap(list => this.districts.set(list))
+      ),
+    // State Master readable: a State dropdown; otherwise a text box (the backend still checks the state exists).
+    this.tableAccess.can(STATE_TABLE, 'GET') ? () => this.states() : undefined
   );
 
   readonly blockConfig: MasterCrudConfig<DistrictBlockMasterItem> = blockConfig(
     () => this.districts(),
     // A block record carries only its districtId; the district name comes from the District list.
-    rows => this.loadDistricts().pipe(map(raw => withDistrictNames(rows, raw)))
+    rows =>
+      this.loadDistricts().pipe(
+        map(raw => withDistrictNames(rows, raw)),
+        map(named => withBlockStates(named, this.districts()))
+      )
   );
 
   selectTab(tab: DistrictBlockTab): void {
     if (tab === this.tab()) return;
     void this.router.navigate([], { relativeTo: this.route, queryParams: { tab }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  /** Active states (State Master), kept for the District form. Empty when they cannot be read. */
+  private loadStates(): Observable<unknown> {
+    if (!this.tableAccess.can(STATE_TABLE, 'GET')) return of(null);
+    return this.dataEngine
+      .for<unknown>('STATE_MASTERS')
+      .getAll()
+      .pipe(
+        tap(raw => this.states.set(activeStateNames(raw))),
+        catchError(() => of(null))
+      );
   }
 
   /** Every district (raw records), also kept for the Block tab. Empty when they cannot be read. */

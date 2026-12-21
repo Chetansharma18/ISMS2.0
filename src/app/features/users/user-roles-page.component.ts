@@ -114,15 +114,15 @@ const MAX_LOOKUP_PAGES = 50;
     </app-page-shell>
 
     <ng-template #userTpl let-row>
-      <div class="min-w-45">
-        <p class="m-0 font-semibold text-slate-800">{{ row.name || '-' }}</p>
-        <p class="m-0 text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
+      <div class="min-w-[180px]">
+        <p class="font-semibold text-slate-800">{{ row.name || '-' }}</p>
+        <p class="text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
       </div>
     </ng-template>
 
     <!-- All roles of the user in one cell; each chip has its own revoke (x) -->
     <ng-template #roleTpl let-row>
-      <div class="flex min-w-50 flex-wrap items-center gap-1.5 py-0.5">
+      <div class="flex min-w-[200px] flex-wrap items-center gap-1.5 py-0.5">
         @for (role of row.roles; track role.id) {
           <span
             class="inline-flex items-center gap-0.5 rounded-full border py-0.5 pl-2.5 text-[11px] font-semibold"
@@ -208,9 +208,9 @@ const MAX_LOOKUP_PAGES = 50;
               [invalid]="assignSubmitted() && !assignUserId()"
             />
             @if (assignSubmitted() && !assignUserId()) {
-              <p class="m-0 mt-1 text-xs font-medium text-rose-700">Select a user.</p>
+              <p class="mt-1 text-xs font-medium text-rose-700">Select a user.</p>
             } @else if (assignUser(); as user) {
-              <p class="m-0 mt-1 text-xs text-slate-500">
+              <p class="mt-1 text-xs text-slate-500">
                 Current roles: {{ user.roles.length ? roleList(user) : 'none' }}
               </p>
             }
@@ -229,9 +229,9 @@ const MAX_LOOKUP_PAGES = 50;
               [invalid]="assignSubmitted() && !assignRoleId()"
             />
             @if (assignSubmitted() && !assignRoleId()) {
-              <p class="m-0 mt-1 text-xs font-medium text-rose-700">Select a role.</p>
+              <p class="mt-1 text-xs font-medium text-rose-700">Select a role.</p>
             } @else if (assignUser() && assignableRoles().length === 0) {
-              <p class="m-0 mt-1 text-xs text-slate-500">This user already has every active role.</p>
+              <p class="mt-1 text-xs text-slate-500">This user already has every active role.</p>
             }
           </div>
         </div>

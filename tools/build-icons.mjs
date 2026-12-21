@@ -124,4 +124,4 @@ if (process.argv[2] === '--check') {
 } else {
   writeFileSync(outPath, output);
   console.log('build-icons: wrote ' + names.length + ' icons to src/app/shared/components/icon/icons.lucide.ts');
-}
+};

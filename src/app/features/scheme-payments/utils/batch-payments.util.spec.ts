@@ -1,4 +1,4 @@
-import { SCHEME_PAYMENT_PREVIEW_SCENARIOS } from '../../../core/mock/data/scheme-payments.mock';
+import { SCHEME_PAYMENT_PREVIEW_SCENARIOS } from '../models/scheme-payments.preview';
 import { formatPaymentDate, milestoneAction, milestoneClaim, milestoneTiming } from './batch-payments.util';
 
 describe('TP batch payment milestone actions', () => {

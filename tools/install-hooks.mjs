@@ -21,4 +21,4 @@ try {
   console.log('git hooks installed (.githooks): UI rules are checked before every commit.');
 } catch {
   console.warn('Could not install the git hooks. Run "npm run check:ui" yourself before committing.');
-}
+};

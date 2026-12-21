@@ -256,6 +256,7 @@ describe('tenders-page.util', () => {
       eoiDurationValue: '2',
       eoiDurationUnit: 'Years',
       eoiCategory: 'General',
+      financialYear: '2026-27',
       emdFee: '50000',
       processFee: '2000',
       attachments: [{ id: '1', title: 'RFP', fileName: 'rfp.pdf', size: '1 KB', file: {} as File }]
@@ -286,8 +287,7 @@ describe('tenders-page.util', () => {
       expect(isEoiFormValid({ ...validForm(), eoiDurationValue: '' })).toBe(false);
       expect(isEoiFormValid({ ...validForm(), eoiDurationValue: '0' })).toBe(false);
       expect(isEoiFormValid({ ...validForm(), eoiCategory: '' })).toBe(false);
-      expect(isEoiFormValid({ ...validForm(), emdFee: '' })).toBe(false);
-      expect(isEoiFormValid({ ...validForm(), processFee: '' })).toBe(false);
+      expect(isEoiFormValid({ ...validForm(), financialYear: '' })).toBe(false);
     });
   });
 
@@ -408,6 +408,7 @@ describe('tenders-page.util', () => {
       eoiDurationValue: '2',
       eoiDurationUnit: 'Years',
       eoiCategory: 'General',
+      financialYear: '2026-27',
       emdFee: '₹50,000',
       processFee: '₹10,000',
       documents: ['PAN Card', 'Registration Certificate'],
@@ -423,8 +424,6 @@ describe('tenders-page.util', () => {
         {
           schemeName: 'Vishwakarma Yuva Udyami Protsahan Yojana',
           schemeCategory: 'Rajvik',
-          amount: 50000,
-          processFees: 10000,
           status: 'Active'
         }
       ]
@@ -440,8 +439,7 @@ describe('tenders-page.util', () => {
       expect(res.errors['publishedDate']).toBe('Please select the EOI Publication Date.');
       expect(res.errors['submissionDate']).toBe('Please select the Last Date of EOI Submission.');
       expect(res.errors['eoiDurationValue']).toBe('EOI Duration is required.');
-      expect(res.errors['emdFee']).toBe('EMD Fee is required.');
-      expect(res.errors['processFee']).toBe('Process Fee is required.');
+      expect(res.errors['financialYear']).toBe('Please select the financial year.');
     });
 
     // 2. Duplicate EOI reference numbers
@@ -535,19 +533,20 @@ describe('tenders-page.util', () => {
       expect(validateEoiDuration('3')).toBe('');
     });
 
-    // 13. Negative EMD and Process Fee
-    it('Scenario 13: rejects negative or invalid EMD and Process Fee', () => {
-      const form = { ...validEoi(), emdFee: '-500', processFee: 'invalid' };
-      const res = validateEoiFormComplete(form, standardOptions);
-      expect(res.errors['emdFee']).toBe('Please enter a valid EMD Fee.');
-      expect(res.errors['processFee']).toBe('Please enter a valid Process Fee.');
+    // 13. The fees come from the Scheme Finance of the financial year: a missing one is reported on the year
+    it('Scenario 13: asks for a Scheme Finance when the scheme has none for the financial year', () => {
+      const res = validateEoiFormComplete(validEoi(), { ...standardOptions, financeMissing: true });
+      expect(res.isValid).toBe(false);
+      expect(res.errors['financialYear']).toBe(
+        'Vishwakarma Yuva Udyami Protsahan Yojana has no Scheme Finance for 2026-27. Add it in Finance Master (Scheme Finance) first.');
     });
 
-    // 14. Fee mismatch with Scheme Master
-    it('Scenario 14: rejects fee mismatch when amount does not match Scheme Master configuration', () => {
-      const form = { ...validEoi(), emdFee: '₹12,345' }; // Expected is 50,000
+    // 14. The fees are not typed on the EOI, so they are not checked here
+    it('Scenario 14: does not check the fees (they are the Scheme Finance\'s)', () => {
+      const form = { ...validEoi(), emdFee: '', processFee: '' };
       const res = validateEoiFormComplete(form, standardOptions);
-      expect(res.errors['emdFee']).toBe('EMD Fee does not match the selected scheme.');
+      expect(res.errors['emdFee']).toBeUndefined();
+      expect(res.errors['processFee']).toBeUndefined();
     });
 
     // 15. Duplicate supporting document types

@@ -32,7 +32,7 @@ type ApprovedTpRow = SanctionTableRow & { released: boolean };
           <span>Back</span>
         </button>
         @if (scheme(); as scheme) {
-          <p class="m-0 text-[13px] text-slate-700 min-w-0">
+          <p class="text-[13px] text-slate-700 min-w-0">
             {{ scheme.schemeTitle }}
             <span class="tabular-nums text-[11px] text-muted ml-2">Ref: {{ scheme.refNo }}</span>
           </p>

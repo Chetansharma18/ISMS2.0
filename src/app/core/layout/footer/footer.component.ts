@@ -69,7 +69,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
       --footer-overlay-opacity: 0.56;
       position: relative;
       isolation: isolate;
-      background-color: #072B73;
+      background-color: #520A2E;
       background-image:
         linear-gradient(
           180deg,
@@ -131,7 +131,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
     }
 
     .footer-partner-link:hover {
-      border-color: #F472B6;
+      border-color: #AA5E7A;
     }
 
     .footer-partner-logo {
@@ -159,8 +159,8 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
     }
 
     .footer-carousel-nav:hover {
-      border-color: #F472B6;
-      color: #F472B6;
+      border-color: #AA5E7A;
+      color: #AA5E7A;
     }
 
     .footer-pause-btn {
@@ -180,7 +180,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
     }
 
     .footer-pause-btn:hover {
-      border-color: #F472B6;
+      border-color: #AA5E7A;
       color: #FFFFFF;
     }
 
@@ -201,7 +201,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
       content: '';
       width: 2px;
       height: 7px;
-      background-color: #072B73;
+      background-color: #520A2E;
       border-radius: 1px;
     }
 
@@ -236,7 +236,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
 
     .footer-link:hover,
     .footer-contact:hover {
-      color: #F472B6;
+      color: #AA5E7A;
       text-decoration: underline;
     }
 
@@ -247,23 +247,23 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
     .footer-social-btn:focus-visible,
     .footer-carousel-nav:focus-visible,
     .footer-pause-btn:focus-visible {
-      outline: 2px solid #F472B6;
+      outline: 2px solid #AA5E7A;
       outline-offset: 2px;
     }
 
     .footer-social-btn {
-      color: #072B73;
+      color: #520A2E;
       background-color: #FFFFFF;
     }
 
     .footer-social-btn:hover {
       color: #FFFFFF;
-      background-color: #E11D74;
+      background-color: #7C0E44;
     }
   `],
   template: `
     <footer
-      class="portal-footer w-full font-sans text-slate-200 border-t border-[#0B3D91]/40 overflow-hidden"
+      class="portal-footer w-full font-sans text-slate-200 border-t border-[#7C0E44]/40 overflow-hidden"
       aria-label="Portal Footer"
     >
       <div class="relative z-10 w-full">
@@ -274,7 +274,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
         >
           <h2
             id="footer-other-links-heading"
-            class="text-[20px] font-semibold text-white text-center font-sans m-0 mb-5"
+            class="text-[20px] font-semibold text-white text-center font-sans mb-5"
           >
             Other Important Links
           </h2>
@@ -343,7 +343,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
               (click)="toggleManualPause()"
             >
               @if (isManuallyPaused()) {
-                <app-icon name="play-circle" size="sm" [stroke]="1.8" class="text-[#F472B6]" aria-hidden="true" />
+                <app-icon name="play-circle" size="sm" [stroke]="1.8" class="text-[#AA5E7A]" aria-hidden="true" />
                 <span>Resume scrolling</span>
               } @else {
                 <span class="footer-pause-glyph" aria-hidden="true"></span>
@@ -353,7 +353,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
           </div>
         </section>
 
-        <div class="w-full h-px bg-[#0B3D91]/40"></div>
+        <div class="w-full h-px bg-[#7C0E44]/40"></div>
 
         <!-- Section B: Main Footer Information (38% / 28% / 34% on Desktop) -->
         <div class="max-w-360 mx-auto px-5 sm:px-8 xl:px-12 py-7 sm:py-9 box-border">
@@ -378,14 +378,14 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
               </div>
 
               <div class="text-[26px] font-bold text-white tracking-tight leading-tight font-sans mb-1">
-                ISMS <span class="text-[#F472B6]">2.0</span>
+                ISMS <span class="text-[#AA5E7A]">2.0</span>
               </div>
 
               <div class="text-[14px] font-semibold text-white mb-2 font-sans">
                 Integrated Scheme Management System
               </div>
 
-              <p class="text-[13px] sm:text-[14px] text-slate-300 leading-relaxed font-sans m-0">
+              <p class="text-[13px] sm:text-[14px] text-slate-300 leading-relaxed font-sans">
                 Rajasthan Skill &amp; Livelihoods Development Corporation<br />
                 Department of Skill, Employment and Entrepreneurship<br />
                 Government of Rajasthan
@@ -394,11 +394,11 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
 
             <!-- Column 2: Important Links -->
             <div class="flex flex-col items-start text-left">
-              <h3 class="text-[16px] font-semibold text-white m-0 mb-3.5 sm:mb-4 font-sans">
+              <h3 class="text-[16px] font-semibold text-white mb-3.5 sm:mb-4 font-sans">
                 Important Links
               </h3>
 
-              <ul class="flex flex-col items-start gap-2.5 sm:gap-3 list-none p-0 m-0">
+              <ul class="flex flex-col items-start gap-2.5 sm:gap-3 list-none p-0">
                 @for (link of externalPortalLinks; track link.label) {
                   <li>
                     <a
@@ -408,7 +408,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                       class="footer-link inline-flex items-center gap-1.5 text-[14px] font-normal font-sans"
                       [attr.aria-label]="link.ariaLabel"
                     >
-                      <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#F472B6] shrink-0" aria-hidden="true" />
+                      <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
                       <span>{{ link.label }}</span>
                     </a>
                   </li>
@@ -423,7 +423,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                       class="footer-link inline-flex items-center gap-1.5 text-[14px] font-normal font-sans"
                       [attr.aria-label]="legal.ariaLabel"
                     >
-                      <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#F472B6] shrink-0" aria-hidden="true" />
+                      <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
                       <span>{{ legal.label }}</span>
                     </a>
                   </li>
@@ -435,7 +435,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                     class="footer-link inline-flex items-center gap-1.5 text-[14px] font-normal font-sans"
                     aria-label="View Help & Support"
                   >
-                    <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#F472B6] shrink-0" aria-hidden="true" />
+                    <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
                     <span>Help &amp; Support</span>
                   </a>
                 </li>
@@ -444,7 +444,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
 
             <!-- Column 3: Help, Support & Resources -->
             <div class="flex flex-col items-start text-left">
-              <h3 class="text-[16px] font-semibold text-white m-0 mb-3.5 sm:mb-4 font-sans">
+              <h3 class="text-[16px] font-semibold text-white mb-3.5 sm:mb-4 font-sans">
                 Help &amp; Support
               </h3>
 
@@ -455,7 +455,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                     class="footer-contact inline-flex items-center gap-2.5 text-[14px] font-normal font-sans"
                     aria-label="Call ISMS Helpline"
                   >
-                    <app-icon name="phone" size="sm" [stroke]="1.8" class="text-[#F472B6] shrink-0" aria-hidden="true" />
+                    <app-icon name="phone" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
                     <span>{{ verifiedPhone }}</span>
                   </a>
                 }
@@ -466,7 +466,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                     class="footer-contact inline-flex items-start gap-2.5 text-[14px] font-normal font-sans"
                     aria-label="Email ISMS Support"
                   >
-                    <app-icon name="mail" size="sm" [stroke]="1.8" class="text-[#F472B6] shrink-0 mt-0.5" aria-hidden="true" />
+                    <app-icon name="mail" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0 mt-0.5" aria-hidden="true" />
                     <span class="break-all sm:break-normal">{{ verifiedEmail }}</span>
                   </a>
                 }
@@ -476,7 +476,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                   class="footer-link inline-flex items-center gap-2.5 text-[14px] font-normal font-sans"
                   aria-label="Open Help and Support page"
                 >
-                  <app-icon name="info-circle" size="sm" [stroke]="1.8" class="text-[#F472B6] shrink-0" aria-hidden="true" />
+                  <app-icon name="info-circle" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
                   <span>Support &amp; Helpline Directory</span>
                 </a>
               </div>
@@ -486,10 +486,10 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                 type="button"
                 (click)="downloadUserManual()"
                 [disabled]="isGeneratingManual()"
-                class="footer-manual-btn inline-flex items-center gap-2.5 rounded-[6px] border border-white/25 bg-[#041840]/55 px-3.5 py-2.5 text-[14px] font-medium text-white hover:border-[#F472B6] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                class="footer-manual-btn inline-flex items-center gap-2.5 rounded-[6px] border border-white/25 bg-[#041840]/55 px-3.5 py-2.5 text-[14px] font-medium text-white hover:border-[#AA5E7A] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 aria-label="Download ISMS 2.0 User Manual PDF"
               >
-                <app-icon name="document" size="sm" [stroke]="1.8" class="text-[#F472B6] shrink-0" aria-hidden="true" />
+                <app-icon name="document" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
                 <span>{{ isGeneratingManual() ? 'Preparing User Manual...' : 'User Manual (PDF)' }}</span>
                 <app-icon name="download" size="sm" [stroke]="1.8" class="text-slate-300 shrink-0" aria-hidden="true" />
               </button>
@@ -514,10 +514,10 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
         </div>
 
         <!-- Section C: Dedicated Website Information Row -->
-        <div class="border-t border-[#0B3D91]/40">
+        <div class="border-t border-[#7C0E44]/40">
           <div class="max-w-360 mx-auto px-5 sm:px-8 xl:px-12 py-3 sm:py-3.5 box-border flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[13px] text-slate-300">
             <div class="inline-flex items-center gap-2">
-              <app-icon name="users" size="sm" [stroke]="1.8" class="text-[#F472B6] shrink-0" aria-hidden="true" />
+              <app-icon name="users" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
               <span>Total Visitors:</span>
               <span class="font-semibold text-white tabular-nums text-[13.5px]">
                 @if (metadata.status() === 'loading') {
@@ -529,7 +529,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
             </div>
 
             <div class="inline-flex items-center gap-2">
-              <app-icon name="calendar" size="sm" [stroke]="1.8" class="text-[#F472B6] shrink-0" aria-hidden="true" />
+              <app-icon name="calendar" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
               <span>Last Updated:</span>
               <span class="font-semibold text-white text-[13.5px]">
                 @if (metadata.status() === 'loading') {
@@ -543,9 +543,9 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
         </div>
 
         <!-- Section D: Copyright Strip -->
-        <div class="border-t border-[#0B3D91]/40 bg-[#041840]">
+        <div class="border-t border-[#7C0E44]/40 bg-[#041840]">
           <div class="max-w-360 mx-auto px-5 sm:px-8 xl:px-12 py-3 sm:py-3.5 box-border">
-            <p class="text-[12px] sm:text-[13px] text-slate-300 text-center font-sans m-0 leading-relaxed">
+            <p class="text-[12px] sm:text-[13px] text-slate-300 text-center font-sans leading-relaxed">
               &copy; 2026 Government of Rajasthan. All rights reserved. | ISMS 2.0
             </p>
           </div>

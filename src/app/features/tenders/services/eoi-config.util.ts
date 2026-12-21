@@ -24,6 +24,25 @@ import {
  */
 
 /** Category the backend gives annexures linked from Annexure Master. */
+
+/**
+ * A category as text. The backend sends a name ("General"); an object ({ name / title / code }) or a list is turned
+ * into its name(s) instead of showing "[object Object]" in a table.
+ */
+export function labelText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(labelText).filter(Boolean).join(', ');
+  if (typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    for (const key of ['name', 'title', 'categoryName', 'label', 'code']) {
+      if (typeof o[key] === 'string' && (o[key] as string).trim()) return (o[key] as string).trim();
+    }
+  }
+  return '';
+}
+
 export const ANNEXURE_CATEGORY = 'Annexure';
 
 /** yyyy-MM-dd (or ISO date-time) -> dd/MM/yyyy, the list's date format. */
@@ -48,14 +67,17 @@ function toStatus(status: string): SchemeTenderItem['status'] {
 }
 
 /** One row of the Active Schemes list. `id` is the backend EOI id. */
+/** Attachment kind of the office order constituting an EOI's committee (internal, not on the edit form). */
+export const COMMITTEE_ORDER = 'CommitteeOrder';
+
 export function listItemToScheme(item: EoiListItem): SchemeTenderItem {
   return {
     id: String(item.id),
     sNo: item.sNo,
     refNo: item.refNo,
     schemeName: item.schemeName,
-    schemeCategory: item.schemeCategory,
-    eoiCategory: item.eoiCategory ?? '',
+    schemeCategory: labelText(item.schemeCategory),
+    eoiCategory: labelText(item.eoiCategory),
     eoiDescription: '',
     datePublished: toDisplayDay(item.publishedDate),
     closingDate: toDisplayDay(item.closingDate),
@@ -65,6 +87,9 @@ export function listItemToScheme(item: EoiListItem): SchemeTenderItem {
     isEditable: item.isEditable,
     editDisabledReason: item.editDisabledReason,
     committeeCount: item.committeeCount,
+    canCreateCommittee: !!item.canCreateCommittee,
+    committeeDisabledReason: item.committeeDisabledReason ?? null,
+    requiresCorrigendum: !!item.requiresCorrigendum,
     createdAt: time(item.createdAt)
   };
 }
@@ -122,8 +147,8 @@ export function detailToScheme(detail: EoiDetail): SchemeTenderItem {
     sNo: 0,
     refNo: detail.refNo,
     schemeName: detail.schemeName,
-    schemeCategory: detail.schemeCategory,
-    eoiCategory: detail.eoiCategory ?? '',
+    schemeCategory: labelText(detail.schemeCategory),
+    eoiCategory: labelText(detail.eoiCategory),
     eoiDescription: detail.description ?? '',
     datePublished: toDisplayDay(detail.publishedDate),
     closingDate: toDisplayDay(detail.closingDate),
@@ -139,7 +164,10 @@ export function detailToScheme(detail: EoiDetail): SchemeTenderItem {
     isEditable: detail.isEditable,
     editDisabledReason: detail.editDisabledReason,
     committeeCount: (detail.approver ? 1 : 0) + (detail.members?.length ?? 0),
-    ...documentFields(detail.requiredDocuments, detail.attachments),
+    canCreateCommittee: !!detail.canCreateCommittee,
+    committeeDisabledReason: detail.committeeDisabledReason ?? null,
+    requiresCorrigendum: !!detail.requiresCorrigendum,
+    ...documentFields(detail.requiredDocuments, (detail.attachments ?? []).filter(a => a.kind !== COMMITTEE_ORDER)),
     publishFields: (detail.publishFields ?? []) as DynamicFormField[],
     uploadFields: (detail.uploadFields ?? []) as DynamicFormField[],
     publishedInfo: publishedInfoOf(detail.publishFields as DynamicFormField[] | null | undefined),
@@ -161,8 +189,8 @@ export function noticeToScheme(n: EoiOpenNotice, index: number): SchemeTenderIte
     sNo: index + 1,
     refNo: n.refNo,
     schemeName: n.schemeName,
-    schemeCategory: n.schemeCategory,
-    eoiCategory: n.eoiCategory ?? '',
+    schemeCategory: labelText(n.schemeCategory),
+    eoiCategory: labelText(n.eoiCategory),
     eoiDescription: n.description ?? '',
     datePublished: toDisplayDay(n.publishedDate),
     closingDate: toDisplayDay(n.closingDate),
@@ -190,18 +218,19 @@ export function detailToForm(detail: EoiDetail): EoiFormData {
   return {
     refNo: detail.refNo,
     scheme: detail.schemeName,
-    schemeCategory: detail.schemeCategory,
+    schemeCategory: labelText(detail.schemeCategory),
     publishedDate: detail.publishedDate ?? '',
     submissionDate: detail.closingDate ?? '',
     eoiDurationValue: detail.durationYears ? String(detail.durationYears) : '',
     eoiDurationUnit: 'Years',
-    eoiCategory: detail.eoiCategory ?? '',
+    eoiCategory: labelText(detail.eoiCategory),
     description: detail.description ?? '',
+    financialYear: detail.financialYear ?? '',
     emdFee: formatInr(detail.emdFee),
     processFee: formatInr(detail.processFee),
     isFeeExempted: detail.isFeeExempted,
     attachments: (detail.attachments ?? [])
-      .filter(a => a.kind !== 'Corrigendum')
+      .filter(a => a.kind !== 'Corrigendum' && a.kind !== COMMITTEE_ORDER)
       .map((a): EoiAttachment => ({
         id: `srv-${a.id}`,
         title: a.title,
@@ -211,6 +240,7 @@ export function detailToForm(detail: EoiDetail): EoiFormData {
       })),
     documents: [...(scheme.requiredDocs ?? [])],
     annexures: [...(scheme.annexures ?? [])],
+    optionalDocuments: (detail.requiredDocuments ?? []).filter(d => !d.isMandatory).map(d => d.name.trim().toLowerCase()),
     publishFields: JSON.parse(JSON.stringify(detail.publishFields ?? [])),
     uploadFields: JSON.parse(JSON.stringify(detail.uploadFields ?? [])),
     documentFiles: {},
@@ -229,7 +259,8 @@ function documentInputs(
   names: string[],
   masters: EoiDocumentOption[],
   link: 'docMasterId' | 'annexureMasterId',
-  existing: EoiDetail | null
+  existing: EoiDetail | null,
+  form: Pick<EoiFormData, 'optionalDocuments'>
 ): EoiRequiredDocumentInput[] {
   return names
     .map(n => n.trim())
@@ -237,15 +268,57 @@ function documentInputs(
     .map(name => {
       const master = masters.find(m => sameName(m.name, name));
       const previous = existing?.requiredDocuments.find(d => sameName(d.name, name));
+      const isMandatory = isDocumentMandatory(form, name);
       return master
-        ? { id: previous?.id ?? null, [link]: master.id }
-        : { id: previous?.id ?? null, name, category: link === 'annexureMasterId' ? ANNEXURE_CATEGORY : null };
+        ? { id: previous?.id ?? null, [link]: master.id, isMandatory }
+        : { id: previous?.id ?? null, name, category: link === 'annexureMasterId' ? ANNEXURE_CATEGORY : null, isMandatory };
     });
 }
 
+/** Whether applicants must upload this document / annexure: yes unless the admin unticked it on the EOI. */
+export function isDocumentMandatory(form: Pick<EoiFormData, 'optionalDocuments'>, name: string): boolean {
+  const key = (name ?? '').trim().toLowerCase();
+  return !(form.optionalDocuments ?? []).includes(key);
+}
+
+/** Ticks or unticks "Mandatory" for one document / annexure (by name). */
+export function setDocumentMandatory(form: Pick<EoiFormData, 'optionalDocuments'>, name: string, mandatory: boolean): void {
+  const key = (name ?? '').trim().toLowerCase();
+  const rest = (form.optionalDocuments ?? []).filter(n => n !== key);
+  form.optionalDocuments = mandatory || !key ? rest : [...rest, key];
+}
+
 /**
- * The body of POST / PUT /eoi/configurations from the form: scheme and EOI category by id, ISO dates, fees as
- * numbers, documents and annexures linked to their Doc / Annexure Master entries, and the custom fields.
+ * The Scheme Categories of a scheme (its Scheme Master categories, "Rajvik, samarth"), limited to the active ones
+ * the form offers when that list is known.
+ */
+export function schemeCategoriesOf(
+  schemes: readonly Pick<SchemeMasterItem, 'schemeName' | 'schemeCategory'>[],
+  schemeName: string,
+  active: readonly string[] = []
+): string[] {
+  const scheme = schemes.find(s => sameName(s.schemeName ?? '', schemeName ?? ''));
+  const own = (scheme?.schemeCategory ?? '').split(',').map(c => c.trim()).filter(Boolean);
+  const unique = own.filter((c, i) => own.findIndex(o => sameName(o, c)) === i);
+  if (active.length === 0) return unique;
+  return unique.filter(c => active.some(a => sameName(a, c)));
+}
+
+/**
+ * The Scheme Finance (Finance Master) of the form's scheme and financial year: its EMD and processing fee fill the EOI
+ * form. Null when either is not chosen yet or Finance Master has none for them (the form then asks to add one).
+ */
+export function schemeFinanceFor(options: EoiFormOptions | null, schemeName: string, financialYear: string | null | undefined) {
+  const scheme = findScheme(options, schemeName);
+  const year = (financialYear ?? '').trim();
+  if (!scheme || !year) return null;
+  return (options?.schemeFinances ?? []).find(f => f.schemeId === scheme.id && f.financialYear === year) ?? null;
+}
+
+/**
+ * The body of POST / PUT /eoi/configurations from the form: scheme and EOI category by id, ISO dates, the financial
+ * year (the backend takes the EMD and processing fee from its Scheme Finance), documents and annexures linked to their
+ * Doc / Annexure Master entries, and the custom fields.
  */
 export function formToRequest(
   form: EoiFormData,
@@ -256,7 +329,6 @@ export function formToRequest(
   const scheme = findScheme(options, form.scheme);
   const category = options?.eoiCategories.find(c => sameName(c.name, form.eoiCategory ?? ''));
   const duration = Number.parseInt(form.eoiDurationValue, 10);
-  const fee = (v: string) => (String(v ?? '').trim() === '' ? null : parseFeeNumber(v));
   return {
     refNo: (form.refNo ?? '').trim(),
     schemeId: scheme?.id ?? null,
@@ -266,13 +338,12 @@ export function formToRequest(
     publishedDate: toIsoDay(form.publishedDate),
     closingDate: toIsoDay(form.submissionDate),
     durationYears: Number.isFinite(duration) ? duration : null,
-    emdFee: form.isFeeExempted ? 0 : fee(form.emdFee),
-    processFee: form.isFeeExempted ? 0 : fee(form.processFee),
+    financialYear: (form.financialYear ?? '').trim() || null,
     isFeeExempted: !!form.isFeeExempted,
     saveAsDraft,
     requiredDocuments: [
-      ...documentInputs(form.documents ?? [], options?.documents ?? [], 'docMasterId', existing),
-      ...documentInputs(form.annexures ?? [], options?.annexures ?? [], 'annexureMasterId', existing)
+      ...documentInputs(form.documents ?? [], options?.documents ?? [], 'docMasterId', existing, form),
+      ...documentInputs(form.annexures ?? [], options?.annexures ?? [], 'annexureMasterId', existing, form)
     ],
     publishFields: form.publishFields ?? [],
     uploadFields: form.uploadFields ?? []
@@ -282,7 +353,10 @@ export function formToRequest(
 /** Saved attachments removed from the form (to DELETE) and new files added to it (to upload). */
 export function attachmentChanges(form: EoiFormData, existing: EoiDetail | null): { removed: number[]; added: EoiAttachment[] } {
   const kept = new Set(form.attachments.filter(a => a.id.startsWith('srv-')).map(a => Number(a.id.slice(4))));
-  const removed = (existing?.attachments ?? []).filter(a => a.kind !== 'Corrigendum' && !kept.has(a.id)).map(a => a.id);
+  // Corrigenda and the committee's office order are not on the edit form, so an edit never removes them.
+  const removed = (existing?.attachments ?? [])
+    .filter(a => a.kind !== 'Corrigendum' && a.kind !== COMMITTEE_ORDER && !kept.has(a.id))
+    .map(a => a.id);
   const added = form.attachments.filter(a => !a.id.startsWith('srv-') && a.file && a.file.size > 0);
   return { removed, added };
 }
@@ -322,8 +396,6 @@ export function schemeItemsFrom(options: EoiFormOptions): SchemeMasterItem[] {
     schemeName: s.schemeName,
     schemeCategory: s.schemeCategory,
     categoryName: s.eoiCategory ?? '',
-    amount: s.emdFee,
-    processFees: s.processFee,
     status: 'Active'
   }));
 }

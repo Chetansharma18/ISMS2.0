@@ -251,14 +251,12 @@ export class PaymentMasterComponent {
 
   readonly canCreate = computed(
     () =>
-      this.tableAccess.isMock() ||
       !this.tableAccess.loaded() ||
       this.tableAccess.can('PaymentPolicies', 'POST') ||
       (this.foundation.isPreviewMode() && !this.tableAccess.table('PaymentPolicies'))
   );
   readonly canEdit = computed(
     () =>
-      this.tableAccess.isMock() ||
       !this.tableAccess.loaded() ||
       this.tableAccess.can('PaymentPolicies', 'PUT') ||
       (this.foundation.isPreviewMode() && !this.tableAccess.table('PaymentPolicies'))

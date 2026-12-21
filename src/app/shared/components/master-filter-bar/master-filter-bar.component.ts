@@ -142,6 +142,9 @@ export interface StatusFilterOption {
                   [value]="resolvedFilterValues()[filter.key] || ''"
                   (valueChange)="setFilterValue(filter.key, $event)"
                   [placeholder]="filter.placeholder || 'All ' + filter.label"
+                  [searchable]="!!filter.searchable"
+                  [searchPlaceholder]="'Search ' + filter.label.toLowerCase() + '...'"
+                  [emptyText]="'No ' + filter.label.toLowerCase() + ' matches'"
                 />
               </div>
             }

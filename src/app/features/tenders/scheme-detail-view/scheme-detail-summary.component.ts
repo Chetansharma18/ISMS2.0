@@ -50,12 +50,12 @@ import { formatFeeDisplay } from './scheme-detail-view.util';
 
         @if (scheme().isFeeExempted) {
           <div class="space-y-1">
-            <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">EMD / Process Fees</dt>
+            <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bid Security / Process Fees</dt>
             <dd class="text-[13.5px] font-semibold text-emerald-700">Exempted</dd>
           </div>
         } @else {
           <div class="space-y-1">
-            <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">EMD Amount</dt>
+            <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bid Security Amount</dt>
             <dd class="text-[13.5px] font-semibold text-slate-900 tabular-nums">
               <span>{{ formattedEmdFee() }}</span>
               <span class="text-slate-500 font-normal text-xs ml-1">(Refundable)</span>

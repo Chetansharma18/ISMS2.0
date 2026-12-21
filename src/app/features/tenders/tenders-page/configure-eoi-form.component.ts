@@ -206,7 +206,7 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
 
         <!-- Row 5, Col 1: EMD Amount (₹), filled from the Scheme Finance -->
         <div>
-          <label class="block text-slate-700 font-medium mb-1.5" for="eoiEmdFeeInput">EMD Amount (₹)</label>
+          <label class="block text-slate-700 font-medium mb-1.5" for="eoiEmdFeeInput">Bid Security Amount (₹)</label>
           <input id="eoiEmdFeeInput" appInput type="text" [value]="data().emdFee || ''" placeholder="From Scheme Finance" disabled class="w-full" />
         </div>
 

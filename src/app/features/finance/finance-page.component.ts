@@ -263,7 +263,7 @@ export class FinancePageComponent {
         sNo,
         { key: 'financialYear', label: 'Financial Year', align: 'center', cellClass: 'whitespace-nowrap tabular-nums' },
         { key: 'schemeName', label: 'Scheme', cellClass: 'font-medium text-slate-800' },
-        { key: 'emdText', label: 'EMD', align: 'right', cellClass: money },
+        { key: 'emdText', label: 'Bid Security', align: 'right', cellClass: money },
         { key: 'processFeeText', label: 'Processing Fee', align: 'right', cellClass: money },
         { key: 'budgetText', label: 'Budget', align: 'right', cellClass: money },
         { key: 'usedText', label: 'Used by IPAs', align: 'right', cellClass: money },

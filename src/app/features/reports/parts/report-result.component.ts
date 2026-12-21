@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ButtonComponent, IconComponent, SectionCardComponent, TableColumn, TableComponent } from '../../../shared';
 import { ReportColumn, ReportCrumb, ReportResult } from '../reports.models';
+import { replaceEmdLabel } from '../../../shared/utils/field-label.util';
 import { cellText } from '../reports.util';
 import { ReportChartComponent } from './report-chart.component';
 
@@ -93,7 +94,7 @@ export class ReportResultComponent {
     const drillable = !!this.result()?.drill;
     return this.shown().map(({ c, i }, n) => ({
       key: `c${i}`,
-      label: c.label,
+      label: replaceEmdLabel(c.label),
       align: c.align === 'right' ? 'right' : 'left',
       cellClass: (_v: unknown, row: Row) =>
         [c.align === 'right' ? 'tabular-nums whitespace-nowrap' : '', row.__total ? 'font-semibold' : '', drillable && n === 0 && !row.__total ? 'text-navy font-medium underline-offset-2 hover:underline cursor-pointer' : '']
@@ -124,10 +125,10 @@ export class ReportResultComponent {
     const keyCols = r.columns.slice(0, keyCount);
     const valueCols = r.columns.filter(c => c.isMeasure || c.type === 'Number' || c.type === 'Money').slice(0, first.values.length);
     return [
-      ...keyCols.map((c, i) => ({ key: `k${i}`, label: c.label, format: (v: unknown) => cellText(v, c) })),
+      ...keyCols.map((c, i) => ({ key: `k${i}`, label: replaceEmdLabel(c.label), format: (v: unknown) => cellText(v, c) })),
       ...first.values.map((_, i) => {
         const c: ReportColumn = valueCols[i] ?? { key: `v${i}`, label: `Total ${i + 1}`, type: 'Number', align: 'right', isMeasure: true, hidden: false };
-        return { key: `v${i}`, label: c.label, align: 'right' as const, cellClass: 'tabular-nums', format: (v: unknown) => cellText(v, c) };
+        return { key: `v${i}`, label: replaceEmdLabel(c.label), align: 'right' as const, cellClass: 'tabular-nums', format: (v: unknown) => cellText(v, c) };
       })
     ];
   });

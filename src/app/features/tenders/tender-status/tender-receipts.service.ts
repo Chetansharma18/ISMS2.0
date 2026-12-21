@@ -85,10 +85,10 @@ export class TenderReceiptsService {
   downloadEmdReceipt(app: SubmittedTender): void {
     this.download(
       this.page(
-        'EMD Receipt',
-        this.paymentReceiptBody(app, 'EMD Receipt', app.emdTransactionRef, 'Earnest Money Deposit (EMD)', app.emdAmount)
+        'Bid Security Receipt',
+        this.paymentReceiptBody(app, 'Bid Security Receipt', app.emdTransactionRef, 'Bid Security', app.emdAmount)
       ),
-      `EMD_Receipt_${app.emdTransactionRef || app.appRef}.html`
+      `Bid_Security_Receipt_${app.emdTransactionRef || app.appRef}.html`
     );
   }
 

@@ -23,7 +23,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
             <div class="grid grid-cols-2 divide-x divide-slate-200">
               <!-- EMD Fee -->
               <div class="pr-3">
-                <span class="text-xs font-semibold text-slate-800 leading-tight block">EMD Fee</span>
+                <span class="text-xs font-semibold text-slate-800 leading-tight block">Bid Security</span>
                 <div class="flex items-baseline gap-1.5 mt-1.5 flex-wrap">
                   <span class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
                     ₹{{ applicant()?.emdFee | number }}

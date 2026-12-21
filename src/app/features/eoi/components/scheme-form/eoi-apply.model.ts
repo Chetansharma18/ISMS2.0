@@ -59,6 +59,8 @@ export interface EoiApplyFee {
   rppTxnId?: string | null;
   paymentMode?: string | null;
   bankReference?: string | null;
+  receiptNo?: string | null;
+  transactionStatus?: string | null;
 }
 
 export type EoiPaymentFee = EoiApplyFee;
@@ -98,10 +100,6 @@ export interface EoiApplication {
   customFields?: EoiCustomField[] | null;
   /** The EOI Form's built-in sections (PUT .../proposal-details); null until saved. */
   proposalDetails?: EoiProposalDetails | null;
-  /** Number of post-submission document edit attempts used so far (backend persisted). */
-  editCount?: number;
-  /** Maximum post-submission document edit attempts allowed before the closing date (default 3). */
-  maxEdits?: number;
 }
 
 // ---- EOI Form: built-in proposal details (EoiApplication.ProposalDetailsJson) -----------------

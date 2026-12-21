@@ -11,8 +11,8 @@ const EXACT_FIELD_LABELS: Record<string, string> = {
   ifsc: 'IFSC Code',
   micrCode: 'MICR Code',
   micr: 'MICR Code',
-  emdAmount: 'EMD Amount (₹)',
-  emdamount: 'EMD Amount (₹)',
+  emdAmount: 'Bid Security Amount (₹)',
+  emdamount: 'Bid Security Amount (₹)',
   processFees: 'Processing Fee (₹)',
   processingFee: 'Processing Fee (₹)',
   otrBankDetail: 'Organization Registration Form Bank Details',
@@ -33,7 +33,7 @@ const EXACT_FIELD_LABELS: Record<string, string> = {
   otp: 'OTP'
 };
 
-const ACRONYMS = new Set(['id', 'sso', 'ifsc', 'micr', 'emd', 'otr', 'eoi', 'gst', 'gstin', 'pan', 'tan', 'cin', 'otp', 'pdf', 'mb', 'url', 'api', 'ist', 'sdc', 'tp', 'pia', 'oic', 'rsldc']);
+const ACRONYMS = new Set(['id', 'sso', 'ifsc', 'micr', 'otr', 'eoi', 'gst', 'gstin', 'pan', 'tan', 'cin', 'otp', 'pdf', 'mb', 'url', 'api', 'ist', 'sdc', 'tp', 'pia', 'oic', 'rsldc']);
 
 /** Converts a technical camelCase / snake_case / PascalCase field key into a clean human-readable label. */
 export function humanizeFieldLabel(raw: string): string {
@@ -60,12 +60,24 @@ export function humanizeFieldLabel(raw: string): string {
     .split(' ')
     .map(word => {
       const lower = word.toLowerCase();
+      if (lower === 'emd') {
+        return 'Bid Security';
+      }
       if (ACRONYMS.has(lower)) {
         return lower.toUpperCase();
       }
       return word.charAt(0).toUpperCase() + word.slice(1);
     })
     .join(' ');
+}
+
+/** Replaces user-facing "Earnest Money Deposit (EMD)" / "Earnest Money Deposit" / "EMD" labels with "Bid Security". */
+export function replaceEmdLabel(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/Earnest Money Deposit\s*\(EMD\)/gi, 'Bid Security')
+    .replace(/Earnest Money Deposit/gi, 'Bid Security')
+    .replace(/\bEMD\b/g, 'Bid Security');
 }
 
 /** Formats an ISO timestamp or Date in consistent IST format: `30 Nov 2026, 04:27 PM IST`. */

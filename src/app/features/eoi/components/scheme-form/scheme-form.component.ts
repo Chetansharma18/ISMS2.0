@@ -4,7 +4,6 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { StepperComponent } from '../../../../shared/components/stepper/stepper.component';
 import {
   ButtonComponent,
-  IconComponent,
   PageHeaderComponent,
   PaymentSuccessModalComponent,
   type PaymentReceiptRow
@@ -28,7 +27,6 @@ export type { EoiDocumentItem } from './scheme-form.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SkeletonComponent, 
     ButtonComponent,
-    IconComponent,
     PageHeaderComponent,
     PaymentSuccessModalComponent,
     StepperComponent,
@@ -50,26 +48,24 @@ export type { EoiDocumentItem } from './scheme-form.model';
         <!-- Sticky Top Bar: Page Header + Scheme Info Strip + Stepper -->
         <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs -mx-4 sm:-mx-5 lg:-mx-6 px-4 sm:px-5 lg:px-6 pt-3 pb-3 mb-5 border-b border-[#EADCE2] space-y-2.5">
           <app-page-header
-            [title]="state.isSubmittedEditMode() ? 'Edit EOI Application' : 'Apply for EOI'"
+            title="Apply for EOI"
             [showBack]="true"
-            [backTitle]="state.isSubmittedEditMode() ? 'Back to EOI Status' : 'Back to Active EOI'"
+            backTitle="Back to Active EOI"
             (back)="goBack()"
           />
 
           @if (!state.loading() && !state.loadError() && state.application()) {
             <app-scheme-header-card />
 
-            @if (!state.isSubmittedEditMode()) {
-              <app-stepper
-                variant="wizard"
-                ariaLabel="EOI Application Steps"
-                [steps]="state.wizardSteps()"
-                [currentStep]="state.currentStep()"
-                [completedSteps]="state.completedWizardSteps()"
-                [positionCompletes]="false"
-                (stepClick)="state.goToStep($event)"
-              ></app-stepper>
-            }
+            <app-stepper
+              variant="wizard"
+              ariaLabel="EOI Application Steps"
+              [steps]="state.wizardSteps()"
+              [currentStep]="state.currentStep()"
+              [completedSteps]="state.completedWizardSteps()"
+              [positionCompletes]="false"
+              (stepClick)="state.goToStep($event)"
+            ></app-stepper>
           }
         </div>
 
@@ -83,73 +79,30 @@ export type { EoiDocumentItem } from './scheme-form.model';
             <button appButton variant="outline" size="sm" (click)="goBack()">Back to Active EOI</button>
           </div>
         } @else {
-        <!-- 3. Main form card: preview-only when editing a submitted application, otherwise numbered wizard steps -->
+        <!-- 3. Main form card: numbered wizard steps -->
         <div class="bg-white rounded-xl border border-[#EADCE2] shadow-xs p-5 sm:p-7 space-y-6">
-
-          @if (state.isSubmittedEditMode()) {
-            <div class="pb-3.5 border-b border-[#EADCE2] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div class="space-y-1">
-                <h2 class="text-base sm:text-[18px] font-bold text-[#7C0E44]">
-                  Application Preview
-                </h2>
-                <p class="text-xs sm:text-[13px] text-slate-500">
-                  Review your submitted EOI application below and replace documents if needed before the closing date.
-                </p>
-              </div>
-              <span class="inline-flex items-center self-start sm:self-center px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold whitespace-nowrap tabular-nums">
-                {{ state.remainingEdits() }} of {{ state.maxEdits() }} edit attempts left
+          <div class="pb-3.5 border-b border-[#EADCE2] space-y-1">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-[#7C0E44] text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
+                {{ state.currentStep() }}
               </span>
+              <h2 class="text-base sm:text-[18px] font-bold text-[#7C0E44]">
+                {{ stepTitle() }}
+              </h2>
             </div>
+            <p class="text-xs sm:text-[13px] text-slate-500 pl-10">
+              {{ stepSubtitle() }}
+            </p>
+          </div>
 
-            <div
-              class="flex items-start gap-2.5 px-4 py-3 rounded-xl border text-xs leading-relaxed"
-              [class.bg-amber-50]="state.remainingEdits() > 0"
-              [class.border-amber-200]="state.remainingEdits() > 0"
-              [class.text-amber-950]="state.remainingEdits() > 0"
-              [class.bg-slate-100]="state.remainingEdits() === 0"
-              [class.border-slate-200]="state.remainingEdits() === 0"
-              [class.text-slate-700]="state.remainingEdits() === 0"
-              role="alert"
-            >
-              <app-icon name="info-circle" size="sm" class="shrink-0 mt-0.5" [class.text-amber-700]="state.remainingEdits() > 0" [class.text-slate-500]="state.remainingEdits() === 0" />
-              <p class="m-0">
-                @if (state.remainingEdits() > 0) {
-                  <strong class="font-semibold">Important — Document Replacement Only:</strong>
-                  This submitted application can be edited a maximum of <strong>{{ state.maxEdits() }} times</strong>{{ state.schemeClosingDate() ? ' before the closing date (' + state.schemeClosingDate() + ')' : '' }}.
-                  <strong>Only documents can be replaced</strong> — all other registration profile and EOI form particulars are read-only.
-                  You currently have <strong>{{ state.remainingEdits() }} of {{ state.maxEdits() }}</strong> edit attempt{{ state.remainingEdits() === 1 ? '' : 's' }} remaining.
-                } @else {
-                  <strong class="font-semibold">Edit Limit Reached:</strong>
-                  All <strong>{{ state.maxEdits() }} of {{ state.maxEdits() }}</strong> allowed edit attempts have been used. No further document replacements are permitted.
-                }
-              </p>
-            </div>
-
-            <app-step4-complete-preview />
-          } @else {
-            <div class="pb-3.5 border-b border-[#EADCE2] space-y-1">
-              <div class="flex items-center gap-3">
-                <span class="w-7 h-7 rounded-full bg-[#7C0E44] text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
-                  {{ state.currentStep() }}
-                </span>
-                <h2 class="text-base sm:text-[18px] font-bold text-[#7C0E44]">
-                  {{ stepTitle() }}
-                </h2>
-              </div>
-              <p class="text-xs sm:text-[13px] text-slate-500 pl-10">
-                {{ stepSubtitle() }}
-              </p>
-            </div>
-
-            @switch (state.currentStep()) {
-              @case (1) { <app-step2-otr-profile /> }
-              @case (2) { <app-step-scheme-custom-fields /> }
-              @case (3) { <app-step3-upload-documents /> }
-              @case (4) { <app-step4-complete-preview /> }
-              @case (5) { <app-step1-processing-fee /> }
-              @case (6) { <app-step5-emd-payment /> }
-              @case (7) { <app-step6-receipts /> }
-            }
+          @switch (state.currentStep()) {
+            @case (1) { <app-step2-otr-profile /> }
+            @case (2) { <app-step-scheme-custom-fields /> }
+            @case (3) { <app-step3-upload-documents /> }
+            @case (4) { <app-step4-complete-preview /> }
+            @case (5) { <app-step1-processing-fee /> }
+            @case (6) { <app-step5-emd-payment /> }
+            @case (7) { <app-step6-receipts /> }
           }
         </div>
         }
@@ -166,7 +119,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
         subtitle="Your EOI processing fee has been received and confirmed."
         [rows]="procFeeReceiptRows()"
         [showDownloadReceipt]="true"
-        primaryLabel="Continue to EMD Payment"
+        primaryLabel="Continue to Bid Security Payment"
         footerNote="Verified via Rajasthan Payment Platform (RPP) · Saved to Payment History"
         (downloadReceipt)="state.downloadProcessingFeeReceipt()"
         (closed)="state.closeProcFeeSuccessModal()"
@@ -178,7 +131,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
       <app-payment-success-modal
         [isOpen]="state.showEmdSuccessModal()"
         [title]="state.emdPaid() ? 'Payment Successful' : 'Application Submitted'"
-        [statusBadge]="state.emdPaid() ? 'EMD Paid · Application Submitted' : 'Application Submitted'"
+        [statusBadge]="state.emdPaid() ? 'Bid Security Paid · Application Submitted' : 'Application Submitted'"
         [amount]="state.emdPaid() ? state.formattedEmdFee() : ''"
         subtitle="Your Expression of Interest (EOI) application has been submitted successfully."
         [rows]="emdReceiptRows()"
@@ -221,7 +174,7 @@ export class SchemeFormComponent {
       return `As per RSLDC EOI guidelines, all applicants must pay the non-refundable processing fee of ${this.state.formattedProcessFee()} before submitting their proposal application.`;
     }
     if (step === this.state.stepIndexEmd()) {
-      return 'Pay the refundable Earnest Money Deposit (EMD) to complete your application.';
+      return 'Pay the refundable Bid Security to complete your application.';
     }
     return 'Download your receipts and acknowledgement for the submitted application.';
   }
@@ -246,7 +199,7 @@ export class SchemeFormComponent {
     const rows: PaymentReceiptRow[] = [
       { label: 'EOI Submission Reference No.', value: this.state.eoiApplicationId() || '-', numeric: true, highlight: 'brand' },
       {
-        label: 'EMD Payment Reference No.',
+        label: 'Bid Security Payment Reference No.',
         value: this.state.emdRequired() ? this.state.emdPaymentRef() || '-' : 'Not payable',
         numeric: this.state.emdRequired()
       }
@@ -265,10 +218,6 @@ export class SchemeFormComponent {
   });
 
   goBack(): void {
-    if (this.state.isSubmittedEditMode()) {
-      this.state.goToTenderStatus();
-      return;
-    }
     if (this.state.currentStep() > 1) {
       this.state.goToStep(this.state.currentStep() - 1);
     } else {

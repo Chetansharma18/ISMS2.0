@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, Output, EventEmitter, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SchemeTender, EoiDocumentItem, EoiRequiredInfoItem } from './tenders.models';
 import { SchemeDetailPdfService } from './scheme-detail-view/scheme-detail-pdf.service';
@@ -33,6 +33,18 @@ import { ButtonComponent, IconComponent, PageHeaderComponent, PageShellComponent
         backTitle="Back to Active EOI"
         (back)="onBack()"
       >
+        <button
+          appButton
+          variant="outline"
+          size="sm"
+          type="button"
+          [loading]="printing()"
+          [disabled]="printing()"
+          (click)="generateOfficialPdf()"
+        >
+          <app-icon name="print" size="sm" />
+          <span>Print</span>
+        </button>
         @if (!hideApplyButton) {
           @if (applyAction; as action) {
             <button appButton size="sm" type="button" [variant]="action.label === 'View Application' ? 'outline' : 'primary'" (click)="onApply()">
@@ -65,7 +77,8 @@ import { ButtonComponent, IconComponent, PageHeaderComponent, PageShellComponent
   `
 })
 export class SchemeDetailViewComponent {
-  private pdfService = inject(SchemeDetailPdfService);
+  private readonly pdfService = inject(SchemeDetailPdfService);
+  protected readonly printing = signal(false);
 
   @Input({ required: true }) scheme!: SchemeTender;
   @Input() rfpDocs: EoiDocumentItem[] = [];
@@ -94,9 +107,14 @@ export class SchemeDetailViewComponent {
     this.apply.emit(this.scheme);
   }
 
-  /** Direct PDF download of the full scheme details (see SchemeDetailPdfService). */
+  /** Downloads the official RSLDC-formatted EOI details PDF (see SchemeDetailPdfService). */
   async generateOfficialPdf(): Promise<void> {
-    await this.pdfService.generateOfficialPdf(this.scheme, this.annexures, this.requiredInfo);
-    this.download.emit('Scheme Details PDF');
+    if (this.printing()) return;
+    this.printing.set(true);
+    try {
+      await this.pdfService.generateOfficialPdf(this.scheme, this.rfpDocs, this.annexures, this.requiredInfo);
+    } finally {
+      this.printing.set(false);
+    }
   }
 }

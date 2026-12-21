@@ -362,7 +362,7 @@ const DEFAULT_PREVIEW_FIELDS: readonly BlacklistFormField[] = [
               </ng-template>
               <ng-template #feesColTpl let-app>
                 <span class="block text-[11px] text-slate-700">Process Fee: {{ app.processFeeRefund }}</span>
-                <span class="block text-[11px] text-slate-700">EMD: {{ app.emdRefund }}</span>
+                <span class="block text-[11px] text-slate-700">Bid Security: {{ app.emdRefund }}</span>
               </ng-template>
             }
           </div>

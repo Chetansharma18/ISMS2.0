@@ -112,7 +112,7 @@ export class Step6ReceiptsComponent {
     if (this.state.emdRequired()) {
       rows.push({
         id: 2,
-        name: 'EMD Receipt',
+        name: 'Bid Security Receipt',
         reference: this.state.emdPaymentRef(),
         amount: this.state.emdExempted() ? 'Exempted' : this.state.formattedEmdFee(),
         date: this.state.emdExempted() ? this.state.submissionTimestamp() : this.state.emdPaidDate(),

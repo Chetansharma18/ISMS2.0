@@ -282,7 +282,7 @@ export class UserManualPdfService {
         badge: 'SUPER-ADMIN',
         desc: [
           'Configures new skill development schemes, budget targets, and submission deadline dates.',
-          'Administers Master Tables, Committee assignments, EMD security deposits, and MIS analytics.',
+          'Administers Master Tables, Committee assignments, Bid Security deposits, and MIS analytics.',
           'Oversees state-wide grievance redressal and audit log compliance.'
         ]
       }
@@ -356,7 +356,7 @@ export class UserManualPdfService {
       '1. Navigate to Active Tenders (/tenders) from the main navigation menu.',
       '2. Real-Time Scheme Table strictly displays active, open schemes; closed or expired tenders are automatically filtered out.',
       '3. Search & Filter: Filter by Scheme Category (State Funded, Centrally Sponsored, Special Projects) or search by scheme title.',
-      '4. Inspect Scheme Parameters: View Target Trainees, EMD Security Deposit amount, Processing Fee, and Closing Date.',
+      '4. Inspect Scheme Parameters: View Target Trainees, Bid Security amount, Processing Fee, and Closing Date.',
       '5. Actions: Click "View" to inspect the scheme RFP guidelines or click "Apply for EOI" to enter the proposal submission desk.'
     ];
     for (const tg of tenderGuide) {
@@ -414,10 +414,10 @@ export class UserManualPdfService {
       },
       {
         badge: 'STEP 5',
-        title: 'Earnest Money Deposit (EMD) Settlement / MSME Exemption',
+        title: 'Bid Security Settlement / MSME Exemption',
         desc: [
-          'Standard Option: Deposit refundable EMD (e.g., ₹ 50,000) via Cyber Treasury e-GRAS / Net Banking.',
-          'MSME Waiver Option: Claim 100% EMD waiver if holding a verified Rajasthan MSME Udyam Certificate.',
+          'Standard Option: Deposit refundable Bid Security (e.g., ₹ 50,000) via Cyber Treasury e-GRAS / Net Banking.',
+          'MSME Waiver Option: Claim 100% Bid Security waiver if holding a verified Rajasthan MSME Udyam Certificate.',
           'Click "Pay & Submit EOI Application" or "Claim MSME Exemption & Submit EOI Application".'
         ]
       },
@@ -427,7 +427,7 @@ export class UserManualPdfService {
         desc: [
           'Submission triggers government confirmation popup highlighting YOUR UNIQUE EOI APPLICATION ID.',
           'One-click "Copy ID" button allows seamless copying of tracking number (e.g., ISMS-EOI-2026-9842).',
-          'Download all 3 official receipts: EOI Acknowledgment, EMD Security Deposit Challan & Processing Fee Receipt.'
+          'Download all 3 official receipts: EOI Acknowledgment, Bid Security Challan & Processing Fee Receipt.'
         ]
       }
     ];

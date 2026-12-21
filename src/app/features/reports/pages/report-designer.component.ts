@@ -20,6 +20,7 @@ import {
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { ApiError } from '../../../core/http/api-error';
 import { NotificationService } from '../../../core/services/notification.service';
+import { replaceEmdLabel } from '../../../shared/utils/field-label.util';
 import { OrderApi, itemsOf, unwrap } from '../../orders/order-api';
 import { ReportFieldListComponent } from '../parts/report-field-list.component';
 import { ReportResultComponent } from '../parts/report-result.component';
@@ -516,7 +517,7 @@ export class ReportDesignerComponent {
   }
 
   private label(f: ReportField): string {
-    return `${f.table} · ${f.label}${f.isSensitive ? ' (sensitive)' : ''}`;
+    return `${f.table} · ${replaceEmdLabel(f.label)}${f.isSensitive ? ' (sensitive)' : ''}`;
   }
 
   fieldOptions(): DropdownItem[] {

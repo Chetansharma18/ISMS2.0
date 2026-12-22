@@ -23,7 +23,6 @@ export interface SanctionEligibility {
     since: string;
     waitingDays: number;
     overdue: boolean;
-    windowEnd: string | null;
   }[];
   warnings: string[];
 }
@@ -141,6 +140,18 @@ export interface SanctionOption {
   name: string;
 }
 
+/** GET /{id}/candidates/lookup: an applicant of the EOI with a published result. */
+export interface SanctionCandidate {
+  applicationId: number;
+  applicationNo: string;
+  agencyName: string;
+  grade: string | null;
+  /** OnOrder | Excluded | Missing */
+  state: string;
+  lineCount: number;
+  /** Approved in a result round; false for a rejected applicant the preparer may still add. */
+  empanelled: boolean;
+}
 export interface SanctionOptions {
   districts: SanctionOption[];
   sectors: SanctionOption[];

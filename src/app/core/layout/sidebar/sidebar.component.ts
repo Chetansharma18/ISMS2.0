@@ -576,7 +576,7 @@ export class SidebarComponent {
     }
 
     // 11. Dept Admin routes
-    if (url.startsWith('/admin/empanelment-order') || url.startsWith('/admin/empanelment-orders')) {
+    if (url.startsWith('/admin/empanelment-order') || url.startsWith('/admin/result-orders') || url.startsWith('/admin/supplementary-orders')) {
       return 'dept-empanelment-order';
     }
     if (url.startsWith('/admin/eoi-view') || url.startsWith('/admin/responses') || url.startsWith('/admin/review')) {

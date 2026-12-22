@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import {
   ButtonComponent,
   IconComponent,
@@ -18,8 +19,9 @@ import { OrderApi, itemsOf, openBlob } from '../order-api';
 import { RESULT_ORDER_STATUS, ResultOrderRow, resultOrderStatus } from './result-orders.util';
 
 /**
- * Result Orders register (`/admin/result-orders`, EoiResultOrders permission): every EOI's Empanelment and Rejection
- * Orders, from `/api/eoi/result-orders`. View only: anyone with the permission sees the list and opens the PDFs. The
+ * Result Orders register (`/admin/result-orders`, EoiResultOrders permission; also the "Empanelment Order" screen):
+ * every EOI's Empanelment and Rejection Orders of every round (v1 and the supplementary v2, v3 ...), from
+ * `/api/eoi/result-orders`. A released order links to the EOI's appeals and supplementary orders. View only: anyone with the permission sees the list and opens the PDFs. The
  * order's own signing authority also gets "E-Sign" on the orders they may sign now (`canESign` from the backend);
  * e-signing the last order of an EOI releases its results.
  */
@@ -30,8 +32,8 @@ import { RESULT_ORDER_STATUS, ResultOrderRow, resultOrderStatus } from './result
   imports: [DatePipe, ButtonComponent, IconComponent, ListPageComponent, StatusBadgeComponent, OrderEsignModalComponent],
   template: `
     <app-list-page
-      title="Result Orders"
-      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'EOI Management' }, { label: 'Result Orders' }]"
+      title="Empanelment & Rejection Orders"
+      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'EOI Management' }, { label: 'Empanelment Orders' }]"
       [(searchQuery)]="searchQuery"
       searchPlaceholder="Search order no., EOI ref no., scheme..."
       [showStatusFilter]="true"
@@ -79,6 +81,20 @@ import { RESULT_ORDER_STATUS, ResultOrderRow, resultOrderStatus } from './result
         >
           <app-icon name="eye" size="sm" />
         </button>
+        @if (row.status === 'Published') {
+          <button
+            appButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            type="button"
+            title="Appeals and supplementary orders"
+            aria-label="Appeals and supplementary orders"
+            (click)="supplementary(row)"
+          >
+            <app-icon name="file" size="sm" />
+          </button>
+        }
         @if (row.canESign) {
           <button appButton size="sm" type="button" (click)="eSign.set(row)">
             <app-icon name="shield-check" size="sm" />
@@ -97,6 +113,7 @@ export class ResultOrdersPageComponent {
   private readonly api = inject(OrderApi);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
 
   readonly loading = signal(true);
   readonly loadError = signal('');
@@ -165,6 +182,11 @@ export class ResultOrdersPageComponent {
         next: openBlob,
         error: (err: unknown) => this.notifications.error(err instanceof ApiError ? err.message : 'The PDF could not be opened.')
       });
+  }
+
+  /** The EOI's supplementary orders (round 2, 3 ...): record the appeal decisions, draft, e-sign, publish. */
+  supplementary(row: ResultOrderRow): void {
+    void this.router.navigate(['/admin/supplementary-orders', row.eoiId]);
   }
 
   /** What the e-sign dialog needs of the order (its id and type). */

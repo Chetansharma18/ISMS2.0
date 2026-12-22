@@ -75,6 +75,20 @@ describe('EOI Status helpers', () => {
     expect(steps.find(s => s.key === 'appeal')!.title).toBe('Appeal (optional)');
   });
 
+  it('shows a closed appeal and the next round that can be appealed', () => {
+    const closed = { id: 1, round: 1, status: 'Closed', outcome: 'Changed', redecidedRemark: 'Eligible after the hearing.', submittedAt: '2026-11-20T05:00:00' };
+    const steps = statusTimeline(
+      app({
+        ...approved,
+        appeal: { canAppeal: true, appealDeadline: '2026-12-20T18:29:59', cannotAppealReason: null, round: 2, appeal: closed as never }
+      })
+    );
+    expect(steps.find(s => s.key === 'appeal')!.title).toBe('Appeal closed: result revised');
+    const next = steps.find(s => s.key === 'appeal-r2')!;
+    expect(next.title).toBe('Appeal against the round 2 result (optional)');
+    expect(next.state).toBe('todo');
+  });
+
   it('flags an open clarification and lists what is still to upload', () => {
     const clarification = {
       documents: ['PAN Card', 'GST Certificate'],

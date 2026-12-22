@@ -358,9 +358,11 @@ export const API_ENDPOINTS = {
     HISTORY: endpoint('GET', '/sanction-orders/history'),
     OPTIONS: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/options`),
     SIGNERS: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/signers`),
+    /** `?key=`: an applicant of the EOI with a published result by Application ID or SSO ID (empanelled or not). */
+    LOOKUP: endpoint('GET', (id: string | number) => `/candidates/lookup`),
     /** `?applicationId=` */
     LINE_FORM: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/lines/form`),
-    /** `{ applicationId, districtId, sectorIds, target }` */
+    /** `{ applicationId, districtId, sectorIds, target, grade }` (grade: null keeps it, '' clears it) */
     ADD_LINE: endpoint('POST', (id: string | number) => `${byId('/sanction-orders')(id)}/lines`),
     /** id = `${orderId}/${lineId}` */
     UPDATE_LINE: endpoint('PUT', (id: string | number) => sanctionChild(id, 'lines')),

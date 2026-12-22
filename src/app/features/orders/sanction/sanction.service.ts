@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { FormSchema, OrderApi, itemsOf, unwrap } from '../order-api';
-import { MySanctionOrder, SanctionContent, SanctionDetail, SanctionEligibility, SanctionListItem, SanctionOptions } from './sanction.models';
+import { MySanctionOrder, SanctionCandidate, SanctionContent, SanctionDetail, SanctionEligibility, SanctionListItem, SanctionOptions } from './sanction.models';
 
 /** The sanction order APIs (`/api/sanction-orders`, `/api/my/sanction-orders`). Writes carry the order's stamp as If-Match. */
 @Injectable({ providedIn: 'root' })
@@ -41,7 +41,15 @@ export class SanctionService {
     return this.api.call<unknown>(this.e.CONTENT_FORM).pipe(map(r => unwrap<FormSchema>(r)));
   }
 
-  saveLine(order: SanctionDetail, body: { applicationId: number; districtId: number | null; sectorIds: number[]; target: number | null }, lineId?: number) {
+  /** Any applicant of the EOI with a published result (empanelled or not), by Application ID or SSO ID. */
+  lookup(orderId: number, key: string): Observable<SanctionCandidate> {
+    return this.api.call<unknown>(this.e.LOOKUP, { id: orderId, params: { key } }).pipe(map(r => unwrap<SanctionCandidate>(r)));
+  }
+  saveLine(
+    order: SanctionDetail,
+    body: { applicationId: number; districtId: number | null; sectorIds: number[]; target: number | null; grade?: string | null },
+    lineId?: number
+  ) {
     return (
       lineId
         ? this.api.call<unknown>(this.e.UPDATE_LINE, { id: `${order.id}/${lineId}`, body, ifMatch: order.concurrencyStamp })

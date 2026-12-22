@@ -173,17 +173,9 @@ export const routes: Routes = [
         (m) => m.DepartmentEoiViewComponent
       )
   },
-  {
-    path: 'admin/empanelment-order',
-    loadComponent: () =>
-      import('./features/eoi/pages/empanelment-orders/empanelment-orders.component').then(
-        (m) => m.EmpanelmentOrdersPageComponent
-      )
-  },
-  {
-    path: 'admin/empanelment-orders',
-    redirectTo: 'admin/empanelment-order'
-  },
+  // The empanelment orders of every round live in the Result Orders register (backend /api/eoi/result-orders).
+  { path: 'admin/empanelment-order', redirectTo: 'admin/result-orders', pathMatch: 'full' },
+  { path: 'admin/empanelment-orders', redirectTo: 'admin/result-orders', pathMatch: 'full' },
   {
     // Sanction orders on /api/sanction-orders (list, eligibility, open).
     path: 'admin/sanction-orders',

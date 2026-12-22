@@ -439,7 +439,7 @@ export class AppealsPageComponent {
       case 'reject':
         return 'Reject Appeal';
       case 'redecide':
-        return 'Record the Committee''s Decision';
+        return 'Record the Committee\'s Decision';
       default:
         return '';
     }

@@ -24,7 +24,16 @@ import { NotificationService } from '../../../core/services/notification.service
 import { FormSchema, formatNumber, linkOf, openBlob } from '../order-api';
 import { OrderFieldsComponent } from '../order-fields.component';
 import { OrderOtpModalComponent } from '../order-otp-modal.component';
-import { SANCTION_STATUS_BADGE, SanctionCompany, SanctionContent, SanctionDetail, SanctionLine, SanctionOptions, canDo } from './sanction.models';
+import {
+  SANCTION_STATUS_BADGE,
+  SanctionCandidate,
+  SanctionCompany,
+  SanctionContent,
+  SanctionDetail,
+  SanctionLine,
+  SanctionOptions,
+  canDo
+} from './sanction.models';
 import { SanctionService } from './sanction.service';
 
 type Dialog =
@@ -153,6 +162,26 @@ type Dialog =
           </app-section-card>
 
           <app-section-card title="Sanction Rows">
+            @if (can('edit')) {
+              <!-- Any applicant of the EOI with a published result can be given a row (also one not empanelled). -->
+              <div class="mb-4 flex flex-wrap items-end gap-2 text-[13px]">
+                <div class="min-w-[240px] flex-1">
+                  <label class="block mb-1 font-semibold text-slate-700" for="so-lookup">Add another applicant</label>
+                  <input appInput id="so-lookup" class="w-full" placeholder="Application ID or SSO ID" [(ngModel)]="lookupKey" (keyup.enter)="lookup()" />
+                </div>
+                <button appButton variant="outline" size="sm" type="button" [disabled]="busy() || !lookupKey.trim()" (click)="lookup()">Find</button>
+                @if (candidate(); as c) {
+                  <span class="text-xs text-slate-700">
+                    {{ c.agencyName }} ({{ c.applicationNo }}) · {{ c.empanelled ? 'empanelled' : 'not empanelled' }}{{ c.grade ? ' · grade ' + c.grade : '' }}
+                    · {{ c.state === 'OnOrder' ? 'already on the order' : c.state === 'Excluded' ? 'left out (bring it back above)' : 'no row yet' }}
+                  </span>
+                  @if (c.state === 'Missing') {
+                    <button appButton size="sm" type="button" [disabled]="busy()" (click)="addCandidate(c)">Add Row</button>
+                  }
+                }
+                @if (lookupError()) { <span class="text-xs font-medium text-rose-700" role="alert">{{ lookupError() }}</span> }
+              </div>
+            }
             <app-table [columns]="lineColumns" [data]="o.lines" itemUnit="rows" emptyMessage="No rows yet."
               [customTemplates]="{ sectors: sectorsTpl, target: lineTargetTpl, action: lineActionTpl }" />
           </app-section-card>
@@ -275,6 +304,13 @@ type Dialog =
               <app-dropdown multiple [searchable]="true" [options]="sectorOptions()" [values]="lineForm.sectorIds" (valuesChange)="lineForm.sectorIds = $event" placeholder="Select sectors" />
             </div>
             <div>
+              <label class="block mb-1 font-semibold text-slate-700" for="so-grade">Grade</label>
+              <app-dropdown inputId="so-grade" [options]="gradeOptions()" [value]="lineForm.grade" (valueChange)="setGrade($event)" [clearable]="true" placeholder="No grade" />
+              <p class="mt-1 text-[11px] text-slate-500">
+                The grade printed on the sanction order and its target range. An agency approved on appeal without a grade gets it here.
+              </p>
+            </div>
+            <div>
               <label class="block mb-1 font-semibold text-slate-700" for="so-target">Sanction Target*</label>
               <input appInput id="so-target" type="number" min="0" class="w-full tabular-nums" [(ngModel)]="lineForm.target" />
               @if (lineForm.range) { <p class="mt-1 text-[11px] text-slate-500">Within the grade's range {{ lineForm.range }}.</p> }
@@ -334,7 +370,16 @@ export class SanctionOrderDetailComponent {
   readonly dialog = signal<Dialog | null>(null);
   readonly dialogError = signal('');
   reason = '';
-  lineForm: { districtId: string; sectorIds: string[]; target: number | null; range: string } = { districtId: '', sectorIds: [], target: null, range: '' };
+  lineForm: { districtId: string; sectorIds: string[]; target: number | null; range: string; grade: string } = {
+    districtId: '',
+    sectorIds: [],
+    target: null,
+    range: '',
+    grade: ''
+  };
+  lookupKey = '';
+  readonly candidate = signal<SanctionCandidate | null>(null);
+  readonly lookupError = signal('');
 
   readonly otp = signal<'sign' | 'publish' | null>(null);
   readonly otpError = signal('');
@@ -372,6 +417,9 @@ export class SanctionOrderDetailComponent {
   });
   readonly districtOptions = computed(() => (this.options()?.districts ?? []).map(d => ({ value: String(d.id), label: d.name })));
   readonly sectorOptions = computed(() => (this.options()?.sectors ?? []).map(s => ({ value: String(s.id), label: s.name })));
+  readonly gradeOptions = computed(() =>
+    (this.options()?.grades ?? []).map(g => ({ value: g.grade, label: g.range ? ` (${g.range})` : g.grade }))
+  );
 
   readonly dialogTitle = computed(() => {
     const d = this.dialog();
@@ -507,10 +555,38 @@ export class SanctionOrderDetailComponent {
       districtId: line?.districtId ? String(line.districtId) : '',
       sectorIds: (line?.sectors ?? []).map(s => String(s.id)),
       target: line?.target ?? null,
-      range: lineFor?.gradeRange ?? ''
+      range: lineFor?.gradeRange ?? '',
+      grade: lineFor?.grade ?? company?.grade ?? ''
     };
     this.dialogError.set('');
     this.dialog.set({ kind: 'line', company, line });
+  }
+
+  /** A new grade shows its range; the backend moves a default target to the new grade's default. */
+  setGrade(grade: string): void {
+    const g = (this.options()?.grades ?? []).find(x => x.grade === grade);
+    this.lineForm = { ...this.lineForm, grade: grade ?? '', range: g?.range ?? '' };
+  }
+
+  lookup(): void {
+    const o = this.order();
+    const key = this.lookupKey.trim();
+    if (!o || !key) return;
+    this.lookupError.set('');
+    this.candidate.set(null);
+    this.service
+      .lookup(o.id, key)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: c => this.candidate.set(c),
+        error: (err: unknown) => this.lookupError.set(err instanceof ApiError ? err.message : 'No applicant was found.')
+      });
+  }
+
+  /** A row for the applicant found (empanelled or not): filled like at open, then what the dialog gives. */
+  addCandidate(c: SanctionCandidate): void {
+    const company = { applicationId: c.applicationId, applicationNo: c.applicationNo, agencyName: c.agencyName, grade: c.grade, state: c.state } as SanctionCompany;
+    this.openLine(company, null);
   }
 
   openReason(d: Dialog): void {
@@ -539,9 +615,14 @@ export class SanctionOrderDetailComponent {
         applicationId,
         districtId: Number(this.lineForm.districtId),
         sectorIds: this.lineForm.sectorIds.map(Number),
-        target: Number(this.lineForm.target)
+        target: Number(this.lineForm.target),
+        grade: this.lineForm.grade ?? ''
       };
-      this.run(this.service.saveLine(o, body, d.line?.id), 'Row saved.', close);
+      this.run(this.service.saveLine(o, body, d.line?.id), 'Row saved.', () => {
+        close();
+        this.candidate.set(null);
+        this.lookupKey = '';
+      });
       return;
     }
     if (d.kind === 'discard') {

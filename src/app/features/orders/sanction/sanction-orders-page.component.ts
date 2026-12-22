@@ -27,7 +27,7 @@ import { SanctionService } from './sanction.service';
 /**
  * Sanction orders, from `/api/sanction-orders`:
  * - department (`/admin/sanction-orders`): every order; "Open Sanction Order" checks the EOI's eligibility (results
- *   final: appeal period over, no open appeal, no supplementary order waiting) and opens it;
+ *   final: the appeal period of the latest result round over, no open appeal, no supplementary order waiting) and opens it;
  * - agency (`/tp/sanction-orders`, route data viewOnly): its released orders with its own lines (`/api/my/sanction-orders`).
  */
 @Component({
@@ -153,7 +153,7 @@ import { SanctionService } from './sanction.service';
               <p class="text-xs font-semibold text-amber-900">Open appeals</p>
               @for (a of e.blockingAppeals; track a.appealId) {
                 <p class="text-xs text-amber-900">
-                  {{ a.applicationNo }} · {{ a.agencyName }}: waiting on {{ a.waitingOn }} for {{ a.waitingDays }} day(s){{ a.overdue ? ' (overdue)' : '' }}
+                  {{ a.applicationNo }} · {{ a.agencyName }}: waiting on the {{ waitingOn(a.waitingOn) }} for {{ a.waitingDays }} day(s){{ a.overdue ? ' (overdue)' : '' }}
                 </p>
               }
             </div>
@@ -347,5 +347,10 @@ export class SanctionOrdersPageComponent {
           this.dialogError.set(err instanceof ApiError ? err.message : 'The order could not be opened.');
         }
       });
+  }
+
+  /** Who an open appeal waits on (the hearing itself is offline). */
+  waitingOn(code: string): string {
+    return code === 'AppealAuthority' ? 'Appeal Authority' : code === 'CommitteeApprover' ? 'committee decision' : code === 'SupplementaryOrder' ? 'supplementary order' : code;
   }
 }

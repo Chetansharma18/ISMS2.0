@@ -49,7 +49,7 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
           <h2 id="about-isms-heading" class="about-isms__heading font-sans">
             About ISMS <span class="text-[#D66B20]">2.0</span>
           </h2>
-          <div class="w-10 h-[3px] bg-[#D66B20] rounded-xs mt-2" aria-hidden="true"></div>
+          <div class="w-10 h-[3px] bg-[#7C0E44] rounded-xs mt-2" aria-hidden="true"></div>
         </div>
 
         <!-- Balanced Two-Column Layout (Desktop) / Logical Reading Order (Mobile) -->
@@ -255,8 +255,8 @@ export const SCHEME_LIFECYCLE_STAGES: SchemeLifecycleStage[] = [
       width: 44px;
       height: 44px;
       border-radius: 9999px;
-      background: #F6EBF0;
-      border: 1px solid #EBD6DF;
+      background: #FCF0F2;
+      border: 1px solid #D6E4FF;
       flex-shrink: 0;
     }
 

@@ -131,7 +131,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
     }
 
     .footer-partner-link:hover {
-      border-color: #AA5E7A;
+      border-color: #F2DACE;
     }
 
     .footer-partner-logo {
@@ -159,8 +159,8 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
     }
 
     .footer-carousel-nav:hover {
-      border-color: #AA5E7A;
-      color: #AA5E7A;
+      border-color: #F2DACE;
+      color: #F2DACE;
     }
 
     .footer-pause-btn {
@@ -180,7 +180,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
     }
 
     .footer-pause-btn:hover {
-      border-color: #AA5E7A;
+      border-color: #F2DACE;
       color: #FFFFFF;
     }
 
@@ -236,7 +236,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
 
     .footer-link:hover,
     .footer-contact:hover {
-      color: #AA5E7A;
+      color: #F2DACE;
       text-decoration: underline;
     }
 
@@ -247,7 +247,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
     .footer-social-btn:focus-visible,
     .footer-carousel-nav:focus-visible,
     .footer-pause-btn:focus-visible {
-      outline: 2px solid #AA5E7A;
+      outline: 2px solid #F2DACE;
       outline-offset: 2px;
     }
 
@@ -343,7 +343,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
               (click)="toggleManualPause()"
             >
               @if (isManuallyPaused()) {
-                <app-icon name="play-circle" size="sm" [stroke]="1.8" class="text-[#AA5E7A]" aria-hidden="true" />
+                <app-icon name="play-circle" size="sm" [stroke]="1.8" class="text-[#F2DACE]" aria-hidden="true" />
                 <span>Resume scrolling</span>
               } @else {
                 <span class="footer-pause-glyph" aria-hidden="true"></span>
@@ -378,7 +378,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
               </div>
 
               <div class="text-[26px] font-bold text-white tracking-tight leading-tight font-sans mb-1">
-                ISMS <span class="text-[#AA5E7A]">2.0</span>
+                ISMS <span class="text-[#F2DACE]">2.0</span>
               </div>
 
               <div class="text-[14px] font-semibold text-white mb-2 font-sans">
@@ -408,7 +408,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                       class="footer-link inline-flex items-center gap-1.5 text-[14px] font-normal font-sans"
                       [attr.aria-label]="link.ariaLabel"
                     >
-                      <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
+                      <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#F2DACE] shrink-0" aria-hidden="true" />
                       <span>{{ link.label }}</span>
                     </a>
                   </li>
@@ -423,7 +423,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                       class="footer-link inline-flex items-center gap-1.5 text-[14px] font-normal font-sans"
                       [attr.aria-label]="legal.ariaLabel"
                     >
-                      <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
+                      <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#F2DACE] shrink-0" aria-hidden="true" />
                       <span>{{ legal.label }}</span>
                     </a>
                   </li>
@@ -435,7 +435,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                     class="footer-link inline-flex items-center gap-1.5 text-[14px] font-normal font-sans"
                     aria-label="View Help & Support"
                   >
-                    <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
+                    <app-icon name="chevron-right" size="xs" [stroke]="2" class="text-[#F2DACE] shrink-0" aria-hidden="true" />
                     <span>Help &amp; Support</span>
                   </a>
                 </li>
@@ -455,7 +455,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                     class="footer-contact inline-flex items-center gap-2.5 text-[14px] font-normal font-sans"
                     aria-label="Call ISMS Helpline"
                   >
-                    <app-icon name="phone" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
+                    <app-icon name="phone" size="sm" [stroke]="1.8" class="text-[#F2DACE] shrink-0" aria-hidden="true" />
                     <span>{{ verifiedPhone }}</span>
                   </a>
                 }
@@ -466,7 +466,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                     class="footer-contact inline-flex items-start gap-2.5 text-[14px] font-normal font-sans"
                     aria-label="Email ISMS Support"
                   >
-                    <app-icon name="mail" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0 mt-0.5" aria-hidden="true" />
+                    <app-icon name="mail" size="sm" [stroke]="1.8" class="text-[#F2DACE] shrink-0 mt-0.5" aria-hidden="true" />
                     <span class="break-all sm:break-normal">{{ verifiedEmail }}</span>
                   </a>
                 }
@@ -476,7 +476,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                   class="footer-link inline-flex items-center gap-2.5 text-[14px] font-normal font-sans"
                   aria-label="Open Help and Support page"
                 >
-                  <app-icon name="info-circle" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
+                  <app-icon name="info-circle" size="sm" [stroke]="1.8" class="text-[#F2DACE] shrink-0" aria-hidden="true" />
                   <span>Support &amp; Helpline Directory</span>
                 </a>
               </div>
@@ -486,10 +486,10 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
                 type="button"
                 (click)="downloadUserManual()"
                 [disabled]="isGeneratingManual()"
-                class="footer-manual-btn inline-flex items-center gap-2.5 rounded-[6px] border border-white/25 bg-[#041840]/55 px-3.5 py-2.5 text-[14px] font-medium text-white hover:border-[#AA5E7A] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                class="footer-manual-btn inline-flex items-center gap-2.5 rounded-[6px] border border-white/25 bg-[#041840]/55 px-3.5 py-2.5 text-[14px] font-medium text-white hover:border-[#F2DACE] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 aria-label="Download ISMS 2.0 User Manual PDF"
               >
-                <app-icon name="document" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
+                <app-icon name="document" size="sm" [stroke]="1.8" class="text-[#F2DACE] shrink-0" aria-hidden="true" />
                 <span>{{ isGeneratingManual() ? 'Preparing User Manual...' : 'User Manual (PDF)' }}</span>
                 <app-icon name="download" size="sm" [stroke]="1.8" class="text-slate-300 shrink-0" aria-hidden="true" />
               </button>
@@ -517,7 +517,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
         <div class="border-t border-[#7C0E44]/40">
           <div class="max-w-360 mx-auto px-5 sm:px-8 xl:px-12 py-3 sm:py-3.5 box-border flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[13px] text-slate-300">
             <div class="inline-flex items-center gap-2">
-              <app-icon name="users" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
+              <app-icon name="users" size="sm" [stroke]="1.8" class="text-[#F2DACE] shrink-0" aria-hidden="true" />
               <span>Total Visitors:</span>
               <span class="font-semibold text-white tabular-nums text-[13.5px]">
                 @if (metadata.status() === 'loading') {
@@ -529,7 +529,7 @@ function isVerifiedSocialUrl(url: string | undefined): boolean {
             </div>
 
             <div class="inline-flex items-center gap-2">
-              <app-icon name="calendar" size="sm" [stroke]="1.8" class="text-[#AA5E7A] shrink-0" aria-hidden="true" />
+              <app-icon name="calendar" size="sm" [stroke]="1.8" class="text-[#F2DACE] shrink-0" aria-hidden="true" />
               <span>Last Updated:</span>
               <span class="font-semibold text-white text-[13.5px]">
                 @if (metadata.status() === 'loading') {

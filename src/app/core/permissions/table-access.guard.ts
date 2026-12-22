@@ -28,48 +28,19 @@ export const tableAccessGuard: CanActivateFn = (_route, state) => {
   return access.ensureLoaded().pipe(
     map(ok => {
       if (ok && access.canOpenUrl(url)) return true;
+      const user = auth.currentUser();
+      const isSuperAdmin =
+        user?.role === 'super_admin' ||
+        /super\s*admin/i.test(user?.subLabel ?? '');
+      const cleanPath = url.split('?')[0].toLowerCase();
       if (
         ok &&
         !environment.production &&
-        url.split('?')[0].toLowerCase().startsWith('/admin/master/payment-master') &&
-        (access.can('SchemeMasters', 'GET') ||
-          access.can('Roles', 'GET') ||
-          access.can('Users', 'GET') ||
-          access.can('EoiNotices', 'GET') ||
-          access.can('PaymentTransactions', 'GET'))
-      ) {
-        return true;
-      }
-      if (
-        ok &&
-        !environment.production &&
-        /^\/batches\/[^/]+\/claims\//i.test(url.split('?')[0]) &&
-        (access.canOpenUrl('/batches') ||
-          access.can('Batches', 'GET') ||
-          access.can('PaymentTransactions', 'GET'))
-      ) {
-        return true;
-      }
-      if (
-        ok &&
-        !environment.production &&
-        url.split('?')[0].toLowerCase().startsWith('/payments/claim-verification') &&
-        (access.can('PaymentTransactions', 'GET') ||
-          access.can('SchemeMasters', 'GET') ||
-          access.can('BatchApprovals', 'GET') ||
-          access.can('Roles', 'GET') ||
-          access.can('EoiNotices', 'GET'))
-      ) {
-        return true;
-      }
-      if (
-        ok &&
-        !environment.production &&
-        url.split('?')[0].toLowerCase().startsWith('/payments/claim-verification') &&
-        (access.can('PaymentTransactions', 'GET') ||
-          access.can('SchemeMasters', 'GET') ||
-          access.can('BatchApprovals', 'GET') ||
-          access.can('EoiNotices', 'GET'))
+        isSuperAdmin &&
+        (cleanPath.startsWith('/admin/master/payment-master') ||
+          /^\/batches\/[^/]+\/claims\//i.test(cleanPath) ||
+          cleanPath.startsWith('/payments/claim-verification') ||
+          cleanPath === '/payment-history')
       ) {
         return true;
       }

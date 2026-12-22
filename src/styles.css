@@ -19,29 +19,29 @@
      font-serif is left as it is: it is used only by the printed letters (sanction order, IPA, MoU). */
   --font-mono: var(--font-sans);
 
-  /* Centralized Design System Palette - Royal Navy Blue, Vibrant Magenta-Pink, Crisp White */
+  /* Centralized Design System Palette - Maroon Burgundy, Dusty Rose, Soft Peach, Crisp White */
   --color-primary: #7C0E44;
   --color-primary-dark: #520A2E;
-  --color-primary-light: #F8EDF1;
-  --color-accent: #7C0E44;
-  --color-accent-dark: #520A2E;
+  --color-primary-light: #FCF0F2;
+  --color-accent: #AA5E7A;
+  --color-accent-dark: #7C0E44;
   --color-accent-soft: #F8EDF1;
-  --color-secondary: #7C0E44;
-  --color-muted-rose: #AA5E7A;
-  --color-light-peach: #F8EDF1;
+  --color-secondary: #AA5E7A;
+  --color-muted-rose: #D49A9A;
+  --color-light-peach: #F2DACE;
 
   --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-soft: #F8FAFC;
-  --color-surface-blush: #FDF2F8;
+  --color-surface-soft: #FCF8FA;
+  --color-surface-blush: #FCF0F2;
   --color-surface-rose: #F8EDF1;
 
-  --color-border: #E2E8F0;
-  --color-field-border: #CBD5E1;
+  --color-border: #EADCE2;
+  --color-field-border: #E5D6DE;
 
-  --color-text-primary: #0F172A;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748B;
+  --color-text-primary: #25212A;
+  --color-text-secondary: #625663;
+  --color-text-muted: #89818A;
 
   /* Theme-aligned aliases */
   --color-gov-blue: #7C0E44;
@@ -53,18 +53,18 @@
   /* Aliases kept for existing markup: text-brand / text-brand-dark / border-theme */
   --color-brand: #7C0E44;
   --color-brand-dark: #520A2E;
-  --color-theme: #E2E8F0;
+  --color-theme: #EADCE2;
 
-  /* Royal navy used for headers, navigation and document chrome */
+  /* Deep burgundy aliases used for headers, navigation and document chrome */
   --color-navy: #7C0E44;
   --color-navy-dark: #520A2E;
 
-  /* Magenta-pink accent */
-  --color-ocean: #7C0E44;
-  --color-ocean-dark: #520A2E;
+  /* Dusty rose accent */
+  --color-ocean: #AA5E7A;
+  --color-ocean-dark: #7C0E44;
 
   /* Neutral surfaces and form borders */
-  --color-surface-muted: #F8FAFC;
+  --color-surface-muted: #FCF8FA;
 }
 
 /* Horizontal scrollers (steppers, tab strips) that should scroll without a visible bar.
@@ -85,37 +85,35 @@
   /* Brand */
   --color-primary: #7C0E44;
   --color-primary-dark: #520A2E;
-  --color-primary-light: #F8EDF1;
-  --color-accent: #7C0E44;
-  --color-accent-dark: #520A2E;
+  --color-primary-light: #FCF0F2;
+  --color-accent: #AA5E7A;
+  --color-accent-dark: #7C0E44;
   --color-accent-soft: #F8EDF1;
-  --color-secondary: #7C0E44;
-  --color-muted-rose: #AA5E7A;
-  --color-light-peach: #F8EDF1;
+  --color-secondary: #AA5E7A;
+  --color-muted-rose: #D49A9A;
+  --color-light-peach: #F2DACE;
 
   /* Backgrounds */
   --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-soft: #F8FAFC;
-  --color-surface-blush: #FDF2F8;
+  --color-surface-soft: #FCF8FA;
+  --color-surface-blush: #FCF0F2;
   --color-surface-rose: #F8EDF1;
 
   /* Text */
-  --color-text-primary: #0F172A;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748B;
+  --color-text-primary: #25212A;
+  --color-text-secondary: #625663;
+  --color-text-muted: #7C6E7D;
 
   /* Border */
-  --color-border: #E2E8F0;
-  --color-field-border: #CBD5E1;
+  --color-border: #EADCE2;
+  --color-field-border: #E5D6DE;
 
   /* Centralized Visual Assets */
   --asset-workspace-waves: url('/assets/images/rajasthan/workspace-waves.svg');
   --asset-banner-waves: url('/assets/images/rajasthan/page-banner-waves.svg');
-  --asset-banner-fort: url('/assets/images/rajasthan/page-banner-fort.jpg');
   --asset-sidebar-fort: url('/sidebar-fort-transparent.png?v=3');
   --asset-banner-soft-waves: url('/assets/images/rajasthan/page-banner-soft-waves.svg');
-  --banner-image-opacity: 0.92;
 
   /* Typography System (Strict Inter Font & Enterprise Scale) */
   --font-family-base: var(--font-sans);
@@ -198,7 +196,7 @@
   --color-error-dark: #DC2626;
   --color-error-light: #FEF2F2;
   --color-info: #3B82F6;
-  --color-info-dark: #AA5E7A;
+  --color-info-dark: #2563EB;
   --color-info-light: #EFF6FF;
 
   /* Shadows */
@@ -324,14 +322,18 @@ textarea::placeholder {
 /* ---------------------------------------------------------
    6. TEXT & LINKS
    --------------------------------------------------------- */
-:where(p) {
-  margin: 0;
-  font-size: 15px;
-  line-height: 24px;
-}
+/* Defaults only, in the base layer like the headings: outside a layer they beat every Tailwind utility
+   (text-xs, text-sm, leading-*), so a <p class="text-xs"> rendered at 15px, larger than its heading. */
+@layer base {
+  :where(p) {
+    margin: 0;
+    font-size: 15px;
+    line-height: 24px;
+  }
 
-:where(small) {
-  font-size: var(--font-size-small, 11.5px);
+  :where(small) {
+    font-size: var(--font-size-small, 11.5px);
+  }
 }
 
 .form-error-text {
@@ -372,7 +374,7 @@ textarea::placeholder {
    Sidebar Navigation Overrides
    Guarantees pure white / crisp readable text & icons for
    inactive navigation items on the burgundy gradient background,
-   and light peach (#F8EDF1) with burgundy (#7C0E44) for active item.
+   and light peach (#FCE7F3) with burgundy (#7C0E44) for active item.
    --------------------------------------------------------- */
 app-sidebar aside nav a {
   color: rgba(255, 255, 255, 0.95) !important;
@@ -389,13 +391,13 @@ app-sidebar aside nav a span {
 }
 
 app-sidebar aside nav a.active-link {
-  background: linear-gradient(90deg, #7C0E44 0%, #7C0E44 100%) !important;
-  color: #FFFFFF !important;
+  background: #F2DACE !important;
+  color: #7C0E44 !important;
 }
 
 app-sidebar aside nav a.active-link app-icon,
 app-sidebar aside nav a.active-link span {
-  color: #FFFFFF !important;
+  color: #7C0E44 !important;
 }
 
 /* Language Segmented Toggle in Header */
@@ -456,42 +458,42 @@ app-sidebar aside nav a.active-link span {
       color var(--transition-fast);
   }
 
-  /* Primary action: vibrant magenta-pink gradient, white text. */
+  /* Primary action: Burgundy (#7C0E44) with white text. */
   .btn-primary {
     color: #FFFFFF !important;
-    background: linear-gradient(135deg, #7C0E44 0%, #7C0E44 100%);
+    background: #7C0E44;
     background-color: #7C0E44;
     border-color: #7C0E44;
-    box-shadow: 0 2px 6px rgba(225, 29, 116, 0.22);
+    box-shadow: 0 2px 6px rgba(124, 14, 68, 0.22);
   }
 
   .btn-primary:hover {
-    background: linear-gradient(135deg, #7C0E44 0%, #520A2E 100%);
+    background: #520A2E;
     background-color: #520A2E;
     border-color: #520A2E;
   }
 
   .btn-secondary {
     color: #FFFFFF !important;
+    background-color: #AA5E7A;
+    border-color: #AA5E7A;
+  }
+
+  .btn-secondary:hover {
     background-color: #7C0E44;
     border-color: #7C0E44;
   }
 
-  .btn-secondary:hover {
-    background-color: #520A2E;
-    border-color: #520A2E;
-  }
-
-  /* Secondary action next to a primary one: white with a crisp cool border (Back, View, Cancel, Close). */
+  /* Outline action: white background, dusty rose border, burgundy text. */
   .btn-outline {
     color: #7C0E44;
     background-color: #FFFFFF;
-    border-color: #CBD5E1;
-    box-shadow: 0 1px 2px rgba(11, 61, 145, 0.05);
+    border-color: #AA5E7A;
+    box-shadow: 0 1px 2px rgba(124, 14, 68, 0.05);
   }
 
   .btn-outline:hover {
-    background-color: #F8EDF1;
+    background-color: #FCF0F2;
     border-color: #7C0E44;
     color: #520A2E;
   }
@@ -499,11 +501,11 @@ app-sidebar aside nav a.active-link span {
   .btn-reset {
     color: #7C0E44;
     background-color: #FFFFFF;
-    border-color: #CBD5E1;
+    border-color: #EADCE2;
   }
 
   .btn-reset:hover {
-    background-color: #F8EDF1;
+    background-color: #FCF0F2;
     border-color: #7C0E44;
   }
 
@@ -649,7 +651,7 @@ app-sidebar aside nav a.active-link span {
     width: 100%;
     height: var(--height-input);
     padding: 0 var(--space-3);
-    border: 1px solid var(--color-field-border, #CBD5E1);
+    border: 1px solid var(--color-field-border, #E5D6DE);
     border-radius: var(--radius-control);
     outline: none;
     background-color: var(--color-surface, #FFFFFF);
@@ -666,8 +668,8 @@ app-sidebar aside nav a.active-link span {
   }
 
   .form-control:focus {
-    border-color: #7C0E44;
-    box-shadow: 0 0 0 2px rgba(170, 94, 122, 0.2);
+    border-color: #AA5E7A;
+    box-shadow: 0 0 0 2px rgba(170, 94, 122, 0.18);
     outline: none !important;
   }
 
@@ -702,7 +704,7 @@ app-sidebar aside nav a.active-link span {
 
   .form-control.is-edited:not(.is-invalid) {
     border-color: #2459B3;
-    background-color: #FCF8FA;
+    background-color: #F4F8FF;
     box-shadow: 0 0 0 2px rgba(36, 89, 179, 0.14);
   }
 
@@ -831,7 +833,7 @@ table.table {
 table.table th {
   height: 48px;
   padding: 0 var(--space-3);
-  background-color: #F8EDF1;
+  background-color: #FCF0F2;
   color: #7C0E44;
   border-bottom: 1px solid var(--color-border, #E2E8F0);
   font-size: 13.5px;
@@ -1448,12 +1450,12 @@ pre {
   background-image: var(--asset-workspace-waves);
   background-repeat: no-repeat;
   background-position: center bottom;
-  background-size: 100% 200px;
+  background-size: 100% 150px;
 }
 
 @media (max-width: 768px) {
   .main-workspace {
-    background-size: 100% 120px;
+    background-size: 100% 100px;
   }
 }
 
@@ -1499,15 +1501,17 @@ pre {
 }
 
 .sidebar-decoration {
-  position: relative;
-  flex-shrink: 0;
-  height: 76px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 84px;
   width: 100%;
   background-image: var(--asset-sidebar-fort);
   background-repeat: no-repeat;
   background-position: center bottom;
-  background-size: 100% auto;
-  opacity: 0.65;
+  background-size: contain;
+  opacity: 0.6;
   pointer-events: none;
   user-select: none;
   overflow: hidden;
@@ -1516,13 +1520,47 @@ pre {
 
 @media (max-height: 720px) {
   .sidebar-decoration {
-    height: 64px;
+    height: 72px;
+  }
+
+  .sidebar-navigation {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - 102px),
+      rgba(0, 0, 0, 0.45) calc(100% - 78px),
+      transparent calc(100% - 58px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - 102px),
+      rgba(0, 0, 0, 0.45) calc(100% - 78px),
+      transparent calc(100% - 58px),
+      transparent 100%
+    );
   }
 }
 
 @media (max-height: 600px), (max-width: 768px) {
   .sidebar-decoration {
     display: none;
+  }
+
+  .sidebar-navigation {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - 36px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - 36px),
+      transparent 100%
+    );
   }
 }
 
@@ -1551,28 +1589,16 @@ pre {
   box-shadow: 0 2px 6px rgba(124, 14, 68, 0.05);
 }
 
-/* Centralized Rajasthan Fort Panorama (automatically shown on every page header) */
+/* Fort panorama image removed from all page headers */
 .page-title-banner--panorama::before {
   content: none;
   display: none;
 }
 
-/* Subtle decorative accent line along bottom-right */
+/* Header banner wave SVG removed so the page title banner stays clean */
 .page-title-banner--panorama::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 55%;
-  background-image: var(--asset-banner-soft-waves);
-  background-repeat: no-repeat;
-  background-position: center bottom;
-  background-size: 100% 100%;
-  opacity: 0.25;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 1;
+  content: none;
+  display: none;
 }
 
 .page-banner-content {
@@ -1639,9 +1665,9 @@ pre {
   }
 
   .page-title-banner--panorama::before {
-  content: none;
-  display: none;
-}
+    width: 68%;
+    opacity: 0.85;
+  }
 }
 
 @media (max-width: 1024px) {
@@ -1655,9 +1681,9 @@ pre {
   }
 
   .page-title-banner--panorama::before {
-  content: none;
-  display: none;
-}
+    width: 60%;
+    opacity: 0.72;
+  }
 }
 
 @media (max-width: 768px) {
@@ -1673,12 +1699,12 @@ pre {
   }
 
   .page-title-banner--panorama::before {
-  content: none;
-  display: none;
-}
+    width: 52%;
+    opacity: 0.45;
+  }
 
   .page-title-banner--panorama::after {
-    height: 45%;
+    height: 60%;
   }
 
   .page-banner-accent {
@@ -1701,12 +1727,11 @@ pre {
   }
 
   .page-title-banner--panorama::before {
-  content: none;
-  display: none;
-}
+    display: none;
+  }
 
   .page-title-banner--panorama::after {
-    opacity: 0.35;
+    opacity: 0.75;
   }
 
   .page-banner-actions .btn:not(.btn-icon) {
@@ -1721,19 +1746,19 @@ pre {
    ========================================================= */
 :root {
   --loader-primary: var(--color-primary, #7C0E44);
-  --loader-secondary: var(--color-secondary, #7C0E44);
-  --loader-muted: var(--color-muted-rose, #AA5E7A);
-  --loader-accent: var(--color-light-peach, #F8EDF1);
+  --loader-secondary: var(--color-secondary, #AA5E7A);
+  --loader-muted: var(--color-muted-rose, #D49A9A);
+  --loader-accent: var(--color-light-peach, #F2DACE);
   --loader-surface: var(--color-background, #FFFFFF);
-  --loader-soft-surface: #F8FAFC;
-  --loader-track: #F8EDF1;
+  --loader-soft-surface: #FCF8FA;
+  --loader-track: #F6E7EA;
 }
 
 app-loader.loader-inverse {
   --loader-primary: #FFFFFF;
   --loader-secondary: rgba(255, 255, 255, 0.78);
   --loader-muted: rgba(255, 255, 255, 0.55);
-  --loader-accent: var(--color-light-peach, #F8EDF1);
+  --loader-accent: var(--color-light-peach, #FCE7F3);
   --loader-track: rgba(255, 255, 255, 0.25);
 }
 
@@ -2119,7 +2144,13 @@ app-loader.loader-inverse {
   }
 }
 
-
+/* app-table: the second column opens the record like the row's View (eye) button does (TableComponent.openRowView).
+   Styled only on rows that have a View button, so other tables keep plain text: navy at rest, underlined on hover.
+   Outside @layer on purpose, so the navy wins over a screen's text-colour class on the cell (e.g. text-slate-800). */
+/* app-table: pinned columns while the table scrolls sideways (TableComponent.pins): S. No. + the second column on the
+   left, the Action column on the right. They take the row's background (white, blush on hover, a screen's row colour),
+   draw their divider as a shadow (collapsed borders do not move with sticky cells), and add a soft shadow on the inner
+   edge while columns are scrolled under them. */
 .app-pin {
   position: sticky;
   z-index: 2;

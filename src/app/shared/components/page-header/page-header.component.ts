@@ -106,7 +106,7 @@ export interface BreadcrumbItem {
                   <button
                     type="button"
                     (mousedown)="selectSuggestion(item)"
-                    class="w-full text-left px-3.5 py-2.5 text-[12.5px] text-slate-800 hover:bg-[#F8EDF1] hover:text-[#7C0E44] transition-colors cursor-pointer whitespace-normal break-words leading-relaxed block"
+                    class="w-full text-left px-3.5 py-2.5 text-[12.5px] text-slate-800 hover:bg-[#FCF0F2] hover:text-[#7C0E44] transition-colors cursor-pointer whitespace-normal break-words leading-relaxed block"
                   >
                     {{ item }}
                   </button>

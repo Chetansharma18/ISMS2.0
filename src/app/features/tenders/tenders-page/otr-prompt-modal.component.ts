@@ -21,7 +21,7 @@ import { ActionModalComponent, IconComponent } from '../../../shared';
       (close)="dismiss.emit()"
     >
       <div class="flex flex-col items-center text-center pt-1 pb-2 space-y-3 font-sans">
-        <div class="w-12 h-12 rounded-full bg-[#F8EDF1] border border-[#EADCE2] flex items-center justify-center text-[#7C0E44]">
+        <div class="w-12 h-12 rounded-full bg-primary-light border border-[#E2E8F0] flex items-center justify-center text-[#7C0E44]">
           <app-icon name="clipboard-check" size="lg" [stroke]="2" />
         </div>
         <div class="space-y-1.5">

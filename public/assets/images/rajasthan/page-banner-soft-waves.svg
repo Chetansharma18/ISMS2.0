@@ -3,28 +3,36 @@
      preserveAspectRatio="none">
 
   <path
-    d="M0 95
-       C250 65 370 110 620 75
-       S1100 110 1600 50
-       L1600 120 H0 Z"
-    fill="#D49A9A"
-    opacity="0.22"/>
-
-  <path
-    d="M0 108
-       C230 65 440 115 710 90
-       S1200 45 1600 85
+    d="M0 90
+       C260 52 420 108 680 70
+       S1120 106 1600 36
        L1600 120 H0 Z"
     fill="#F2DACE"
-    opacity="0.35"/>
+    opacity="0.55"/>
 
   <path
-    d="M0 100
-       C300 70 500 120 810 88
-       S1290 110 1600 72"
+    d="M0 104
+       C240 62 460 114 740 84
+       S1220 42 1600 76
+       L1600 120 H0 Z"
+    fill="#D49A9A"
+    opacity="0.32"/>
+
+  <path
+    d="M0 112
+       C320 82 540 118 860 94
+       S1320 68 1600 92
+       L1600 120 H0 Z"
+    fill="#AA5E7A"
+    opacity="0.14"/>
+
+  <path
+    d="M0 98
+       C300 68 500 116 810 86
+       S1290 106 1600 68"
     stroke="#FFFFFF"
     stroke-width="1.5"
-    stroke-opacity="0.7"
+    stroke-opacity="0.8"
     fill="none"/>
 
 </svg>

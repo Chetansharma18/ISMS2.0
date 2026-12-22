@@ -213,11 +213,11 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, IconComponent],
   template: `
-    <div class="bg-white border border-[#EADCE2] rounded-[10px] overflow-hidden font-sans" style="box-shadow: 0 1px 3px rgba(37, 33, 42, 0.05);">
+    <div class="bg-white border border-[#EADCE2] rounded-[12px] overflow-hidden font-sans" style="box-shadow: 0 2px 6px rgba(124, 14, 68, 0.05);">
       
       <!-- Optional Search & Toolbar -->
       @if (searchable) {
-        <div class="p-3 bg-white border-b border-[#EADCE2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="p-3 bg-white border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="relative w-full sm:max-w-xs">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
               <app-icon name="search" [stroke]="2" />
@@ -241,7 +241,7 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
           <!-- Themed Table Header -->
           <thead>
             <tr class="bg-[#F6E7EC] text-[#7C0E44] text-[13.5px] font-semibold select-none border-b border-[#EADCE2]">
-              @for (col of columns; track col.key; let last = $last; let ci = $index) {
+              @for (col of columns; track col.key; let ci = $index; let last = $last) {
                 <th
                   class="h-12 px-3.5 select-none"
                   [style.min-width.px]="columnFit()[col.key]?.minWidth || null"
@@ -267,7 +267,7 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
                   >
                     <span [class.text-center]="(col.headerAlign || col.align) === 'center'" class="inline-block">{{ col.label }}</span>
                     @if (col.sortable && sortKey() === col.key) {
-                      <span class="text-[11px] text-brand shrink-0">
+                      <span class="text-[11px] text-[#7C0E44] shrink-0">
                         {{ sortAsc() ? '▲' : '▼' }}
                       </span>
                     }
@@ -306,7 +306,7 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
             } @else {
               @for (item of paginatedData(); track getTrackBy(item, $index); let idx = $index) {
                 <tr
-                  class="h-12 bg-white transition-colors duration-100 hover:bg-[#FAF2F5]"
+                  class="h-12 bg-white transition-colors duration-100 hover:bg-[#FCF8FA]"
                   [ngClass]="rowClass ? rowClass(item, idx) : ''"
                   (click)="rowClick.emit(item)"
                 >
@@ -321,7 +321,6 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
                       [ngClass]="[
                         col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left',
                         !last ? 'border-r border-[#EADCE2]' : '',
-                        columnFit()[col.key]?.nowrap ? 'whitespace-nowrap app-cell-oneline' : '',
                         getCellClass(col, item)
                       ]"
                     >
@@ -337,7 +336,7 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
                         </app-status-badge>
                       } @else if (col.key === '$index' || (col.type === 'number' && (col.key === '$index' || col.key === 'sNo' || col.key === 'sno'))) {
                         <!-- 3. Auto Sequential S. No. -->
-                        <span class="font-normal text-slate-700 whitespace-nowrap">{{ (currentPage() - 1) * pageSize + idx + 1 }}</span>
+                        <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-[#FCE7F3] text-[#520A2E] font-semibold text-xs whitespace-nowrap tabular-nums">{{ (currentPage() - 1) * pageSize + idx + 1 }}</span>
                       } @else if (col.type === 'link') {
                         <!-- 4. Direct Reusable Link -->
                         @if (col.link) {
@@ -452,9 +451,9 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
 
       <!-- Table Pagination Bar (shown only when entries exceed pageSize, i.e. > 10) -->
       @if (pagination && totalCount() > pageSize) {
-        <div class="px-4 py-2.5 bg-white border-t border-[#EADCE2] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#625663] select-none font-sans">
+        <div class="px-4 py-2.5 bg-white border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#475569] select-none font-sans">
           <span>
-            Showing <strong class="text-[#25212A] font-semibold">{{ (currentPage() - 1) * pageSize + 1 }}</strong> to <strong class="text-[#25212A] font-semibold">{{ Math.min(currentPage() * pageSize, totalCount()) }}</strong> of <strong class="text-[#25212A] font-semibold">{{ totalCount() }}</strong> {{ itemUnit }}
+            Showing <strong class="text-[#7C0E44] font-semibold">{{ (currentPage() - 1) * pageSize + 1 }}</strong> to <strong class="text-[#7C0E44] font-semibold">{{ Math.min(currentPage() * pageSize, totalCount()) }}</strong> of <strong class="text-[#0F172A] font-semibold">{{ totalCount() }}</strong> {{ itemUnit }}
           </span>
 
           <div class="flex items-center gap-1.5">
@@ -462,7 +461,7 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
               type="button"
               (click)="setPage(currentPage() - 1)"
               [disabled]="currentPage() === 1"
-              class="h-7.5 px-2.5 rounded-sm border border-[#EADCE2] bg-white text-[12px] text-[#25212A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FAF2F5] cursor-pointer"
+              class="h-7.5 px-2.5 rounded-md border border-[#E2E8F0] bg-white text-[12px] text-[#0F172A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FCF0F2] cursor-pointer"
             >
               Previous
             </button>
@@ -474,14 +473,14 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
                 <button
                   type="button"
                   (click)="setPage(+p)"
-                  class="min-w-7.5 h-7.5 px-1.5 rounded-sm flex items-center justify-center text-[12px] font-medium transition-colors cursor-pointer border"
-                  [class.bg-primary]="currentPage() === p"
+                  class="min-w-7.5 h-7.5 px-1.5 rounded-md flex items-center justify-center text-[12px] font-semibold transition-colors cursor-pointer border"
+                  [class.bg-[#7C0E44]]="currentPage() === p"
                   [class.text-white]="currentPage() === p"
-                  [class.border-primary]="currentPage() === p"
+                  [class.border-[#7C0E44]]="currentPage() === p"
                   [class.bg-white]="currentPage() !== p"
-                  [class.text-[#25212A]]="currentPage() !== p"
-                  [class.border-[#EADCE2]]="currentPage() !== p"
-                  [class.hover:bg-[#FAF2F5]]="currentPage() !== p"
+                  [class.text-[#0F172A]]="currentPage() !== p"
+                  [class.border-[#E2E8F0]]="currentPage() !== p"
+                  [class.hover:bg-[#FCF0F2]]="currentPage() !== p"
                 >
                   {{ p }}
                 </button>
@@ -492,7 +491,7 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
               type="button"
               (click)="setPage(currentPage() + 1)"
               [disabled]="currentPage() === totalPages()"
-              class="h-7.5 px-2.5 rounded-sm border border-[#EADCE2] bg-white text-[12px] text-[#25212A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FAF2F5] cursor-pointer"
+              class="h-7.5 px-2.5 rounded-md border border-[#E2E8F0] bg-white text-[12px] text-[#0F172A] font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none hover:bg-[#FCF0F2] cursor-pointer"
             >
               Next
             </button>
@@ -936,21 +935,21 @@ export class TableComponent {
 
   getActionBtnClass(act: TableAction): string {
     if (act.icon === 'view' || act.variant === 'ghost') {
-      return 'p-1 text-[#7C0E44] hover:bg-[#F8EDF1] rounded transition-colors cursor-pointer inline-flex items-center justify-center';
+      return 'p-1 text-[#7C0E44] hover:bg-[#FCF0F2] rounded transition-colors cursor-pointer inline-flex items-center justify-center';
     }
     const base = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer transition-colors shadow-2xs ';
     switch (act.variant) {
       case 'primary':
       case 'pdf-view':
-        return base + 'bg-[#7C0E44] hover:bg-[#5E0832] text-white';
+        return base + 'bg-[#7C0E44] hover:bg-[#520A2E] text-white';
       case 'secondary':
-        return base + 'bg-[#AA5E7A] hover:bg-[#8C4B64] text-white';
+        return base + 'bg-[#7C0E44] hover:bg-[#520A2E] text-white';
       case 'outline':
-        return base + 'border border-[#AA5E7A] text-[#7C0E44] bg-white hover:bg-[#F8EDF1]';
+        return base + 'border border-[#7C0E44] text-[#7C0E44] bg-white hover:bg-[#FCF0F2]';
       case 'danger':
         return base + 'bg-[#FCE8E8] text-[#C62828] hover:bg-[#F9C5C5] border border-[#F9C5C5]';
       default:
-        return base + 'bg-[#7C0E44] hover:bg-[#5E0832] text-white';
+        return base + 'bg-[#7C0E44] hover:bg-[#520A2E] text-white';
     }
   }
 }

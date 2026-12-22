@@ -68,7 +68,7 @@ function extractFileName(raw: unknown): string | undefined {
         <!-- Fixed Left Label -->
         <div class="flex items-center shrink-0 z-10 bg-[#520A2E] pr-2">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#3D0521] border border-[#7C0E44]/40 text-xs font-semibold tracking-wide text-white select-none">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#AA5E7A] shrink-0" aria-hidden="true"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#F2DACE] shrink-0" aria-hidden="true"></span>
             <span>Latest News</span>
           </span>
         </div>

@@ -211,6 +211,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           (pageChange)="loadPage($event)"
           itemUnit="permissions"
           [rowClass]="rowClass"
+          (rowClick)="canEdit() && openEdit($event)"
           emptyMessage="No permissions found. Change the filters or use Add Permission."
           [customTemplates]="{ table: tableTpl, access: accessTpl, menu: menuTpl, action: actionTpl }"
         />
@@ -245,7 +246,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
 
       <!-- Access ticks: each change is saved at once -->
       <ng-template #accessTpl let-row>
-        <div class="flex items-center gap-4 select-none py-1">
+        <div class="flex items-center gap-4 select-none py-1" (click)="$event.stopPropagation()">
           @for (opt of accessOptions; track opt.key) {
             <!-- null from the backend = the method does not exist for this table (e.g. Add / Edit on Audit Logs) -->
             @if (row[opt.key] !== null) {
@@ -293,12 +294,24 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       </ng-template>
 
       <ng-template #actionTpl let-row>
-        <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
+        <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap" (click)="$event.stopPropagation()">
           @if (canEdit()) {
+            <button
+              appButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              type="button"
+              [disabled]="saving()"
+              (click)="openEdit(row)"
+              title="Edit Permission"
+              aria-label="Edit Permission"
+            >
+              <app-icon name="edit" size="sm" />
+            </button>
             <div
               class="inline-flex items-center"
               [title]="row.status ? 'Status: Active (Click to deactivate)' : 'Status: Inactive (Click to activate)'"
-              (click)="$event.stopPropagation()"
             >
               <app-switch
                 [checked]="row.status"
@@ -806,7 +819,9 @@ export class PermissionMasterComponent {
   }
 
   toggleAccess(row: PermissionRow, key: AccessKey, event: Event): void {
+    if (!this.canEdit() || this.saving()) return;
     const checked = (event.target as HTMLInputElement).checked;
+    if (row[key] === checked) return;
     const next = { ...row, [key]: checked };
     if (!next.get && !next.post && !next.put) {
       (event.target as HTMLInputElement).checked = true;

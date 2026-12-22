@@ -4,6 +4,7 @@ import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
+import { environment } from '../../../../environments/environment';
 import { PermissionService } from '../../permissions/permission.service';
 import { AspirantPortalService } from '../../../features/aspirant/services/aspirant-portal.service';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
@@ -31,7 +32,6 @@ import {
   USER_MANAGEMENT_NAV
 } from './sidebar-nav.config';
 import { TableAccessService } from '../../permissions/table-access.service';
-import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-sidebar',
@@ -44,8 +44,8 @@ import { environment } from '../../../../environments/environment';
   template: `
     <!-- Premium Sidebar -->
     <aside
-      class="app-sidebar relative shrink-0 text-white border-r border-[#4A0626] h-full flex flex-col select-none overflow-hidden font-sans w-full md:w-57"
-      style="background: linear-gradient(180deg, #7C0E44 0%, #520A2E 100%);"
+      class="app-sidebar relative shrink-0 text-white border-r border-[#520A2E] h-full flex flex-col select-none overflow-hidden font-sans w-full md:w-57"
+      style="background: linear-gradient(180deg, #7C0E44 0%, #520A2E 60%, #3E0722 100%);"
       (click)="onNavClick($event)"
       aria-label="Portal Navigation Sidebar"
     >
@@ -73,7 +73,7 @@ import { environment } from '../../../../environments/environment';
       <!-- Independently Scrollable Navigation Region -->
       <div class="sidebar-navigation flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
         <!-- Navigation Links -->
-        <nav class="flex flex-col gap-1 px-2.5 pt-3 pb-4" aria-label="Main Navigation">
+        <nav class="flex flex-col gap-1 px-2.5 pt-3 pb-10 md:pb-28" aria-label="Main Navigation">
           @if (activeContextItem(); as contextItem) {
             <!-- Help & Support / legal pages: the sidebar shows only that page's link -->
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: contextItem }" />
@@ -87,14 +87,13 @@ import { environment } from '../../../../environments/environment';
                     [routerLink]="item.commands"
                     [queryParams]="item.query"
                     [title]="item.title"
-                    routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                    routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-semibold shadow-sm active-link"
                     #ownRla="routerLinkActive"
                     [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
-                    [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'"
                     class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
                   >
-                    <app-icon [name]="parentIcon" [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'" />
-                    <span class="tracking-tight truncate" [style.color]="ownRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ item.label }}</span>
+                    <app-icon [name]="parentIcon" [class.!text-[#7C0E44]]="ownRla.isActive" />
+                    <span class="tracking-tight truncate" [class.!text-[#7C0E44]]="ownRla.isActive">{{ item.label }}</span>
                   </a>
                 }
               } @else {
@@ -129,14 +128,13 @@ import { environment } from '../../../../environments/environment';
                         [routerLink]="item.commands"
                         [queryParams]="item.query"
                         [title]="item.title"
-                        routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                        routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-semibold shadow-sm active-link"
                         #permRla="routerLinkActive"
                         [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
-                        [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'"
                         class="px-2.5 py-1.5 rounded-md text-[12px] text-white/80 hover:bg-white/10 hover:text-white transition-colors flex items-center gap-2"
                       >
-                        <app-icon [name]="childIcon" size="sm" [stroke]="4" [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'" />
-                        <span class="truncate" [style.color]="permRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ item.label }}</span>
+                        <app-icon [name]="childIcon" size="sm" [stroke]="4" [class.!text-[#7C0E44]]="permRla.isActive" />
+                        <span class="truncate" [class.!text-[#7C0E44]]="permRla.isActive">{{ item.label }}</span>
                       </a>
                     }
                   </div>
@@ -160,6 +158,48 @@ import { environment } from '../../../../environments/environment';
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: grievanceNav }" />
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: messageSettingsNav }" />
             <ng-container *ngTemplateOutlet="navLink; context: { $implicit: profileNav }" />
+          } @else if (isAspirant()) {
+            @for (item of aspirantNav; track item.key) {
+              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isAspirantProfilePending() }" />
+            }
+          } @else if (isSuperAdmin()) {
+            <ng-container *ngTemplateOutlet="navLink; context: { $implicit: eoiConfigurationNav }" />
+
+            @for (item of adminToolNav; track item.link) {
+              <a
+                [routerLink]="item.link"
+                routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-semibold shadow-sm active-link"
+                #adminRla="routerLinkActive"
+                [routerLinkActiveOptions]="defaultMatch"
+                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+              >
+                <app-icon
+                  [name]="item.icon"
+                  [class.!text-[#7C0E44]]="adminRla.isActive"
+                  [class.text-white/80]="!adminRla.isActive"
+                  [class.group-hover:text-white]="!adminRla.isActive"
+                />
+                <span
+                  class="tracking-tight"
+                  [class.!text-[#7C0E44]]="adminRla.isActive"
+                >{{ item.label }}</span>
+              </a>
+            }
+
+            <ng-container *ngTemplateOutlet="navSection; context: { $implicit: masterSection }" />
+            <ng-container *ngTemplateOutlet="navSection; context: { $implicit: userManagementSection }" />
+          } @else if (isDeptAdmin()) {
+            @for (item of deptAdminNav; track item.key) {
+              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }" />
+            }
+          } @else if (isExistingUser()) {
+            @for (item of existingUserNav; track item.key) {
+              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isProfilePending() }" />
+            }
+          } @else {
+            @for (item of newUserNav; track item.key) {
+              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item, pending: item.key === 'profile' && isProfilePending() }" />
+            }
           }
         </nav>
       </div>
@@ -197,10 +237,9 @@ import { environment } from '../../../../environments/environment';
           [routerLink]="item.link"
           [class.!bg-[#F2DACE]]="isActive(item.key)"
           [class.!text-[#7C0E44]]="isActive(item.key)"
-          [class.font-bold]="isActive(item.key)"
-          [class.shadow-xs]="isActive(item.key)"
+          [class.font-semibold]="isActive(item.key)"
+          [class.shadow-sm]="isActive(item.key)"
           [class.active-link]="isActive(item.key)"
-          [style.color]="isActive(item.key) ? '#7C0E44' : '#FFFFFF'"
           class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
         >
           <div class="flex items-center gap-2.5 min-w-0">
@@ -211,13 +250,11 @@ import { environment } from '../../../../environments/environment';
               [class.!text-[#7C0E44]]="isActive(item.key)"
               [class.text-white/80]="!isActive(item.key)"
               [class.group-hover:text-white]="!isActive(item.key)"
-              [style.color]="isActive(item.key) ? '#7C0E44' : '#FFFFFF'"
             />
             <span
               class="tracking-tight min-w-0"
               [class.font-medium]="item.bold"
               [class.!text-[#7C0E44]]="isActive(item.key)"
-              [style.color]="isActive(item.key) ? '#7C0E44' : '#FFFFFF'"
             >{{ item.label }}</span>
           </div>
           @if (pending) {
@@ -270,14 +307,13 @@ import { environment } from '../../../../environments/environment';
               <a
                 [routerLink]="sub.link"
                 [queryParams]="sub.query"
-                routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-bold shadow-xs active-link"
+                routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-semibold shadow-sm active-link"
                 #subRla="routerLinkActive"
                 [routerLinkActiveOptions]="sub.query ? exactMatch : defaultMatch"
-                [style.color]="subRla.isActive ? '#7C0E44' : '#FFFFFF'"
                 class="px-2.5 py-1.5 rounded-md text-[12px] text-white/80 hover:bg-white/10 hover:text-white transition-colors flex items-center gap-2"
               >
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" [ngClass]="subRla.isActive ? 'bg-[#7C0E44]' : 'bg-white/50'"></span>
-                <span class="truncate" [class.!text-[#7C0E44]]="subRla.isActive" [style.color]="subRla.isActive ? '#7C0E44' : '#FFFFFF'">{{ sub.label }}</span>
+                <span class="truncate" [class.!text-[#7C0E44]]="subRla.isActive">{{ sub.label }}</span>
               </a>
             }
           </div>
@@ -297,60 +333,85 @@ export class SidebarComponent {
 
   // ---- Permission-driven navigation (real sign-in) ----
   private readonly tableAccess = inject(TableAccessService);
-  /** The sidebar shows only what GET /auth/permissions allows. */
+  /** With real (RajSSO) sign-in the sidebar shows only what GET /auth/permissions allows. */
   readonly permissionDriven = computed(() => !!this.currentUser());
   readonly navGroups = computed(() => {
     const groups = this.tableAccess.navGroups();
-    if (environment.production) return groups;
-    let nextGroups = groups;
+    const user = this.currentUser();
+    const isSuperAdmin =
+      user?.role === 'super_admin' ||
+      /super\s*admin/i.test(user?.subLabel ?? '');
+    if (environment.production || !isSuperAdmin) return groups;
 
-    const alreadyHas = nextGroups.some(g => g.items.some(i => i.route === '/admin/master/payment-master'));
-    const canPreviewMaster =
-      this.tableAccess.can('SchemeMasters', 'GET') ||
-      this.tableAccess.can('Roles', 'GET') ||
-      this.tableAccess.can('Users', 'GET') ||
-      this.tableAccess.can('EoiNotices', 'GET');
-    if (!alreadyHas && canPreviewMaster) {
-      const previewItem = {
-        key: 'PaymentPolicies',
-        label: 'Payment Master',
-        route: '/admin/master/payment-master',
-        commands: ['/admin/master/payment-master'],
-        query: undefined as Record<string, string> | undefined,
-        title: 'Payment Master (Preview)',
-        icon: 'document' as const,
-        tableNames: ['PaymentPolicies']
-      };
-      const masterIdx = nextGroups.findIndex(g => /master/i.test(g.label));
-      nextGroups = masterIdx >= 0
-        ? nextGroups.map((g, idx) => (idx === masterIdx ? { ...g, items: [...g.items, previewItem] } : g))
-        : [...nextGroups, { id: null, label: 'Master', standalone: false, items: [previewItem] }];
-    }
+    const demoGroup = {
+      id: null,
+      label: 'Payment Module (Demo)',
+      standalone: false,
+      items: [
+        {
+          key: 'PaymentDemoMaster',
+          label: 'Payment Master',
+          route: '/admin/master/payment-master',
+          query: undefined as Record<string, string> | undefined,
+          title: 'Super Admin — Payment Master (Demo)',
+          icon: 'document' as const,
+          commands: ['/admin/master/payment-master'],
+          tableNames: ['PaymentPolicies']
+        },
+        {
+          key: 'PaymentDemoPolicyEditor',
+          label: 'Create Payment Policy',
+          route: '/admin/master/payment-master/new',
+          query: undefined as Record<string, string> | undefined,
+          title: 'Super Admin — 4-Step Policy Editor (Demo)',
+          icon: 'edit' as const,
+          commands: ['/admin/master/payment-master/new'],
+          tableNames: ['PaymentPolicies']
+        },
+        {
+          key: 'PaymentDemoTpClaim',
+          label: 'TP Claim Workflow',
+          route: '/batches/BATCH-SAM-2026-041/claims/new',
+          query: undefined as Record<string, string> | undefined,
+          title: 'TP — Claim Preparation & Submission (Demo)',
+          icon: 'upload' as const,
+          commands: ['/batches/BATCH-SAM-2026-041/claims/new'],
+          tableNames: ['PaymentTransactions']
+        },
+        {
+          key: 'PaymentDemoAuditorQueue',
+          label: 'Claim Verification Queue',
+          route: '/payments/claim-verification',
+          query: undefined as Record<string, string> | undefined,
+          title: 'Auditor — Claim Verification Queue (Demo)',
+          icon: 'check' as const,
+          commands: ['/payments/claim-verification'],
+          tableNames: ['PaymentTransactions']
+        },
+        {
+          key: 'PaymentDemoAuditorWorkspace',
+          label: 'Claim Review Workspace',
+          route: '/payments/claim-verification/CLM-SAM-1001',
+          query: undefined as Record<string, string> | undefined,
+          title: 'Auditor — Claim Verification Workspace (Demo)',
+          icon: 'eye' as const,
+          commands: ['/payments/claim-verification/CLM-SAM-1001'],
+          tableNames: ['PaymentTransactions']
+        },
+        {
+          key: 'PaymentDemoFinance',
+          label: 'Finance Settlement & History',
+          route: '/payment-history',
+          query: undefined as Record<string, string> | undefined,
+          title: 'Finance — Settlement & Payment History (Demo)',
+          icon: 'currency-rupee' as const,
+          commands: ['/payment-history'],
+          tableNames: ['PaymentTransactions']
+        }
+      ]
+    };
 
-    const hasClaimVerification = nextGroups.some(g => g.items.some(i => i.route === '/payments/claim-verification'));
-    const canPreviewVerification =
-      this.tableAccess.can('PaymentTransactions', 'GET') ||
-      this.tableAccess.can('SchemeMasters', 'GET') ||
-      this.tableAccess.can('BatchApprovals', 'GET') ||
-      this.tableAccess.can('EoiNotices', 'GET');
-    if (!hasClaimVerification && canPreviewVerification) {
-      const verificationItem = {
-        key: 'ClaimVerification',
-        label: 'Claim Verification',
-        route: '/payments/claim-verification',
-        commands: ['/payments/claim-verification'],
-        query: undefined as Record<string, string> | undefined,
-        title: 'Claim Verification (Preview)',
-        icon: 'check' as const,
-        tableNames: ['PaymentTransactions']
-      };
-      const paymentsIdx = nextGroups.findIndex(g => /payment/i.test(g.label));
-      nextGroups = paymentsIdx >= 0
-        ? nextGroups.map((g, idx) => (idx === paymentsIdx ? { ...g, items: [...g.items, verificationItem] } : g))
-        : [...nextGroups, { id: null, label: 'Payments', standalone: false, items: [verificationItem] }];
-    }
-
-    return nextGroups;
+    return [...groups, demoGroup];
   });
   readonly permissionsLoading = this.tableAccess.loading;
   readonly permissionsFailed = this.tableAccess.failed;

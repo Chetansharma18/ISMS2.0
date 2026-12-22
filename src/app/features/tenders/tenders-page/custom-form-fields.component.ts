@@ -174,7 +174,7 @@ import { publishValueError } from './publish-fields.util';
 
               <!-- Publish Details: the value applicants are shown -->
               @if (isInfo()) {
-                <div class="p-2.5 rounded-md bg-[#F8EDF1]/50 border border-[#EADCE2] space-y-1">
+                <div class="p-2.5 rounded-md bg-[#FCF0F2]/50 border border-[#E2E8F0] space-y-1">
                   <label class="block text-xs font-semibold text-slate-700">
                     Value shown to applicants{{ field.mandatory ? '*' : '' }}
                   </label>

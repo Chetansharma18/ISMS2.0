@@ -274,7 +274,7 @@ export class ProfilePageComponent {
           this.otrRecords.set(records);
           generate();
         },
-        error: () => {}
+        error: () => { }
       });
   }
 
@@ -297,7 +297,7 @@ export class ProfilePageComponent {
     this.otr
       .openDocumentInNewTab(field.documentType, doc?.fileName)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => {} });
+      .subscribe({ error: () => { } });
   }
 
   onAspirantProfileSaved(): void {

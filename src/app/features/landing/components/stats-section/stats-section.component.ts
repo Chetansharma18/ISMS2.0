@@ -98,8 +98,8 @@ export class StatsSectionComponent {
       count: '₹248.5 Cr',
       label: 'Direct Scheme Benefits Disbursed',
       description: 'Aadhaar-linked DBT payouts to training partners and youth stipends.',
-      badge: 'bg-[#F8EDF1] text-[#7C0E44]',
-      iconBg: 'bg-[#F8EDF1]',
+      badge: 'bg-[#FCF0F2] text-[#7C0E44]',
+      iconBg: 'bg-[#FCF0F2]',
       iconColor: 'text-[#7C0E44]'
     }
   ];

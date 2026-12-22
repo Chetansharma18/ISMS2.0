@@ -59,7 +59,7 @@ export function isValidExternalPortalUrl(rawUrl: string | undefined): boolean {
           >
             Aspirant Registration
           </h2>
-          <div class="w-10 h-[3px] bg-[#D66B20] rounded-xs mt-2" aria-hidden="true"></div>
+          <div class="w-10 h-[3px] bg-[#7C0E44] rounded-xs mt-2" aria-hidden="true"></div>
         </div>
 
         <!-- Two-Column Visual Layout: Photo Left, Minimal Info Right -->
@@ -209,9 +209,9 @@ export function isValidExternalPortalUrl(rawUrl: string | undefined): boolean {
 
     .aspirant-section__notice {
       padding: 14px 16px;
-      border: 1px solid #E3D9C5;
+      border: 1px solid #E2E8F0;
       border-radius: 6px;
-      background: #FAF7F0;
+      background: #FCF0F2;
     }
 
     .aspirant-section__services {

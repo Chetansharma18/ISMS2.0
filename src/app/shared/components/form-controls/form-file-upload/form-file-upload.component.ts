@@ -71,7 +71,7 @@ import { LoaderComponent } from '../../loader/loader.component';
             class="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] transition-colors cursor-pointer shadow-2xs group"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8.5 h-8.5 rounded-md bg-[#F8FAFC] flex items-center justify-center text-[#625663] group-hover:text-[#7C0E44] group-hover:bg-[#F8EDF1] transition-colors shrink-0">
+              <div class="w-8.5 h-8.5 rounded-md bg-[#F8FAFC] flex items-center justify-center text-[#625663] group-hover:text-[#7C0E44] group-hover:bg-[#FCF0F2] transition-colors shrink-0">
                 <app-icon name="document" size="sm" [stroke]="2" />
               </div>
               <div class="min-w-0 text-left">

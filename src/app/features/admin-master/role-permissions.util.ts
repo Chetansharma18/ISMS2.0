@@ -1,6 +1,11 @@
 import type { RoleTablePermission, UserRoleMasterItem } from '../../core/models/admin-masters.model';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
 
+export interface FilterChoice {
+  value: string;
+  label: string;
+}
+
 /** One row of the Role Permissions table: a role's grant on one backend table. */
 export interface PermissionRow extends RoleTablePermission {
   /** Unique row key: `${roleId}/${tableName}`. */

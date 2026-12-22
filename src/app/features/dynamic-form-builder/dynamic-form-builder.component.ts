@@ -68,7 +68,7 @@ interface FormRow extends FormManagerForm {
   selector: 'app-dynamic-form-builder',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SkeletonComponent, 
+  imports: [SkeletonComponent,
     CommonModule,
     FormsModule,
     PageHeaderComponent,
@@ -641,19 +641,19 @@ export class DynamicFormBuilderComponent {
     const schema = toSchema(form);
     const request = form.id
       ? this.api.update(form.id, {
-          title: form.title.trim(),
-          moduleName: form.moduleName,
-          description: form.description.trim(),
-          newSchema: schema,
-          changelog: form.changelog.trim() || null
-        })
+        title: form.title.trim(),
+        moduleName: form.moduleName,
+        description: form.description.trim(),
+        newSchema: schema,
+        changelog: form.changelog.trim() || null
+      })
       : this.api.create({
-          formKey: form.formKey.trim(),
-          title: form.title.trim(),
-          moduleName: form.moduleName,
-          description: form.description.trim() || null,
-          schema
-        });
+        formKey: form.formKey.trim(),
+        title: form.title.trim(),
+        moduleName: form.moduleName,
+        description: form.description.trim() || null,
+        schema
+      });
 
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: saved => {

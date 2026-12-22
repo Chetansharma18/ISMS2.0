@@ -148,8 +148,8 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
                 <app-icon name="shield-check" size="md" [stroke]="2" />
               </div>
               <div class="min-w-0">
-                <p class="m-0 text-[13px] font-semibold text-[#7C0E44]">Security Verification</p>
-                <p class="m-0 text-xs text-slate-600">
+                <p class="text-[13px] font-semibold text-[#7C0E44]">Security Verification</p>
+                <p class="text-xs text-slate-600">
                   Verify your identity to access the ISMS 2.0 portal.
                 </p>
               </div>

@@ -36,7 +36,7 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
           <h2 id="mobile-app-heading" class="mobile-app-section__heading font-sans">
             ISMS <span class="text-[#D66B20]">2.0</span> Mobile Application
           </h2>
-          <div class="w-10 h-[3px] bg-[#D66B20] rounded-xs mt-2" aria-hidden="true"></div>
+          <div class="w-10 h-[3px] bg-[#7C0E44] rounded-xs mt-2" aria-hidden="true"></div>
         </div>
 
         <!-- Two-Column Layout (Desktop) / Logical Reading Order (Mobile) -->
@@ -142,7 +142,7 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
       --heritage-overlay-opacity: 0.60;
       position: relative;
       isolation: isolate;
-      background-color: #F8F6F2;
+      background-color: #F8FAFC;
       background-image:
         linear-gradient(
           rgba(255, 255, 255, var(--heritage-overlay-opacity)),
@@ -237,9 +237,9 @@ export const MOBILE_APP_SERVICES: MobileAppServiceItem[] = [
       align-items: flex-start;
       gap: 10px;
       padding: 12px 14px;
-      border: 1px solid #E3D9C5;
+      border: 1px solid #E2E8F0;
       border-radius: 6px;
-      background: #FAF7F0;
+      background: #FCF0F2;
     }
 
     @media (max-width: 1024px) {

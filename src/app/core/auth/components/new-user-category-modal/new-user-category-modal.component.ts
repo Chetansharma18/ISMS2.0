@@ -43,7 +43,7 @@ export type NewUserCategory = 'student' | 'citizen';
               (click)="selectCategory('student')"
               class="group relative rounded-xl border-2 p-4 sm:p-4.5 transition-all cursor-pointer select-none"
               [class.border-[#7C0E44]]="selectedCategory() === 'student'"
-              [class.bg-[#F8EDF1]]="selectedCategory() === 'student'"
+              [class.bg-[#FCF0F2]]="selectedCategory() === 'student'"
               [class.ring-2]="selectedCategory() === 'student'"
               [class.ring-[#7C0E44]/15]="selectedCategory() === 'student'"
               [class.border-slate-200]="selectedCategory() !== 'student'"
@@ -67,7 +67,7 @@ export type NewUserCategory = 'student' | 'citizen';
                 </div>
 
                 <!-- Icon -->
-                <div class="w-10 h-10 rounded-lg bg-[#F8EDF1] text-[#7C0E44] flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-lg bg-[#FCF0F2] text-[#7C0E44] flex items-center justify-center shrink-0">
                   <app-icon name="academic-cap" size="lg" [stroke]="2" />
                 </div>
 
@@ -95,7 +95,7 @@ export type NewUserCategory = 'student' | 'citizen';
               (click)="selectCategory('citizen')"
               class="group relative rounded-xl border-2 p-4 sm:p-4.5 transition-all cursor-pointer select-none"
               [class.border-navy]="selectedCategory() === 'citizen'"
-              [class.bg-[#F8EDF1]]="selectedCategory() === 'citizen'"
+              [class.bg-[#FCF0F2]]="selectedCategory() === 'citizen'"
               [class.ring-2]="selectedCategory() === 'citizen'"
               [class.ring-navy/15]="selectedCategory() === 'citizen'"
               [class.border-slate-200]="selectedCategory() !== 'citizen'"

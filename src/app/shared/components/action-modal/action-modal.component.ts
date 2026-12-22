@@ -41,7 +41,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
         (click)="onBackdropClick($event)"
       >
         <div
-          class="w-full bg-white rounded-xl border border-[#EADCE2] relative font-sans my-auto flex flex-col"
+          class="w-full bg-white rounded-xl border border-[#E2E8F0] relative font-sans my-auto flex flex-col"
           [class.overflow-visible]="!scrollable"
           [class.overflow-hidden]="scrollable"
           [class.max-h-[82vh]]="scrollable"
@@ -96,7 +96,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
             @if (primaryLabel || cancelLabel) {
               <div class="mt-auto shrink-0">
                 @if (showFooterDivider) {
-                  <div class="mt-6 mb-5 border-t border-[#EADCE2]"></div>
+                  <div class="mt-6 mb-5 border-t border-[#E2E8F0]"></div>
                 }
 
                 <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3" [class.mt-5]="!showFooterDivider" [class.sm:flex-row-reverse]="!cancelLabel">
@@ -104,7 +104,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                     <button
                       type="button"
                       (click)="secondaryLabel ? onSecondaryAction() : onClose()"
-                      class="w-full sm:flex-1 py-2.5 px-4 rounded-lg border border-[#AA5E7A] text-[#7C0E44] text-sm font-medium hover:bg-[#F8EDF1] transition-colors cursor-pointer"
+                      class="w-full sm:flex-1 py-2.5 px-4 rounded-lg border border-[#7C0E44] text-[#7C0E44] text-sm font-medium hover:bg-[#FCF0F2] transition-colors cursor-pointer"
                     >
                       {{ cancelLabel }}
                     </button>

@@ -23,7 +23,7 @@ import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
 
       <!-- Restrained contrast overlay for readable government typography -->
       <div
-        class="absolute inset-0 bg-gradient-to-r from-[#051E54]/80 via-[#520A2E]/55 to-[#7C0E44]/25 pointer-events-none"
+        class="absolute inset-0 bg-gradient-to-r from-[#520A2E]/80 via-[#520A2E]/55 to-[#7C0E44]/25 pointer-events-none"
         aria-hidden="true"
       ></div>
 

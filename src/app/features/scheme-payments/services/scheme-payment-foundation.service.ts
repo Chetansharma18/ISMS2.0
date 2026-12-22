@@ -9,6 +9,8 @@ import {
   ClaimRevisionSnapshot,
   ClaimSettlementLineAllocation,
   DeductionCategory,
+  MappedFinancialComponentRow,
+  MappedSchemeDetails,
   PaymentClaimRequest,
   PaymentClaimLine,
   PenaltyCalculationBase,
@@ -31,7 +33,9 @@ const TP_CLAIM_DRAFTS = 'isms_tp_payment_claim_drafts';
 @Injectable({ providedIn: 'root' })
 export class SchemePaymentFoundationService {
   private readonly storage = inject(StorageService);
-  readonly isPreviewMode = computed<boolean>(() => !environment.production);
+  readonly isPreviewMode = computed<boolean>(
+    () => !environment.production
+  );
 
   readonly scenarios = signal<readonly SchemePaymentPreviewScenario[]>(
     !environment.production ? SCHEME_PAYMENT_PREVIEW_SCENARIOS : []
@@ -61,6 +65,155 @@ export class SchemePaymentFoundationService {
 
   getPolicyById(policyVersionId: string): SchemePaymentPolicyVersion | undefined {
     return this.policies().find(p => p.policyVersionId === policyVersionId);
+  }
+
+  /**
+   * Resolves read-only scheme category, beneficiary groups, and financial component mappings
+   * from verified scheme/IPA configuration. Never falls back to invented rates (e.g. ₹45/hr)
+   * and never turns missing mappings into ₹0.
+   */
+  getMappedSchemeDetails(schemeId: string, previewScenarioId?: string | null): MappedSchemeDetails | null {
+    if (!schemeId) return null;
+    const scenario = previewScenarioId
+      ? this.scenarios().find(s => s.scenarioId === previewScenarioId)
+      : this.scenarios().find(s => s.policy.schemeId === schemeId);
+    const refPolicy = this.policies().find(p => p.schemeId === schemeId);
+    if (!refPolicy) return null;
+
+    const code = refPolicy.schemeCode.toUpperCase();
+    const assignment = scenario?.policy.schemeId === schemeId ? scenario.assignment : undefined;
+    const sanctionReference = assignment?.sanctionReference ?? null;
+
+    if (code === 'SAMARTH') {
+      const components: MappedFinancialComponentRow[] = [
+        {
+          component: 'Training Cost',
+          state: 'RESOLVED_FROM_IPA',
+          rateOrCap: null,
+          unit: 'per trainee-hour',
+          source: 'Resolved from the batch’s approved IPA'
+        },
+        {
+          component: 'Hostel / Boarding Cost',
+          state: 'NOT_APPLICABLE',
+          rateOrCap: null,
+          unit: 'per trainee-day',
+          source: 'Scheme Guidelines (Non-Residential)'
+        },
+        {
+          component: 'Toolkit Cost',
+          state: 'MAPPING_UNAVAILABLE',
+          rateOrCap: null,
+          unit: 'per trainee',
+          source: 'Scheme Component Mapping Pending'
+        },
+        {
+          component: 'Placement Incentive',
+          state: 'NOT_APPLICABLE',
+          rateOrCap: null,
+          unit: 'per placed candidate',
+          source: 'Scheme Guidelines'
+        }
+      ];
+      return {
+        schemeId: refPolicy.schemeId,
+        schemeCode: refPolicy.schemeCode,
+        schemeName: refPolicy.schemeName,
+        schemeCategory: refPolicy.schemeCategory,
+        beneficiaryGroups: refPolicy.eligibleCategories ?? ['SC/ST', 'Women', 'General (Youth)'],
+        payoutBasisLabel: 'Tranche % of IPA-approved training cost',
+        components,
+        hasCategorySpecificRates: false,
+        ipaReference: assignment ? `IPA-${assignment.batchId}` : null,
+        sanctionReference
+      };
+    }
+
+    if (code === 'NARI_SHAKTI') {
+      const components: MappedFinancialComponentRow[] = [
+        {
+          component: 'Training Cost (Category A)',
+          state: 'CATEGORY_RATE',
+          rateOrCap: 46.5,
+          unit: 'per trainee-hour',
+          source: 'Approved Scheme Category Norm',
+          applicability: 'Category A Trades'
+        },
+        {
+          component: 'Training Cost (Category B)',
+          state: 'CATEGORY_RATE',
+          rateOrCap: 42,
+          unit: 'per trainee-hour',
+          source: 'Approved Scheme Category Norm',
+          applicability: 'Category B Trades'
+        },
+        {
+          component: 'Hostel / Boarding Cost',
+          state: 'NOT_APPLICABLE',
+          rateOrCap: null,
+          unit: 'per trainee-day',
+          source: 'Scheme Guidelines (Non-Residential)',
+          applicability: 'All Categories'
+        },
+        {
+          component: 'Toolkit Cost',
+          state: 'SCHEME_RATE',
+          rateOrCap: 1500,
+          unit: 'per trainee',
+          source: 'Scheme Master Component Cap',
+          applicability: 'Eligible Certified Trainees'
+        }
+      ];
+      return {
+        schemeId: refPolicy.schemeId,
+        schemeCode: refPolicy.schemeCode,
+        schemeName: refPolicy.schemeName,
+        schemeCategory: refPolicy.schemeCategory,
+        beneficiaryGroups: refPolicy.eligibleCategories ?? ['Women', 'SHG Members'],
+        payoutBasisLabel: 'Category-wise approved rate & outcome milestones',
+        components,
+        hasCategorySpecificRates: true,
+        ipaReference: assignment ? `IPA-${assignment.batchId}` : null,
+        sanctionReference
+      };
+    }
+
+    // Other schemes (e.g. illustrative test scheme or unmapped backend scheme): never invent ₹45 or ₹0
+    const components: MappedFinancialComponentRow[] = [
+      {
+        component: 'Training Cost',
+        state: 'RESOLVED_FROM_IPA',
+        rateOrCap: null,
+        unit: 'per trainee-hour',
+        source: 'Resolved from the batch’s approved IPA'
+      },
+      {
+        component: 'Hostel / Boarding Cost',
+        state: 'MAPPING_UNAVAILABLE',
+        rateOrCap: null,
+        unit: 'per trainee-day',
+        source: 'Scheme Component Mapping Unavailable'
+      },
+      {
+        component: 'Toolkit Cost',
+        state: 'MAPPING_UNAVAILABLE',
+        rateOrCap: null,
+        unit: 'per trainee',
+        source: 'Scheme Component Mapping Unavailable'
+      }
+    ];
+    return {
+      schemeId: refPolicy.schemeId,
+      schemeCode: refPolicy.schemeCode,
+      schemeName: refPolicy.schemeName,
+      schemeCategory: refPolicy.schemeCategory,
+      beneficiaryGroups: refPolicy.eligibleCategories ?? [refPolicy.schemeCategory || 'General'],
+      payoutBasisLabel: 'Configured installment split on verified sanction',
+      components,
+      hasCategorySpecificRates: false,
+      ipaReference: assignment ? `IPA-${assignment.batchId}` : null,
+      sanctionReference
+    };
   }
 
   getBatchPayments(batchId: string, assignedVersionId?: string | null) {
@@ -295,10 +448,10 @@ export class SchemePaymentFoundationService {
     const lines = claim.lines.map(l =>
       l.claimLineId === claimLineId
         ? {
-            ...l,
-            deductionAmount: lineDeductionTotal,
-            netPayableAmount: Math.max(0, l.grossAmount - lineDeductionTotal)
-          }
+          ...l,
+          deductionAmount: lineDeductionTotal,
+          netPayableAmount: Math.max(0, l.grossAmount - lineDeductionTotal)
+        }
         : l
     );
 
@@ -372,6 +525,7 @@ export class SchemePaymentFoundationService {
     approvedLines: readonly PaymentClaimLine[];
     gross: number;
     previousReleasesCredited: number;
+    balanceBeforeDeduction: number;
     penalties: number;
     approvedNet: number;
     dependencyMessage: string;
@@ -383,8 +537,13 @@ export class SchemePaymentFoundationService {
     const sourceLines = approvedLines.length > 0 ? approvedLines : claim.lines;
     const gross = sourceLines.reduce((sum, l) => sum + l.grossAmount, 0);
     const previousReleasesCredited = claim.settlement.previousReleasesCredited ?? 0;
-    const penalties = sourceLines.reduce((sum, l) => sum + l.deductionAmount, 0);
-    const approvedNet = Math.max(0, gross - previousReleasesCredited - penalties);
+    const balanceBeforeDeduction = Math.max(0, gross - previousReleasesCredited);
+    const lineDeductions = sourceLines.reduce((sum, l) => sum + l.deductionAmount, 0);
+    const claimLevelDeductions = claim.deductions
+      .filter(d => !d.claimLineId)
+      .reduce((sum, d) => sum + d.amount, 0);
+    const penalties = lineDeductions + claimLevelDeductions;
+    const approvedNet = Math.max(0, balanceBeforeDeduction - penalties);
 
     const pendingPriorLine = claim.lines.find(
       l => l.lineStatus !== 'APPROVED' && approvedLines.some(a => a.sequence > l.sequence)
@@ -408,6 +567,7 @@ export class SchemePaymentFoundationService {
       approvedLines,
       gross,
       previousReleasesCredited,
+      balanceBeforeDeduction,
       penalties,
       approvedNet,
       dependencyMessage,
@@ -585,16 +745,20 @@ export class SchemePaymentFoundationService {
       revisions = [...revisions, snapshot];
     }
 
-    const submittedLines: PaymentClaimLine[] = claim.lines.map(line => ({
-      ...line,
-      lineStatus: 'PENDING',
-      netPayableAmount: Math.max(0, line.grossAmount - line.deductionAmount)
-    }));
+    const submittedLines: PaymentClaimLine[] = claim.lines.map(line => {
+      const priorLine = prior?.lines.find(l => l.claimLineId === line.claimLineId);
+      const keepApproved = isQueryResubmission && (line.lineStatus === 'APPROVED' || priorLine?.lineStatus === 'APPROVED');
+      return {
+        ...line,
+        lineStatus: keepApproved ? 'APPROVED' : 'PENDING',
+        netPayableAmount: Math.max(0, line.grossAmount - line.deductionAmount)
+      };
+    });
 
     const submitted: PaymentClaimRequest = {
       ...draftCopy,
       claimStatus: 'SUBMITTED',
-      submittedAt: now,
+      submittedAt: isQueryResubmission && prior?.submittedAt ? prior.submittedAt : now,
       lines: submittedLines,
       breakdown: calculateClaimBreakdown(submittedLines, claim.deductions),
       availableActions: ['VIEW_DOCUMENTS'],

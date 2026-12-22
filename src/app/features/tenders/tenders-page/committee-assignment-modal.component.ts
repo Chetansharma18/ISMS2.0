@@ -151,7 +151,7 @@ export interface CommitteeSavePayload {
                   @if (selectedApprover()) {
                     <span class="font-medium text-slate-800 text-[13px] truncate">{{ nameOf(selectedApprover()) }}</span>
                     @if (getAdmin(selectedApprover()); as adm) {
-                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#E2E8F0] shrink-0">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FCF0F2] text-[#7C0E44] border border-[#E2E8F0] shrink-0">
                         {{ adm.role }}
                       </span>
                     }
@@ -249,7 +249,7 @@ export interface CommitteeSavePayload {
                         </div>
                         <span
                           class="px-2 py-0.5 rounded text-[10.5px] font-medium shrink-0 ml-2 border"
-                          [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#F8EDF1] text-[#7C0E44] border-[#E2E8F0]' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                          [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#FCF0F2] text-[#7C0E44] border-[#E2E8F0]' : 'bg-slate-100 text-slate-600 border-slate-200'"
                         >
                           {{ adm.role }}
                         </span>
@@ -371,7 +371,7 @@ export interface CommitteeSavePayload {
                         </div>
                         <span
                           class="px-2 py-0.5 rounded text-[10.5px] font-medium shrink-0 ml-2 border"
-                          [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#F8EDF1] text-[#7C0E44] border-[#E2E8F0]' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                          [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#FCF0F2] text-[#7C0E44] border-[#E2E8F0]' : 'bg-slate-100 text-slate-600 border-slate-200'"
                         >
                           {{ adm.role }}
                         </span>
@@ -455,7 +455,7 @@ export interface CommitteeSavePayload {
               } @else {
                 <div class="flex flex-wrap gap-1.5 bg-slate-50/70 border border-slate-200 p-2.5 rounded-lg max-h-28 overflow-y-auto thin-scroll">
                   @for (ssoId of selectedAdminIds(); track ssoId) {
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F8EDF1] text-[#7C0E44] border border-[#E2E8F0]">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FCF0F2] text-[#7C0E44] border border-[#E2E8F0]">
                       <span>{{ nameOf(ssoId) }}</span>
                       <button
                         appButton

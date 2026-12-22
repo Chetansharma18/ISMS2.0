@@ -46,7 +46,7 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
   columns: COLUMNS,
   hasStatus: true,
   hideViewAction: true,
-  actionColumnWidth: 'w-44 min-w-[175px]',
+  actionColumnWidth: 'w-52 min-w-[205px]',
   modalWidthClass: 'max-w-[840px]',
   filters: [
     {
@@ -123,22 +123,6 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
 
         <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
 
-        <!-- Edit Button -->
-        <button
-          appButton
-          variant="ghost"
-          size="sm"
-          iconOnly
-          type="button"
-          (click)="$event.stopPropagation(); masterCrud?.openEditModal(item)"
-          title="Edit"
-          aria-label="Edit"
-        >
-          <app-icon name="edit" size="sm" />
-        </button>
-
-        <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
-
         <!-- Payment Rules Button -->
         <button
           appButton
@@ -151,6 +135,22 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
           aria-label="Payment Rules"
         >
           <app-icon name="document" size="sm" class="text-[#7C0E44]" />
+        </button>
+
+        <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
+
+        <!-- Edit Button -->
+        <button
+          appButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          type="button"
+          (click)="$event.stopPropagation(); masterCrud?.openEditModal(item)"
+          title="Edit"
+          aria-label="Edit"
+        >
+          <app-icon name="edit" size="sm" />
         </button>
 
         <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
@@ -197,7 +197,7 @@ export class SchemeMasterComponent {
           const names = activeNames(rows, 'categoryName').filter(n => n !== 'ALL' && n.toLowerCase() !== 'na');
           if (names.length > 0) schemeCategoryOptions.set(['ALL', ...names, 'na']);
         },
-        error: () => {}
+        error: () => { }
       });
   }
 
@@ -216,16 +216,17 @@ export class SchemeMasterComponent {
     this.cdr.markForCheck();
   }
 
+  openPaymentRules(item: SchemeMasterItem): void {
+    const schemeId = item.id ?? '';
+    this.router.navigate(['/admin/master/payment-master'], {
+      queryParams: schemeId ? { schemeId: String(schemeId) } : undefined
+    });
+  }
+
   closeRequirementsModal(): void {
     this.isReqModalOpen.set(false);
     this.selectedSchemeForReq.set(null);
     this.cdr.markForCheck();
-  }
-
-  openPaymentRules(item: SchemeMasterItem): void {
-    void this.router.navigate(['/admin/master/payment-master'], {
-      queryParams: { schemeId: item.id }
-    });
   }
 
 }

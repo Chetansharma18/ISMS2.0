@@ -76,10 +76,6 @@ const DEFAULT_PREVIEW_FIELDS: readonly BlacklistFormField[] = [
       [customTemplates]="{ organisation: orgTpl, blocked: blockedTpl, status: statusTpl, action: actionTpl }"
     >
       <div headerActions class="flex items-center gap-2">
-        <button appButton variant="outline" size="sm" type="button" [disabled]="loading()" (click)="loadRecords()">
-          <app-icon name="refresh" size="sm" />
-          <span>Refresh</span>
-        </button>
         @if (canCreate() && !isRevokeView()) {
           <button appButton variant="primary" size="sm" type="button" (click)="openAddModal()">
             <app-icon name="ban" size="sm" />

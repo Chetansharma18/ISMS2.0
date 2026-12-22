@@ -426,13 +426,14 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
                 <p class="text-xs text-slate-500 mt-1 mb-0">Add the documents applicants must upload for this EOI, from the ones linked to the scheme in Doc Master.</p>
               </div>
             </div>
-            @if (documentChoices().length > 0) {
+            @if (documentOptions().length > 0) {
               <app-dropdown
                 inputId="eoiAddDocument"
-                [options]="documentChoices()"
-                [(value)]="documentPick"
-                (valueChange)="addLinkedDocument($event)"
-                placeholder="+ Add Document (choose from the documents linked to this scheme)"
+                [multiple]="true"
+                [options]="documentOptions()"
+                [values]="selectedDocuments()"
+                (valuesChange)="onDocumentsSelected($event)"
+                placeholder="Select Supporting Documents (linked to this scheme)"
                 [searchable]="true"
                 class="block w-full"
               />
@@ -511,13 +512,14 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
                 <p class="text-xs text-slate-500 mt-1 mb-0">Add the annexure formats for this EOI, from the ones linked to the scheme in Annexure Master.</p>
               </div>
             </div>
-            @if (annexureChoices().length > 0) {
+            @if (annexureOptions().length > 0) {
               <app-dropdown
                 inputId="eoiAddAnnexure"
-                [options]="annexureChoices()"
-                [(value)]="annexurePick"
-                (valueChange)="addLinkedAnnexure($event)"
-                placeholder="+ Add Annexure (choose from the annexures linked to this scheme)"
+                [multiple]="true"
+                [options]="annexureOptions()"
+                [values]="selectedAnnexures()"
+                (valuesChange)="onAnnexuresSelected($event)"
+                placeholder="Select Annexures (linked to this scheme)"
                 [searchable]="true"
                 class="block w-full"
               />
@@ -699,24 +701,35 @@ export class ConfigureEoiFormComponent {
     const scheme = this.data()?.scheme;
     return scheme ? parseMasterEntriesByScheme(this.annexureMasterItems(), scheme, a => a.annexureName || a.annexures) : [];
   });
-  /** The "+ Add" dropdowns offer only what is linked and not added yet. */
-  readonly documentChoices = computed(() => notAdded(this.linkedDocuments(), this.data().documents ?? []));
-  readonly annexureChoices = computed(() => notAdded(this.linkedAnnexures(), this.data().annexures ?? []));
-  /** The "+ Add" dropdowns' value: cleared after each pick, so one item is added at a time. */
-  readonly documentPick = signal('');
-  readonly annexurePick = signal('');
+  /** Full selectable lists (linked master entries + any already-selected items) with checkboxes in the dropdown. */
+  readonly documentOptions = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    return Array.from(new Set([...this.linkedDocuments(), ...(this.data().documents ?? []).filter(Boolean)]));
+  });
+  readonly annexureOptions = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    return Array.from(new Set([...this.linkedAnnexures(), ...(this.data().annexures ?? []).filter(Boolean)]));
+  });
+  readonly selectedDocuments = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    return [...(this.data().documents ?? [])];
+  });
+  readonly selectedAnnexures = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    return [...(this.data().annexures ?? [])];
+  });
 
-  addLinkedDocument(name: string): void {
-    if (!name) return;
-    this.data().documents = [...(this.data().documents ?? []), name];
-    this.documentPick.set('');
+  onDocumentsSelected(selected: string[]): void {
+    this.data().documents = [...selected];
     this.notifyMutation('documents');
   }
 
-  addLinkedAnnexure(name: string): void {
-    if (!name) return;
-    this.data().annexures = [...(this.data().annexures ?? []), name];
-    this.annexurePick.set('');
+  onAnnexuresSelected(selected: string[]): void {
+    this.data().annexures = [...selected];
     this.notifyMutation('annexures');
   }
 

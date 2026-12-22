@@ -176,18 +176,6 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
             <span>Gateway Report</span>
           </button>
         }
-        <button
-          appButton
-          variant="outline"
-          size="sm"
-          type="button"
-          [disabled]="paymentService.loading()"
-          (click)="paymentService.reload()"
-          title="Refresh payment transactions"
-        >
-          <app-icon [name]="paymentService.loading() ? 'spinner' : 'refresh'" size="sm" />
-          <span>Refresh</span>
-        </button>
       </ng-container>
 
       <!-- Status Filter Pills -->

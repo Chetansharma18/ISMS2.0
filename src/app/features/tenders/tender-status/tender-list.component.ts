@@ -4,7 +4,6 @@ import {
   ButtonComponent,
   IconComponent,
   ListPageComponent,
-  MasterFilterBarComponent,
   MasterFilterConfig,
   StatusFilterOption,
   TableColumn
@@ -16,14 +15,21 @@ import { filterTenders, TenderOpenEvent } from './tender-status.util';
   selector: 'app-tender-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ListPageComponent, ButtonComponent, IconComponent, MasterFilterBarComponent],
+  imports: [FormsModule, ListPageComponent, ButtonComponent, IconComponent],
   host: { class: 'block' },
   template: `
     <!-- Page header with search + status table via the shared list page -->
     <app-list-page
       title="EOI Status"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'EOI Status' }]"
-      [searchable]="false"
+      [(searchQuery)]="searchQuery"
+      searchPlaceholder="Search Ref, Scheme, Category..."
+      [(status)]="statusFilter"
+      [showStatusFilter]="true"
+      [statusOptions]="statusFilterOptions()"
+      [filters]="tenderFilters()"
+      [(filterValues)]="filterValues"
+      (resetFilters)="resetFilters()"
       [columns]="tenderColumns"
       [data]="filteredTenders()"
       [pagination]="true"
@@ -37,19 +43,6 @@ import { filterTenders, TenderOpenEvent } from './tender-status.util';
         view: viewTemplate
       }"
     >
-
-      <!-- Filters Toolbar: Search, Status, Scheme Name & Scheme Category -->
-      <app-master-filter-bar
-        beforeTable
-        [(searchQuery)]="searchQuery"
-        searchPlaceholder="Search Ref, Scheme, Category..."
-        [(status)]="statusFilter"
-        [showStatusFilter]="true"
-        [statusOptions]="statusFilterOptions()"
-        [filters]="tenderFilters()"
-        [(filterValues)]="filterValues"
-        (resetFilters)="resetFilters()"
-      />
 
       <!-- Custom App Ref Template -->
       <ng-template #appRefTemplate let-tender>

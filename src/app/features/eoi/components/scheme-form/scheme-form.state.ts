@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, WritableSignal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { validateFormFieldInput } from '../../../../shared/utils/field-validation.util';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, catchError, forkJoin, of, switchMap } from 'rxjs';
 import { OtrFormService } from '../../../registration/services/otr-form.service';
@@ -7,8 +8,10 @@ import { OtrRegistrationService } from '../../../registration/services/otr-regis
 import { OtrDocument, OtrFormDef, OtrRecords, OtrStepValues } from '../../../registration/models/otr-api.model';
 import { documentsFrom, formSteps, initialStepValues, stepFields } from '../../../registration/otr-form.util';
 import { Step1OrgDetails, OfficerInCharge, Step3AuthorizedPerson, Step4BankDetails } from '../../../registration/models/otr-form.model';
-import { StorageService } from '../../../../core/services/storage.service';
-import { formatDateTime, formatInr } from '../../../../shared/utils';
+import { MemoryStoreService } from '../../../../core/services/memory-store.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { PortalNotificationService } from '../../../../core/services/portal-notification.service';
+import { formatDateTime, formatInr, scrollPageToTop } from '../../../../shared/utils';
 import { StepperStep } from '../../../../shared/components/stepper/stepper.component';
 import { EoiApplyService } from './eoi-apply.service';
 import { EoiAnswerValue, EoiApplication, EoiApplyDocument, EoiCustomField, EoiPaymentFee } from './eoi-apply.model';
@@ -16,6 +19,7 @@ import {
   NoticeHeader,
   PaymentReturn,
   answerErrors,
+  completedApplySteps,
   errorText,
   initialAnswers,
   noticeHeader,
@@ -24,7 +28,6 @@ import {
   pendingBeforeFees,
   postToGateway,
   splitApplyDocuments,
-  stepDone,
   toWizardDocuments
 } from './eoi-apply.util';
 import { EoiDocumentItem } from './scheme-form.model';
@@ -49,12 +52,6 @@ import {
 const uniqueNames = (list: readonly { name: string }[]): string[] =>
   Array.from(new Set(list.map(x => x.name.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
 
-/** How long the processing-fee success screen stays up before the EMD step opens by itself. */
-const PROC_FEE_SUCCESS_REDIRECT_MS = 2500;
-
-/** How long the submission success screen stays up before the receipts page opens. */
-const SUBMISSION_SUCCESS_REDIRECT_MS = 3000;
-
 /** A payment RPP has not settled yet is checked again every 30 seconds, for up to 10 minutes. */
 const PENDING_RECHECK_MS = 30_000;
 const PENDING_RECHECKS = 20;
@@ -76,9 +73,11 @@ export class SchemeFormState {
   private readonly route = inject(ActivatedRoute);
   private readonly otrFormService = inject(OtrFormService);
   private readonly receipts = inject(SchemeFormReceiptsService);
-  private readonly storage = inject(StorageService);
+  private readonly storage = inject(MemoryStoreService);
   private readonly api = inject(EoiApplyService);
   private readonly otrApi = inject(OtrRegistrationService);
+  private readonly notifications = inject(NotificationService, { optional: true });
+  private readonly portalNotifications = inject(PortalNotificationService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
 
   currentStep = signal<number>(1);
@@ -191,26 +190,8 @@ export class SchemeFormState {
     { label: 'Submission Receipt' }
   ]);
 
-  readonly completedWizardSteps = computed(() => {
-    const app = this.application();
-    const done: number[] = [];
-    if (stepDone(app, 'organisation') && stepDone(app, 'authorized-person') && stepDone(app, 'bank-details')) {
-      done.push(this.stepIndexProfile);
-    }
-    if (stepDone(app, 'proposal-details')) {
-      done.push(this.stepIndexCustomFields());
-    }
-    if (stepDone(app, 'documents')) {
-      done.push(this.stepIndexDocuments());
-    }
-    if (this.pendingBeforeFees().length === 0 && this.declarationAgreed()) {
-      done.push(this.stepIndexPreview());
-    }
-    if (this.procFeePaid()) done.push(this.stepIndexProcFee());
-    if (this.submitted() || this.emdPaid() || this.emdExempted()) done.push(this.stepIndexEmd());
-    if (this.submitted()) done.push(this.stepIndexReceipts());
-    return done;
-  });
+  /** From the backend's step status and fees, not from the step the applicant is on. */
+  readonly completedWizardSteps = computed(() => completedApplySteps(this.application()));
 
   // ---- Fees (RPP) -----------------------------------------------------------------------------
 
@@ -302,9 +283,11 @@ export class SchemeFormState {
       });
   }
 
-  /** Where a reopened application continues: receipts once submitted, the EMD step once the fee is paid. */
+  /** Where a reopened application continues: receipts once submitted (or Step 2 when explicitly editing before deadline), the EMD step once the fee is paid. */
   private resumeStep(app: EoiApplication): number {
-    if (app.status !== 'Draft') return this.stepIndexReceipts();
+    if (app.status !== 'Draft') {
+      return this.route.snapshot.queryParamMap.get('edit') === '1' ? 2 : this.stepIndexReceipts();
+    }
     if (app.processFee.done && app.processFee.required && pendingBeforeFees(app).length === 0) return this.stepIndexEmd();
     return 1;
   }
@@ -327,7 +310,7 @@ export class SchemeFormState {
   goToStep(step: number): void {
     if (step < 1 || step > this.wizardSteps().length) return;
     this.currentStep.set(step);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
   }
 
   /** The profile is locked to the OTR, so leaving the step saves nothing. */
@@ -339,13 +322,19 @@ export class SchemeFormState {
 
   updateCustomAnswer(fieldKey: string, value: EoiAnswerValue): void {
     this.customFieldAnswers.update(curr => ({ ...curr, [fieldKey]: value }));
-    if (this.customFieldErrors()[fieldKey]) {
-      this.customFieldErrors.update(curr => {
-        const next = { ...curr };
-        delete next[fieldKey];
-        return next;
-      });
-    }
+    const field = this.schemeCustomFields().find(f => f.key === fieldKey);
+    const err = field
+      ? validateFormFieldInput(
+          { key: field.key, label: field.label, type: field.type, required: field.mandatory, validation: field.validation },
+          value
+        )
+      : undefined;
+    this.customFieldErrors.update(curr => {
+      const next = { ...curr };
+      if (err) next[fieldKey] = err;
+      else delete next[fieldKey];
+      return next;
+    });
   }
 
   // ---- Step: EOI Form, built-in sections (proposal details) ----------------------------------
@@ -374,6 +363,66 @@ export class SchemeFormState {
     this.proposalErrors.update(e => withoutListErrors(e, list));
   }
 
+  /** The placement row whose proof is being uploaded (index), for the button's loader. */
+  readonly uploadingProof = signal<number | null>(null);
+
+  /** Uploads the supporting proof of a training & placement row; its id is kept in the row and saved with the form. */
+  uploadPlacementProof(index: number, file: File): void {
+    const app = this.application();
+    if (!app || this.uploadingProof() !== null) return;
+    const path = `trainingPlacements[${index}].proofDocumentId`;
+    this.uploadingProof.set(index);
+    this.api
+      .uploadProposalFile(app.id, file, `Placement proof, row ${index + 1}`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: saved => {
+          this.uploadingProof.set(null);
+          this.proposal.update(p => ({
+            ...p,
+            trainingPlacements: p.trainingPlacements.map((row, i) =>
+              i === index ? { ...row, proofDocumentId: saved.documentId, proofFileName: saved.fileName } : row)
+          }));
+          this.clearProposalError(path);
+        },
+        error: (error: unknown) => {
+          this.uploadingProof.set(null);
+          this.proposalErrors.update(e => ({ ...e, [path]: errorText(error, 'The file could not be uploaded.') }));
+        }
+      });
+  }
+
+  removePlacementProof(index: number): void {
+    this.proposal.update(p => ({
+      ...p,
+      trainingPlacements: p.trainingPlacements.map((row, i) => (i === index ? { ...row, proofDocumentId: null, proofFileName: null } : row))
+    }));
+  }
+
+  /** A file of the EOI Form by its document id (the Preview's proof links). */
+  viewProposalFile(documentId: number): void {
+    const app = this.application();
+    if (!app) return;
+    this.api
+      .documentBlob(app.id, documentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: blob => this.openBlob(blob), error: () => this.notifications?.error('The file could not be opened.') });
+  }
+
+  viewPlacementProof(index: number): void {
+    const app = this.application();
+    const docId = this.proposal().trainingPlacements[index]?.proofDocumentId;
+    if (!app || !docId) return;
+    this.api
+      .documentBlob(app.id, docId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: blob => this.openBlob(blob),
+        error: (error: unknown) =>
+          this.proposalErrors.update(e => ({ ...e, [`trainingPlacements[${index}].proofDocumentId`]: errorText(error, 'The file could not be opened.') }))
+      });
+  }
+
   private clearProposalError(path: string): void {
     const errors = this.proposalErrors();
     if (!errors[path] && !errors['_form']) return;
@@ -397,6 +446,21 @@ export class SchemeFormState {
     if (Object.keys(clientErrors).length) {
       this.proposalErrors.set({ ...clientErrors, _form: 'Some details are missing or not valid. Correct the highlighted fields.' });
       return;
+    }
+    if (this.hasCustomFields()) {
+      const answers = this.customFieldAnswers();
+      const customErrors: Record<string, string> = {};
+      for (const field of this.schemeCustomFields()) {
+        const err = validateFormFieldInput(
+          { key: field.key, label: field.label, type: field.type, required: field.mandatory, validation: field.validation },
+          answers[field.key]
+        );
+        if (err) customErrors[field.key] = err;
+      }
+      if (Object.keys(customErrors).length > 0) {
+        this.customFieldErrors.set(customErrors);
+        return;
+      }
     }
     this.proposalErrors.set({});
     this.savingAnswers.set(true);
@@ -482,10 +546,11 @@ export class SchemeFormState {
     const form = this.otrForm();
     const field = form ? formSteps(form).flatMap(stepFields).find(f => f.key === fieldKey) : undefined;
     if (!field?.documentType) return;
+    const doc = form ? documentsFrom(form, this.profileRecords())[field.key] : undefined;
     this.otrApi
-      .documentBlob(field.documentType)
+      .openDocumentInNewTab(field.documentType, doc?.fileName)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: blob => this.openBlob(blob), error: () => undefined });
+      .subscribe({ error: () => undefined });
   }
 
   isDocBusy(doc: EoiApplyDocument): boolean {
@@ -560,10 +625,6 @@ export class SchemeFormState {
           this.isProcPaying.set(false);
           this.applyServerApplication(saved);
           this.showProcFeeSuccessModal.set(true);
-          setTimeout(() => {
-            this.showProcFeeSuccessModal.set(false);
-            this.goToStep(this.stepIndexEmd());
-          }, PROC_FEE_SUCCESS_REDIRECT_MS);
         },
         error: (error: unknown) => {
           this.isProcPaying.set(false);
@@ -673,14 +734,22 @@ export class SchemeFormState {
           this.isPaymentProcessing.set(false);
           this.applyServerApplication(saved);
           this.storage.removeSessionItem(DECLARATION_KEY(app.id));
+          this.notifications?.success(
+            `Congratulations! Application ${saved.applicationNo || app.applicationNo} submitted successfully.`
+          );
+          this.portalNotifications?.refresh();
           this.showEmdSuccessModal.set(true);
-          setTimeout(() => this.closeSuccessModalAndGoToStep6(), SUBMISSION_SUCCESS_REDIRECT_MS);
         },
         error: (error: unknown) => {
           this.isPaymentProcessing.set(false);
           this.emdError.set(errorText(error, 'Your application could not be submitted. Please try again.'));
         }
       });
+  }
+
+  closeProcFeeSuccessModal(): void {
+    this.showProcFeeSuccessModal.set(false);
+    this.goToStep(this.stepIndexEmd());
   }
 
   closeSuccessModalAndGoToStep6(): void {
@@ -693,8 +762,6 @@ export class SchemeFormState {
   /** POST .../payments/{fee}/initiate, then posts the returned form to RPP. RPP returns to the wizard. */
   private redirectToGateway(app: EoiApplication, fee: 'process-fee' | 'emd', busy: WritableSignal<boolean>, error: WritableSignal<string>): void {
     busy.set(true);
-    // The declaration must survive the round trip through the gateway.
-    if (this.declarationAgreed()) this.storage.setSessionItem(DECLARATION_KEY(app.id), true);
     this.api
       .initiatePayment(app.id, fee)
       .pipe(takeUntilDestroyed(this.destroyRef))

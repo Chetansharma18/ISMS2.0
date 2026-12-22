@@ -133,9 +133,17 @@ export class SchemeService {
     );
   }
 
-  /** Issues a corrigendum (allowed until the EOI closes). */
+  /**
+   * Issues a corrigendum. A closed EOI is edited only after one is uploaded (the backend checks it), so the
+   * edit is saved after this; the cached EOI takes the new concurrency stamp from the response.
+   */
   addCorrigendum(id: number, title: string, file: File): Observable<EoiDetail> {
     return this.uploadAttachment(id, 'Corrigendum', title, file).pipe(tap(saved => this.upsert(saved)));
+  }
+
+  /** Uploads the office order constituting the committee (required before Save Committee). */
+  addCommitteeOrder(id: number, title: string, file: File): Observable<EoiDetail> {
+    return this.uploadAttachment(id, 'CommitteeOrder', title, file).pipe(tap(saved => this.remember(saved)));
   }
 
   setActive(id: number, isActive: boolean): Observable<EoiDetail> {
@@ -189,7 +197,12 @@ export class SchemeService {
     return from(steps).pipe(concatMap(step => step), last(), defaultIfEmpty(saved));
   }
 
-  private uploadAttachment(id: number, kind: 'Document' | 'Corrigendum', title: string, file: File): Observable<EoiDetail> {
+  private uploadAttachment(
+    id: number,
+    kind: 'Document' | 'Corrigendum' | 'CommitteeOrder',
+    title: string,
+    file: File
+  ): Observable<EoiDetail> {
     const body = new FormData();
     body.append('title', title);
     body.append('kind', kind);

@@ -31,11 +31,9 @@ export interface ResourceRepository<T> {
 /**
  * Universal Data Engine Service
  *
- * One CRUD interface for every resource (`dataKey`) of the application: it calls the endpoints registered for the
- * dataKey in API_ENDPOINTS through HttpService.
- *
- * Failed API calls error with an `ApiError` (the error interceptor has already shown a toast), so callers can react
- * instead of silently receiving an empty list.
+ * One CRUD interface for every resource (`dataKey`): it calls the endpoints registered for the dataKey in
+ * API_ENDPOINTS through HttpService. Failed calls error with an `ApiError` (the error interceptor has already shown
+ * a toast), so callers can react instead of silently receiving an empty list.
  */
 @Injectable({
   providedIn: 'root'
@@ -64,7 +62,7 @@ export class DataEngineService {
       getById: (id: string | number) => this.getById<T>(dataKey, id, { idKey, normalizer }),
       create: (payload: Partial<T>) => this.create<T>(dataKey, body(payload), { idKey, normalizer }),
       update: (id: string | number, patch: Partial<T>) => this.update<T>(dataKey, id, body(patch), { idKey, normalizer }),
-      delete: (id: string | number) => this.delete(dataKey, id),
+      delete: (id: string | number) => this.delete(dataKey, id, { idKey }),
       setStatus: (id: string | number, active: boolean) => this.setStatus<T>(dataKey, id, active, { idKey, normalizer })
     };
   }
@@ -73,10 +71,6 @@ export class DataEngineService {
   hasStatusEndpoint(dataKey: string): boolean {
     return this.endpoint(dataKey, 'STATUS') !== null;
   }
-
-  // =========================================================================
-  // CORE ENGINE OPERATIONS
-  // =========================================================================
 
   /** LIST / QUERY: paginated response with search, filter and sorting. */
   list<T = any>(
@@ -151,7 +145,7 @@ export class DataEngineService {
     return this.http.call<unknown>(endpoint, { id, body: patch }).pipe(map(res => normalizer(unwrapData(res))));
   }
 
-  /** STATUS: activates or deactivates a record (PATCH the STATUS endpoint with `{ isActive }`) and returns it as saved. */
+  /** STATUS: PATCH the STATUS endpoint with `{ isActive }` and return the record as saved. */
   setStatus<T = any>(
     dataKey: string,
     id: string | number,
@@ -168,7 +162,11 @@ export class DataEngineService {
   }
 
   /** DELETE: removes a record. True when it was removed. */
-  delete(dataKey: string, id: string | number): Observable<boolean> {
+  delete(
+    dataKey: string,
+    id: string | number,
+    _options: { idKey?: string } = {}
+  ): Observable<boolean> {
     const endpoint = this.endpoint(dataKey, 'DELETE');
     if (!endpoint) return this.missingEndpoint(dataKey, 'DELETE');
 
@@ -176,8 +174,6 @@ export class DataEngineService {
       .call<{ success?: boolean } | null>(endpoint, { id })
       .pipe(map(res => res?.success ?? true));
   }
-
-  // --- helpers ---
 
   private endpoint(dataKey: string, action: CrudAction): EndpointDef | null {
     return getEndpointForDataKey(dataKey, action);

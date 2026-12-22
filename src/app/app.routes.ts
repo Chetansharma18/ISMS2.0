@@ -1,8 +1,8 @@
-import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { EXTERNAL_LEGAL_URL } from './core/layout/sidebar/sidebar-nav.config';
 
 export const routes: Routes = [
+  { path: 'zz-table-debug', loadComponent: () => import('./table-debug.component').then(m => m.TableDebugComponent) }, // TEMPORARY
   {
     path: '',
     loadComponent: () =>
@@ -124,10 +124,11 @@ export const routes: Routes = [
     pathMatch: 'full'
   },
   {
+    // The company's published IPAs (/api/my/ipa).
     path: 'ipa',
     loadComponent: () =>
-      import('./features/ipa/ipa-list.component').then(
-        (m) => m.IpaListComponent
+      import('./features/orders/ipa/my-ipa-page.component').then(
+        (m) => m.MyIpaPageComponent
       )
   },
   {
@@ -184,43 +185,56 @@ export const routes: Routes = [
     redirectTo: 'admin/empanelment-order'
   },
   {
+    // Sanction orders on /api/sanction-orders (list, eligibility, open).
     path: 'admin/sanction-orders',
     loadComponent: () =>
-      import('./features/eoi/pages/sanction-order-list/sanction-order-list.component').then(
-        (m) => m.SanctionOrderListComponent
+      import('./features/orders/sanction/sanction-orders-page.component').then(
+        (m) => m.SanctionOrdersPageComponent
       )
   },
   {
+    // One sanction order: rows, agencies, text, generate / e-sign / release (buttons from the order's actions).
+    path: 'admin/sanction-orders/:id',
+    loadComponent: () =>
+      import('./features/orders/sanction/sanction-order-detail.component').then(
+        (m) => m.SanctionOrderDetailComponent
+      )
+  },
+  {
+    // The sanction order's text, edited on the letter (like the Draft Empanelment Order).
+    path: 'admin/sanction-orders/:id/draft',
+    loadComponent: () =>
+      import('./features/orders/sanction/sanction-draft-editor.component').then(
+        (m) => m.SanctionDraftEditorComponent
+      )
+  },
+  {
+    // In-Principal Approvals on /api/ipa: EOIs, then ?eoiRefNo= the companies, pool, sign / publish all.
     path: 'admin/ipa',
     loadComponent: () =>
-      import('./features/eoi/pages/ipa-list/ipa-list.component').then((m) => m.IpaListComponent)
+      import('./features/orders/ipa/ipa-page.component').then((m) => m.IpaPageComponent)
   },
   {
-    path: 'admin/ipa/:schemeId',
+    // One IPA: letter text and course rows from the backend's own form.
+    path: 'admin/ipa/:id',
     loadComponent: () =>
-      import('./features/eoi/pages/ipa-list/ipa-approved-tps.component').then(
-        (m) => m.IpaApprovedTpsComponent
-      )
+      import('./features/orders/ipa/ipa-detail.component').then((m) => m.IpaDetailComponent)
   },
   {
+    // MoU Management on /api/mou: EOIs, then ?eoiRefNo= the agencies and the MoU text.
     path: 'admin/mou',
     loadComponent: () =>
-      import('./features/eoi/pages/mou-management/mou-management.component').then(
-        (m) => m.MouManagementComponent
-      )
+      import('./features/orders/mou/mou-page.component').then((m) => m.MouPageComponent)
   },
   {
-    path: 'admin/mou-draft/:schemeId',
+    // The agency's MoUs: download, upload the signed scan.
+    path: 'tp/mou',
     loadComponent: () =>
-      import('./features/eoi/pages/mou/mou-draft.component').then((m) => m.MouDraftComponent)
+      import('./features/orders/mou/my-mou-page.component').then((m) => m.MyMouPageComponent)
   },
-  {
-    path: 'admin/eoi-sanction-editor/:schemeId',
-    loadComponent: () =>
-      import('./features/eoi/pages/eoi-sanction-editor/eoi-sanction-editor.component').then(
-        (m) => m.EoiSanctionEditorComponent
-      )
-  },
+  // Older screens that kept their data in made-up endpoints: their links now open the screens above.
+  { path: 'admin/mou-draft/:schemeId', redirectTo: 'admin/mou' },
+  { path: 'admin/eoi-sanction-editor/:schemeId', redirectTo: 'admin/sanction-orders' },
   {
     path: 'admin/responses/:schemeId',
     loadComponent: () =>
@@ -235,25 +249,23 @@ export const routes: Routes = [
         (m) => m.ApplicantSubmissionsComponent
       )
   },
+  { path: 'admin/ipa-editor/:schemeId/:appId', redirectTo: 'admin/ipa' },
+  { path: 'admin/sanction-order/:schemeId', redirectTo: 'admin/sanction-orders' },
+  { path: 'admin/sanction-order', redirectTo: 'admin/sanction-orders', pathMatch: 'full' },
   {
-    path: 'admin/ipa-editor/:schemeId/:appId',
+    // EOI appeals: the Appeal Authority's list, or the committee's appeals of one EOI (?eoiId=).
+    path: 'admin/appeals',
     loadComponent: () =>
-      import('./features/eoi/pages/ipa-editor/ipa-editor.component').then(
-        (m) => m.IpaEditorComponent
+      import('./features/eoi/pages/appeals/appeals-page.component').then(
+        (m) => m.AppealsPageComponent
       )
   },
   {
-    path: 'admin/sanction-order/:schemeId',
+    // Supplementary result orders (round 2, 3 ...) of one EOI: record the appeal decisions, draft, e-sign, publish.
+    path: 'admin/supplementary-orders/:eoiId',
     loadComponent: () =>
-      import('./features/eoi/pages/sanction-order/sanction-order.component').then(
-        (m) => m.SanctionOrderComponent
-      )
-  },
-  {
-    path: 'admin/sanction-order',
-    loadComponent: () =>
-      import('./features/eoi/pages/sanction-order/sanction-order.component').then(
-        (m) => m.SanctionOrderComponent
+      import('./features/eoi/pages/supplementary-orders/supplementary-orders-page.component').then(
+        (m) => m.SupplementaryOrdersPageComponent
       )
   },
   {
@@ -261,6 +273,15 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/eoi/pages/scrutiny-desk/scrutiny-desk.component').then(
         (m) => m.ScrutinyDeskComponent
+      )
+  },
+  {
+    // Result Orders register: every EOI's Empanelment / Rejection Orders (EoiResultOrders permission).
+    path: 'admin/result-orders',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/orders/result-orders/result-orders-page.component').then(
+        (m) => m.ResultOrdersPageComponent
       )
   },
   {
@@ -386,10 +407,8 @@ export const routes: Routes = [
   },
   {
     path: 'admin/master/annexure',
-    loadComponent: () =>
-      import('./features/admin-master/annexure-master.component').then(
-        (m) => m.AnnexureMasterComponent
-      )
+    redirectTo: '/modules/MasterAnnexures',
+    pathMatch: 'full'
   },
   {
     path: 'admin/master/remark',
@@ -421,7 +440,7 @@ export const routes: Routes = [
       )
   },
   {
-    // Department users (backend /api/department-users): SSO ID -> role, designation, schemes, districts, blocks.
+    // Department users (backend /api/department-users): find a portal user by SSO ID, then map them as OIC.
     path: 'admin/department-users',
     loadComponent: () =>
       import('./features/department-users/department-users-page.component').then(
@@ -434,21 +453,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/users/user-roles-page.component').then(
         (m) => m.UserRolesPageComponent
-      )
-  },
-  {
-    // Appeal Authority (EoiAppeals): the appeals against published EOI results, and one appeal (accept / reject).
-    path: 'admin/eoi-appeals',
-    loadComponent: () =>
-      import('./features/eoi-appeals/eoi-appeals-list.component').then(
-        (m) => m.EoiAppealsListComponent
-      )
-  },
-  {
-    path: 'admin/eoi-appeals/:id',
-    loadComponent: () =>
-      import('./features/eoi-appeals/eoi-appeal-detail.component').then(
-        (m) => m.EoiAppealDetailComponent
       )
   },
   {
@@ -476,18 +480,12 @@ export const routes: Routes = [
   {
     path: 'sdc',
     children: [
+      // The department's SDC page (backend /api/sdc): EOIs, each EOI's SDCs, one SDC with its inspections.
       {
         path: '',
         loadComponent: () =>
-          import('./features/sdc/components/sdc-list.component').then(
-            (m) => m.SdcListComponent
-          )
-      },
-      {
-        path: 'create',
-        loadComponent: () =>
-          import('./features/sdc/components/sdc-create.component').then(
-            (m) => m.SdcCreateComponent
+          import('./features/sdc/pages/sdc-review-page.component').then(
+            (m) => m.SdcReviewPageComponent
           )
       },
       {
@@ -507,34 +505,156 @@ export const routes: Routes = [
       {
         path: ':id',
         loadComponent: () =>
-          import('./features/sdc/components/sdc-detail.component').then(
-            (m) => m.SdcDetailComponent
+          import('./features/sdc/pages/sdc-review-detail.component').then(
+            (m) => m.SdcReviewDetailComponent
           )
       }
     ]
   },
   {
+    // The company's SDCs (backend /api/my/sdc): slots of its published IPAs, the SDC form, one SDC.
     path: 'sdcs',
     children: [
       {
         path: '',
         loadComponent: () =>
-          import('./features/sdc/components/sdc-list.component').then(
-            (m) => m.SdcListComponent
+          import('./features/sdc/pages/my-sdc-page.component').then(
+            (m) => m.MySdcPageComponent
           )
       },
       {
-        path: 'create',
+        path: 'register',
         loadComponent: () =>
-          import('./features/sdc/components/sdc-create.component').then(
-            (m) => m.SdcCreateComponent
+          import('./features/sdc/pages/my-sdc-form.component').then(
+            (m) => m.MySdcFormComponent
+          )
+      },
+      {
+        path: ':id/edit',
+        loadComponent: () =>
+          import('./features/sdc/pages/my-sdc-form.component').then(
+            (m) => m.MySdcFormComponent
           )
       },
       {
         path: ':id',
         loadComponent: () =>
-          import('./features/sdc/components/sdc-detail.component').then(
-            (m) => m.SdcDetailComponent
+          import('./features/sdc/pages/my-sdc-detail.component').then(
+            (m) => m.MySdcDetailComponent
+          )
+      }
+    ]
+  },
+  {
+    // Messaging System (backend /api/messaging): templates per workflow step and categories.
+    path: 'admin/messaging',
+    loadComponent: () =>
+      import('./features/messaging/messaging-admin-page.component').then(
+        (m) => m.MessagingAdminPageComponent
+      )
+  },
+  {
+    // Chatbot (backend /api/chatbot/admin): knowledge base, questions asked, test.
+    path: 'admin/chatbot',
+    loadComponent: () =>
+      import('./features/chatbot/chatbot-admin-page.component').then(
+        (m) => m.ChatbotAdminPageComponent
+      )
+  },
+  {
+    // Message log (backend /api/messaging/log): every message queued, with filters and resend.
+    path: 'admin/message-log',
+    loadComponent: () =>
+      import('./features/messaging/message-log-page.component').then(
+        (m) => m.MessageLogPageComponent
+      )
+  },
+  {
+    path: 'admin/messaging/templates/:event/:channel',
+    loadComponent: () =>
+      import('./features/messaging/message-template-editor.component').then(
+        (m) => m.MessageTemplateEditorComponent
+      )
+  },
+  {
+    // Every signed-in user: which message categories reach them on which channel.
+    path: 'message-settings',
+    loadComponent: () =>
+      import('./features/messaging/my-message-settings.component').then(
+        (m) => m.MyMessageSettingsComponent
+      )
+  },
+  {
+    // Dynamic Report (backend /api/reports): list, viewer, designer, run log, Data Source Master.
+    path: 'reports',
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/reports/pages/reports-list-page.component').then(
+            (m) => m.ReportsListPageComponent
+          )
+      },
+      {
+        path: 'new',
+        loadComponent: () =>
+          import('./features/reports/pages/report-designer.component').then(
+            (m) => m.ReportDesignerComponent
+          )
+      },
+      {
+        path: 'runs',
+        loadComponent: () =>
+          import('./features/reports/pages/report-runs-page.component').then(
+            (m) => m.ReportRunsPageComponent
+          )
+      },
+      {
+        path: 'data-sources',
+        loadComponent: () =>
+          import('./features/reports/pages/report-sources-page.component').then(
+            (m) => m.ReportSourcesPageComponent
+          )
+      },
+      {
+        path: 'data-sources/:code',
+        loadComponent: () =>
+          import('./features/reports/pages/report-source-detail.component').then(
+            (m) => m.ReportSourceDetailComponent
+          )
+      },
+      {
+        path: ':id/edit',
+        loadComponent: () =>
+          import('./features/reports/pages/report-designer.component').then(
+            (m) => m.ReportDesignerComponent
+          )
+      },
+      {
+        path: ':id',
+        loadComponent: () =>
+          import('./features/reports/pages/report-viewer.component').then(
+            (m) => m.ReportViewerComponent
+          )
+      }
+    ]
+  },
+  {
+    // The field officer's SDC inspections (backend /api/sdc/inspections).
+    path: 'sdc-inspections',
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/sdc/pages/my-inspections-page.component').then(
+            (m) => m.MyInspectionsPageComponent
+          )
+      },
+      {
+        path: ':rid',
+        loadComponent: () =>
+          import('./features/sdc/pages/inspection-form.component').then(
+            (m) => m.InspectionFormComponent
           )
       }
     ]
@@ -589,11 +709,11 @@ export const routes: Routes = [
   },
   {
     path: 'tp/sanction-orders',
-    // Same table as the department's; the training partner can only view released orders.
+    // The agency's released sanction orders with its own rows (/api/my/sanction-orders).
     data: { viewOnly: true },
     loadComponent: () =>
-      import('./features/eoi/pages/sanction-order-list/sanction-order-list.component').then(
-        (m) => m.SanctionOrderListComponent
+      import('./features/orders/sanction/sanction-orders-page.component').then(
+        (m) => m.SanctionOrdersPageComponent
       )
   },
   {
@@ -656,6 +776,20 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/sdc/components/tp-user-list.component').then(
         (m) => m.TpUserListComponent
+      )
+  },
+  {
+    path: 'admin/holidays',
+    loadComponent: () =>
+      import('./features/admin-master/holiday-master.component').then(
+        (m) => m.HolidayMasterComponent
+      )
+  },
+  {
+    path: 'admin/finance',
+    loadComponent: () =>
+      import('./features/finance/finance-page.component').then(
+        (m) => m.FinancePageComponent
       )
   },
   {

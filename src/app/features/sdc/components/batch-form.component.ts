@@ -3,14 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  ActionModalComponent,
   ButtonComponent,
   FormInputComponent,
   FormSectionComponent,
   FormSelectComponent,
   IconComponent,
-  LoaderComponent,
   PageShellComponent,
+  PaymentSuccessModalComponent,
+  type PaymentReceiptRow,
   StepperComponent,
   StepperStep,
   formatDateTime,
@@ -49,9 +49,6 @@ import {
 import { BatchCameraTableComponent } from './batch-form/batch-camera-table.component';
 import { BatchFacultyTableComponent } from './batch-form/batch-faculty-table.component';
 import { BatchHostelTableComponent } from './batch-form/batch-hostel-table.component';
-
-/** How long the payment success screen stays up before the batch details open by themselves. */
-const PSD_SUCCESS_REDIRECT_MS = 2500;
 
 /** Details of the selected course, worked out from the Course Master (or from the IPA when the master has no such course). */
 interface CourseInfo {
@@ -97,9 +94,8 @@ function sumHours(text: string): number {
   selector: 'app-batch-form',
   standalone: true,
   imports: [
-    ActionModalComponent,
+    PaymentSuccessModalComponent,
     ButtonComponent,
-    LoaderComponent,
     FormInputComponent,
     FormSectionComponent,
     FormSelectComponent,
@@ -127,13 +123,13 @@ function sumHours(text: string): number {
         }
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">{{ isEdit ? 'Edit Batch' : 'Create Batch' }}</h1>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ isEdit ? 'Edit Batch' : 'Create Batch' }}</h1>
           <span class="text-xs text-slate-500 font-medium select-none">
             Fields marked with <span class="text-rose-500 font-bold">*</span> are mandatory
           </span>
         </div>
 
-        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
           @if (isEdit) {
             Update the details of batch {{ editedBatchCode() }} of {{ sdcName() }} ({{ sdcCode() }}). Saving sends the batch for approval again.
           } @else if (needsPsd) {
@@ -178,9 +174,9 @@ function sumHours(text: string): number {
             <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
               {{ needsPsd ? currentStep() : 1 }}
             </span>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900 m-0">{{ currentStep() === 1 ? 'PSD Payment' : 'Batch Details' }}</h2>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">{{ currentStep() === 1 ? 'PSD Payment' : 'Batch Details' }}</h2>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500 pl-10 m-0">
+          <p class="text-xs sm:text-sm text-slate-500 pl-10">
             @if (currentStep() === 1) {
               Pay the Performance Security Deposit (PSD) of {{ psdAmountText }} before the batch is created.
             } @else {
@@ -197,7 +193,7 @@ function sumHours(text: string): number {
             <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
               <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center gap-2.5">
                 <span class="w-5 h-5 rounded-full border border-sky-400 text-navy flex items-center justify-center text-xs font-bold shrink-0">1</span>
-                <h3 class="text-sm sm:text-base font-bold text-slate-900 m-0">Fee Details</h3>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Fee Details</h3>
               </div>
 
               <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -416,9 +412,9 @@ function sumHours(text: string): number {
               </div>
             </div>
             @if (courseInfo && !courseInfo.fromMaster) {
-              <p class="text-xs text-slate-500 m-0 mt-2">Only the duration is available for this course; it is taken from the IPA.</p>
+              <p class="text-xs text-slate-500 mt-2">Only the duration is available for this course; it is taken from the IPA.</p>
             } @else if (!courseInfo) {
-              <p class="text-xs text-slate-500 m-0 mt-2">Select the course to see its details and hours.</p>
+              <p class="text-xs text-slate-500 mt-2">Select the course to see its details and hours.</p>
             }
           </app-form-section>
 
@@ -456,50 +452,21 @@ function sumHours(text: string): number {
       </div>
 
       <!-- =====================================================================
-           PSD PAYMENT SUCCESS (cannot be dismissed: it opens Step 2 by itself)
+           PSD PAYMENT SUCCESS MODAL
            ===================================================================== -->
-      <app-action-modal
+      <app-payment-success-modal
         [isOpen]="showSuccessModal()"
-        accentBarClass="bg-navy"
-        [showCloseButton]="false"
-        [closeOnBackdrop]="false"
-        maxWidthClass="max-w-md"
-        primaryLabel=""
-        secondaryLabel=""
-        (close)="keepOpen()"
-      >
-        <div class="text-center space-y-5">
-          <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 text-navy flex items-center justify-center shadow-inner ring-4 ring-slate-50">
-            <app-icon name="check" size="2xl" [stroke]="3" />
-          </div>
-
-          <div class="space-y-1.5">
-            <h3 class="text-xl sm:text-2xl font-black text-slate-900 m-0">Payment Successful</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
-              Performance Security Deposit of <strong class="text-slate-900">{{ psdAmountText }}</strong> has been paid.
-            </p>
-          </div>
-
-          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs space-y-2.5">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-              <span class="text-slate-500 text-[11px] font-medium">Transaction ID</span>
-              <span class="tabular-nums font-semibold text-slate-800 text-xs">{{ transactionId() }}</span>
-            </div>
-            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-              <span class="text-slate-500 text-[11px] font-medium">Paid On</span>
-              <span class="font-semibold text-slate-800 text-xs">{{ paymentTimestamp() }}</span>
-            </div>
-            <div class="flex items-center justify-between pt-1">
-              <span class="font-bold text-slate-700 text-xs">Amount Paid</span>
-              <span class="font-black text-navy text-sm">{{ psdAmountText }}</span>
-            </div>
-          </div>
-
-          <div class="flex justify-center">
-            <app-loader mode="inline" size="sm" text="Taking you to Step 2..." />
-          </div>
-        </div>
-      </app-action-modal>
+        title="Payment Successful"
+        statusBadge="Payment Verified"
+        [amount]="psdAmountText"
+        subtitle="Your Performance Security Deposit (PSD) has been received and confirmed."
+        [rows]="psdReceiptRows()"
+        [showDownloadReceipt]="true"
+        primaryLabel="Continue to Batch Details"
+        footerNote="Transaction verified · Receipt available for download anytime"
+        (downloadReceipt)="downloadPaymentReceipt()"
+        (closed)="closePsdSuccessModal()"
+      />
     </app-page-shell>
   `
 })
@@ -876,12 +843,6 @@ export class BatchFormComponent implements OnInit {
         });
       }
       this.showSuccessModal.set(true);
-      // The success screen cannot be dismissed: it carries the partner on to Step 2 by itself.
-      setTimeout(() => {
-        this.showSuccessModal.set(false);
-        this.currentStep.set(2);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, PSD_SUCCESS_REDIRECT_MS);
     }, 600);
   }
 
@@ -907,9 +868,18 @@ export class BatchFormComponent implements OnInit {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /** The success screen cannot be dismissed (Escape included). */
-  keepOpen(): void {
-    // intentionally empty
+  readonly psdReceiptRows = computed<PaymentReceiptRow[]>(() => [
+    { label: 'Transaction ID', value: this.transactionId() || '-', numeric: true },
+    { label: 'Receipt Number', value: this.receiptNumber() || '-', numeric: true },
+    { label: 'Paid On', value: this.paymentTimestamp() || '-' },
+    { label: 'Paid To', value: 'RSLDC, Govt. of Rajasthan' },
+    { label: 'Amount Paid', value: this.psdAmountText, numeric: true, highlight: 'emerald' }
+  ]);
+
+  closePsdSuccessModal(): void {
+    this.showSuccessModal.set(false);
+    this.currentStep.set(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   downloadPaymentReceipt(): void {

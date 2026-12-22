@@ -1,3 +1,4 @@
+import { compileValidationRegex } from '../../shared/utils/field-validation.util';
 import {
   DynamicFormBuilderItem,
   DynamicFormField,
@@ -284,19 +285,15 @@ export function validateFieldValue(
   // 2. Text / Textarea min/max length
   if (field.type === 'text' || field.type === 'textarea') {
     if (field.validation?.minLength && strVal.length < field.validation.minLength) {
-      return `Minimum ${field.validation.minLength} characters required.`;
+      return field.validation.customError || `Minimum ${field.validation.minLength} characters required.`;
     }
     if (field.validation?.maxLength && strVal.length > field.validation.maxLength) {
-      return `Maximum length of ${field.validation.maxLength} characters exceeded.`;
+      return field.validation.customError || `Maximum length of ${field.validation.maxLength} characters exceeded.`;
     }
     if (field.validation?.pattern) {
-      try {
-        const regex = new RegExp(field.validation.pattern);
-        if (!regex.test(strVal)) {
-          return field.validation.customError || `Invalid format for ${field.label}.`;
-        }
-      } catch (e) {
-        // Safe fallback if administrator provided malformed regex
+      const regex = compileValidationRegex(field.validation.pattern);
+      if (regex && !regex.test(strVal)) {
+        return field.validation.customError || `Invalid format for ${field.label}.`;
       }
     }
   }
@@ -305,7 +302,7 @@ export function validateFieldValue(
   if (field.type === 'email') {
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(strVal)) {
-      return 'Please enter a valid email address.';
+      return field.validation?.customError || 'Please enter a valid email address.';
     }
   }
 
@@ -314,7 +311,7 @@ export function validateFieldValue(
     const phoneRegex = /^[6-9]\d{9}$/;
     const digitsOnly = strVal.replace(/\D/g, '');
     if (!phoneRegex.test(digitsOnly)) {
-      return 'Please enter a valid 10-digit Indian mobile number.';
+      return field.validation?.customError || 'Please enter a valid 10-digit Indian mobile number.';
     }
   }
 
@@ -322,13 +319,13 @@ export function validateFieldValue(
   if (field.type === 'number' || field.type === 'currency') {
     const num = Number(strVal.replace(/[₹,\s]/g, ''));
     if (isNaN(num)) {
-      return 'Please enter a valid numeric value.';
+      return field.validation?.customError || 'Please enter a valid numeric value.';
     }
     if (field.validation?.min !== undefined && num < field.validation.min) {
-      return `Value cannot be less than ${field.validation.min}.`;
+      return field.validation.customError || `Value cannot be less than ${field.validation.min}.`;
     }
     if (field.validation?.max !== undefined && num > field.validation.max) {
-      return `Value cannot exceed ${field.validation.max}.`;
+      return field.validation.customError || `Value cannot exceed ${field.validation.max}.`;
     }
   }
 

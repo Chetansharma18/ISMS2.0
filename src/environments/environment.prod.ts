@@ -3,7 +3,9 @@ import type { AppEnvironment } from './environment.model';
 /** Production settings. Swapped in for environment.ts by the `production` build (angular.json fileReplacements). */
 export const environment: AppEnvironment = {
   production: true,
-  apiUrl: '/api',
+  apiUrl: 'http://localhost:5123/api',
+  // apiUrl: 'https://isms.geoplanetsolution.in/api',
+  //apiUrl: 'https://10.70.232.82/api',
   api: {
     clientId: 'web',
     // Mandatory: the backend rejects API requests without x-api-key (MISSING_API_KEY). Must match the server's key.
@@ -14,5 +16,9 @@ export const environment: AppEnvironment = {
   sso: {
     // Staging SSO until the production RajSSO URL is confirmed.
     loginUrl: 'https://ssotest.rajasthan.gov.in/signin'
+  },
+  aspirantPortal: {
+    enabled: false,
+    registrationUrl: ''
   }
 };

@@ -3,7 +3,7 @@ import { createPersistedStore } from '../../../core/services/persisted-store';
 import { EoiStateService } from '../../eoi/services/eoi-state.service';
 import type { IpaCourseRow } from '../../eoi/services/eoi-state.models';
 import type { AllocationStatus, IpaAllocation, IpaAllocationCourse, ResolvedIpa } from '../models/ipa-allocation.model';
-import { TpIpaService } from '../../ipa/tp-ipa.service';
+import { TpIpaService } from './tp-ipa.service';
 import { BatchService } from './batch.service';
 import { SdcService } from './sdc.service';
 
@@ -43,9 +43,7 @@ export class IpaAllocationService {
   private readonly batchService = inject(BatchService);
   private readonly tpIpas = inject(TpIpaService);
 
-  private readonly store = createPersistedStore<IpaAllocation>({
-    dataKey: 'IPA_ALLOCATIONS'
-  });
+  private readonly store = createPersistedStore<IpaAllocation>({ dataKey: 'IPA_ALLOCATIONS' });
 
   readonly allocations = this.store.items.asReadonly();
 

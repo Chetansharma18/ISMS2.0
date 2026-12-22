@@ -14,6 +14,7 @@ import {
   StatusFilterOption,
   SwitchComponent
 } from '../../shared';
+import { SkeletonComponent } from '../../shared';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { TableComponent } from '../../shared/components/table/table.component';
 import { TableColumn } from '../../shared/components/table/table.types';
@@ -67,7 +68,7 @@ interface FormRow extends FormManagerForm {
   selector: 'app-dynamic-form-builder',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [SkeletonComponent, 
     CommonModule,
     FormsModule,
     PageHeaderComponent,
@@ -94,7 +95,7 @@ interface FormRow extends FormManagerForm {
           </div>
 
           <div class="flex items-baseline justify-between gap-3 flex-wrap">
-            <h1 class="text-2xl sm:text-[28px] font-bold text-[#0B2A6B] tracking-tight m-0">
+            <h1 class="text-2xl sm:text-[28px] font-bold text-[#7C0E44] tracking-tight">
               {{ form.id ? 'Edit Dynamic Form' : 'Create Dynamic Form' }}
             </h1>
             @if (form.id) {
@@ -126,7 +127,7 @@ interface FormRow extends FormManagerForm {
                   <div class="text-xs text-red-600 mt-1">{{ msg }}</div>
                 } @else {
                   <div class="text-[11px] text-slate-500 mt-1">
-                    {{ form.id ? 'The key cannot be changed.' : 'Used by the system to find the form (e.g. otr-organisation adds fields to that OTR step).' }}
+                    {{ form.id ? 'The key cannot be changed.' : 'Used by the system to find the form (e.g. otr-organisation adds fields to that Organization Registration Form step).' }}
                   </div>
                 }
               </div>
@@ -143,7 +144,7 @@ interface FormRow extends FormManagerForm {
             </div>
 
             <!-- Step form switch -->
-            <div class="p-4 rounded-lg border border-slate-200 bg-[#F8F9FD] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="p-4 rounded-lg border border-slate-200 bg-[#FCF8FA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <span class="block text-xs font-bold text-slate-800">Step Form</span>
                 <span class="text-[11px] text-slate-500">Group the fields into steps. Each step's title is saved as the fields' section.</span>
@@ -157,7 +158,7 @@ interface FormRow extends FormManagerForm {
             @if (form.isStepForm) {
               <div class="space-y-3">
                 <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-                  <h3 class="font-bold text-slate-800 text-sm m-0">Form Steps ({{ form.steps.length }})</h3>
+                  <h3 class="font-bold text-slate-800 text-sm">Form Steps ({{ form.steps.length }})</h3>
                   <button appButton size="sm" type="button" (click)="addStep(form)">
                     <app-icon name="plus" size="xs" />
                     <span>Add Step</span>
@@ -190,7 +191,7 @@ interface FormRow extends FormManagerForm {
             @if (form.steps[form.isStepForm ? activeStep() : 0]; as step) {
               <div class="space-y-3">
                 <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-                  <h3 class="font-bold text-slate-800 text-sm m-0">
+                  <h3 class="font-bold text-slate-800 text-sm">
                     {{ form.isStepForm ? 'Fields for Step ' + (activeStep() + 1) : 'Form Fields' }} ({{ step.fields.length }})
                   </h3>
                   <button appButton size="sm" type="button" (click)="addField(step.fields)">
@@ -239,7 +240,7 @@ interface FormRow extends FormManagerForm {
                       </div>
                       <div class="sm:col-span-2 sm:pt-6">
                         <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-700">
-                          <input type="checkbox" class="w-4 h-4 accent-[#0B2A6B] cursor-pointer" [(ngModel)]="field.isRequired" />
+                          <input type="checkbox" class="w-4 h-4 accent-[#7C0E44] cursor-pointer" [(ngModel)]="field.isRequired" />
                           <span>Required</span>
                         </label>
                       </div>
@@ -423,7 +424,7 @@ interface FormRow extends FormManagerForm {
             </div>
           }
           @if (previewLoading()) {
-            <p class="text-xs text-slate-500">Loading...</p>
+            <app-skeleton shape="form" [items]="4" label="Loading the form" />
           } @else {
             @if (item.fields.length === 0) {
               <p class="text-xs text-slate-500">This version has no fields.</p>

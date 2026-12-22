@@ -73,7 +73,29 @@ export type { UserManagementItem };
   ],
   template: `
     <app-page-shell>
-      
+      @if (showViewModal() && selectedViewUser()) {
+        <!-- In-Screen View User Details -->
+        <app-user-details-modal
+          [isOpen]="showViewModal()"
+          [user]="selectedViewUser()"
+          (closed)="closeViewModal()"
+        />
+      } @else if (showModal()) {
+        <!-- In-Screen Add / Edit User -->
+        <app-user-form-modal
+          [isOpen]="showModal()"
+          [editing]="!!editingId()"
+          [formData]="formData()"
+          [submitted]="submitted()"
+          [roleTypeOptions]="roleTypeOptions()"
+          [districtOptions]="districtOptions()"
+          [districtMasterItems]="districtMasterItems()"
+          [schemeOptions]="schemeOptions()"
+          [designationOptions]="designationOptions()"
+          (save)="submitUser()"
+          (cancelled)="closeModal()"
+        />
+      } @else {
       <!-- Page Header -->
       <app-page-header
         [title]="isBlacklistedView() ? 'Blacklisted Users' : 'Users'"
@@ -225,28 +247,7 @@ export type { UserManagementItem };
           </button>
         </div>
       </ng-template>
-
-      <!-- Modal: View User Details -->
-      <app-user-details-modal
-        [isOpen]="showViewModal()"
-        [user]="selectedViewUser()"
-        (closed)="closeViewModal()"
-      />
-
-      <!-- Modal: Add / Edit User -->
-      <app-user-form-modal
-        [isOpen]="showModal()"
-        [editing]="!!editingId()"
-        [formData]="formData()"
-        [submitted]="submitted()"
-        [roleTypeOptions]="roleTypeOptions()"
-        [districtOptions]="districtOptions()"
-        [districtMasterItems]="districtMasterItems()"
-        [schemeOptions]="schemeOptions()"
-        [designationOptions]="designationOptions()"
-        (save)="submitUser()"
-        (cancelled)="closeModal()"
-      />
+      }
 
       <!-- Step 1 Modal: Select Scheme and Years for Blacklisting -->
       <app-user-blacklist-modal

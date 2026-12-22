@@ -578,12 +578,24 @@ export interface EoiValidationOptions {
   currentRefNo?: string | null;
   activeSchemeNames?: string[];
   activeEoiCategories?: string[];
-  schemeMasterItems?: { schemeName?: string; schemeCategory?: string; amount?: number; processFees?: number; status?: string }[];
+  schemeMasterItems?: { schemeName?: string; schemeCategory?: string; status?: string }[];
   todayStr?: string;
   isScheduled?: boolean;
   isDraft?: boolean;
+  /**
+   * The saved dates of a closed EOI being edited (under a corrigendum). Kept unchanged they are not checked
+   * against today, as on the backend; changed dates are checked as usual.
+   */
+  keptDates?: { publishedDate: string; submissionDate: string } | null;
   maxDurationYears?: number;
   maxSubmissionDays?: number;
+  /** Finance Master has no Scheme Finance for the chosen scheme and financial year (the backend checks again). */
+  financeMissing?: boolean;
+}
+
+/** The message shown when the scheme has no Scheme Finance for the chosen financial year. */
+export function financeMissingMessage(scheme: string, financialYear: string): string {
+  return `${scheme} has no Scheme Finance for ${financialYear}. Add it in Finance Master (Scheme Finance) first.`;
 }
 
 export interface EoiValidationResult {
@@ -627,10 +639,6 @@ export function validateEoiFormComplete(
     }
   }
 
-  // Find SchemeMasterItem if available
-  const schemeItem = options?.schemeMasterItems?.find(
-    s => s.schemeName?.trim().toLowerCase() === schemeName.toLowerCase()
-  );
 
   // 3. Scheme Category: chosen on the EOI (one or more Scheme Category Master entries), not tied to the scheme.
 
@@ -644,14 +652,20 @@ export function validateEoiFormComplete(
     }
   }
 
+  const kept = options?.keptDates;
+  const datesKept =
+    !!kept &&
+    toInputDate(d.publishedDate || '') === toInputDate(kept.publishedDate) &&
+    toInputDate(d.submissionDate || '') === toInputDate(kept.submissionDate);
+
   // 5. Date of EOI Published
-  const pubErr = validatePublishedDate(d.publishedDate, options?.isScheduled, todayStr);
+  const pubErr = datesKept ? '' : validatePublishedDate(d.publishedDate, options?.isScheduled, todayStr);
   if (pubErr) {
     errors['publishedDate'] = pubErr;
   }
 
   // 6. Last Date of EOI Submission
-  const subErr = validateSubmissionDate(
+  const subErr = datesKept ? '' : validateSubmissionDate(
     d.submissionDate,
     d.publishedDate,
     todayStr,
@@ -674,26 +688,11 @@ export function validateEoiFormComplete(
     errors['description'] = descErr;
   }
 
-  // 9. EMD Fee
-  const emdErr = validateFee(
-    d.emdFee,
-    'EMD Fee',
-    schemeItem ? schemeItem.amount : null,
-    d.isFeeExempted
-  );
-  if (emdErr) {
-    errors['emdFee'] = emdErr;
-  }
-
-  // 10. Process Fee
-  const procErr = validateFee(
-    d.processFee,
-    'Process Fee',
-    schemeItem ? schemeItem.processFees : null,
-    d.isFeeExempted
-  );
-  if (procErr) {
-    errors['processFee'] = procErr;
+  // 9. Financial Year: its Scheme Finance gives the EMD and processing fee (not typed on the EOI).
+  if (!(d.financialYear ?? '').trim()) {
+    errors['financialYear'] = 'Please select the financial year.';
+  } else if (options?.financeMissing) {
+    errors['financialYear'] = financeMissingMessage(d.scheme, d.financialYear!);
   }
 
   // 11. Documents

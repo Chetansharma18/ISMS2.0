@@ -6,7 +6,7 @@ import { SchemeFormState } from '../scheme-form.state';
 import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
 
 /**
- * Step 1: Registration Profile. The backend copies the applicant's submitted One Time Registration into the
+ * Step 1: Registration Profile. The backend copies the applicant's submitted Organization Registration Form into the
  * application (organisation, authorized person, bank details); it is shown read-only with the OTR form layout.
  */
 @Component({
@@ -18,24 +18,24 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
   template: `
     <div class="space-y-6">
 
-      <div class="flex items-start sm:items-center gap-3 p-3.5 sm:p-4 bg-[#F8F9FD] border border-[#E4E7F1] rounded-xl shadow-xs">
-        <div class="w-8.5 h-8.5 rounded-lg flex items-center justify-center shrink-0 bg-[#FDEEF4] text-[#0B2A6B]">
+      <div class="flex items-start sm:items-center gap-3 p-3.5 sm:p-4 bg-[#FCF8FA] border border-[#EADCE2] rounded-xl shadow-xs">
+        <div class="w-8.5 h-8.5 rounded-lg flex items-center justify-center shrink-0 bg-[#F8EDF1] text-[#7C0E44]">
           <app-icon name="lock" size="sm" [stroke]="2" />
         </div>
         <div class="min-w-0">
-          <div class="text-xs sm:text-sm font-bold text-[#0B2A6B] leading-tight">Registration Profile Verification</div>
-          <p class="text-xs text-slate-500 m-0 mt-0.5">
-            Profile details are taken from your One-Time Registration (OTR)
+          <div class="text-xs sm:text-sm font-bold text-[#7C0E44] leading-tight">Registration Profile Verification</div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Profile details are taken from your Organization Registration Form
             @if (state.application()?.otrReferenceNo; as ref) { <span class="tabular-nums font-medium">({{ ref }})</span> }
-            and are locked for this application. To change them, update your OTR.
+            and are locked for this application. To change them, update your Organization Registration Form.
           </p>
         </div>
       </div>
 
       @if (incomplete().length > 0) {
         <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1" role="alert">
-          <p class="m-0 font-semibold">Your OTR is missing: {{ incomplete().join(', ') }}.</p>
-          <p class="m-0">Complete it in <a routerLink="/registration" class="font-semibold underline">One Time Registration</a>, then reopen this application.</p>
+          <p class="font-semibold">Your Organization Registration Form is missing: {{ incomplete().join(', ') }}.</p>
+          <p>Complete it in <a routerLink="/registration" class="font-semibold underline">Organization Registration Form</a>, then reopen this application.</p>
         </div>
       }
 
@@ -48,10 +48,10 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
           (viewDocument)="state.viewProfileDocument($event)"
         />
       } @else {
-        <p class="text-xs text-slate-500 italic m-0">The OTR form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
+        <p class="text-xs text-slate-500 italic">The Organization Registration Form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
       }
 
-      <div class="pt-4 border-t border-[#E4E7F1] flex items-center justify-end gap-3">
+      <div class="pt-4 border-t border-[#EADCE2] flex items-center justify-end gap-3">
         <button appButton size="lg" (click)="state.saveAndProceedToDocuments()">
           Next &rarr;
         </button>

@@ -7,7 +7,6 @@ import { formatDateTime } from '../../../../shared/utils';
 import {
   ButtonComponent,
   ListPageComponent,
-  MasterFilterBarComponent,
   MasterFilterConfig,
   TableColumn
 } from '../../../../shared';
@@ -28,29 +27,22 @@ interface IpaSchemeRow {
   selector: 'app-ipa-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ListPageComponent, ButtonComponent, MasterFilterBarComponent],
+  imports: [ListPageComponent, ButtonComponent],
   template: `
     <app-list-page
       title="In-Principal Approval (IPA)"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'In-Principal Approval (IPA)' }]"
-      [searchable]="false"
+      [(searchQuery)]="searchQuery"
+      searchPlaceholder="Search Scheme, Ref No., Category..."
+      [filters]="schemeFilters()"
+      [(filterValues)]="filterValues"
+      (resetFilters)="resetFilters()"
       [columns]="schemeColumns"
       [data]="rows()"
       itemUnit="schemes"
       emptyMessage="No sanction order has been released yet."
       [customTemplates]="{ schemeTitle: schemeTitleTemplate, action: actionTemplate }"
-    >
-      <!-- Filter Bar with Search, Scheme Name & Category -->
-      <app-master-filter-bar
-        beforeTable
-        [(searchQuery)]="searchQuery"
-        searchPlaceholder="Search Scheme, Ref No., Category..."
-        [showStatusFilter]="false"
-        [filters]="schemeFilters()"
-        [(filterValues)]="filterValues"
-        (resetFilters)="resetFilters()"
-      />
-    </app-list-page>
+    />
 
     <ng-template #schemeTitleTemplate let-row>
       <div class="font-normal text-slate-800 text-[13px] leading-snug">{{ row.schemeTitle }}</div>

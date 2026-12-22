@@ -23,7 +23,7 @@ export interface DecisionSubmission {
 const OTHER = OTHER_OPTION;
 
 const REMARK_PRESETS = [
-  'All statutory documents validated with original OTR credentials.',
+  'All statutory documents validated with original Organization Registration Form credentials.',
   'Technical turnover criteria satisfied as per RFP Section 4.2.',
   'NSDC partner affiliation certificate is active and authenticated.',
   'Clarification requested regarding training centre practical lab infrastructure.',
@@ -109,7 +109,7 @@ const CONTENT: Record<DecisionMode, { title: string; label: string; required: bo
                 [invalid]="wordCount() > 250"
               ></textarea>
               @if (wordCount() > 250) {
-                <p class="text-[11px] text-rose-600 m-0">Remark exceeds the maximum limit of 250 words.</p>
+                <p class="text-[11px] text-rose-600">Remark exceeds the maximum limit of 250 words.</p>
               }
 
               <div class="pt-1">

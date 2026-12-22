@@ -1,7 +1,6 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
-import { StorageService } from '../../../core/services/storage.service';
+import { Injectable, signal } from '@angular/core';
+import { environment } from '../../../../environments/environment';
 import { createPersistedStore } from '../../../core/services/persisted-store';
-import { UserPersona } from '../../../core/models/user.model';
 import { AspirantFormData } from '../../sdc/config/aspirant-form.config';
 import { createEmptyAspirantFormData } from '../../sdc/components/aspirant-mapping/aspirant-form-data.factory';
 
@@ -18,19 +17,17 @@ export interface TrainingCalendarItem {
   expressedDate?: string;
 }
 
+/**
+ * The aspirant portal: the training calendar (resource `TRAINING_CALENDAR`, read-only, from the API) and the aspirant's
+ * profile and expressed interests for this session. There is no backend API for the profile or the interests yet, so
+ * they live in memory only: nothing is kept in the browser's storage.
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class AspirantPortalService {
-  private readonly storage = inject(StorageService);
-
-  private readonly PROFILE_COMPLETE_KEY = 'isms_aspirant_profile_complete';
-  private readonly PROFILE_DATA_KEY = 'isms_aspirant_profile_data';
-  private readonly EXPRESSED_INTERESTS_KEY = 'isms_aspirant_expressed_interests';
-
-  /** Resource `TRAINING_CALENDAR` (read-only): the open batches an aspirant can express interest in. */
   private readonly calendarStore = createPersistedStore<TrainingCalendarItem>({
-    dataKey: 'TRAINING_CALENDAR',
+    dataKey: environment.aspirantPortal.enabled ? 'TRAINING_CALENDAR' : undefined,
     writable: false
   });
 
@@ -38,34 +35,6 @@ export class AspirantPortalService {
   readonly isProfileComplete = signal<boolean>(false);
   readonly profileData = signal<AspirantFormData>(createEmptyAspirantFormData());
   readonly expressedInterests = signal<TrainingCalendarItem[]>([]);
-
-  constructor() {
-    this.restoreState();
-  }
-
-  private restoreState(): void {
-    const authUser = this.storage.getItem<UserPersona>('isms_user');
-    if (authUser && authUser.role === 'aspirant' && authUser.isProfileComplete === false) {
-      this.isProfileComplete.set(false);
-      this.profileData.set(createEmptyAspirantFormData());
-      return;
-    }
-
-    const savedComplete = this.storage.getItem<boolean>(this.PROFILE_COMPLETE_KEY);
-    if (savedComplete !== null) {
-      this.isProfileComplete.set(!!savedComplete);
-    }
-
-    const savedProfile = this.storage.getItem<AspirantFormData>(this.PROFILE_DATA_KEY);
-    if (savedProfile) {
-      this.profileData.set(savedProfile);
-    }
-
-    const savedExpressed = this.storage.getItem<TrainingCalendarItem[]>(this.EXPRESSED_INTERESTS_KEY);
-    if (savedExpressed && Array.isArray(savedExpressed)) {
-      this.expressedInterests.set(savedExpressed);
-    }
-  }
 
   isExpressed(batchId: string): boolean {
     return this.expressedInterests().some(item => item.id === batchId);
@@ -83,42 +52,26 @@ export class AspirantPortalService {
     const day = String(now.getDate()).padStart(2, '0');
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const year = now.getFullYear();
-    const formattedDate = `${day}/${month}/${year}`;
-
     const expressedItem: TrainingCalendarItem = {
       ...calendarItem,
       status: 'Interest Submitted',
-      expressedDate: formattedDate
+      expressedDate: `${day}/${month}/${year}`
     };
-
-    const updated = [expressedItem, ...this.expressedInterests()];
-    this.expressedInterests.set(updated);
-    this.storage.setItem(this.EXPRESSED_INTERESTS_KEY, updated);
+    this.expressedInterests.set([expressedItem, ...this.expressedInterests()]);
     return true;
   }
 
   saveProfile(data: AspirantFormData): void {
     this.profileData.set({ ...data });
     this.isProfileComplete.set(true);
-    this.storage.setItem(this.PROFILE_DATA_KEY, data);
-    this.storage.setItem(this.PROFILE_COMPLETE_KEY, true);
-
-    const authUser = this.storage.getItem<UserPersona>('isms_user');
-    if (authUser) {
-      authUser.isProfileComplete = true;
-      this.storage.setItem('isms_user', authUser);
-    }
   }
 
   setProfileComplete(complete: boolean): void {
     this.isProfileComplete.set(complete);
-    this.storage.setItem(this.PROFILE_COMPLETE_KEY, complete);
   }
 
   resetProfile(): void {
     this.profileData.set(createEmptyAspirantFormData());
     this.isProfileComplete.set(false);
-    this.storage.removeItem(this.PROFILE_DATA_KEY);
-    this.storage.removeItem(this.PROFILE_COMPLETE_KEY);
   }
 }

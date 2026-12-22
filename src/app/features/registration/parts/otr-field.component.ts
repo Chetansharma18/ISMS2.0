@@ -4,7 +4,7 @@ import { FormSelectComponent, SelectItem } from '../../../shared/components/form
 import { FormTextareaComponent } from '../../../shared/components/form-controls/form-textarea/form-textarea.component';
 import { FormFileUploadComponent } from '../../../shared/components/form-controls/form-file-upload/form-file-upload.component';
 import { OtrDocument, OtrFieldDef, OtrStepValues, OtrValue } from '../models/otr-api.model';
-import { fieldOptions, isFieldCopied, isFieldRequired, toFileDoc } from '../otr-form.util';
+import { fieldOptions, isFieldCopied, isFieldRequired, resolveOtrDateBound, toFileDoc } from '../otr-form.util';
 
 /**
  * One field of the backend's OTR form definition, drawn with the kit form controls. It shows the value, the "*"
@@ -91,12 +91,15 @@ import { fieldOptions, isFieldCopied, isFieldRequired, toFileDoc } from '../otr-
         <app-form-file-upload
           [label]="f.label"
           [fileDoc]="fileDoc()"
-          [accept]="f.accept ?? ''"
+          [accept]="f.accept || '.pdf,.jpg,.jpeg,.png'"
           [maxSizeMb]="f.maxSizeMb ?? 25"
           [required]="required()"
           [disabled]="disabled() || uploading()"
+          [uploading]="uploading()"
+          [identifying]="f.documentType === 'identity-document'"
           [dropzoneStyle]="true"
-          [uploadPrompt]="uploading() ? 'Uploading...' : undefined"
+          [uploadPrompt]="fileUploadPrompt()"
+          [hint]="f.hint"
           [serverUpload]="true"
           [error]="error()"
           (fileSelected)="fileSelected.emit($event)"
@@ -106,19 +109,20 @@ import { fieldOptions, isFieldCopied, isFieldRequired, toFileDoc } from '../otr-
       }
       @default {
         <app-form-input
-          [label]="f.label"
+          [label]="label()"
           [value]="text()"
           (valueChange)="valueChange.emit($event)"
           [type]="inputType()"
-          [placeholder]="f.placeholder ?? ''"
+          [placeholder]="placeholder()"
           [required]="required()"
           [disabled]="locked()"
+          [numericOnly]="isNumericOnly()"
           [uppercase]="f.transform === 'upper'"
-          [maxLength]="f.type === 'number' ? undefined : f.rules?.maxLength"
-          [min]="f.type === 'number' ? numberText(f.rules?.min) : undefined"
-          [max]="f.type === 'number' ? numberText(f.rules?.max) : undefined"
+          [maxLength]="maxLength()"
+          [min]="minInputAttr()"
+          [max]="maxInputAttr()"
           [hint]="f.hint"
-          [error]="error()"
+          [error]="displayError()"
         />
       }
     }
@@ -164,6 +168,90 @@ export class OtrFieldComponent {
       case 'number': return 'number';
       default: return 'text';
     }
+  });
+
+  readonly label = computed(() => {
+    const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim();
+      return selectedType ? `${selectedType} Number` : 'Document Number';
+    }
+    return f.label;
+  });
+
+  readonly placeholder = computed(() => {
+    const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim();
+      return selectedType ? `Enter ${selectedType} number` : (f.placeholder ?? 'Enter document number');
+    }
+    return f.placeholder ?? '';
+  });
+
+  readonly fileUploadPrompt = computed(() => {
+    const f = this.field();
+    if (this.uploading()) {
+      return f.documentType === 'identity-document' ? 'Identifying document...' : 'Validating & uploading...';
+    }
+    if (f.key === 'identityDocumentDoc') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim();
+      return selectedType ? `Upload ${selectedType}` : (f.placeholder ?? 'Upload Authorized Person Identity Document');
+    }
+    return f.placeholder ?? `Upload ${f.label.replace(/^Upload\s+/i, '')}`;
+  });
+
+  readonly isNumericOnly = computed(() => {
+    const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim().toLowerCase();
+      // Aadhaar Card is digits only (12 digits)
+      if (selectedType === 'aadhaar card') return true;
+    }
+    return !!f.numericOnly;
+  });
+
+  readonly displayError = computed(() => {
+    const err = this.error();
+    if (!err) return undefined;
+    const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const lbl = this.label();
+      return err.replace(/Aadhaar \/ Document Number|Identity document number/gi, lbl);
+    }
+    return err;
+  });
+
+  readonly maxLength = computed<number | undefined>(() => {
+    const f = this.field();
+    if (f.key === 'identityDocumentNumber') {
+      const selectedType = String(this.values()['identityDocumentType'] ?? '').trim().toLowerCase();
+      switch (selectedType) {
+        case 'aadhaar card': return 12;
+        case 'pan card': return 10;
+        case 'voter id card': return 10;
+        case 'jan aadhaar card': return 10;
+        case 'passport': return 8;
+        default: return 50;
+      }
+    }
+    if (f.type === 'number') return undefined;
+    if (f.rules?.maxLength) return f.rules.maxLength;
+    if (f.type === 'tel') return 10;
+    return undefined;
+  });
+
+  readonly minInputAttr = computed<string | undefined>(() => {
+    const f = this.field();
+    if (f.type === 'date') return resolveOtrDateBound(f.minDate);
+    if (f.type === 'number') return this.numberText(f.rules?.min);
+    return undefined;
+  });
+
+  readonly maxInputAttr = computed<string | undefined>(() => {
+    const f = this.field();
+    if (f.type === 'date') return resolveOtrDateBound(f.maxDate);
+    if (f.type === 'number') return this.numberText(f.rules?.max);
+    return undefined;
   });
 
   numberText(value: number | undefined): string | undefined {

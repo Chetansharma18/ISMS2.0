@@ -14,12 +14,11 @@ export function filterResponsesByScheme(responses: ApplicantResponse[], schemeId
   return responses.filter(r => r.schemeId === schemeId || r.eoiRefNo.includes(schemeId));
 }
 
-/** Lookup used by `getResponseById`: accepts the response id or the registration number. */
+/** Lookup used by `getResponseById`: the response id or its registration number. */
 export function matchesApplicationId(r: ApplicantResponse, applicationId: string): boolean {
   return r.id === applicationId || r.regNumber === applicationId;
 }
-
-/** Index of the response a scrutiny decision applies to (same match as `matchesApplicationId`). */
+/** Index of the response a scrutiny decision applies to (narrower alias set than `matchesApplicationId`). */
 export function findDecisionTargetIndex(list: ApplicantResponse[], applicationId: string): number {
   return list.findIndex(r => matchesApplicationId(r, applicationId));
 }

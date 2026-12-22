@@ -1,4 +1,5 @@
 import { TemplateRef } from '@angular/core';
+import type { BackendFieldValidationRule } from '../../utils/field-validation.util';
 
 export type FormFieldType =
   | 'text'
@@ -84,6 +85,8 @@ export interface FormFieldConfig<T = any> {
   patternMessage?: string;
   /** Custom synchronous validator returning error message string or null */
   validator?: (value: any, model: T) => string | null;
+  /** Backend FormFieldValidationRule metadata for uniform input-time validation */
+  validation?: BackendFieldValidationRule | null;
   /** Conditional visibility predicate */
   visible?: boolean | ((model: T) => boolean);
   /** Custom Angular template for 'custom' type */

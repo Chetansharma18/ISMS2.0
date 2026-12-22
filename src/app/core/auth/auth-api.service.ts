@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, finalize, map, shareReplay } from 'rxjs';
+import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { API_ENDPOINTS } from '../config/api.config';
 import { HttpService } from '../http/http.service';
@@ -52,9 +52,9 @@ export class AuthApiService {
   }
 
   /**
-   * Starts a role switch for the signed-in user. On success the backend has already ended the current session and
-   * returns a fresh login token for the new role (`loginCallbackToken`, also set as a cookie for web), which
-   * `verifyLoginToken` exchanges: the sign-in steps after RajSSO then run again (2FA when the new role needs it).
+   * Starts a role switch for the signed-in user. On success the backend keeps the current session intact until
+   * verification finishes and returns a fresh login token for the new role (`loginCallbackToken`, also set as a cookie
+   * for web), which `verifyLoginToken` exchanges (running 2FA when the new role needs it).
    */
   switchRole(roleId: number): Observable<LoginStepResponse> {
     return this.http.call<LoginStepResponse>(API_ENDPOINTS.AUTH.SWITCH_ROLE, {
@@ -85,23 +85,69 @@ export class AuthApiService {
     });
   }
 
+  /** Checks whether the signed-in user currently has a security PIN set on the backend. */
+  getPinStatus(): Observable<{ success?: boolean; isPinSet?: boolean }> {
+    return this.http.call(API_ENDPOINTS.AUTH.TWO_STEP_PIN_STATUS, {
+      flags: { skipErrorToast: true }
+    });
+  }
+
+  /** Sends a verification OTP for resetting an existing security PIN. */
+  sendPinResetOtp(): Observable<{ success?: boolean; message?: string; tempOtp?: string }> {
+    return this.http.call(API_ENDPOINTS.AUTH.TWO_STEP_PIN_SEND_OTP, {
+      body: {},
+      flags: { skipErrorToast: true }
+    });
+  }
+
   /**
-   * Sets or changes the security PIN. With `setupToken` (sign-in, nothing set up yet) it works before the session
-   * exists; without it the signed-in session is used (profile). The backend replaces any earlier PIN.
+   * Sets or resets the security PIN. With `setupToken` (sign-in, nothing set up yet) it works before the session
+   * exists; without it the signed-in session is used (profile) and requires verification (`currentPin` or `otpCode`)
+   * when replacing an existing PIN.
    */
-  setPin(pin: string, setupToken?: string | null): Observable<{ success?: boolean; message?: string }> {
+  setPin(
+    pin: string,
+    setupTokenOrOptions?:
+      | string
+      | null
+      | { setupToken?: string | null; confirmPin?: string; currentPin?: string; otpCode?: string }
+  ): Observable<{ success?: boolean; message?: string }> {
+    const opts = typeof setupTokenOrOptions === 'string' || setupTokenOrOptions == null
+      ? { setupToken: setupTokenOrOptions }
+      : setupTokenOrOptions;
+    const body: Record<string, string> = { pin };
+    if (opts.confirmPin) body['confirmPin'] = opts.confirmPin;
+    if (opts.currentPin) body['currentPin'] = opts.currentPin;
+    if (opts.otpCode) body['otpCode'] = opts.otpCode;
+    if (opts.setupToken) body['setupToken'] = opts.setupToken;
     return this.http.call(API_ENDPOINTS.AUTH.TWO_STEP_SET, {
       params: { type: 'pin' },
-      body: setupToken ? { pin, setupToken } : { pin },
-      flags: { skipErrorToast: true, skipAuth: !!setupToken }
+      body,
+      flags: { skipErrorToast: true, skipAuth: !!opts.setupToken }
     });
   }
 
   // ---- Session ------------------------------------------------------------------------------
 
+  /** True while a refresh is under way: other API calls wait for it instead of going out with the old token. */
+  get refreshing(): boolean {
+    return this.refreshInFlight$ !== null;
+  }
+
+  /**
+   * Counts the successful refreshes. A request notes it when sent: if it fails with 401 and the count has grown since,
+   * it was sent with the old token before that refresh, so it is replayed with the new one instead of refreshing again
+   * (a second refresh would reuse the refresh token the first one already used, and fail).
+   */
+  get refreshGeneration(): number {
+    return this._refreshGeneration;
+  }
+  private _refreshGeneration = 0;
+
   /** `refresh()`, shared: requests failing with 401 at the same time wait for one refresh call. */
   refreshOnce(): Observable<void> {
     this.refreshInFlight$ ??= this.refresh().pipe(
+      tap(() => this._refreshGeneration++),
       finalize(() => (this.refreshInFlight$ = null)),
       shareReplay({ bufferSize: 1, refCount: false })
     );

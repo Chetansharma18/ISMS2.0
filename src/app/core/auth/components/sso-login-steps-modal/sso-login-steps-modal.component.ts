@@ -71,19 +71,13 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
   template: `
     @switch (flow.step()) {
       @case ('verifying') {
-        <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader mode="modal" messageKey="verifyingSession" />
-        </app-modal>
+        <app-loader activity="session-initialization" message="Verifying your SSO sign-in..." />
       }
       @case ('switching') {
-        <app-modal title="Switching role" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader mode="modal" [text]="switchingText()" />
-        </app-modal>
+        <app-loader activity="role-switch" [message]="switchingText()" />
       }
       @case ('finishing') {
-        <app-modal title="Signing in" [showClose]="false" [closeOnBackdrop]="false" size="sm">
-          <app-loader mode="modal" messageKey="signingIn" />
-        </app-modal>
+        <app-loader activity="login-initialization" message="Loading your account..." />
       }
       @case ('select-role') {
         <app-modal
@@ -91,7 +85,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
           subtitle="Select a role below to continue to your workspace."
           [widthOverride]="roleLayout().widthOverride"
           [scrollBody]="true"
-          [closeOnBackdrop]="!flow.switchTargetName()"
+          [closeOnBackdrop]="false"
           (close)="flow.cancel()"
         >
           <div class="border-t border-[#F0E4EA] pt-3.5">
@@ -123,16 +117,16 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
                   </span>
                 </button>
               } @empty {
-                <p class="text-sm text-slate-600 m-0">No role is available for this account.</p>
+                <p class="text-sm text-slate-600">No role is available for this account.</p>
               }
             </div>
           </div>
           @if (flow.error()) {
-            <p class="mt-3 text-xs font-semibold text-rose-700 m-0" role="alert">{{ flow.error() }}</p>
+            <p class="mt-3 text-xs font-semibold text-rose-700" role="alert">{{ flow.error() }}</p>
           }
           @if (flow.roles().length > 1) {
-            <p class="mt-3.5 mb-0 flex items-center gap-2 border-t border-[#F0E4EA] pt-3 text-xs whitespace-nowrap text-[#525B76]">
-              <app-icon name="switch-horizontal" size="xs" class="shrink-0 text-[#0B2A6B]" />
+            <p class="mt-3.5 mb-0 flex items-center gap-2 border-t border-[#F0E4EA] pt-3 text-xs whitespace-nowrap text-[#625663]">
+              <app-icon name="switch-horizontal" size="xs" class="shrink-0 text-[#7C0E44]" />
               <span class="truncate">Switch roles anytime from your profile menu.</span>
             </p>
           }
@@ -143,19 +137,19 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
           title="Two-Factor Authentication (2FA)"
           [subtitle]="twoStepSubtitle()"
           size="md"
-          [closeOnBackdrop]="!flow.switchTargetName()"
+          [closeOnBackdrop]="false"
           [showClose]="false"
           (close)="flow.cancel()"
         >
-          <div class="space-y-4 font-sans">
+          <div class="flex flex-col gap-4 font-sans">
             <!-- Theme Header Card -->
-            <div class="flex items-center gap-3 rounded-xl border border-[#E4E7F1] bg-[#FAF5F7] px-3.5 py-2.5">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-[#E4E7F1] text-[#0B2A6B]">
+            <div class="flex items-center gap-3 rounded-xl border border-[#EADCE2] bg-[#FAF5F7] px-3.5 py-2.5">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-[#EADCE2] text-[#7C0E44]">
                 <app-icon name="shield-check" size="md" [stroke]="2" />
               </div>
               <div class="min-w-0">
-                <p class="m-0 text-[13px] font-semibold text-[#0B2A6B]">Security Verification</p>
-                <p class="m-0 text-xs text-slate-600">
+                <p class="text-[13px] font-semibold text-[#7C0E44]">Security Verification</p>
+                <p class="text-xs text-slate-600">
                   Verify your identity to access the ISMS 2.0 portal.
                 </p>
               </div>
@@ -169,15 +163,15 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
                   @for (option of methodTabs(); track option.id) {
                     <label
                       class="flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px] transition-colors"
-                      [class.border-[#0B2A6B]]="method() === option.id"
-                      [class.bg-[#FEF1F6]]="method() === option.id"
+                      [class.border-[#7C0E44]]="method() === option.id"
+                      [class.bg-[#FCF0F2]]="method() === option.id"
                       [class.border-slate-200]="method() !== option.id"
                       [class.hover:border-slate-300]="method() !== option.id"
                     >
                       <input
                         type="radio"
                         name="sso-two-step-method"
-                        class="h-4 w-4 shrink-0 cursor-pointer accent-[#0B2A6B]"
+                        class="h-4 w-4 shrink-0 cursor-pointer accent-[#7C0E44]"
                         [value]="option.id"
                         [checked]="method() === option.id"
                         (change)="method.set(option.id)"
@@ -198,13 +192,13 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
               @if (!flow.otpSent()) {
                 <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-[13px] text-slate-600 leading-relaxed">
                   We will send a {{ otpLength }}-digit one-time password to
-                  <span class="font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
+                  <span class="masked-destination font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
                 </div>
               } @else {
-                <div class="space-y-3">
-                  <p class="text-[13px] text-slate-600 m-0">
+                <div class="flex flex-col gap-3">
+                  <p class="text-[13px] text-slate-600">
                     Enter the {{ otpLength }}-digit OTP sent to
-                    <span class="font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
+                    <span class="masked-destination font-semibold text-slate-800">{{ flow.otpDestination() || 'your registered mobile number' }}</span>.
                   </p>
 
                   @if (flow.otpCodeHint(); as otp) {
@@ -232,7 +226,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
               }
             } @else if (pinSetup()) {
               <!-- No PIN yet and the backend sent a setup token: set the PIN here, then sign in with it -->
-              <p class="text-[13px] text-slate-600 m-0">
+              <p class="text-[13px] text-slate-600">
                 You have not set a security PIN yet. Choose a {{ pinLength }}-digit PIN; you will use it to sign in from now on.
               </p>
               <div class="grid gap-4 sm:grid-cols-2">
@@ -278,8 +272,8 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
                 <button appButton variant="outline" size="sm" type="button" (click)="method.set('OTP')">Use OTP instead</button>
               }
             } @else {
-              <div class="space-y-3">
-                <p class="text-[13px] text-slate-600 m-0">Enter your {{ pinLength }}-digit security PIN.</p>
+              <div class="flex flex-col gap-3">
+                <p class="text-[13px] text-slate-600">Enter your {{ pinLength }}-digit security PIN.</p>
                 <div class="flex justify-center">
                   <app-otp-input
                     [length]="pinLength"

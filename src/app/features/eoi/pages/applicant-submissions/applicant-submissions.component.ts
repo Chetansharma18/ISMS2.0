@@ -7,7 +7,7 @@ import { GenerateEmpanelmentOrderModalComponent } from '../../components/generat
 import { HttpService } from '../../../../core/http/http.service';
 import { API_ENDPOINTS } from '../../../../core/config/api.config';
 import { ApiError } from '../../../../core/http/api-error';
-import { ButtonComponent, FilterTabsComponent, IconComponent, ListPageComponent, TableColumn } from '../../../../shared';
+import { ButtonComponent, IconComponent, ListPageComponent, TableColumn } from '../../../../shared';
 import {
   EMPTY_COUNTS,
   ReviewApplicationList,
@@ -33,7 +33,6 @@ const QUIET = { skipErrorToast: true };
     RouterModule,
     ListPageComponent,
     ButtonComponent,
-    FilterTabsComponent,
     IconComponent,
     GenerateEmpanelmentOrderModalComponent
   ],
@@ -47,6 +46,10 @@ const QUIET = { skipErrorToast: true };
       ]"
       searchPlaceholder="Search Applicant, Application No., Org..."
       [(searchQuery)]="searchQuery"
+      [tabs]="tabs()"
+      [tab]="status()"
+      (tabChange)="setStatus($event)"
+      tabAriaLabel="Filter by status"
       [columns]="submissionColumns"
       [data]="rows()"
       [pagination]="true"
@@ -62,6 +65,14 @@ const QUIET = { skipErrorToast: true };
               <app-icon name="chevron-left" size="sm" />
               <span>Back</span>
             </button>
+
+            @if (eoiId(); as id) {
+              <!-- The committee's appeals of this EOI (the backend decides which actions each one allows) -->
+              <a appButton variant="outline" size="sm" class="shrink-0" [routerLink]="['/admin/appeals']" [queryParams]="{ eoiId: id }" title="Appeals against this EOI's results">
+                <app-icon name="clipboard" size="sm" />
+                <span>Appeals</span>
+              </a>
+            }
 
             <button
               appButton
@@ -96,17 +107,15 @@ const QUIET = { skipErrorToast: true };
         </div>
 
         @if (eoiTitle()) {
-          <p class="m-0 text-xs text-slate-600">
+          <p class="text-xs text-slate-600">
             <span class="font-semibold text-slate-800">{{ eoiTitle() }}</span>
             <span class="tabular-nums text-slate-500"> &middot; {{ eoiRefNo() }}</span>
             @if (myRoles()) { <span class="text-slate-500"> &middot; You: {{ myRoles() }}</span> }
           </p>
         }
 
-        <app-filter-tabs [options]="tabs()" [value]="status()" (valueChange)="setStatus($event)" ariaLabel="Filter by status" />
-
         @if (loadError()) {
-          <p class="m-0 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700" role="alert">{{ loadError() }}</p>
+          <p class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700" role="alert">{{ loadError() }}</p>
         }
       </div>
 
@@ -239,8 +248,8 @@ export class ApplicantSubmissionsComponent {
       });
   }
 
-  setStatus(tab: SubmissionTab): void {
-    this.status.set(tab);
+  setStatus(tab: string): void {
+    this.status.set(tab as SubmissionTab);
   }
 
   goBack(): void {

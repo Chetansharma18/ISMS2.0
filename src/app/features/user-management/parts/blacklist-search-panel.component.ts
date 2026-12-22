@@ -8,7 +8,7 @@ import { ButtonComponent, IconComponent, InputDirective } from '../../../shared'
   imports: [FormsModule, ButtonComponent, IconComponent, InputDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="w-full bg-white border border-[#E4E7F1] p-4 sm:p-5 rounded-[10px] shadow-2xs mt-1 mb-4 font-sans">
+    <div class="w-full bg-white border border-[#EADCE2] p-4 sm:p-5 rounded-[10px] shadow-2xs mt-1 mb-4 font-sans">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <!-- Info & Instructions -->
         <div class="min-w-0 flex-1">
@@ -16,7 +16,7 @@ import { ButtonComponent, IconComponent, InputDirective } from '../../../shared'
             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wider">
               Debarment Action
             </span>
-            <h3 class="m-0 text-sm sm:text-base font-bold text-slate-800">
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">
               Blacklist User via SSO ID
             </h3>
           </div>

@@ -17,7 +17,7 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
   host: { class: 'block' },
   template: `
     <div class="space-y-5">
-      <p class="text-xs text-slate-500 m-0">
+      <p class="text-xs text-slate-500">
         Fill in the details below for <span class="font-semibold text-slate-700">{{ state.schemeTitle() }}</span>. Fields marked <span class="text-rose-600 font-bold">*</span> are mandatory.
       </p>
 
@@ -26,7 +26,7 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
       @if (state.hasCustomFields()) {
       <app-section-card title="Details Required by this EOI" [subtitle]="state.schemeCustomFields().length + ' ' + (state.schemeCustomFields().length === 1 ? 'field' : 'fields') + ' configured for this EOI'">
       @if (state.customFieldErrors()['_form']; as message) {
-        <p class="p-2.5 mb-4 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium m-0" role="alert">{{ message }}</p>
+        <p class="p-2.5 mb-4 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium" role="alert">{{ message }}</p>
       }
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 sm:gap-y-5">
@@ -111,9 +111,9 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
             }
 
             @if (error(field); as message) {
-              <p class="text-[11.5px] text-red-600 font-medium m-0">{{ message }}</p>
+              <p class="text-[11.5px] text-red-600 font-medium">{{ message }}</p>
             } @else if (field.helpText) {
-              <p class="text-[11.5px] text-slate-500 m-0">{{ field.helpText }}</p>
+              <p class="text-[11.5px] text-slate-500">{{ field.helpText }}</p>
             }
           </div>
         }
@@ -122,7 +122,7 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
       }
 
       @if (state.proposalErrors()['_form'] && !state.savingAnswers()) {
-        <p class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium m-0" role="alert">{{ state.proposalErrors()['_form'] }}</p>
+        <p class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium" role="alert">{{ state.proposalErrors()['_form'] }}</p>
       }
 
       <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">

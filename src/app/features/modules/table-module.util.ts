@@ -1,6 +1,8 @@
 import type { TableColumn } from '../../shared/components/table/table.types';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
 import { formatDateTime } from '../../shared/utils/date.util';
+import { ApiActions, listActionsOf, recordActionsOf } from '../../core/http/api-actions';
+import type { MasterFilterConfig } from '../../shared/components/master-crud/master-crud.types';
 
 /*
  * Helpers for the generic page of a permitted table without a dedicated screen. The page reads the table's
@@ -14,6 +16,65 @@ export interface ModuleData {
   rows: ModuleRow[] | null;
   /** The fields of a single object, when it returned no list (e.g. a diagnostics summary). */
   record: ModuleRow | null;
+  /** The list's own actions (e.g. `create`), when the response sent them next to the records. */
+  listActions?: ApiActions | null;
+  /** Paging of the response (`page`, `pageSize`, `totalCount`), when the backend pages the list. */
+  paging?: ModulePaging | null;
+  /** The filters the backend offers (`availableFilters`, sent when asked with `filter=true`). */
+  filters?: MasterFilterConfig[] | null;
+}
+
+export interface ModulePaging {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+/** The envelope that holds the list: the response itself, or its `data` object. */
+function envelopeOf(response: unknown): Raw | null {
+  if (!isObject(response)) return null;
+  return isObject(response['data']) && !Array.isArray(response['items']) ? response['data'] : response;
+}
+
+const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+
+/** Paging of a list response, or null when it is not a paged list. */
+export function toModulePaging(response: unknown): ModulePaging | null {
+  const env = envelopeOf(response);
+  if (!env) return null;
+  const page = num(env['page']);
+  const pageSize = num(env['pageSize']);
+  const totalCount = num(env['totalCount']) ?? num(env['total']);
+  return page !== null && pageSize !== null && totalCount !== null ? { page, pageSize, totalCount } : null;
+}
+
+/**
+ * The backend's filter definitions as filter-bar filters, whatever shape each takes:
+ * `{ key, label, type: 'text' | 'boolean' | 'select' | 'date', options: string[] | { label, value }[] }`.
+ * Option values are kept as text (sent back as query values: `status=true`). Null when the response has none.
+ */
+export function toModuleFilters(response: unknown): MasterFilterConfig[] | null {
+  const env = envelopeOf(response);
+  const raw = env?.['availableFilters'] ?? env?.['filters'];
+  if (!Array.isArray(raw)) return null;
+  const filters: MasterFilterConfig[] = [];
+  for (const def of raw) {
+    if (!isObject(def) || typeof def['key'] !== 'string' || !def['key'].trim()) continue;
+    const key = def['key'].trim();
+    const label = typeof def['label'] === 'string' && def['label'].trim() ? def['label'].trim() : fieldLabel(key);
+    const type = String(def['type'] ?? '').toLowerCase();
+    const options = Array.isArray(def['options']) ? def['options'] : [];
+    let choices = options
+      .map(opt => (isObject(opt)
+        ? { value: String(opt['value'] ?? opt['label'] ?? ''), label: String(opt['label'] ?? opt['value'] ?? '') }
+        : { value: String(opt), label: String(opt) }))
+      .filter(c => c.value !== '');
+    if (type === 'boolean' && choices.length === 0) choices = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }];
+    if (type === 'date') filters.push({ key, label, type: 'date' });
+    else if (choices.length > 0) filters.push({ key, label, type: 'select', choices });
+    else filters.push({ key, label, type: 'text', placeholder: `Search ${label.toLowerCase()}...` });
+  }
+  return filters;
 }
 
 type Raw = Record<string, unknown>;
@@ -23,8 +84,8 @@ const isObject = (value: unknown): value is Raw => !!value && typeof value === '
 const LIST_KEYS = ['data', 'items', 'records', 'results', 'rows', 'value', 'list'];
 /** Envelope fields that describe the response, not the record. */
 const ENVELOPE_KEYS = new Set(['success', 'message', 'statusCode', 'errors', 'traceId']);
-/** Fields never shown on a generic page. */
-const HIDDEN_FIELD = /password|secret|token|hash|salt|otp|apikey/i;
+/** Fields never shown on a generic page (sensitive secrets/tokens; byOTP/totp are 2FA method flags, not secrets). */
+const HIDDEN_FIELD = /password|secret|hash|salt|apikey/i;
 
 function findList(value: unknown, depth = 0): unknown[] | null {
   if (Array.isArray(value)) return value;
@@ -41,7 +102,15 @@ function findList(value: unknown, depth = 0): unknown[] | null {
 /** The list (or the single record) in an API response, whatever envelope it uses. */
 export function toModuleData(response: unknown): ModuleData {
   const list = findList(response);
-  if (list) return { rows: list.filter(isObject), record: null };
+  if (list) {
+    return {
+      rows: list.filter(isObject),
+      record: null,
+      listActions: listActionsOf(response),
+      paging: toModulePaging(response),
+      filters: toModuleFilters(response)
+    };
+  }
   const body = isObject(response) && isObject(response['data']) ? response['data'] : response;
   if (!isObject(body)) return { rows: [], record: null };
   const record: ModuleRow = {};
@@ -53,12 +122,25 @@ export function toModuleData(response: unknown): ModuleData {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
 
-/** A cell value as text: Yes / No for flags, readable dates, lists joined, objects left out. */
+/** A cell value as text: Yes / No for flags, readable dates, lists joined, steps summarized, plain objects left out. */
 export function moduleCellText(value: unknown): string {
   if (value === null || value === undefined || value === '') return '';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'string' && ISO_DATE.test(value) && value.includes('T')) return formatDateTime(value);
-  if (Array.isArray(value)) return value.filter(v => !isObject(v)).map(String).join(', ');
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '0 items';
+    if (value.every(v => !isObject(v))) return value.map(String).join(', ');
+    // Arrays of objects (such as form steps): summarize cleanly instead of hiding or rendering blank
+    const titles = value
+      .map(item => {
+        if (!isObject(item)) return String(item);
+        const title = item['stepTitle'] ?? item['title'] ?? item['name'] ?? item['label'] ?? item['stepKey'] ?? item['key'];
+        return title ? String(title) : null;
+      })
+      .filter((t): t is string => !!t);
+    if (titles.length > 0) return `${value.length} step(s): ${titles.join(', ')}`;
+    return `${value.length} items`;
+  }
   if (isObject(value)) return '';
   return String(value);
 }
@@ -120,7 +202,7 @@ export interface ModuleShape {
 }
 
 /** Fields the backend fills in itself, never typed in the form. */
-const SYSTEM_FIELD = /^(id|createdAt|createdBy|createdOn|updatedAt|updatedBy|updatedOn|modifiedAt|modifiedBy|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
+const SYSTEM_FIELD = /^(id|createdAt|created_at|createdBy|created_by|createdOn|updatedAt|updated_at|updatedBy|modifiedAt|modifiedBy|lastModifiedBy|last_modified_by|deletedAt|deletedBy|isDeleted|rowVersion|concurrencyStamp)$/i;
 const LONG_TEXT_KEY = /description|content|remarks?|body|message|details|address|notes?/i;
 const FLAG_OPTIONS = ['Yes', 'No'];
 
@@ -170,12 +252,12 @@ export function moduleShape(rows: readonly ModuleRow[], maxColumns = 6): ModuleS
   for (const row of sample) for (const [key, value] of Object.entries(row)) if (isObject(value) || Array.isArray(value)) kinds.delete(key);
 
   const fields = [...kinds.entries()].map(([key, kind]) => ({ key, label: fieldLabel(key), kind }));
+  const colKey = (key: string) => (key.toLowerCase() === 'action' ? 'actionLabel' : key);
   const columns: TableColumn<ModuleItem>[] = [
     { key: 'sNo', label: 'S. No.', align: 'center', width: 'w-16 min-w-[65px]' },
     ...fields
-      .filter(f => f.kind !== 'textarea')
       .slice(0, maxColumns)
-      .map(f => ({ key: f.key, label: f.label, format: (v: unknown) => moduleCellText(v) || '-' })),
+      .map(f => ({ key: colKey(f.key), label: f.label, format: (v: unknown) => moduleCellText(v) || '-' })),
     ...(activeKey ? [{ key: 'status', label: 'Status', type: 'custom' as const, align: 'center' as const }] : [])
   ];
   if (columns.length === (activeKey ? 2 : 1) && fields[0]) {
@@ -185,10 +267,16 @@ export function moduleShape(rows: readonly ModuleRow[], maxColumns = 6): ModuleS
   return { idKey, activeKey, fields, columns };
 }
 
-/** One backend record as a master table row (flags shown as Yes / No, the Active flag as status). */
-export function toModuleItem(raw: unknown, index: number, shape: ModuleShape): ModuleItem {
+/**
+ * One backend record as a master table row (flags shown as Yes / No, the Active flag as status). Its buttons
+ * (`actions`) are its own or, when the list sends templates (`/api/news/{id}`), those filled in for it.
+ */
+export function toModuleItem(raw: unknown, index: number, shape: ModuleShape, listActions?: ApiActions | null): ModuleItem {
   const row = isObject(raw) ? raw : {};
   const item: ModuleItem = { ...row, id: String(row[shape.idKey] ?? ''), sNo: index + 1, _raw: row };
+  const actions = recordActionsOf(row, listActions);
+  if (actions) item['actions'] = actions;
+  if ('action' in row && !('actionLabel' in row)) item['actionLabel'] = row['action'];
   for (const f of shape.fields) if (f.kind === 'flag' && typeof row[f.key] === 'boolean') item[f.key] = row[f.key] ? 'Yes' : 'No';
   if (shape.activeKey) item.status = row[shape.activeKey] === false ? 'Inactive' : 'Active';
   return item;
@@ -205,6 +293,8 @@ export function moduleDefaults(shape: ModuleShape): Record<string, unknown> {
  */
 export function toModuleBody(shape: ModuleShape, values: Record<string, unknown>, current: ModuleItem | null): ModuleRow {
   const body: ModuleRow = { ...(current?._raw ?? {}) };
+  // The row's buttons (`actions`, see core/http/api-actions) describe the record; they are not part of it.
+  delete body['actions'];
   for (const f of shape.fields) {
     if (!(f.key in values)) continue;
     const v = values[f.key];
@@ -227,9 +317,9 @@ export function entityName(label: string): string {
   return label.replace(/s$/i, '');
 }
 
-/** The fields of a single record as label / value pairs (plain values only). */
+/** The fields of a single record as label / value pairs. */
 export function moduleRecordFields(record: ModuleRow): { label: string; value: string }[] {
   return Object.entries(record)
-    .filter(([key, value]) => !HIDDEN_FIELD.test(key) && !isObject(value))
+    .filter(([key, value]) => !HIDDEN_FIELD.test(key) && !(isObject(value) && Object.keys(value).length === 0))
     .map(([key, value]) => ({ label: fieldLabel(key), value: moduleCellText(value) }));
 }

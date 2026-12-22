@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, signal, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MemoryStoreService } from '../../../../core/services/memory-store.service';
 import { EoiStateService, Scheme } from '../../services/eoi-state.service';
 import { LetterheadComponent } from '../../components/document-editor/letterhead.component';
 import { FileNoDateRowComponent } from '../../components/document-editor/file-no-date-row.component';
@@ -128,6 +129,7 @@ export type { SanctionTableRow } from './eoi-sanction-editor.model';
 })
 export class EoiSanctionEditorComponent implements OnInit {
   private eoiStateService = inject(EoiStateService);
+  private storage = inject(MemoryStoreService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private pdfService = inject(SanctionPdfService);
@@ -178,8 +180,11 @@ export class EoiSanctionEditorComponent implements OnInit {
   }
 
   private loadSchemeDetails(sId: string): void {
+    const localDraft = this.storage.getItem<SanctionOrderDocumentData>(this.draftKey(sId));
     const savedData =
-      this.eoiStateService.getSchemeSanctionOrder(sId) ?? this.eoiStateService.getDefaultSanctionOrderData(sId);
+      localDraft ??
+      this.eoiStateService.getSchemeSanctionOrder(sId) ??
+      this.eoiStateService.getDefaultSanctionOrderData(sId);
     if (savedData) {
       // The letterhead is in normal case on the printed order; a title saved in capitals falls back to the normal-case one.
       if (savedData.headerTitle && savedData.headerTitle !== savedData.headerTitle.toUpperCase()) {
@@ -264,11 +269,11 @@ export class EoiSanctionEditorComponent implements OnInit {
     this.router.navigate(['/admin/responses', this.schemeId() || 'ALL']);
   }
 
-  /** Saves the draft and stays on the page. The order is not released yet. */
+  /** Saves the draft locally to localStorage only (submitted when e-signed). */
   saveDraft(): void {
     const sId = this.schemeId() || 'MMKVY-01';
-    this.eoiStateService.saveSanctionOrderDraft(sId, this.documentData(sId));
-    this.showToast('Draft saved.');
+    this.storage.setItem(this.draftKey(sId), this.documentData(sId));
+    this.showToast('Draft data is saved in your browser on this system. Click "E-Sign" to save it properly to the portal.', undefined, 6000);
   }
 
   /**
@@ -283,16 +288,21 @@ export class EoiSanctionEditorComponent implements OnInit {
 
     this.showEsign.set(false);
     this.eoiStateService.saveSanctionOrderData(sId, data);
+    this.storage.removeItem(this.draftKey(sId));
     void this.pdfService.openSignedPdf(data, tab);
     this.showToast('Sanction order e-signed and released.', () => this.router.navigate(['/admin/sanction-orders']));
   }
 
-  private showToast(message: string, afterwards?: () => void): void {
+  private draftKey(sId: string): string {
+    return `isms_sanction_local_draft_${sId}`;
+  }
+
+  private showToast(message: string, afterwards?: () => void, durationMs?: number): void {
     this.toastMessage.set(message);
     setTimeout(() => {
       this.toastMessage.set('');
       afterwards?.();
-    }, afterwards ? 1200 : 1500);
+    }, durationMs ?? (afterwards ? 1200 : 1500));
   }
 
   private documentData(sId: string): SanctionOrderDocumentData {

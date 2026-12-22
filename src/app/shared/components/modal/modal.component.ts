@@ -9,8 +9,8 @@ import {
   input,
   output
 } from '@angular/core';
-import { ModalService } from '../../services/modal.service';
 import { ButtonComponent } from '../button/button.component';
+import { ModalService } from '../../services/modal.service';
 
 export type ModalSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
 
@@ -57,7 +57,9 @@ let nextId = 0;
       (click)="onBackdrop($event)"
     >
       <div
-        class="w-full bg-white rounded-xl border border-[#E4E7F1] relative font-sans my-auto flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)] print:max-h-none print:overflow-visible"
+        class="w-full bg-white rounded-xl border border-[#EADCE2] relative font-sans my-auto flex flex-col"
+        [class.overflow-visible]="!scrollBody()"
+        [class.overflow-hidden]="scrollBody()"
         [class.max-h-[82vh]]="scrollBody()"
         style="box-shadow: 0 20px 60px rgba(0,0,0,0.18);"
         [class]="widthClass()"
@@ -68,12 +70,12 @@ let nextId = 0;
       >
         <!-- Header -->
         @if (title()) {
-          <div class="px-5 sm:px-6 py-4 bg-[#F8F9FD] border-b border-[#E4E7F1] shrink-0">
-            <h2 [id]="titleId" class="m-0 text-[#0B2A6B]" style="font-size: 18px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em;">
+          <div class="px-4 sm:px-7 py-4 bg-[#F8EDF1] border-b border-[#EADCE2] shrink-0 rounded-t-[11px]">
+            <h2 [id]="titleId" class="text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
               {{ title() }}
             </h2>
             @if (subtitle()) {
-              <p class="m-0 mt-1 text-[#525B76] font-normal leading-relaxed text-xs">
+              <p class="mt-1 text-[#625663] font-normal leading-relaxed text-xs">
                 {{ subtitle() }}
               </p>
             }
@@ -81,13 +83,12 @@ let nextId = 0;
         }
 
         <!-- Body -->
-        <!-- The body scrolls so the header and footer always stay on screen. Dropdowns float above it (OverlayService). -->
-        <div class="px-5 sm:px-6 py-4 flex-1 min-h-0 overflow-y-auto print:overflow-visible">
+        <div class="px-4 sm:px-7 py-4 first:rounded-t-[11px] last:rounded-b-[11px]" [class.flex-1]="scrollBody()" [class.min-h-0]="scrollBody()" [class.overflow-auto]="scrollBody()" [class.overflow-visible]="!scrollBody()">
           <ng-content />
         </div>
 
         <!-- Footer -->
-        <div class="px-4 sm:px-7 pb-5 sm:pb-7 pt-2 bg-white flex items-center justify-end gap-2.5 shrink-0 whitespace-nowrap empty:hidden print:hidden">
+        <div class="px-4 sm:px-7 py-4 border-t border-[#EADCE2] bg-[#FCF8FA] flex items-center justify-end gap-2.5 shrink-0 whitespace-nowrap empty:hidden print:hidden rounded-b-[11px]">
           <!-- No top-right ✕: the footer's Cancel closes the dialog (turn off with [showClose]="false" when the
                dialog has its own Cancel / Close button) -->
           @if (showClose()) {
@@ -110,10 +111,7 @@ export class ModalComponent implements OnInit, OnDestroy {
   /** Shows a "Cancel" button in the footer that emits `close`. */
   readonly showClose = input(true);
   readonly closeOnBackdrop = input(true);
-  /**
-   * The dialog always fits the screen and its body scrolls when the content is taller.
-   * `scrollBody` additionally caps the dialog at 82% of the screen height.
-   */
+  /** Turn off when the body manages its own scrolling or contains overlay dropdowns. */
   readonly scrollBody = input(false);
 
   readonly close = output<void>();

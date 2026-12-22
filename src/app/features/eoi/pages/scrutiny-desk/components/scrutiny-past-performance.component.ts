@@ -29,7 +29,7 @@ function percent(part: number, whole: number): number {
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-navy text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">5</span>
-          <h2 id="past-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors m-0">
+          <h2 id="past-heading" class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-navy transition-colors">
             Past Performance
           </h2>
           <span class="text-xs text-slate-500 font-normal">({{ engagements().length }} Schemes)</span>
@@ -49,7 +49,7 @@ function percent(part: number, whole: number): number {
       @if (isOpen()) {
         <div class="p-5 sm:p-6 space-y-4 animate-in fade-in duration-150">
           @if (engagements().length === 0) {
-            <p class="m-0 text-xs text-slate-500">
+            <p class="text-xs text-slate-500">
               This organisation has not been empanelled under any earlier scheme.
             </p>
           } @else {
@@ -100,7 +100,7 @@ function percent(part: number, whole: number): number {
               <span class="font-semibold" [ngClass]="tone(achievement(row))">{{ achievement(row) }}%</span>
             </ng-template>
 
-            <p class="m-0 text-[11px] text-slate-500">
+            <p class="text-[11px] text-slate-500">
               Achievement is the share of the target that was trained. Placement is measured against the number trained.
             </p>
           }

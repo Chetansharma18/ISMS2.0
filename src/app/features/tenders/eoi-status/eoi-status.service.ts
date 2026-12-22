@@ -54,17 +54,6 @@ export class EoiStatusService {
     return this.http.call<EoiAppealInfo>(API_ENDPOINTS.EOI_APPLY.APPEAL_SUBMIT, { id, body, flags: QUIET });
   }
 
-  uploadAppealDocument(id: number, title: string, file: File): Observable<EoiAppealInfo> {
-    const body = new FormData();
-    body.append('title', title);
-    body.append('file', file, file.name);
-    return this.http.call<EoiAppealInfo>(API_ENDPOINTS.EOI_APPLY.APPEAL_UPLOAD, { id, body, flags: QUIET });
-  }
-
-  submitAppealResponse(id: number, text: string): Observable<EoiAppealInfo> {
-    return this.http.call<EoiAppealInfo>(API_ENDPOINTS.EOI_APPLY.APPEAL_RESPONSE, { id, body: { text }, flags: QUIET });
-  }
-
   appealDocument(id: number, documentId: number): Observable<Blob> {
     return this.http.blob(API_ENDPOINTS.EOI_APPLY.APPEAL_DOCUMENT, { id: `${id}/${documentId}`, flags: QUIET });
   }

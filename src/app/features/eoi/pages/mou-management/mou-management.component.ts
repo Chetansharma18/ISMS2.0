@@ -151,7 +151,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
     >
       @if (documentToDelete(); as doc) {
         <div class="space-y-3 mt-2">
-          <p class="text-sm text-slate-700 m-0 leading-relaxed font-sans">
+          <p class="text-sm text-slate-700 leading-relaxed font-sans">
             Are you sure you want to delete the MoU <strong class="text-slate-900 font-semibold">"{{ doc.title }}"</strong>?
           </p>
           <div class="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700">

@@ -112,7 +112,7 @@ interface PendingRow {
       (close)="closeReject()"
     >
       <div class="mt-4 space-y-3 text-xs text-slate-700">
-        <p class="m-0">The {{ selectedCount() }} selected {{ selectedCount() === 1 ? 'mark does' : 'marks do' }} not count. Say why.</p>
+        <p>The {{ selectedCount() }} selected {{ selectedCount() === 1 ? 'mark does' : 'marks do' }} not count. Say why.</p>
         <app-form-input
           label="Remarks"
           placeholder="Why the marks are rejected"

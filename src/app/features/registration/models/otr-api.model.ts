@@ -1,5 +1,5 @@
 /*
- * One Time Registration (OTR) against the backend's `/api/otr` API.
+ * Organization Registration Form against the backend's `/api/otr` API.
  *
  * Backend shapes (`Otr*Dto`): GET /otr/form returns the steps with their fixed fields (key, label, type, required,
  * section) and an optional FormManager schema of extra fields per step. Each step is its own record:
@@ -18,6 +18,13 @@ export interface OtrFixedFieldDto {
   fieldType: string;
   isRequired: boolean;
   sectionName?: string | null;
+  placeholder?: string | null;
+  tooltip?: string | null;
+  defaultValue?: string | null;
+  colSpan?: number;
+  validation?: OtrDynamicValidationDto | null;
+  options?: { label: string; value: string }[] | null;
+  visibilityCondition?: string | null;
 }
 
 /** A field of a FormManager schema attached to a step (`otr-<stepKey>`). */
@@ -47,7 +54,7 @@ export interface OtrDynamicValidationDto {
   maxValue?: number | null;
   regexPattern?: string | null;
   customErrorMessage?: string | null;
-  allowedExtensions?: string[] | null;
+  allowedExtensions?: string | string[] | null;
   maxFileSizeMb?: number | null;
 }
 
@@ -107,13 +114,33 @@ export interface OtrUpdateLogDto {
   createdAt: string;
 }
 
+/** Response of GET /api/otr/me/reg-status. */
+export interface OtrRegistrationStatusDto {
+  isRegistered: boolean;
+  organisation: boolean;
+  authPerson: boolean;
+  bank: boolean;
+  status?: 'NotStarted' | 'Draft' | 'Submitted' | string;
+  isDraft?: boolean;
+  isSubmissionDue?: boolean;
+  completionPercentage?: number;
+  organisationStatus?: string;
+  authPersonStatus?: string;
+  bankStatus?: string;
+  referenceNo?: string | null;
+  submittedAt?: string | null;
+}
+
 /** The user's records per step key; null when the step has not been saved yet. */
 export type OtrRecords = Record<string, OtrStepRecord | null>;
 
 /** Lookups the form needs from the master tables. */
 export interface OtrLookups {
   sectors: { id: number; name: string }[];
-  districts: { id: number; name: string; state: string }[];
+  /** District Master: `state` is its State Master's name (`stateId` its id). */
+  districts: { id: number; name: string; state: string; stateId?: number | null }[];
+  /** State Master (active states). Optional: an older backend sent only districts. */
+  states?: { id: number; code?: string; name: string }[];
 }
 
 // ---------------------------------------------------------------- render model
@@ -131,7 +158,7 @@ export interface OtrCondition {
   notEqual?: boolean;
 }
 
-/** Checks the screen applies to a FormManager field before saving (the backend does not check them). */
+/** Validation rules attached to a static or dynamic OTR field from backend schema. */
 export interface OtrFieldRules {
   minLength?: number;
   maxLength?: number;
@@ -139,6 +166,8 @@ export interface OtrFieldRules {
   max?: number;
   pattern?: string;
   message?: string;
+  allowedExtensions?: string[];
+  maxSizeMb?: number;
 }
 
 export interface OtrOption {
@@ -156,6 +185,8 @@ export interface OtrFieldDef {
   colSpan?: number;
   /** The "*" marker, from the backend's isRequired. */
   required?: boolean;
+  /** Dynamically required when the condition holds (e.g. GST/MSME docs when registered). */
+  requiredWhen?: OtrCondition;
   /** Shown only when the condition holds; with a list, when every condition holds. */
   visibleWhen?: OtrCondition | OtrCondition[];
   copyFrom?: string;
@@ -167,10 +198,15 @@ export interface OtrFieldDef {
   optionsByParent?: Record<string, OtrOption[]>;
   /** Shown upper case while typing (PAN, GSTIN, IFSC). The backend stores the value. */
   transform?: string;
+  /** Restricts input to digits only while typing (e.g., mobile number, PIN code, bank account number). */
+  numericOnly?: boolean;
   accept?: string;
   maxSizeMb?: number;
   /** File fields: the backend's document type in /otr/me/documents/{documentType}. */
   documentType?: string;
+  /** Date bounds (`YYYY-MM-DD` or `'today'`). */
+  minDate?: string;
+  maxDate?: string;
   /** An extra field from the step's FormManager schema, saved in dynamicFormAnswers. */
   dynamic?: boolean;
   /** FormManager validation of a dynamic field. */

@@ -12,7 +12,14 @@ import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActionModalComponent, ButtonComponent, IconComponent, InputDirective } from '../../../shared';
 import { CommitteeAdmin, SchemeTender } from '../tenders.models';
-import { filterAdmins } from './tenders-page.util';
+import { filterAdmins, validateUploadFile } from './tenders-page.util';
+
+/** What "Save Committee" sends: the people, and the office order to upload first (null keeps the current one). */
+export interface CommitteeSavePayload {
+  approver?: string;
+  members: string[];
+  officeOrder: { title: string; file: File } | null;
+}
 
 /**
  * Modal used by super admins to assign an Approver and Committee Members to an EOI scheme.
@@ -64,17 +71,51 @@ import { filterAdmins } from './tenders-page.util';
       @if (scheme(); as s) {
         <div class="mt-2 font-sans text-[13px] space-y-4 pb-1">
           <!-- Scheme Info Banner -->
-          <div class="bg-[#FAF5F7] border border-[#E4E7F1] rounded-lg px-3.5 py-2.5 space-y-1">
+          <div class="bg-[#FAF5F7] border border-[#EADCE2] rounded-lg px-3.5 py-2.5 space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[13.5px] font-bold text-[#0B2A6B] leading-snug">{{ s.schemeName }}</span>
-              <span class="tabular-nums text-[11px] px-2 py-0.5 rounded bg-white text-[#0B2A6B] font-semibold border border-[#E4E7F1] shrink-0">
+              <span class="text-[13.5px] font-bold text-[#7C0E44] leading-snug">{{ s.schemeName }}</span>
+              <span class="tabular-nums text-[11px] px-2 py-0.5 rounded bg-white text-[#7C0E44] font-semibold border border-[#EADCE2] shrink-0">
                 {{ s.refNo }}
               </span>
             </div>
             @if (s.eoiDescription) {
-              <p class="text-xs text-slate-600 m-0 leading-relaxed line-clamp-2" [title]="s.eoiDescription">
+              <p class="text-xs text-slate-600 leading-relaxed line-clamp-2" [title]="s.eoiDescription">
                 {{ s.eoiDescription }}
               </p>
+            }
+          </div>
+
+          <!-- Office order constituting the committee (proof, required) -->
+          <div class="space-y-1.5">
+            <label class="block text-slate-700 font-semibold text-[12.5px]">
+              Office Order of the Committee
+              @if (!hasOfficeOrder()) { <span class="text-rose-600">*</span> }
+            </label>
+            @if (hasOfficeOrder()) {
+              <p class="text-xs text-slate-600">
+                Uploaded: {{ latestOfficeOrder() }}. Upload a new file only to replace it.
+              </p>
+            }
+            <input
+              appInput
+              type="text"
+              size="sm"
+              maxlength="150"
+              class="w-full"
+              placeholder="Office order title, e.g. Office Order No. 123 dated 01/01/2026"
+              aria-label="Office order title"
+              [ngModel]="officeOrderTitle()"
+              (ngModelChange)="officeOrderTitle.set($event)"
+            />
+            <input
+              type="file"
+              accept=".pdf,.jpeg,.jpg,.png"
+              aria-label="Office order file"
+              (change)="onOfficeOrderSelected($event)"
+              class="w-full file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-white hover:file:bg-navy cursor-pointer"
+            />
+            @if (officeOrderError()) {
+              <p class="text-[11px] text-rose-600 font-medium">{{ officeOrderError() }}</p>
             }
           </div>
 
@@ -84,7 +125,7 @@ import { filterAdmins } from './tenders-page.util';
             </div>
           }
           @if (admins().length === 0) {
-            <p class="text-xs text-slate-500 m-0">No eligible users found. Committee users need an active role other than User / Tp.</p>
+            <p class="text-xs text-slate-500">No eligible users found. Committee users need an active role other than User / Tp.</p>
           }
 
           <!-- 1. APPROVER DROPDOWN (SINGLE SELECT + SEARCHABLE) -->
@@ -110,7 +151,7 @@ import { filterAdmins } from './tenders-page.util';
                   @if (selectedApprover()) {
                     <span class="font-medium text-slate-800 text-[13px] truncate">{{ nameOf(selectedApprover()) }}</span>
                     @if (getAdmin(selectedApprover()); as adm) {
-                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FDEEF4] text-[#0B2A6B] border border-[#E4E7F1] shrink-0">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2] shrink-0">
                         {{ adm.role }}
                       </span>
                     }
@@ -188,27 +229,27 @@ import { filterAdmins } from './tenders-page.util';
                         (keydown.enter)="selectApprover(adm.ssoId)"
                         (keydown.space)="selectApprover(adm.ssoId); $event.preventDefault()"
                         class="flex items-center justify-between px-2.5 py-2 rounded-md cursor-pointer transition-colors text-[13px] select-none"
-                        [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#FAF5F7] text-[#0B2A6B]' : 'hover:bg-slate-50 text-slate-800'"
+                        [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#FAF5F7] text-[#7C0E44]' : 'hover:bg-slate-50 text-slate-800'"
                       >
                         <div class="flex items-center gap-2.5 min-w-0">
                           <input
                             type="checkbox"
                             [checked]="selectedApprover() === adm.ssoId"
                             tabindex="-1"
-                            class="w-4 h-4 rounded text-[#0B2A6B] border-slate-300 accent-[#0B2A6B] pointer-events-none shrink-0"
+                            class="w-4 h-4 rounded text-[#7C0E44] border-slate-300 accent-[#7C0E44] pointer-events-none shrink-0"
                           />
                           <div class="flex flex-col min-w-0">
-                            <span class="font-medium truncate" [class.text-[#0B2A6B]]="selectedApprover() === adm.ssoId" [class.text-slate-800]="selectedApprover() !== adm.ssoId">
+                            <span class="font-medium truncate" [class.text-[#7C0E44]]="selectedApprover() === adm.ssoId" [class.text-slate-800]="selectedApprover() !== adm.ssoId">
                               {{ adm.name }}
                             </span>
-                            <span class="text-[11px] tabular-nums" [class.text-[#D6246E]]="selectedApprover() === adm.ssoId" [class.text-slate-400]="selectedApprover() !== adm.ssoId">
+                            <span class="text-[11px] tabular-nums" [class.text-[#AA5E7A]]="selectedApprover() === adm.ssoId" [class.text-slate-400]="selectedApprover() !== adm.ssoId">
                               {{ adm.ssoId }}
                             </span>
                           </div>
                         </div>
                         <span
                           class="px-2 py-0.5 rounded text-[10.5px] font-medium shrink-0 ml-2 border"
-                          [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#FDEEF4] text-[#0B2A6B] border-[#E4E7F1]' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                          [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#F8EDF1] text-[#7C0E44] border-[#EADCE2]' : 'bg-slate-100 text-slate-600 border-slate-200'"
                         >
                           {{ adm.role }}
                         </span>
@@ -216,7 +257,11 @@ import { filterAdmins } from './tenders-page.util';
                     }
                     @if (filteredApproverAdmins().length === 0) {
                       <div class="p-4 text-center text-xs text-slate-400">
-                        No members found matching "{{ approverSearchQuery() }}"
+                        @if (approverSearchQuery()) {
+                          No members found matching "{{ approverSearchQuery() }}"
+                        } @else {
+                          No one else is available: everyone eligible is already a committee member.
+                        }
                       </div>
                     }
                   </div>
@@ -224,7 +269,7 @@ import { filterAdmins } from './tenders-page.util';
               }
             </div>
             @if (submitted() && !selectedApprover()) {
-              <p class="text-[11px] text-rose-600 font-medium mt-1 m-0">Approver is required.</p>
+              <p class="text-[11px] text-rose-600 font-medium mt-1">Approver is required.</p>
             }
           </div>
 
@@ -306,27 +351,27 @@ import { filterAdmins } from './tenders-page.util';
                     @for (adm of filteredMemberAdmins(); track adm.id) {
                       <label
                         class="flex items-center justify-between px-2.5 py-2 rounded-md cursor-pointer transition-colors text-[13px] select-none"
-                        [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#FAF5F7] text-[#0B2A6B]' : 'hover:bg-slate-50 text-slate-800'"
+                        [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#FAF5F7] text-[#7C0E44]' : 'hover:bg-slate-50 text-slate-800'"
                       >
                         <div class="flex items-center gap-2.5 min-w-0">
                           <input
                             type="checkbox"
                             [checked]="isMemberSelected(adm.ssoId)"
                             (change)="toggleMemberSelection(adm.ssoId)"
-                            class="w-4 h-4 rounded text-[#0B2A6B] border-slate-300 cursor-pointer accent-[#0B2A6B] shrink-0"
+                            class="w-4 h-4 rounded text-[#7C0E44] border-slate-300 cursor-pointer accent-[#7C0E44] shrink-0"
                           />
                           <div class="flex flex-col min-w-0">
-                            <span class="font-medium truncate" [class.text-[#0B2A6B]]="isMemberSelected(adm.ssoId)" [class.text-slate-800]="!isMemberSelected(adm.ssoId)">
+                            <span class="font-medium truncate" [class.text-[#7C0E44]]="isMemberSelected(adm.ssoId)" [class.text-slate-800]="!isMemberSelected(adm.ssoId)">
                               {{ adm.name }}
                             </span>
-                            <span class="text-[11px] tabular-nums" [class.text-[#D6246E]]="isMemberSelected(adm.ssoId)" [class.text-slate-400]="!isMemberSelected(adm.ssoId)">
+                            <span class="text-[11px] tabular-nums" [class.text-[#AA5E7A]]="isMemberSelected(adm.ssoId)" [class.text-slate-400]="!isMemberSelected(adm.ssoId)">
                               {{ adm.ssoId }}
                             </span>
                           </div>
                         </div>
                         <span
                           class="px-2 py-0.5 rounded text-[10.5px] font-medium shrink-0 ml-2 border"
-                          [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#FDEEF4] text-[#0B2A6B] border-[#E4E7F1]' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                          [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#F8EDF1] text-[#7C0E44] border-[#EADCE2]' : 'bg-slate-100 text-slate-600 border-slate-200'"
                         >
                           {{ adm.role }}
                         </span>
@@ -334,7 +379,11 @@ import { filterAdmins } from './tenders-page.util';
                     }
                     @if (filteredMemberAdmins().length === 0) {
                       <div class="p-4 text-center text-xs text-slate-400">
-                        No members found matching "{{ memberSearchQuery() }}"
+                        @if (memberSearchQuery()) {
+                          No members found matching "{{ memberSearchQuery() }}"
+                        } @else {
+                          No one else is available: the only eligible user is the approver.
+                        }
                       </div>
                     }
                   </div>
@@ -350,7 +399,7 @@ import { filterAdmins } from './tenders-page.util';
               }
             </div>
             @if (submitted() && selectedAdminIds().length === 0) {
-              <p class="text-[11px] text-rose-600 font-medium mt-1 m-0">At least one committee member is required.</p>
+              <p class="text-[11px] text-rose-600 font-medium mt-1">At least one committee member is required.</p>
             }
           </div>
 
@@ -362,11 +411,11 @@ import { filterAdmins } from './tenders-page.util';
                 <span class="block text-slate-500 font-semibold text-[11px] uppercase tracking-wider mb-1.5">
                   Assigned Approver
                 </span>
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FAF5F7] border border-[#E4E7F1] text-xs">
-                  <app-icon name="shield-check" size="sm" [stroke]="2.2" class="text-[#0B2A6B] shrink-0" />
-                  <span class="font-semibold text-[#0B2A6B]">{{ nameOf(selectedApprover()) }}</span>
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FAF5F7] border border-[#EADCE2] text-xs">
+                  <app-icon name="shield-check" size="sm" [stroke]="2.2" class="text-[#7C0E44] shrink-0" />
+                  <span class="font-semibold text-[#7C0E44]">{{ nameOf(selectedApprover()) }}</span>
                   @if (getAdmin(selectedApprover()); as adm) {
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-white text-[#0B2A6B] border border-[#E4E7F1]">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-white text-[#7C0E44] border border-[#EADCE2]">
                       {{ adm.role }}
                     </span>
                   }
@@ -400,13 +449,13 @@ import { filterAdmins } from './tenders-page.util';
               </div>
 
               @if (selectedAdminIds().length === 0) {
-                <p class="text-xs text-slate-400 m-0 bg-slate-50 border border-dashed border-slate-200 py-3 px-4 rounded-lg text-center">
+                <p class="text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 py-3 px-4 rounded-lg text-center">
                   No committee members selected yet. Use the Members dropdown above to add members.
                 </p>
               } @else {
                 <div class="flex flex-wrap gap-1.5 bg-slate-50/70 border border-slate-200 p-2.5 rounded-lg max-h-28 overflow-y-auto thin-scroll">
                   @for (ssoId of selectedAdminIds(); track ssoId) {
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FDEEF4] text-[#0B2A6B] border border-[#E4E7F1]">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
                       <span>{{ nameOf(ssoId) }}</span>
                       <button
                         appButton
@@ -441,14 +490,50 @@ export class CommitteeAssignmentModalComponent {
   /** True while the save request is running. */
   readonly saving = input(false);
 
-  /** Emits the selected approver and member SSO IDs when "Save Committee" is clicked. */
-  readonly save = output<{ approver?: string; members: string[] }>();
+  /**
+   * Emits the selected approver and member SSO IDs when "Save Committee" is clicked, with the office order
+   * to upload first (required while the EOI has none).
+   */
+  readonly save = output<CommitteeSavePayload>();
   readonly close = output<void>();
 
+  /** The EOI already has an office order for its committee (from GET /committee). */
+  readonly hasOfficeOrder = computed(() => (this.scheme()?.committeeOfficeOrders?.length ?? 0) > 0);
+  readonly latestOfficeOrder = computed(() => {
+    const orders = this.scheme()?.committeeOfficeOrders ?? [];
+    const last = orders[orders.length - 1];
+    return last ? last.title || last.fileName : '';
+  });
+  readonly officeOrderTitle = linkedSignal<string>(() => {
+    this.scheme();
+    return '';
+  });
+  readonly officeOrderFile = linkedSignal<File | null>(() => {
+    this.scheme();
+    return null;
+  });
+  readonly officeOrderError = linkedSignal<string>(() => {
+    this.scheme();
+    return '';
+  });
+
+  onOfficeOrderSelected(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    if (!file) {
+      this.officeOrderFile.set(null);
+      return;
+    }
+    const error = validateUploadFile(file);
+    this.officeOrderError.set(error);
+    this.officeOrderFile.set(error ? null : file);
+  }
+
   readonly selectedApprover = linkedSignal<string>(() => this.scheme()?.committeeApprover || '');
-  readonly selectedAdminIds = linkedSignal<string[]>(() =>
-    this.scheme()?.committeeMembers ? [...this.scheme()!.committeeMembers!] : []
-  );
+  // A saved committee that lists its approver among the members too keeps them as approver only.
+  readonly selectedAdminIds = linkedSignal<string[]>(() => {
+    const s = this.scheme();
+    return (s?.committeeMembers ?? []).filter(m => m !== s?.committeeApprover);
+  });
 
   readonly submitted = linkedSignal<boolean>(() => {
     this.scheme();
@@ -478,12 +563,15 @@ export class CommitteeAssignmentModalComponent {
     return '';
   });
 
-  readonly filteredApproverAdmins = computed(() =>
-    filterAdmins(this.admins(), this.approverSearchQuery())
-  );
-  readonly filteredMemberAdmins = computed(() =>
-    filterAdmins(this.admins(), this.memberSearchQuery())
-  );
+  /** The approver list leaves out the selected members, and the member list leaves out the approver. */
+  readonly filteredApproverAdmins = computed(() => {
+    const members = new Set(this.selectedAdminIds());
+    return filterAdmins(this.admins().filter(a => !members.has(a.ssoId)), this.approverSearchQuery());
+  });
+  readonly filteredMemberAdmins = computed(() => {
+    const approver = this.selectedApprover();
+    return filterAdmins(this.admins().filter(a => a.ssoId !== approver), this.memberSearchQuery());
+  });
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
@@ -520,6 +608,7 @@ export class CommitteeAssignmentModalComponent {
 
   selectApprover(name: string): void {
     this.selectedApprover.set(name);
+    this.selectedAdminIds.update(current => current.filter(n => n !== name));
     this.errorMessage.set('');
     this.isApproverDropdownOpen.set(false);
     this.approverSearchQuery.set('');
@@ -564,10 +653,18 @@ export class CommitteeAssignmentModalComponent {
       this.errorMessage.set('Please select at least one Committee Member.');
       return;
     }
+    const file = this.officeOrderFile();
+    if (!file && !this.hasOfficeOrder()) {
+      this.officeOrderError.set('Please attach the office order constituting the committee.');
+      return;
+    }
+    const title = this.officeOrderTitle().trim() || (file ? file.name.replace(/\.[^.]+$/, '') : '');
     this.errorMessage.set('');
+    this.officeOrderError.set('');
     this.save.emit({
       approver: this.selectedApprover(),
-      members: this.selectedAdminIds()
+      members: this.selectedAdminIds(),
+      officeOrder: file ? { title: `Office Order: ${title}`.slice(0, 200), file } : null
     });
   }
 }

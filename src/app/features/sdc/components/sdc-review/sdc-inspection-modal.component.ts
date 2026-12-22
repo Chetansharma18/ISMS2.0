@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { ButtonComponent, FormInputComponent, FormSelectComponent, FormTextareaComponent, ModalComponent } from '../../../../shared';
+import { ButtonComponent, FormInputComponent, FormSelectComponent, FormTextareaComponent, SubPageComponent } from '../../../../shared';
 import type { SelectItem } from '../../../../shared/components/form-controls/form-select/form-select.component';
 import type { SdcInspectionData, SdcRecord } from '../../models/sdc.model';
 import { todayIso } from '../../utils/batch-approval.util';
@@ -26,12 +26,17 @@ const CHECKS: { key: 'physicalExistenceVerified' | 'signboardVerified' | 'classr
 @Component({
   selector: 'app-sdc-inspection-modal',
   standalone: true,
-  imports: [ButtonComponent, FormInputComponent, FormSelectComponent, FormTextareaComponent, ModalComponent],
+  imports: [ButtonComponent, FormInputComponent, FormSelectComponent, FormTextareaComponent, SubPageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-modal title="Inspection Form" [subtitle]="sdcLabel()" size="lg" [closeOnBackdrop]="false" (close)="close.emit()">
+    <app-sub-page
+      [wrapped]="false"
+      title="Inspection Form"
+      [subtitle]="sdcLabel()"
+      backLabel="Back to SDC Details"
+      (back)="close.emit()"
+    >
       <div class="space-y-5 text-xs">
-
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-3.5 gap-y-2.5">
           <div class="lg:col-span-5 sm:col-span-2">
             <app-form-input label="Name of the Auditor" [required]="true" [value]="draft().auditorName" [error]="shown().auditorName" (valueChange)="set('auditorName', $event)"></app-form-input>
@@ -79,12 +84,12 @@ const CHECKS: { key: 'physicalExistenceVerified' | 'signboardVerified' | 'classr
         </div>
 
         <app-form-textarea label="Remarks of the Auditor" [required]="true" [rows]="3" [maxLength]="500" [showCharCount]="true" [value]="draft().auditorRemarks" [error]="shown().auditorRemarks" (valueChange)="set('auditorRemarks', $event)"></app-form-textarea>
+
       </div>
 
-      <ng-container modalFooter>
-        <button appButton type="button" (click)="submit()">Submit Inspection</button>
-      </ng-container>
-    </app-modal>
+      <button pageFooter appButton variant="outline" size="md" type="button" (click)="close.emit()">Cancel</button>
+      <button pageFooter appButton size="md" type="button" (click)="submit()">Submit Inspection</button>
+    </app-sub-page>
   `
 })
 export class SdcInspectionModalComponent {

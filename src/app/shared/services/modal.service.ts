@@ -48,8 +48,7 @@ export class ModalService {
   registerModalOpen(): void {
     this.activeModalCount.update(c => c + 1);
     if (this.activeModalCount() === 1 && typeof document !== 'undefined') {
-      // isms-modal-open lowers the sticky app header (styles.css) so the dialog and its overlay sit above it
-      document.body.classList.add('overflow-hidden', 'isms-modal-open');
+      document.body.classList.add('overflow-hidden');
     }
   }
 
@@ -57,7 +56,7 @@ export class ModalService {
   registerModalClose(): void {
     this.activeModalCount.update(c => Math.max(0, c - 1));
     if (this.activeModalCount() === 0 && typeof document !== 'undefined') {
-      document.body.classList.remove('overflow-hidden', 'isms-modal-open');
+      document.body.classList.remove('overflow-hidden');
     }
   }
 

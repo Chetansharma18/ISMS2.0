@@ -41,7 +41,9 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
         (click)="onBackdropClick($event)"
       >
         <div
-          class="w-full bg-white rounded-xl border border-[#E4E7F1] relative font-sans my-auto flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)]"
+          class="w-full bg-white rounded-xl border border-[#EADCE2] relative font-sans my-auto flex flex-col"
+          [class.overflow-visible]="!scrollable"
+          [class.overflow-hidden]="scrollable"
           [class.max-h-[82vh]]="scrollable"
           [ngClass]="resolvedMaxWidthClass"
           style="box-shadow: 0 20px 60px rgba(0,0,0,0.18);"
@@ -52,12 +54,16 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
         >
           <!-- Top Accent Bar -->
           @if (showAccentBar) {
-            <div class="h-1 w-full shrink-0 rounded-t-xl" [ngClass]="accentBarClass"></div>
+            <div class="h-1 w-full shrink-0 rounded-t-[11px]" [ngClass]="accentBarClass"></div>
           }
 
           <!-- Modal Body -->
           <div
-            class="px-4 sm:px-7 pt-5 sm:pt-6 pb-5 sm:pb-7 flex flex-col flex-1 min-h-0"
+            class="px-4 sm:px-7 pt-5 sm:pt-6 pb-5 sm:pb-7 flex flex-col"
+            [class.overflow-y-auto]="scrollable"
+            [class.overflow-visible]="!scrollable"
+            [class.flex-1]="scrollable"
+            [class.min-h-0]="scrollable"
           >
 
             <!-- Badge Pill -->
@@ -69,21 +75,20 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
 
             <!-- Title -->
             @if (title) {
-              <h2 [id]="titleId" class="m-0 text-[#0B2A6B]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+              <h2 [id]="titleId" class="text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
                 {{ title }}
               </h2>
             }
 
             <!-- Description -->
             @if (description) {
-              <p class="m-0 mt-2 text-[#525B76] font-normal leading-relaxed" style="font-size: 13.5px;">
+              <p class="mt-2 text-[#625663] font-normal leading-relaxed" style="font-size: 13.5px;">
                 {{ description }}
               </p>
             }
 
             <!-- Projected Custom Slot -->
-            <!-- Scrolls when taller than the screen, so the title and the buttons stay visible -->
-            <div class="w-full flex-1 min-h-0 flex flex-col overflow-y-auto pr-0.5">
+            <div class="w-full flex-1 min-h-0 flex flex-col" [class.overflow-y-auto]="scrollable" [class.overflow-visible]="!scrollable" [class.pr-0.5]="scrollable">
               <ng-content></ng-content>
             </div>
 
@@ -91,7 +96,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
             @if (primaryLabel || cancelLabel) {
               <div class="mt-auto shrink-0">
                 @if (showFooterDivider) {
-                  <div class="mt-6 mb-5 border-t border-[#E4E7F1]"></div>
+                  <div class="mt-6 mb-5 border-t border-[#EADCE2]"></div>
                 }
 
                 <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3" [class.mt-5]="!showFooterDivider" [class.sm:flex-row-reverse]="!cancelLabel">
@@ -99,24 +104,58 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                     <button
                       type="button"
                       (click)="secondaryLabel ? onSecondaryAction() : onClose()"
-                      class="w-full sm:flex-1 py-2.5 px-4 rounded-lg border border-[#D6246E] text-[#0B2A6B] text-sm font-medium hover:bg-[#FDEEF4] transition-colors cursor-pointer"
+                      class="w-full sm:flex-1 py-2.5 px-4 rounded-lg border border-[#AA5E7A] text-[#7C0E44] text-sm font-medium hover:bg-[#F8EDF1] transition-colors cursor-pointer"
                     >
                       {{ cancelLabel }}
                     </button>
                   }
+                  @if (extraLabel) {
+                    <span
+                      class="inline-flex w-full sm:flex-1"
+                      [class.cursor-not-allowed]="disablePrimary || primaryLoading || extraLoading"
+                      [attr.title]="disablePrimary && !primaryLoading && primaryTitle ? primaryTitle : null"
+                    >
+                      <button
+                        type="button"
+                        (click)="extraAction.emit()"
+                        [disabled]="disablePrimary || primaryLoading || extraLoading"
+                        [attr.aria-busy]="extraLoading ? 'true' : null"
+                        class="w-full py-2.5 px-4 rounded-lg border border-[#7C0E44] text-[#7C0E44] text-sm font-semibold hover:bg-[#F8EDF1] transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
+                      >
+                        @if (extraLoading) {
+                          <span class="app-loader app-loader--inline" aria-hidden="true">
+                            <span class="minimal-orbit"></span>
+                          </span>
+                        }
+                        {{ extraLabel }}
+                      </button>
+                    </span>
+                  }
                   @if (primaryLabel) {
-                    <button
-                      type="button"
-                      (click)="onPrimaryAction()"
-                      [disabled]="disablePrimary"
-                      class="w-full py-2.5 px-5 rounded-lg text-white! text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
-                      [ngClass]="primaryVariantClass"
+                    <span
+                      class="inline-flex w-full"
                       [class.sm:flex-1]="cancelLabel"
                       [class.sm:w-auto]="!cancelLabel"
-                      [class.sm:min-w-[130px]]="!cancelLabel"
+                      [class.cursor-not-allowed]="disablePrimary || primaryLoading"
+                      [attr.title]="disablePrimary && !primaryLoading && primaryTitle ? primaryTitle : null"
                     >
-                      {{ primaryLabel }}
-                    </button>
+                      <button
+                        type="button"
+                        (click)="onPrimaryAction()"
+                        [disabled]="disablePrimary || primaryLoading"
+                        [attr.aria-busy]="primaryLoading ? 'true' : null"
+                        class="w-full py-2.5 px-5 rounded-lg text-white! text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
+                        [ngClass]="primaryVariantClass"
+                        [class.sm:min-w-[130px]]="!cancelLabel"
+                      >
+                        @if (primaryLoading) {
+                          <span class="app-loader app-loader--inline loader-inverse" aria-hidden="true">
+                            <span class="minimal-orbit"></span>
+                          </span>
+                        }
+                        {{ primaryLabel }}
+                      </button>
+                    </span>
                   }
                 </div>
               </div>
@@ -154,6 +193,16 @@ export class ActionModalComponent implements OnChanges, OnDestroy {
   @Input() maxWidthClass = 'max-w-[490px]';
   @Input() closeOnBackdrop = true;
   @Input() disablePrimary = false;
+  /** Optional tooltip shown when hovering over a disabled primary button. */
+  @Input() primaryTitle = '';
+  /** The primary action is running (e.g. saving): the button shows a loader and cannot be pressed again. */
+  @Input() primaryLoading = false;
+  /**
+   * A second action next to the primary one (e.g. "Save & Assign"), outlined. Disabled together with the primary
+   * button; shows the loader while `extraLoading`. Empty: no button.
+   */
+  @Input() extraLabel = '';
+  @Input() extraLoading = false;
   @Input() reverseButtons = false;
   /** When true, forces the modal body to scroll internally instead of natural height with overlay dropdowns */
   @Input() scrollable = false;
@@ -205,6 +254,8 @@ export class ActionModalComponent implements OnChanges, OnDestroy {
   }
 
   @Output() primaryAction = new EventEmitter<void>();
+  /** The optional button next to the primary one (`extraLabel`, e.g. "Save & Assign"). */
+  @Output() extraAction = new EventEmitter<void>();
   @Output() secondaryAction = new EventEmitter<void>();
   @Output() close = new EventEmitter<void>();
 

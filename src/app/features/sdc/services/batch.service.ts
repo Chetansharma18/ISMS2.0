@@ -24,17 +24,17 @@ export { isBatchApproved, isBatchRejected, isBatchWithdrawn, batchDisplayStatus 
 /** Marks batches that are on the create-then-approve flow (see BatchRecord.approvalFlowVersion). */
 const APPROVAL_FLOW_VERSION = 4;
 
+
+
 @Injectable({
   providedIn: 'root'
 })
 export class BatchService {
   private sdcService = inject(SdcService);
 
-  private readonly store = createPersistedStore<BatchRecord>({
-    dataKey: 'BATCHES'
-  });
+  private readonly store = createPersistedStore<BatchRecord>({ dataKey: 'BATCHES' });
 
-  /** Reactive list of batches, loaded from the API */
+  /** Reactive list of batches, from the API */
   private readonly _batches = this.store.items;
 
   readonly batches = this._batches.asReadonly();

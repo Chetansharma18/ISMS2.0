@@ -16,7 +16,7 @@ import { SdcService } from './sdc.service';
 /**
  * Where a training partner can get an aspirant's details from when registering one in a batch: the aspirants who
  * expressed interest on the portal (resource `EXPRESSED_INTEREST`), or the Employment Department (resource
- * `EMPLOYMENT_DEPT_RECORDS`).
+ * `EMPLOYMENT_DEPT_RECORDS`), both from the API.
  */
 @Injectable({ providedIn: 'root' })
 export class AspirantSourceService {
@@ -52,7 +52,7 @@ export class AspirantSourceService {
 
   /**
    * The Employment Department's records that fit the batch: the aspirant looks for work in the batch's sector, or lives
-   * in the district of its center.
+   * in the district of its center. The call answers after a short delay, like the real API would.
    */
   fetchFromEmploymentDept(batch: BatchRecord): Observable<EmploymentDeptRecord[]> {
     return this.http

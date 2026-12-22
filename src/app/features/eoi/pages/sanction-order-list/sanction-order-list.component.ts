@@ -10,7 +10,6 @@ import {
   ButtonComponent,
   IconComponent,
   ListPageComponent,
-  MasterFilterBarComponent,
   MasterFilterConfig,
   TableColumn
 } from '../../../../shared';
@@ -48,12 +47,16 @@ export function categoryLabel(value: string | undefined): string {
   selector: 'app-sanction-order-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ListPageComponent, ButtonComponent, IconComponent, SanctionTargetsModalComponent, MasterFilterBarComponent],
+  imports: [ListPageComponent, ButtonComponent, IconComponent, SanctionTargetsModalComponent],
   template: `
     <app-list-page
       title="Sanction Order"
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Sanction Order' }]"
-      [searchable]="false"
+      [(searchQuery)]="searchQuery"
+      searchPlaceholder="Search Scheme, Ref No., Category..."
+      [filters]="schemeFilters()"
+      [(filterValues)]="filterValues"
+      (resetFilters)="resetFilters()"
       [columns]="schemeColumns"
       [data]="rows()"
       itemUnit="schemes"
@@ -65,17 +68,6 @@ export function categoryLabel(value: string | undefined): string {
         action: actionTemplate
       }"
     >
-      <!-- Filter Bar with Search & Dropdowns -->
-      <app-master-filter-bar
-        beforeTable
-        [(searchQuery)]="searchQuery"
-        searchPlaceholder="Search Scheme, Ref No., Category..."
-        [showStatusFilter]="false"
-        [filters]="schemeFilters()"
-        [(filterValues)]="filterValues"
-        (resetFilters)="resetFilters()"
-      />
-
       @if (selected(); as row) {
         <app-sanction-targets-modal
           [schemeTitle]="row.schemeTitle"

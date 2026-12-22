@@ -1,7 +1,6 @@
 import type { BadgeVariant } from '../../../shared/components/table/table.types';
 import { formatDateTime } from '../../../shared/utils/date.util';
 import { formatInr } from '../../../shared/utils/formatters.util';
-import { toDisplayDay } from '../services/eoi-config.util';
 import type { EoiAppeal, EoiStatusApplication } from './eoi-status.model';
 
 /** The backend sends UTC times without a zone. */
@@ -18,10 +17,7 @@ export interface StatusBadge {
 const APPEAL_STATUS: Record<string, string> = {
   Submitted: 'Appeal submitted',
   Rejected: 'Appeal rejected',
-  Accepted: 'Appeal accepted',
-  AwaitingResponse: 'Appeal: response requested',
-  Lapsed: 'Appeal lapsed',
-  ResponseSubmitted: 'Appeal under review',
+  Accepted: 'Appeal accepted: hearing at the department',
   Redecided: 'Appeal under review',
   Closed: 'Appeal closed'
 };
@@ -37,7 +33,8 @@ export function applicationStatus(app: Pick<EoiStatusApplication, 'status' | 'de
   const status = app.decision?.status ?? app.status;
   switch (status) {
     case 'Draft': return { label: 'Draft (not submitted)', variant: 'neutral' };
-    case 'UnderReview': return { label: 'Under Review', variant: 'submitted' };
+    // Submitted and with the committee: the applicant sees "Submitted" until the result is released.
+    case 'UnderReview': return { label: 'Submitted', variant: 'submitted' };
     case 'Reverted': return { label: 'Clarification Requested', variant: 'returned' };
     case 'Approved': return { label: 'Approved', variant: 'success' };
     case 'Rejected': return { label: 'Rejected', variant: 'danger' };
@@ -148,20 +145,20 @@ export function statusTimeline(app: EoiStatusApplication): TimelineStep[] {
 
   const appeal = app.appeal?.appeal;
   if (appeal) {
-    const closed = appeal.status === 'Closed' || appeal.status === 'Rejected' || appeal.status === 'Lapsed';
+    const closed = appeal.status === 'Closed' || appeal.status === 'Rejected';
     steps.push({
       key: 'appeal',
-      title: appealStatusLabel(appeal),
-      detail: appeal.status === 'AwaitingResponse'
-        ? `Respond by ${toDisplayDay(appeal.windowEnd ?? '') || appeal.windowEnd || '-'}.`
-        : appeal.authorityRemark ?? appeal.redecidedRemark ?? '',
+      title: appeal.round > 1 ? `Round ${appeal.round}: ${appealStatusLabel(appeal)}` : appealStatusLabel(appeal),
+      detail: appeal.redecidedRemark ?? appeal.authorityRemark ?? '',
       when: statusTime(appeal.submittedAt),
-      state: appeal.status === 'AwaitingResponse' ? 'alert' : closed ? 'done' : 'current'
+      state: closed ? 'done' : 'current'
     });
-  } else if (app.appeal?.canAppeal) {
+  }
+  if (app.appeal?.canAppeal) {
+    const round = app.appeal.round ?? 1;
     steps.push({
-      key: 'appeal',
-      title: 'Appeal (optional)',
+      key: appeal ? `appeal-r${round}` : 'appeal',
+      title: round > 1 ? `Appeal against the round ${round} result (optional)` : 'Appeal (optional)',
       detail: `You may appeal against the result until ${statusTime(app.appeal.appealDeadline)}.`,
       when: '',
       state: 'todo'

@@ -23,6 +23,7 @@ import { OverlayService, ConnectedOverlayRef } from '../../services/overlay.serv
 export interface DropdownItem {
   value: string;
   label: string;
+  prefix?: string;
   disabled?: boolean;
 }
 export type DropdownOption = string | DropdownItem;
@@ -85,6 +86,7 @@ let nextDropdownId = 0;
         class="form-control flex items-center justify-between gap-2 text-left cursor-pointer"
         [class.form-control-sm]="size() === 'sm'"
         [class.is-invalid]="invalid()"
+        [class.is-edited]="edited()"
         [class.pr-14]="showClear()"
       >
         <span class="flex-1 min-w-0 truncate" [class.text-slate-400]="!hasValue()">{{ triggerLabel() }}</span>
@@ -123,14 +125,14 @@ let nextDropdownId = 0;
         [class.shadow-[0_12px_32px_rgba(31,41,51,0.16)]]="overlay()"
         (keydown)="onPanelKeydown($event)"
       >
-        @if (searchable()) {
-          <div class="shrink-0 p-2 border-b border-theme bg-surface-muted">
+        @if (isSearchable()) {
+          <div class="shrink-0 p-2 border-b border-theme bg-surface-muted flex items-center gap-1.5">
             <input
               #search
               appInput
               size="sm"
               type="text"
-              class="w-full h-[32px] px-2.5 text-[13px] rounded-[4px] border border-theme focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white text-primary"
+              class="flex-1 min-w-0 h-[32px] px-2.5 text-[13px] rounded-[4px] border border-theme focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white text-primary"
               autocomplete="off"
               [value]="query()"
               [placeholder]="searchPlaceholder()"
@@ -139,13 +141,29 @@ let nextDropdownId = 0;
               [attr.aria-activedescendant]="activeIndex() >= 0 ? rowId(activeIndex()) : null"
               (input)="onQuery($event)"
             />
+            <button
+              appButton
+              [variant]="sortOrder() ? 'secondary' : 'outline'"
+              size="sm"
+              type="button"
+              class="shrink-0 tabular-nums"
+              [attr.aria-label]="sortAriaLabel()"
+              [title]="sortAriaLabel()"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleSort()"
+            >
+              <app-icon [name]="sortOrder() === 'desc' ? 'chevron-down' : sortOrder() === 'asc' ? 'chevron-up' : 'filter'" size="xs" />
+              <span>{{ sortOrder() === 'desc' ? 'Z-A' : 'A-Z' }}</span>
+            </button>
           </div>
         }
 
         <ul
           [id]="listId"
           role="listbox"
-          class="m-0 py-1 list-none flex-1 min-h-0 max-h-56 overflow-y-auto divide-y divide-border/40 text-[13px]"
+          (scroll)="onListScroll($event)"
+          class="list-none flex-1 min-h-0 max-h-56 overflow-y-auto divide-y divide-border/40 text-[13px]"
+          [class.py-1]="!hasPrefixes()"
           [attr.aria-multiselectable]="multiple() ? 'true' : null"
           [attr.aria-label]="ariaLabel() || null"
         >
@@ -157,13 +175,16 @@ let nextDropdownId = 0;
               [attr.aria-disabled]="row.disabled ? 'true' : null"
               (mousedown)="$event.preventDefault()"
               (click)="activate($index)"
-              class="flex items-center justify-between gap-2.5 px-3 py-2 leading-snug select-none transition-colors"
+              class="flex justify-between gap-2.5 px-3 leading-snug select-none transition-colors"
+              [class.items-center]="!rowPrefix(row)"
+              [class.items-stretch]="!!rowPrefix(row)"
+              [class.py-2]="!rowPrefix(row)"
               [class.cursor-pointer]="!row.disabled"
               [class.cursor-not-allowed]="row.disabled"
               [class.opacity-50]="row.disabled"
               [class.hover:bg-surface-muted]="!row.disabled && !isRowSelected(row)"
               [class.bg-[#FAF5F7]]="isRowSelected(row)"
-              [class.text-[#0B2A6B]]="isRowSelected(row)"
+              [class.text-[#7C0E44]]="isRowSelected(row)"
               [class.font-semibold]="isRowSelected(row) || row.kind === 'all'"
               [class.bg-surface-muted]="$index === activeIndex() && !isRowSelected(row)"
               [class.text-navy]="row.kind === 'other'"
@@ -171,29 +192,40 @@ let nextDropdownId = 0;
               [class.border-t]="row.kind === 'other'"
               [class.border-slate-100]="row.kind === 'other'"
             >
-              <div class="flex items-center gap-2 min-w-0 flex-1">
+              <div
+                class="flex min-w-0 flex-1 gap-2"
+                [class.items-center]="!rowPrefix(row)"
+                [class.items-stretch]="!!rowPrefix(row)"
+              >
                 @if (multiple()) {
                   <input
                     type="checkbox"
                     tabindex="-1"
                     aria-hidden="true"
                     class="w-4 h-4 rounded text-primary border-slate-300 accent-primary shrink-0 pointer-events-none"
+                    [class.self-center]="!!rowPrefix(row)"
                     [checked]="isRowSelected(row)"
                     [disabled]="row.disabled"
                   />
                 }
-                <span class="truncate">{{ rowLabel(row) }}</span>
+                @if (rowPrefix(row); as prefix) {
+                  <span class="w-8 shrink-0 py-2 pr-2.5 border-r border-border/40 tabular-nums flex items-center">{{ prefix }}</span>
+                }
+                <span class="truncate" [class.py-2]="!!rowPrefix(row)">{{ rowLabel(row) }}</span>
                 @if (row.kind === 'all') {
                   <span class="text-[11px] text-slate-500 font-normal shrink-0">({{ selectedEnabledCount() }}/{{ enabledItems().length }})</span>
                 }
               </div>
               @if (!multiple() && isRowSelected(row)) {
-                <span class="text-primary font-bold text-xs shrink-0">✓</span>
+                <span class="text-primary font-bold text-xs shrink-0" [class.self-center]="!!rowPrefix(row)" [class.py-2]="!!rowPrefix(row)">✓</span>
               }
             </li>
           }
           @if (visibleItems().length === 0) {
             <li role="presentation" class="px-3 py-3 text-center text-slate-400">{{ emptyText() }}</li>
+          }
+          @if (loading()) {
+            <li class="px-3 py-2 text-center text-xs text-muted select-none">Loading...</li>
           }
         </ul>
 
@@ -230,6 +262,8 @@ export class DropdownComponent implements OnDestroy {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Shows the error border. */
   readonly invalid = input(false, { transform: booleanAttribute });
+  /** Highlights the control when its value was edited. */
+  readonly edited = input(false, { transform: booleanAttribute });
   readonly size = input<DropdownSize>('md');
   /** Adds a filter box at the top of the list. */
   readonly searchable = input(false, { transform: booleanAttribute });
@@ -280,9 +314,23 @@ export class DropdownComponent implements OnDestroy {
   readonly optionToggled = output<string>();
   /** Multi mode: the "Select all" row was clicked. */
   readonly selectAllToggled = output<void>();
+  /** Whether more options are currently loading. */
+  readonly loading = input<boolean>(false);
+  /** Emitted when the user scrolls near the bottom of the list. */
+  readonly loadMore = output<void>();
+
+  protected onListScroll(event: Event): void {
+    if (this.loading()) return;
+    const el = event.target as HTMLElement | null;
+    if (!el) return;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) {
+      this.loadMore.emit();
+    }
+  }
 
   protected readonly isOpen = signal(false);
   protected readonly query = signal('');
+  protected readonly sortOrder = signal<'' | 'asc' | 'desc'>('');
   protected readonly activeIndex = signal(-1);
   protected readonly listId = `app-dropdown-${nextDropdownId++}`;
 
@@ -292,9 +340,33 @@ export class DropdownComponent implements OnDestroy {
     this.options().map(option => (typeof option === 'string' ? { value: option, label: option } : option))
   );
   protected readonly enabledItems = computed(() => this.items().filter(item => !item.disabled));
+  protected readonly isSearchable = computed(() => {
+    this.isOpen();
+    return (
+      this.items().length > 5 &&
+      (this.searchable() || (typeof Element !== 'undefined' && !!this.host.nativeElement.closest('[role="dialog"]')))
+    );
+  });
+  protected readonly hasPrefixes = computed(() => this.visibleItems().some(item => !!item.prefix));
   protected readonly visibleItems = computed(() => {
-    const q = this.searchable() ? this.query().trim().toLowerCase() : '';
-    return q ? this.items().filter(item => item.label.toLowerCase().includes(q)) : this.items();
+    const q = this.isSearchable() ? this.query().trim().toLowerCase() : '';
+    const filtered = q
+      ? this.items().filter(
+          item => item.label.toLowerCase().includes(q) || (item.prefix?.toLowerCase().includes(q) ?? false)
+        )
+      : this.items();
+    const order = this.isSearchable() ? this.sortOrder() : '';
+    if (!order) return filtered;
+    const dir = order === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) =>
+      dir * a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true })
+    );
+  });
+
+  protected readonly sortAriaLabel = computed(() => {
+    if (this.sortOrder() === 'asc') return 'Sorted A to Z; click for Z to A';
+    if (this.sortOrder() === 'desc') return 'Sorted Z to A; click to reset order';
+    return 'Sort options alphabetically (A to Z)';
   });
 
   private readonly selectedSet = computed(() => new Set(this.values()));
@@ -348,10 +420,16 @@ export class DropdownComponent implements OnDestroy {
     return row.item.label;
   }
 
+  protected rowPrefix(row: DropdownRow): string {
+    return row.kind === 'option' ? row.item.prefix ?? '' : '';
+  }
+
   protected isRowSelected(row: DropdownRow): boolean {
     if (row.kind === 'all') return this.allSelected();
     if (row.kind === 'other') return this.otherSelected();
-    return this.multiple() ? this.selectedSet().has(row.item.value) : this.value() === row.item.value;
+    return this.multiple()
+      ? this.selectedSet().has(row.item.value)
+      : String(this.value() ?? '') === String(row.item.value ?? '');
   }
 
   protected toggle(): void {
@@ -382,6 +460,7 @@ export class DropdownComponent implements OnDestroy {
   private openPanel(): void {
     if (this.disabled()) return;
     this.query.set('');
+    this.sortOrder.set('');
     this.isOpen.set(true);
     const selected = this.rows().findIndex(row => row.kind === 'option' && !row.disabled && this.isRowSelected(row));
     this.activeIndex.set(selected);
@@ -391,7 +470,7 @@ export class DropdownComponent implements OnDestroy {
           this.overlayRef = this.overlayService.attachConnectedOverlay(
             this.trigger().nativeElement,
             this.dropdownPanel()!.nativeElement,
-            { preferredMaxHeight: 360, gap: 4 },
+            { preferredMaxHeight: 280, gap: 4 },
             () => this.close()
           );
         }
@@ -404,6 +483,11 @@ export class DropdownComponent implements OnDestroy {
 
   protected onQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
+    this.activeIndex.set(-1);
+  }
+
+  protected toggleSort(): void {
+    this.sortOrder.update(order => (order === '' ? 'asc' : order === 'asc' ? 'desc' : ''));
     this.activeIndex.set(-1);
   }
 
@@ -448,7 +532,9 @@ export class DropdownComponent implements OnDestroy {
   }
 
   private labelOf(optionValue: string): string {
-    return this.items().find(item => item.value === optionValue)?.label ?? optionValue;
+    const item = this.items().find(entry => entry.value === optionValue);
+    if (!item) return optionValue;
+    return item.prefix ? `${item.prefix} | ${item.label}` : item.label;
   }
 
   /** Host listener: keyboard navigation. */

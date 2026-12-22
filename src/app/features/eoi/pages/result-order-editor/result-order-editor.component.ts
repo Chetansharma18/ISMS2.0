@@ -2,15 +2,15 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MemoryStoreService } from '../../../../core/services/memory-store.service';
 import {
   ButtonComponent,
   DocTableDirective,
   DocumentPageComponent,
-  DropdownComponent,
-  DropdownItem,
   IconComponent,
   InputDirective
 } from '../../../../shared';
+import { SkeletonComponent } from '../../../../shared';
 import { DEFAULT_LEFT_LOGO_URL, DEFAULT_RIGHT_LOGO_URL } from '../../components/document-editor/document-editor.util';
 import { ResultOrdersService } from '../../components/generate-empanelment-order-modal/result-orders.service';
 import { OrderEsignModalComponent } from '../../components/generate-empanelment-order-modal/order-esign-modal.component';
@@ -18,11 +18,8 @@ import {
   ESignAction,
   OrderDraftForm,
   OrderEditorDto,
-  applySigner,
   eSignActionFor,
   isOrderComplete,
-  signerOptionLabel,
-  signingAuthorityText,
   toContentRequest,
   toDraftForm
 } from '../../components/generate-empanelment-order-modal/result-orders.util';
@@ -31,16 +28,16 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
 /**
  * Draft Empanelment / Rejection Order, edited like the sanction order and IPA drafts. The sheet follows the RSLDC
  * order (letterhead, File No. and date, title, subject, paragraphs, the list, signatory, "Copy to"). Each order has
- * its own signing authority, chosen here from the EOI's committee; only that person e-signs the order (OTP), which
- * puts the e-signature on every page.
+ * its own signing authority, chosen in the Generate Empanelment Order dialog (Draft Orders) once the draft exists;
+ * only that person e-signs the order (OTP), which puts the e-signature on every page.
  *
  * Saving sends the text to the backend, which renders the draft PDF again. The rows come from the decisions; only
- * their Category and File Status are edited here. Only the committee approver edits, and only the latest draft.
+ * their File Status is edited here. Only the committee approver edits, and only the latest draft.
  */
 @Component({
   selector: 'app-result-order-editor',
   standalone: true,
-  imports: [FormsModule, DocumentPageComponent, ButtonComponent, IconComponent, InputDirective, DocTableDirective, DropdownComponent, OrderEsignModalComponent],
+  imports: [SkeletonComponent, FormsModule, DocumentPageComponent, ButtonComponent, IconComponent, InputDirective, DocTableDirective, OrderEsignModalComponent],
   template: `
     <app-document-page
       [title]="pageTitle()"
@@ -51,9 +48,9 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
       (back)="goBack()"
     >
       @if (loadError()) {
-        <p class="m-0 font-sans text-xs text-rose-700" role="alert">{{ loadError() }}</p>
+        <p class="font-sans text-xs text-rose-700" role="alert">{{ loadError() }}</p>
       } @else if (!form) {
-        <p class="m-0 font-sans text-xs text-slate-500">Loading the order...</p>
+        <app-skeleton shape="text" [items]="12" label="Loading the order" />
       } @else {
         <!-- Letterhead, as on the RSLDC orders -->
         <div class="flex items-center justify-between gap-4">
@@ -121,7 +118,6 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
                 <th class="border border-slate-900 p-1.5 w-12">Sr. No</th>
                 <th class="border border-slate-900 p-1.5 w-28">Application ID</th>
                 <th class="border border-slate-900 p-1.5">Applicant Agency Name</th>
-                @if (isEmpanelment()) { <th class="border border-slate-900 p-1.5 w-32">Category</th> }
                 @if (isSupplementary()) { <th class="border border-slate-900 p-1.5 w-28">Earlier Result</th> }
                 <th class="border border-slate-900 p-1.5 w-28">File Status</th>
                 @if (isEmpanelment()) {
@@ -135,11 +131,6 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
                   <td class="border border-slate-900 p-1.5">{{ i + 1 }}</td>
                   <td class="border border-slate-900 p-1.5 break-all">{{ row.applicationNo }}</td>
                   <td class="border border-slate-900 p-1.5">{{ row.agencyName }}</td>
-                  @if (isEmpanelment()) {
-                    <td class="border border-slate-900 p-0.5">
-                      <input appInput variant="plain" type="text" class="w-full text-center" placeholder="e.g. A1(skilling)" [attr.aria-label]="'Category of ' + row.applicationNo" [readonly]="!canEdit()" [(ngModel)]="row.category" />
-                    </td>
-                  }
                   @if (isSupplementary()) { <td class="border border-slate-900 p-1.5 text-center">{{ row.earlierResult || '-' }}</td> }
                   <td class="border border-slate-900 p-0.5">
                     <input appInput variant="plain" type="text" class="w-full text-center" [attr.aria-label]="'File status of ' + row.applicationNo" [readonly]="!canEdit()" [(ngModel)]="row.fileStatus" />
@@ -151,7 +142,7 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
               }
             </tbody>
           </table>
-          <p class="m-0 mt-1 font-sans text-[11px] text-slate-500 print:hidden">
+          <p class="mt-1 font-sans text-[11px] text-slate-500 print:hidden">
             The list{{ isEmpanelment() ? ' and the grades come' : ' comes' }} from the committee's decisions. Change a decision on the Scrutiny Desk or with the evaluation Excel, then generate a new draft.
           </p>
         </div>
@@ -167,34 +158,7 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
           [(ngModel)]="form.closingText"
         ></textarea>
 
-        <!-- Signing authority of THIS order (the Empanelment and the Rejection Order have different ones): only the
-             chosen user can e-sign it. The name and designation below are what the order prints. -->
-        <div class="mt-8 p-3 rounded-lg border border-slate-200 bg-slate-50 font-sans text-xs space-y-1.5 print:hidden">
-          <span class="block font-semibold text-slate-800">Signing authority (e-signs this order)</span>
-          @if (canEdit()) {
-            <app-dropdown
-              size="sm"
-              searchable
-              ariaLabel="Signing authority"
-              placeholder="Select the signing authority"
-              [options]="signerItems()"
-              [value]="form.signerSsoId"
-              (valueChange)="chooseSigner($event)"
-            />
-          } @else {
-            <span class="block text-slate-700">{{ signerLabel() }}</span>
-          }
-          @if (eSignAction()?.signedText; as signedText) {
-            <span class="block font-semibold text-slate-700">{{ signedText }}</span>
-          } @else {
-            <span class="block text-[11px] text-slate-500">
-              Only this person can e-sign the {{ isEmpanelment() ? 'Empanelment' : 'Rejection' }} Order, with an OTP to their mobile.
-              @if (canEdit()) { Save the draft before e-signing: the saved text is what gets signed. }
-            </span>
-          }
-        </div>
-
-        <!-- Signatory printed on the order -->
+        <!-- Signatory printed on the order. Who e-signs it is chosen in Generate Empanelment Order (Draft Orders). -->
         <div class="mt-14 flex flex-col items-end gap-0.5">
           <input appInput variant="plain" type="text" aria-label="Signatory name" placeholder="Name of the signatory" class="w-72 text-right font-bold" [readonly]="!canEdit()" [(ngModel)]="form.signatoryName" />
           <input appInput variant="plain" type="text" aria-label="Signatory designation" class="w-72 text-right" [class.font-bold]="!isEmpanelment()" [readonly]="!canEdit()" [(ngModel)]="form.signatoryDesignation" />
@@ -215,8 +179,8 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
         }
 
         <div class="mt-8">
-          <p class="m-0 mb-1.5">Copy to:-</p>
-          <ol class="list-none m-0 p-0 pl-10 space-y-1">
+          <p class="mb-1.5">Copy to:-</p>
+          <ol class="list-none p-0 pl-10 space-y-1">
             @for (item of form.copyTo; track $index; let i = $index) {
               <li class="group flex items-center gap-1.5">
                 <span class="shrink-0 w-6 text-right">{{ i + 1 }}.</span>
@@ -249,7 +213,7 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
           }
           @if (eSignAction(); as a) {
             @if (!a.done) {
-              <button appButton size="lg" [disabled]="busy() || !a.canSign" [attr.title]="a.note || null" (click)="showESign.set(true)">
+              <button appButton size="lg" [disabled]="busy() || !a.canSign" [attr.title]="a.note || null" (click)="openESign()">
                 <app-icon name="shield-check" size="sm" />
                 <span>{{ a.label }}</span>
               </button>
@@ -268,6 +232,7 @@ export class ResultOrderEditorComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ResultOrdersService);
+  private readonly storage = inject(MemoryStoreService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly leftLogo = DEFAULT_LEFT_LOGO_URL;
@@ -326,28 +291,10 @@ export class ResultOrderEditorComponent implements OnInit {
     });
   }
 
-  /** The EOI's committee, as signing authorities ("Committee Member 1 (Approver, Director)"). */
-  readonly signerItems = computed<DropdownItem[]>(() =>
-    (this.editor()?.signerOptions ?? []).map(o => ({ value: o.ssoId, label: signerOptionLabel(o) }))
-  );
-
-  readonly signerLabel = computed(() => {
-    const s = this.editor()?.order.signer;
-    if (!s) return '-';
-    return s.name && s.name !== s.authorityName ? `${signingAuthorityText(s)} (e-signed by ${s.name})` : signingAuthorityText(s);
-  });
-
-  /** A new signing authority: their name and designation fill the printed signature block unless typed by hand. */
-  chooseSigner(ssoId: string): void {
-    if (!this.form) return;
-    const options = this.editor()?.signerOptions ?? [];
-    const previous = options.find(o => o.ssoId === this.form!.signerSsoId) ?? null;
-    this.form = applySigner(this.form, options.find(o => o.ssoId === ssoId) ?? null, previous);
-  }
-
-  /** This order was e-signed by its signing authority: reload it (now Signed, read-only). */
+  /** This order was e-signed by its signing authority: clear local draft and reload it (now Signed, read-only). */
   onSigned(): void {
     this.showESign.set(false);
+    this.storage.removeItem(this.draftKey());
     this.showToast('The order is e-signed.');
     this.load();
   }
@@ -356,21 +303,33 @@ export class ResultOrderEditorComponent implements OnInit {
     this.form?.paragraphs.splice(index, 1);
   }
 
+  /** Saves the draft locally to localStorage only (submitted when e-signed). */
   save(): void {
     if (!this.form || this.busy()) return;
+    this.storage.setItem(this.draftKey(), this.form);
+    this.showToast('Draft data is saved in your browser on this system. Click "E-Sign" to save it properly to the portal.', 6000);
+  }
+
+  /** Persists the current draft to the backend right before opening the e-sign flow. */
+  openESign(): void {
+    if (this.busy()) return;
+    if (!this.form || !this.canEdit()) {
+      this.showESign.set(true);
+      return;
+    }
     this.saving.set(true);
+    // signerSsoId null = unchanged: the signing authority is chosen in the Generate Empanelment Order dialog.
     this.api
-      .saveContent(this.eoiId, this.orderId, toContentRequest(this.form))
+      .saveContent(this.eoiId, this.orderId, { ...toContentRequest(this.form), signerSsoId: null })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: dto => {
+        next: () => {
           this.saving.set(false);
-          this.apply(dto);
-          this.showToast('Draft saved. The PDF has been updated.');
+          this.showESign.set(true);
         },
         error: (e: unknown) => {
           this.saving.set(false);
-          this.showToast(errorText(e, 'The draft could not be saved.'));
+          this.showToast(errorText(e, 'The draft could not be prepared for signing.'));
         }
       });
   }
@@ -414,11 +373,18 @@ export class ResultOrderEditorComponent implements OnInit {
 
   private apply(dto: OrderEditorDto): void {
     this.editor.set(dto);
-    this.form = toDraftForm(dto);
+    const base = toDraftForm(dto);
+    const localDraft = dto.canEdit ? this.storage.getItem<OrderDraftForm>(this.draftKey()) : null;
+    // The signing authority is the backend's (chosen in the Generate Empanelment Order dialog), never a local copy's.
+    this.form = localDraft ? { ...base, ...localDraft, signerSsoId: base.signerSsoId } : base;
   }
 
-  private showToast(message: string): void {
+  private draftKey(): string {
+    return `isms_result_order_draft_${this.eoiId}_${this.orderId}`;
+  }
+
+  private showToast(message: string, durationMs = 2500): void {
     this.toast.set(message);
-    setTimeout(() => this.toast.set(''), 2500);
+    setTimeout(() => this.toast.set(''), durationMs);
   }
 }

@@ -44,6 +44,14 @@ const DEFAULT_CAPACITY = 100;
     <app-page-shell>
       @if (sdc(); as center) {
         @if (isAdmin()) {
+          @if (inspectionOpen()) {
+            <app-sdc-inspection-modal
+              [sdc]="center"
+              [sdcLabel]="center.sdcName + ' (' + center.sdcCode + ')'"
+              (confirmed)="confirmInspection(center, $event)"
+              (close)="inspectionOpen.set(false)"
+            />
+          } @else {
           <!-- Department: review page -->
           <app-sdc-review-toolbar
             [sdc]="center"
@@ -78,14 +86,6 @@ const DEFAULT_CAPACITY = 100;
               (close)="modal.set(null)"
             />
           }
-
-          @if (inspectionOpen()) {
-            <app-sdc-inspection-modal
-              [sdc]="center"
-              [sdcLabel]="center.sdcName + ' (' + center.sdcCode + ')'"
-              (confirmed)="confirmInspection(center, $event)"
-              (close)="inspectionOpen.set(false)"
-            />
           }
         } @else {
           <!-- Training partner: the registered SDC, read-only, or the edit form when it was returned -->
@@ -99,7 +99,7 @@ const DEFAULT_CAPACITY = 100;
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 flex-wrap min-w-0">
-                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">{{ center.sdcName }}</h1>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ center.sdcName }}</h1>
                 <span class="tabular-nums text-xs font-semibold text-slate-500">{{ center.sdcCode }}</span>
                 <span class="whitespace-nowrap font-medium text-xs" [class]="statusClass(center.status)">
                   {{ statusText(center.status) }}
@@ -114,7 +114,7 @@ const DEFAULT_CAPACITY = 100;
               }
             </div>
 
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
               Details of the Skill Development Centre as registered.
             </p>
           </div>

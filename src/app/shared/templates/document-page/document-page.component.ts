@@ -28,7 +28,7 @@ import { IconComponent } from '../../components/icon/icon.component';
     <div class="w-full min-h-screen bg-slate-50 text-[#1F2933] font-sans py-6 px-3 sm:px-6 lg:px-8 print:bg-white print:p-0">
 
       @if (toast()) {
-        <div class="fixed top-5 right-5 z-50 px-4 py-3 bg-navy text-white rounded-lg shadow-xl text-xs sm:text-sm font-semibold" role="status">
+        <div class="fixed top-5 right-5 z-[1100] px-4 py-3 bg-navy text-white rounded-lg shadow-xl text-xs sm:text-sm font-semibold" role="status">
           {{ toast() }}
         </div>
       }
@@ -42,13 +42,13 @@ import { IconComponent } from '../../components/icon/icon.component';
           </button>
 
           <div class="flex items-center gap-3 flex-wrap">
-            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">{{ title() }}</h1>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ title() }}</h1>
             @if (badge()) {
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">{{ badge() }}</span>
             }
           </div>
           @if (subtitle()) {
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">{{ subtitle() }}</p>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">{{ subtitle() }}</p>
           }
         </div>
 

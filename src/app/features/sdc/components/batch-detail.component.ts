@@ -66,7 +66,7 @@ const DEFAULT_CAPACITY = 30;
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 flex-wrap min-w-0">
-                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0 tabular-nums">{{ b.batchCode }}</h1>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight tabular-nums">{{ b.batchCode }}</h1>
                 <span class="text-xs font-semibold text-slate-500">{{ b.courseName }}</span>
                 <span class="whitespace-nowrap font-medium text-xs" [class]="statusClass(b)">{{ statusText(b) }}</span>
               </div>
@@ -81,7 +81,7 @@ const DEFAULT_CAPACITY = 30;
               </div>
             </div>
 
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
               Details of the batch as registered at {{ b.sdcName }} ({{ b.sdcCode }}).
             </p>
           </div>
@@ -106,7 +106,7 @@ const DEFAULT_CAPACITY = 30;
 
         @if (!isAdmin() && isReturned(b)) {
           <div class="rounded-xl border border-amber-300 bg-amber-50/80 p-4 sm:p-5 text-xs text-amber-900">
-            <h4 class="font-bold text-sm m-0">Returned by the department for corrections</h4>
+            <h4 class="font-bold text-sm">Returned by the department for corrections</h4>
             <p class="mt-0.5 mb-0">{{ b.returnRemarks || 'No remarks were recorded.' }}</p>
             <p class="mt-1 mb-0 text-amber-800">Edit the batch to make the corrections. Saving sends it for approval again.</p>
           </div>

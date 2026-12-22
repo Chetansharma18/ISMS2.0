@@ -24,7 +24,7 @@ import { batchDecisionRecordOf } from './batch-review.util';
         aria-labelledby="batch-decision-heading"
       >
         <div class="flex items-center justify-between gap-3 flex-wrap">
-          <h2 id="batch-decision-heading" class="text-base sm:text-lg font-bold text-slate-900 m-0">
+          <h2 id="batch-decision-heading" class="text-base sm:text-lg font-bold text-slate-900">
             @switch (r.kind) {
               @case ('RETURNED') { Returned to Training Partner }
               @case ('REJECTED') { Rejected }
@@ -45,11 +45,11 @@ import { batchDecisionRecordOf } from './batch-review.util';
         }
 
         @if (r.text) {
-          <p class="m-0 text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ r.text }}</p>
+          <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ r.text }}</p>
         }
 
         @if (r.kind === 'RETURNED') {
-          <p class="m-0 text-xs text-slate-500">The batch comes back for approval when the training partner saves the corrections.</p>
+          <p class="text-xs text-slate-500">The batch comes back for approval when the training partner saves the corrections.</p>
         }
       </section>
     }

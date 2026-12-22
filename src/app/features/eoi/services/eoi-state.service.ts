@@ -10,7 +10,10 @@ import type {
   Scheme,
   ScrutinyDecisionInput
 } from './eoi-state.models';
-import { buildDefaultIpaData, buildDefaultSanctionOrderData } from './eoi-state.defaults';
+import {
+  buildDefaultIpaData,
+  buildDefaultSanctionOrderData
+} from './eoi-state.seed';
 import { EoiStorage } from './eoi-state.storage';
 import {
   applyScrutinyDecision,
@@ -24,8 +27,8 @@ import {
 export * from './eoi-state.models';
 
 /**
- * Public facade for EOI schemes, applicant responses and the sanction / IPA documents, all loaded from the API.
- * Blank document templates live in eoi-state.defaults.ts, pure rules in eoi-state.util.ts and the API stores in
+ * Public facade for EOI schemes, applicant responses and the sanction / IPA documents.
+ * Seed data lives in eoi-state.seed.ts, pure rules in eoi-state.util.ts and storage keys in
  * eoi-state.storage.ts.
  */
 @Injectable({
@@ -34,8 +37,11 @@ export * from './eoi-state.models';
 export class EoiStateService {
   private readonly storage = inject(EoiStorage);
 
-  /** Resource EOI_SCHEMES (read-only). */
-  private readonly schemeStore = createPersistedStore<Scheme>({ dataKey: 'EOI_SCHEMES', writable: false });
+  /** Resource EOI_SCHEMES (read-only), from the API. */
+  private readonly schemeStore = createPersistedStore<Scheme>({
+    dataKey: 'EOI_SCHEMES',
+    writable: false
+  });
 
   private schemesSubject = new BehaviorSubject<Scheme[]>(this.schemeStore.items());
   public schemes$ = this.schemesSubject.asObservable();
@@ -53,8 +59,8 @@ export class EoiStateService {
     });
   }
 
-  /** Re-reads the applicant responses from the server. */
-  reloadResponses(): void {
+  /** Re-reads the scrutiny records from the server. */
+  resetResponses(): void {
     this.storage.remoteResponses.reload();
   }
 
@@ -135,12 +141,12 @@ export class EoiStateService {
   // ==========================================================================
   // SANCTION ORDER DOCUMENT STATE (PERSISTENT & SHARED ACROSS ADMIN & USER)
   // ==========================================================================
-  getDefaultSanctionOrderData(schemeId: string = ''): SanctionOrderDocumentData {
+  getDefaultSanctionOrderData(schemeId: string = 'MMKVY-01'): SanctionOrderDocumentData {
     return buildDefaultSanctionOrderData(schemeId);
   }
 
   getSanctionOrderData(schemeId?: string): SanctionOrderDocumentData {
-    const sId = schemeId || '';
+    const sId = schemeId || 'MMKVY-01';
     return this.storage.loadSanctionOrder(sId) ?? this.getDefaultSanctionOrderData(sId);
   }
 
@@ -167,13 +173,13 @@ export class EoiStateService {
   // ==========================================================================
   // IN-PRINCIPLE APPROVAL (IPA) DOCUMENT STATE (PERSISTENT & SHARED)
   // ==========================================================================
-  getDefaultIpaData(schemeId: string = '', appId: string = ''): IpaDocumentData {
+  getDefaultIpaData(schemeId: string = 'MMKVY-01', appId: string = 'APP-004661'): IpaDocumentData {
     return buildDefaultIpaData(schemeId, appId);
   }
 
   getIpaData(schemeId?: string, appId?: string): IpaDocumentData {
-    const sId = schemeId || '';
-    const aId = appId || '';
+    const sId = schemeId || 'MMKVY-01';
+    const aId = appId || 'APP-004661';
     return this.storage.loadIpa(sId, aId) ?? this.getDefaultIpaData(sId, aId);
   }
 

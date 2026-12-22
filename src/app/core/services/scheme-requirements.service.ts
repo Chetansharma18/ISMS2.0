@@ -1,5 +1,4 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { StorageService } from './storage.service';
 import { DataEngineService } from './data-engine.service';
 import {
   SchemeRequirementMapping,
@@ -8,53 +7,31 @@ import {
   MappedSchemeDetail,
   RequirementType
 } from '../models/scheme-requirements.model';
-import {
-  DocMasterItem,
-  AnnexureMasterItem
-} from '../models/admin-masters.model';
+import { DocMasterItem, AnnexureMasterItem } from '../models/admin-masters.model';
 
-const STORAGE_KEY_REQUIREMENTS = 'ISMS_SCHEME_REQUIREMENT_MAPPINGS';
-const STORAGE_KEY_CUSTOM_FIELDS = 'ISMS_SCHEME_CUSTOM_FIELDS';
-const STORAGE_KEY_SNAPSHOTS = 'ISMS_EOI_REQUIREMENT_SNAPSHOTS';
-
+/**
+ * Scheme requirement mappings (documents / annexures per scheme), scheme custom fields and EOI requirement snapshots.
+ * There is no backend API for these yet, so the lists start empty and live in memory only: no seed data, nothing is
+ * kept in the browser's storage.
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class SchemeRequirementsService {
-  private storage = inject(StorageService);
   private dataEngine = inject(DataEngineService);
 
   readonly mappings = signal<SchemeRequirementMapping[]>([]);
   readonly customFields = signal<SchemeCustomField[]>([]);
   readonly snapshots = signal<EoiRequirementSnapshot[]>([]);
 
-  constructor() {
-    this.initializeStore();
-  }
-
-  /** Restores the scheme requirement mappings, custom fields and snapshots saved in this browser. */
-  private initializeStore(): void {
-    this.mappings.set(this.storage.getItem<SchemeRequirementMapping[]>(STORAGE_KEY_REQUIREMENTS) ?? []);
-    this.customFields.set(this.storage.getItem<SchemeCustomField[]>(STORAGE_KEY_CUSTOM_FIELDS) ?? []);
-    this.snapshots.set(this.storage.getItem<EoiRequirementSnapshot[]>(STORAGE_KEY_SNAPSHOTS) ?? []);
-  }
-
-  // =========================================================================
-  // SCHEME REQUIREMENTS QUERY & MUTATION
-  // =========================================================================
-
-  /**
-   * Retrieves all documents, annexures, and custom dynamic fields mapped to a given scheme.
-   */
+  /** Retrieves all documents, annexures, and custom dynamic fields mapped to a given scheme. */
   getRequirementsForScheme(schemeIdOrName: string): {
     documents: SchemeRequirementMapping[];
     annexures: SchemeRequirementMapping[];
     customFields: SchemeCustomField[];
   } {
     const key = (schemeIdOrName || '').trim().toLowerCase();
-    const allMappings = this.mappings();
-
-    const matches = allMappings.filter(
+    const matches = this.mappings().filter(
       m => m.status !== 'Inactive' && (
         m.schemeId.toLowerCase() === key ||
         m.schemeName.trim().toLowerCase() === key ||
@@ -81,16 +58,12 @@ export class SchemeRequirementsService {
     return { documents, annexures, customFields };
   }
 
-  /**
-   * Retrieves scheme custom proposal fields for a given scheme name.
-   */
+  /** Retrieves scheme custom proposal fields for a given scheme name. */
   getCustomFieldsForScheme(schemeIdOrName: string): SchemeCustomField[] {
     return this.getRequirementsForScheme(schemeIdOrName).customFields;
   }
 
-  /**
-   * Retrieves all schemes currently associated with a given Master Item ID with complete scheme metadata.
-   */
+  /** The schemes a master item (document / annexure) is mapped to. */
   getSchemesForMasterItem(masterItemId: string, type: RequirementType): MappedSchemeDetail[] {
     return this.mappings()
       .filter(m => m.masterItemId === masterItemId && m.requirementType === type && m.status !== 'Inactive')
@@ -98,15 +71,16 @@ export class SchemeRequirementsService {
         mappingId: m.id,
         schemeId: m.schemeId,
         schemeName: m.schemeName,
-        schemeCode: m.schemeCode,
+        schemeCode: m.schemeCode || '',
+        schemeCategory: '',
+        categoryName: '',
+        description: '',
         isMandatory: m.isMandatory,
         status: m.status
       }));
   }
 
-  /**
-   * Adds a new requirement mapping, preventing duplicate active mappings for the same scheme.
-   */
+  /** Adds a new requirement mapping, preventing duplicate active mappings for the same scheme. */
   addMapping(mapping: Omit<SchemeRequirementMapping, 'id' | 'createdAt' | 'updatedAt'>): SchemeRequirementMapping {
     const current = this.mappings();
     const duplicate = current.find(
@@ -115,11 +89,7 @@ export class SchemeRequirementsService {
            m.requirementType === mapping.requirementType &&
            m.status !== 'Inactive'
     );
-
-    if (duplicate) {
-      // If already mapped, return existing
-      return duplicate;
-    }
+    if (duplicate) return duplicate;
 
     const newMapping: SchemeRequirementMapping = {
       ...mapping,
@@ -127,40 +97,21 @@ export class SchemeRequirementsService {
       createdAt: Date.now(),
       updatedAt: Date.now()
     };
-
-    const updated = [...current, newMapping];
-    this.mappings.set(updated);
-    this.storage.setItem(STORAGE_KEY_REQUIREMENTS, updated);
+    this.mappings.set([...current, newMapping]);
     return newMapping;
   }
 
-  /**
-   * Removes a mapping by marking it inactive or filtering it out.
-   */
   removeMapping(mappingId: string): void {
-    const updated = this.mappings().filter(m => m.id !== mappingId);
-    this.mappings.set(updated);
-    this.storage.setItem(STORAGE_KEY_REQUIREMENTS, updated);
+    this.mappings.update(list => list.filter(m => m.id !== mappingId));
   }
 
-  /**
-   * Toggles the Mandatory status of an individual mapping for a specific scheme.
-   */
   toggleMandatory(mappingId: string): void {
-    const updated = this.mappings().map(m => {
-      if (m.id === mappingId) {
-        return { ...m, isMandatory: !m.isMandatory, updatedAt: Date.now() };
-      }
-      return m;
-    });
-    this.mappings.set(updated);
-    this.storage.setItem(STORAGE_KEY_REQUIREMENTS, updated);
+    this.mappings.update(list =>
+      list.map(m => (m.id === mappingId ? { ...m, isMandatory: !m.isMandatory, updatedAt: Date.now() } : m))
+    );
   }
 
-  /**
-   * Creates a brand-new master item (Document or Annexure) in the central repository
-   * and immediately binds it to the specified scheme.
-   */
+  /** Creates a master item (Document or Annexure) through the API and binds it to the scheme. */
   createAndMapMasterItem(
     schemeId: string,
     schemeName: string,
@@ -171,26 +122,14 @@ export class SchemeRequirementsService {
     const masterId = `${type === 'DOCUMENT' ? 'doc' : 'annex'}-${Date.now()}`;
     const code = `${type === 'DOCUMENT' ? 'DOC' : 'ANNEX'}-${Date.now().toString().slice(-4)}`;
 
-    // Add to central data engine
     if (type === 'DOCUMENT') {
-      const docItem: Partial<DocMasterItem> = {
-        id: masterId,
-        docName: itemData.name.trim(),
-        schemes: [schemeName.trim()],
-        status: 'Active'
-      };
+      const docItem: Partial<DocMasterItem> = { id: masterId, docName: itemData.name.trim(), schemes: [schemeName.trim()], status: 'Active' };
       this.dataEngine.for<DocMasterItem>('DOC_MASTERS').create(docItem).subscribe();
     } else {
-      const annexItem: Partial<AnnexureMasterItem> = {
-        id: masterId,
-        annexureName: itemData.name.trim(),
-        schemes: [schemeName.trim()],
-        status: 'Active'
-      };
+      const annexItem: Partial<AnnexureMasterItem> = { id: masterId, annexureName: itemData.name.trim(), schemes: [schemeName.trim()], status: 'Active' };
       this.dataEngine.for<AnnexureMasterItem>('ANNEXURE_MASTERS').create(annexItem).subscribe();
     }
 
-    // Create relational mapping
     return this.addMapping({
       schemeId,
       schemeName: schemeName.trim(),
@@ -210,28 +149,10 @@ export class SchemeRequirementsService {
     });
   }
 
-  // =========================================================================
-  // SCHEME CUSTOM FIELDS MUTATION
-  // =========================================================================
-
   saveCustomField(field: Omit<SchemeCustomField, 'id' | 'createdAt'> & { id?: string }): SchemeCustomField {
-    const current = this.customFields();
     const id = field.id || `scf-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    const newField: SchemeCustomField = {
-      ...field,
-      id,
-      createdAt: Date.now()
-    };
-
-    let updated: SchemeCustomField[];
-    if (field.id) {
-      updated = current.map(f => (f.id === field.id ? newField : f));
-    } else {
-      updated = [...current, newField];
-    }
-
-    this.customFields.set(updated);
-    this.storage.setItem(STORAGE_KEY_CUSTOM_FIELDS, updated);
+    const newField: SchemeCustomField = { ...field, id, createdAt: Date.now() };
+    this.customFields.update(list => (field.id ? list.map(f => (f.id === field.id ? newField : f)) : [...list, newField]));
     return newField;
   }
 
@@ -244,23 +165,15 @@ export class SchemeRequirementsService {
   }
 
   removeCustomField(fieldId: string): void {
-    const updated = this.customFields().filter(f => f.id !== fieldId);
-    this.customFields.set(updated);
-    this.storage.setItem(STORAGE_KEY_CUSTOM_FIELDS, updated);
+    this.customFields.update(list => list.filter(f => f.id !== fieldId));
   }
 
-  // =========================================================================
-  // IMMUTABLE EOI REQUIREMENT SNAPSHOTS
-  // =========================================================================
-
-  /**
-   * Captures an immutable freeze of all scheme requirements at publication time.
-   */
+  /** Captures a freeze of all scheme requirements at publication time. */
   createEoiSnapshot(eoiRefNo: string, schemeName: string): EoiRequirementSnapshot {
     const reqs = this.getRequirementsForScheme(schemeName);
     const snapshot: EoiRequirementSnapshot = {
       eoiRefNo,
-      schemeId: reqs.documents[0]?.schemeId || reqs.annexures[0]?.schemeId || 'sch-default',
+      schemeId: reqs.documents[0]?.schemeId || reqs.annexures[0]?.schemeId || '',
       schemeName,
       version: '1.0.0',
       publishedAt: Date.now(),
@@ -268,10 +181,7 @@ export class SchemeRequirementsService {
       annexures: JSON.parse(JSON.stringify(reqs.annexures)),
       customFields: JSON.parse(JSON.stringify(reqs.customFields))
     };
-
-    const updated = [...this.snapshots().filter(s => s.eoiRefNo !== eoiRefNo), snapshot];
-    this.snapshots.set(updated);
-    this.storage.setItem(STORAGE_KEY_SNAPSHOTS, updated);
+    this.snapshots.update(list => [...list.filter(s => s.eoiRefNo !== eoiRefNo), snapshot]);
     return snapshot;
   }
 

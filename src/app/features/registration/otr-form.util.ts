@@ -1,9 +1,16 @@
 import { ApiFieldError } from '../../core/http/api-error';
 import {
+  BackendFieldValidationRule,
+  localTodayIso,
+  normalizeAllowedExtensions,
+  validateFormFieldInput
+} from '../../shared/utils/field-validation.util';
+import {
   OTR_GENERAL_ERRORS,
   OtrCondition,
   OtrDocument,
   OtrDynamicFieldDto,
+  OtrDynamicValidationDto,
   OtrErrorMap,
   OtrFieldDef,
   OtrFieldRules,
@@ -59,6 +66,17 @@ function sectorOptions(lookups: OtrLookups): OtrOption[] {
   return lookups.sectors.map(s => ({ value: String(s.id), label: s.name }));
 }
 
+/**
+ * The State / UT choices: the State Master's active states from GET /otr/lookups. Without that list (older backend)
+ * the states named by the districts. The value is the state's name, which the backend stores and the districts use.
+ */
+export function stateOptions(lookups: OtrLookups): OtrOption[] {
+  const fromMaster = (lookups.states ?? []).map(s => s.name.trim()).filter(Boolean);
+  const source = fromMaster.length > 0 ? fromMaster : lookups.districts.map(d => d.state?.trim()).filter((s): s is string => !!s);
+  const names = Array.from(new Map(source.map(n => [n.toLowerCase(), n])).values());
+  return names.sort((a, b) => a.localeCompare(b)).map(s => ({ value: s, label: s }));
+}
+
 function districtsByState(lookups: OtrLookups): Record<string, OtrOption[]> {
   const map: Record<string, OtrOption[]> = {};
   for (const d of lookups.districts) {
@@ -73,26 +91,41 @@ function fixedField(stepKey: string, dto: OtrFixedFieldDto, lookups: OtrLookups)
   const mapped = FIELD_TYPES[dto.fieldType?.toLowerCase()] ?? 'text';
   // Fixed number fields (PIN code, account number) stay text inputs so leading digits and length are kept as typed.
   const type = layout.type ?? (mapped === 'number' ? 'text' : mapped);
+  const rules = toRules(dto);
   const field: OtrFieldDef = {
     key: dto.fieldKey,
     label: dto.label,
     type,
     required: dto.isRequired,
-    placeholder: layout.placeholder,
+    placeholder: layout.placeholder ?? dto.placeholder ?? undefined,
     colSpan: layout.colSpan ?? (type === 'textarea' ? 2 : 1),
-    visibleWhen: layout.visibleWhen,
-    default: layout.default,
+    visibleWhen: layout.visibleWhen ?? parseVisibilityCondition(dto.visibilityCondition),
+    requiredWhen: layout.requiredWhen,
+    default: layout.default ?? dto.defaultValue ?? undefined,
     dependsOn: layout.dependsOn,
     transform: layout.transform,
-    documentType: layout.documentType
+    numericOnly: layout.numericOnly ?? (type === 'tel'),
+    documentType: layout.documentType,
+    minDate: layout.minDate,
+    maxDate: layout.maxDate,
+    rules
   };
   if (layout.optionsSource === 'sectors') field.options = sectorOptions(lookups);
   else if (layout.optionsSource === 'districts') field.optionsByParent = districtsByState(lookups);
-  else field.options = toOptions(layout.options);
+  else if (layout.optionsSource === 'states') field.options = stateOptions(lookups);
+  else field.options = toOptions(layout.options) ?? dto.options ?? undefined;
   if (type === 'file') {
-    field.accept = OTR_DOCUMENT_ACCEPT;
-    field.maxSizeMb = OTR_DOCUMENT_MAX_MB;
-    field.hint = `PDF, JPG, PNG • Max ${OTR_DOCUMENT_MAX_MB} MB`;
+    const accept = layout.accept ?? (rules?.allowedExtensions?.length ? rules.allowedExtensions.join(',') : OTR_DOCUMENT_ACCEPT);
+    const maxMb = layout.maxSizeMb ?? rules?.maxSizeMb ?? OTR_DOCUMENT_MAX_MB;
+    const allowedLabel = accept
+      .split(',')
+      .map(s => s.trim().replace(/^\./, '').toUpperCase())
+      .filter(Boolean)
+      .join(', ');
+    field.accept = accept;
+    field.maxSizeMb = maxMb;
+    field.placeholder = layout.placeholder ?? `Upload ${dto.label.replace(/^Upload\s+/i, '')}`;
+    field.hint = `Allowed: ${allowedLabel} • Max ${maxMb} MB`;
   }
   return field;
 }
@@ -101,16 +134,19 @@ function num(value: number | null | undefined): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
-function toRules(dto: OtrDynamicFieldDto): OtrFieldRules | undefined {
+function toRules(dto: { validation?: OtrDynamicValidationDto | null }): OtrFieldRules | undefined {
   const v = dto.validation;
   if (!v) return undefined;
+  const exts = normalizeAllowedExtensions(v.allowedExtensions);
   const rules: OtrFieldRules = {
     minLength: num(v.minLength),
     maxLength: num(v.maxLength),
     min: num(v.minValue),
     max: num(v.maxValue),
     pattern: v.regexPattern?.trim() || undefined,
-    message: v.customErrorMessage?.trim() || undefined
+    message: v.customErrorMessage?.trim() || undefined,
+    allowedExtensions: exts.length > 0 ? exts : undefined,
+    maxSizeMb: num(v.maxFileSizeMb)
   };
   return Object.values(rules).some(x => x !== undefined) ? rules : undefined;
 }
@@ -241,6 +277,38 @@ export function mergeStepValues(step: OtrStepDef, typed: OtrStepValues, record: 
   return merged;
 }
 
+function normalizeCompareValue(value: unknown, uppercase = false): unknown {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return uppercase ? trimmed.toUpperCase() : trimmed;
+  }
+  if (Array.isArray(value)) {
+    const items = value.map(item => normalizeCompareValue(item));
+    return items.every(item => typeof item === 'number')
+      ? [...(items as number[])].sort((a, b) => a - b)
+      : items;
+  }
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const normalized: Record<string, unknown> = {};
+    for (const key of Object.keys(record).sort()) {
+      normalized[key] = normalizeCompareValue(record[key]);
+    }
+    return normalized;
+  }
+  return value;
+}
+
+function normalizeComparablePayload(step: OtrStepDef, payload: Record<string, unknown>): Record<string, unknown> {
+  const upperKeys = new Set(stepFields(step).filter(f => f.transform === 'upper').map(f => f.key));
+  const normalized: Record<string, unknown> = {};
+  for (const key of Object.keys(payload).sort()) {
+    normalized[key] = normalizeCompareValue(payload[key], upperKeys.has(key));
+  }
+  return normalized;
+}
+
 /** True when the request body of the step differs from the body of what the backend holds. */
 export function stepPayloadChanged(
   step: OtrStepDef,
@@ -248,8 +316,8 @@ export function stepPayloadChanged(
   record: OtrStepRecord | null | undefined,
   lookups: OtrLookups
 ): boolean {
-  const saved = toStepPayload(step, initialStepValues(step, record), lookups);
-  const current = toStepPayload(step, values, lookups);
+  const saved = normalizeComparablePayload(step, toStepPayload(step, initialStepValues(step, record), lookups));
+  const current = normalizeComparablePayload(step, toStepPayload(step, values, lookups));
   return JSON.stringify(saved) !== JSON.stringify(current);
 }
 
@@ -323,15 +391,27 @@ export function isFieldVisible(field: OtrFieldDef, values: OtrStepValues): boole
   return conditionsOf(field).every(c => conditionHolds(c, values));
 }
 
-function isBlank(value: OtrValue | undefined): boolean {
-  return value === null || value === undefined || value === false
-    || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && value.length === 0);
-}
+/**
+ * Validates all mandatory document uploads for a step based on visibility conditions.
+ * Returns a map of fieldKey -> error message for missing required documents.
+ */
+export function stepDocumentErrors(
+  step: OtrStepDef,
+  values: OtrStepValues,
+  docs: Record<string, OtrDocument>
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const field of stepFields(step)) {
+    if (field.type !== 'file') continue;
+    if (!isFieldVisible(field, values)) continue;
+    if (!isFieldRequired(field, values)) continue;
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function ruleMessage(field: OtrFieldDef, fallback: string): string {
-  return field.rules?.message ?? fallback;
+    const uploaded = docs[field.key];
+    if (!uploaded || !uploaded.fileName) {
+      errors[field.key] = `Please upload ${field.label}.`;
+    }
+  }
+  return errors;
 }
 
 /**
@@ -348,43 +428,52 @@ export function dynamicFieldErrors(step: OtrStepDef, values: OtrStepValues): Rec
   return errors;
 }
 
+/** Resolves `'today'` (or an explicit `YYYY-MM-DD` date bound) for HTML date inputs and validators. */
+export function resolveOtrDateBound(bound: string | undefined): string | undefined {
+  if (!bound) return undefined;
+  return bound === 'today' ? localTodayIso() : bound;
+}
+
 /**
- * The message for one visible field (required, number, e-mail, length, range and pattern from the schema), or
- * undefined when the value is fine. The screen also runs it on each change, so the message shows while typing.
+ * The message for one visible field (required, number, e-mail, length, range, pattern and customErrorMessage from the
+ * schema), or undefined when the value is fine. The screen also runs it on each change for both static & dynamic fields.
  */
 export function fieldError(field: OtrFieldDef, values: OtrStepValues): string | undefined {
   if (!isFieldVisible(field, values)) return undefined;
   const value = values[field.key];
-  if (isBlank(value)) return field.required ? `${field.label} is required.` : undefined;
-  if (Array.isArray(value) || typeof value === 'boolean') return undefined;
-  const text = String(value).trim();
-  const rules = field.rules ?? {};
-  if (field.type === 'number') {
-    const n = Number(text);
-    if (!Number.isFinite(n)) return `${field.label} must be a number.`;
-    if (rules.min !== undefined && n < rules.min) return ruleMessage(field, `${field.label} must be at least ${rules.min}.`);
-    if (rules.max !== undefined && n > rules.max) return ruleMessage(field, `${field.label} must be at most ${rules.max}.`);
-  } else if (field.type === 'email' && !EMAIL.test(text)) {
-    return ruleMessage(field, `Enter a valid e-mail address for ${field.label}.`);
-  } else if (rules.minLength !== undefined && text.length < rules.minLength) {
-    return ruleMessage(field, `${field.label} must have at least ${rules.minLength} characters.`);
-  } else if (rules.maxLength !== undefined && text.length > rules.maxLength) {
-    return ruleMessage(field, `${field.label} must have at most ${rules.maxLength} characters.`);
-  }
-  if (rules.pattern) {
-    let re: RegExp | null = null;
-    try {
-      re = new RegExp(rules.pattern);
-    } catch {
-      re = null; // A pattern the browser cannot read is not applied.
+  const fieldLabel = field.key === 'identityDocumentNumber' && values['identityDocumentType']
+    ? `${String(values['identityDocumentType']).trim()} Number`
+    : field.label;
+  const rules = field.rules;
+  const validation: BackendFieldValidationRule | undefined = rules
+    ? {
+        minLength: rules.minLength ?? null,
+        maxLength: rules.maxLength ?? null,
+        minValue: rules.min ?? null,
+        maxValue: rules.max ?? null,
+        regexPattern: rules.pattern ?? null,
+        customErrorMessage: rules.message ?? null,
+        allowedExtensions: rules.allowedExtensions ?? null,
+        maxFileSizeMb: rules.maxSizeMb ?? null
+      }
+    : undefined;
+  return validateFormFieldInput(
+    { key: field.key, label: fieldLabel, type: field.type, validation },
+    value,
+    {
+      required: isFieldRequired(field, values),
+      transform: field.transform === 'upper' ? 'upper' : undefined,
+      minDate: resolveOtrDateBound(field.minDate),
+      maxDate: resolveOtrDateBound(field.maxDate)
     }
-    if (re && !re.test(text)) return ruleMessage(field, `${field.label} is not in the expected format.`);
-  }
-  return undefined;
+  );
 }
 
-/** The "*" marker: the backend's isRequired flag. */
-export function isFieldRequired(field: OtrFieldDef, _values: OtrStepValues): boolean {
+/** The "*" marker: the backend's isRequired flag or dynamic requiredWhen condition. */
+export function isFieldRequired(field: OtrFieldDef, values: OtrStepValues): boolean {
+  if (field.requiredWhen) {
+    return conditionHolds(field.requiredWhen, values);
+  }
   return !!field.required;
 }
 
@@ -419,7 +508,9 @@ export function setStepValue(step: OtrStepDef, values: OtrStepValues, key: strin
     const current = next[field.key];
     const options = fieldOptions(field, next);
     if (typeof current === 'string' && current && options.length > 0) {
-      next[field.key] = sameOption(options, current)?.value ?? '';
+      next[field.key] = sameOption(options, current)?.value ?? (options.length === 1 ? options[0].value : '');
+    } else if ((!current || current === '') && options.length === 1) {
+      next[field.key] = options[0].value;
     }
   }
   return next;
@@ -476,12 +567,24 @@ export function initialStepValues(step: OtrStepDef, record: OtrStepRecord | null
     // A record created only by an upload holds the backend's empty defaults: show the screen defaults instead.
     values[field.key] = saved ? fromRecordValue(valueKind(step.key, field), field, record?.[field.key]) : emptyValue(field);
   }
-  // A saved district written in another case than the master's name ("jaipur") shows as the master option ("Jaipur").
+  // A saved district written in another case than the master's name ("jaipur") shows as the master option ("Jaipur"),
+  // and any select/multiselect with only one enabled option auto-selects when empty.
   for (const field of stepFields(step)) {
     const current = values[field.key];
-    if (!field.optionsByParent || typeof current !== 'string' || !current) continue;
-    const match = sameOption(fieldOptions(field, values), current);
-    if (match) values[field.key] = match.value;
+    if (field.optionsByParent && typeof current === 'string' && current) {
+      const match = sameOption(fieldOptions(field, values), current);
+      if (match) values[field.key] = match.value;
+    }
+    if (field.type === 'select' || field.type === 'multiselect') {
+      const enabled = fieldOptions(field, values);
+      if (enabled.length === 1) {
+        if (field.type === 'select' && (!values[field.key] || values[field.key] === '')) {
+          values[field.key] = enabled[0].value;
+        } else if (field.type === 'multiselect' && Array.isArray(values[field.key]) && (values[field.key] as string[]).length === 0) {
+          values[field.key] = [enabled[0].value];
+        }
+      }
+    }
   }
   return values;
 }
@@ -491,7 +594,16 @@ function toRequestValue(kind: OtrValueKind, value: OtrValue | undefined): unknow
     case 'yesNo': return value === 'Yes' || value === true;
     case 'flag': return value === true;
     case 'ids': return (Array.isArray(value) ? value : []).map(Number).filter(n => Number.isFinite(n));
-    case 'date':
+    case 'date': {
+      if (typeof value !== 'string' || value.trim() === '') return null;
+      const str = value.trim();
+      const slashMatch = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(str);
+      if (slashMatch) {
+        const [, d, m, y] = slashMatch;
+        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
+      return str;
+    }
     case 'optionalText': return typeof value === 'string' && value !== '' ? value : null;
     default: return Array.isArray(value) ? value.join(',') : typeof value === 'boolean' ? String(value) : value ?? '';
   }
@@ -566,7 +678,7 @@ export function currentStepNumber(form: OtrFormDef, records: OtrRecords): number
 }
 
 export function isSubmitted(records: OtrRecords): boolean {
-  return String(records['organisation']?.status ?? '').toLowerCase() === 'submitted';
+  return Object.values(records).some(r => String(r?.status ?? '').toLowerCase() === 'submitted');
 }
 
 /** The reference number, when the backend sends one with the organisation record. */

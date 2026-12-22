@@ -1,3 +1,4 @@
+import { PopupService } from '../../shared/ui/popup/services/popup.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -188,7 +189,7 @@ interface TwoStepFormData {
         (secondaryAction)="closeModal()"
         (close)="closeModal()"
       >
-        <h2 class="m-0 text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+        <h2 class="text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
           {{ editingId() ? 'Edit' : 'Add new' }} Two Step Verification
         </h2>
 
@@ -235,7 +236,7 @@ interface TwoStepFormData {
             @if (formData.authTypes.length > 0) {
               <div class="mt-2.5 flex flex-wrap gap-1.5">
                 @for (type of formData.authTypes; track type) {
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FDEEF4] text-[#0B2A6B] border border-[#E4E7F1] shadow-2xs">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2] shadow-2xs">
                     <span>{{ type }}</span>
                     <button
                       appButton
@@ -263,6 +264,7 @@ interface TwoStepFormData {
 export class TwoStepVerificationComponent implements OnInit {
   private dataEngine = inject(DataEngineService);
   private destroyRef = inject(DestroyRef);
+  private popup = inject(PopupService, { optional: true });
 
   private twoStepRepo!: ResourceRepository<TwoStepVerificationItem>;
   private roleRepo!: ResourceRepository<UserRoleMasterItem>;
@@ -499,8 +501,17 @@ export class TwoStepVerificationComponent implements OnInit {
     return isInactive ? 'opacity-50 !bg-slate-100/70 transition-colors' : 'bg-white transition-colors';
   };
 
-  deleteItem(item: TwoStepVerificationItem): void {
-    if (!confirm(`Are you sure you want to delete two step verification for "${item.roleType}"?`)) {
+  async deleteItem(item: TwoStepVerificationItem): Promise<void> {
+    const message = `Are you sure you want to delete two step verification for "${item.roleType}"?`;
+    const confirmed = this.popup
+      ? await this.popup.confirm({
+        title: 'Delete Two-Step Verification',
+        message,
+        confirmLabel: 'Delete',
+        variant: 'danger'
+      })
+      : confirm(message);
+    if (!confirmed) {
       return;
     }
 

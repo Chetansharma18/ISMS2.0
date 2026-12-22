@@ -46,8 +46,9 @@ export interface EoiAppealDocument {
 
 export interface EoiAppeal {
   id: number;
+  /** The published result round appealed against (1 = main results, 2+ = a supplementary order). */
   round: number;
-  /** Submitted | Rejected | Accepted | AwaitingResponse | Lapsed | ResponseSubmitted | Redecided | Closed */
+  /** Submitted | Rejected | Accepted | Closed (the hearing of an accepted appeal is offline) */
   status: string;
   resultAtAppeal: string;
   gradeAtAppeal: string | null;
@@ -55,13 +56,6 @@ export interface EoiAppeal {
   submittedAt: string;
   authorityRemark: string | null;
   authorityAt: string | null;
-  windowStart: string | null;
-  windowEnd: string | null;
-  requestedDocuments: string[];
-  windowComment: string | null;
-  canRespond: boolean;
-  responseText: string | null;
-  responseSubmittedAt: string | null;
   redecidedStatus: string | null;
   redecidedGrade: string | null;
   redecidedRemark: string | null;
@@ -76,7 +70,10 @@ export interface EoiAppealInfo {
   canAppeal: boolean;
   appealDeadline: string | null;
   cannotAppealReason: string | null;
+  /** The latest appeal (any round). */
   appeal: EoiAppeal | null;
+  /** The published round that can be appealed now (1, or the latest supplementary round that lists this application). */
+  round?: number | null;
 }
 
 export interface EoiStatusApplication extends EoiApplication {

@@ -1,12 +1,10 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { createPersistedStore, PersistedStore } from '../../../core/services/persisted-store';
-import { StorageService } from '../../../core/services/storage.service';
 import type {
   ApplicantResponse,
   IpaDocumentData,
   SanctionOrderDocumentData
 } from './eoi-state.models';
-
 
 /** API record of resource SANCTION_DOCUMENTS: the sanction order of one scheme. */
 export interface SanctionDocumentRecord {
@@ -34,22 +32,23 @@ const ipaRecordId = (schemeId: string, appId: string): string => `${schemeId}__$
 const byLatest = <T extends { updatedAt: string }>(a: T, b: T): number => b.updatedAt.localeCompare(a.updatedAt);
 
 /**
- * Persistence for EoiStateService: resources EOI_RESPONSES, SANCTION_DOCUMENTS and IPA_DOCUMENTS, loaded once and
- * kept in memory so the document editors can keep reading synchronously; every save is sent to the API.
+ * Persistence for EoiStateService: resources EOI_RESPONSES, SANCTION_DOCUMENTS and IPA_DOCUMENTS, loaded from the API
+ * once and kept in memory so the document editors can read synchronously; every save is sent to the API. Nothing is
+ * kept in the browser's storage.
  */
 @Injectable({
   providedIn: 'root'
 })
 export class EoiStorage {
-  private readonly storage = inject(StorageService);
-
-  readonly remoteResponses: PersistedStore<ApplicantResponse> = createPersistedStore<ApplicantResponse>({ dataKey: 'EOI_RESPONSES' });
+  readonly remoteResponses: PersistedStore<ApplicantResponse> = createPersistedStore<ApplicantResponse>({
+    dataKey: 'EOI_RESPONSES'
+  });
   private readonly sanctionDocs = createPersistedStore<SanctionDocumentRecord>({ dataKey: 'SANCTION_DOCUMENTS' });
   private readonly ipaDocs = createPersistedStore<IpaDocumentRecord>({ dataKey: 'IPA_DOCUMENTS' });
 
   // ---- Applicant responses -------------------------------------------------------------------
 
-  loadResponses(): ApplicantResponse[] | null {
+  loadResponses(): ApplicantResponse[] {
     return this.remoteResponses.items();
   }
 
@@ -58,21 +57,13 @@ export class EoiStorage {
     this.remoteResponses.persist(responses);
   }
 
-  getString(key: string): string | null {
-    return this.storage.getString(key);
-  }
-
-  setString(key: string, value: string): void {
-    this.storage.setString(key, value);
-  }
-
   // ---- Sanction orders -----------------------------------------------------------------------
 
   markSanctionSubmitted(schemeId: string): void {
     this.upsertSanction(schemeId, rec => ({ ...rec, released: true }));
   }
 
-  isSanctionSubmitted(schemeId: string): boolean {
+  isSanctionSubmitted(_schemeId: string): boolean {
     return this.sanctionDocs.items().some(rec => rec.released);
   }
 
@@ -136,7 +127,7 @@ export class EoiStorage {
     this.upsertIpa(schemeId, appId, rec => ({ ...rec, data }));
   }
 
-  // ---- Records ----------------------------------------------------------------------
+  // ---- Records -------------------------------------------------------------------------------
 
   private sanctionRecord(schemeId: string): SanctionDocumentRecord | undefined {
     return this.sanctionDocs.items().find(rec => rec.id === schemeId);

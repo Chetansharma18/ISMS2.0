@@ -44,7 +44,7 @@ const approved = {
 
 describe('EOI Status helpers', () => {
   it('shows the decision only once the result is released', () => {
-    expect(applicationStatus(app())).toEqual({ label: 'Under Review', variant: 'submitted' });
+    expect(applicationStatus(app())).toEqual({ label: 'Submitted', variant: 'submitted' });
     expect(applicationStatus(app({ status: 'Reverted' })).label).toBe('Clarification Requested');
     expect(applicationStatus(app({ status: 'Draft' })).label).toBe('Draft (not submitted)');
     expect(applicationStatus(app(approved))).toEqual({ label: 'Approved', variant: 'success' });
@@ -93,7 +93,7 @@ describe('EOI Status helpers', () => {
 
   it('labels appeals, fees and the order file', () => {
     expect(appealStatusLabel({ status: 'Closed', outcome: 'Changed' })).toBe('Appeal closed: result revised');
-    expect(appealStatusLabel({ status: 'AwaitingResponse', outcome: null })).toBe('Appeal: response requested');
+    expect(appealStatusLabel({ status: 'Accepted', outcome: null })).toBe('Appeal accepted: hearing at the department');
     expect(feeLine(null)).toBe('-');
     expect(feeLine({ ...fee, mode: 'Exempted' })).toBe('Exempted (MSME / Udyam)');
     expect(feeLine({ ...fee, done: false })).toContain('(not paid)');

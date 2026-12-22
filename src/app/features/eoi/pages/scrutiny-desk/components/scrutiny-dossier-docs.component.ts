@@ -13,7 +13,7 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
     <div class="border-t border-slate-200 mt-6 pt-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
         <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="text-base font-bold text-slate-900 m-0">
+          <h2 class="text-base font-bold text-slate-900">
             Uploaded Supporting Documents
           </h2>
           <span class="text-slate-500 font-normal text-xs sm:text-sm">
@@ -72,8 +72,8 @@ import type { ApplicantResponse, DossierDocument } from '../../../services/eoi-s
             </div>
 
             @if (doc.comment) {
-              <div class="px-2.5 py-1.5 rounded bg-[#F8F9FD] border border-[#E4E7F1] text-[11.5px] text-[#1A2240] leading-snug">
-                <span class="font-semibold text-[#0B2A6B]">Comment:</span>
+              <div class="px-2.5 py-1.5 rounded bg-[#FCF8FA] border border-[#EADCE2] text-[11.5px] text-[#25212A] leading-snug">
+                <span class="font-semibold text-[#7C0E44]">Comment:</span>
                 <span class="ml-1 break-words">{{ doc.comment }}</span>
               </div>
             }

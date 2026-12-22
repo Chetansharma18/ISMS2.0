@@ -4,46 +4,20 @@ import { map } from 'rxjs/operators';
 import { jsPDF } from 'jspdf';
 import { formatDate } from '../../../shared/utils';
 import type { CommitteeSignatory, EmpanelmentOrder } from '../models/empanelment-order.model';
-import { EoiStorage } from './eoi-state.storage';
 import { loadImage, printable, showPdf } from '../pages/eoi-sanction-editor/pdf-common';
 
-const STORAGE_KEY = 'isms_empanelment_orders_v1';
+/** The committee is chosen per EOI from the backend; no names are built in. */
+export const DEFAULT_COMMITTEE_MEMBERS: CommitteeSignatory[] = [];
 
 @Injectable({
   providedIn: 'root'
 })
 export class EmpanelmentOrderService {
-  private readonly storage = inject(EoiStorage);
   private ordersSubject = new BehaviorSubject<EmpanelmentOrder[]>([]);
   public orders$ = this.ordersSubject.asObservable();
 
-  constructor() {
-    this.loadFromStorage();
-  }
-
-  private loadFromStorage(): void {
-    try {
-      const saved = this.storage.getString(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          this.ordersSubject.next(parsed);
-          return;
-        }
-      }
-    } catch (e) {
-      console.warn('Error reading stored empanelment orders', e);
-    }
-    this.ordersSubject.next([]);
-  }
-
-  private saveToStorage(orders: EmpanelmentOrder[]): void {
-    try {
-      this.storage.setString(STORAGE_KEY, JSON.stringify(orders));
-    } catch (e) {
-      console.error('Error saving empanelment orders to storage', e);
-    }
-  }
+  /** There is no backend API for empanelment orders here yet: the list starts empty and lives in memory only. */
+  private saveToStorage(_orders: EmpanelmentOrder[]): void {}
 
   getOrders(): Observable<EmpanelmentOrder[]> {
     return this.orders$;
@@ -90,8 +64,8 @@ export class EmpanelmentOrderService {
         name: approverName,
         designation: 'Managing Director / Committee Approver',
         role: 'Approver',
-        mobile: '',
-        email: '',
+        mobile: '+91 94140 12890',
+        email: 'approver.rsldc@rajasthan.gov.in',
         otpSent: false,
         otpVerified: false
       });
@@ -105,13 +79,17 @@ export class EmpanelmentOrderService {
             name: member,
             designation: i === 0 ? 'Scheme Officer In-Charge (OIC)' : i === 1 ? 'General Manager (Operations)' : 'Technical Scrutiny Member',
             role: i === 0 ? 'Scheme OIC' : 'Committee Member',
-            mobile: '',
-            email: '',
+            mobile: `+91 98290 ${40000 + i * 111}`,
+            email: `${member.split(' ')[0].toLowerCase()}.rsldc@rajasthan.gov.in`,
             otpSent: false,
             otpVerified: false
           });
         }
       });
+    }
+
+    if (list.length === 0) {
+      return DEFAULT_COMMITTEE_MEMBERS.map(m => ({ ...m, otpSent: false, otpVerified: false }));
     }
 
     return list;
@@ -292,9 +270,8 @@ export class EmpanelmentOrderService {
         pdf.text('Application ID', 32, y + 4.8);
         pdf.text('Applicant Agency Name', 68, y + 4.8);
         if (isEmp) {
-          pdf.text('Category', 135, y + 4.8);
-          pdf.text('File Status', 158, y + 4.8);
-          pdf.text('Grade', 182, y + 4.8);
+          pdf.text('File Status', 145, y + 4.8);
+          pdf.text('Category as per marks', 165, y + 4.8);
         } else {
           pdf.text('File Status', 135, y + 4.8);
           pdf.text('Reason for Rejection', 158, y + 4.8);
@@ -312,13 +289,12 @@ export class EmpanelmentOrderService {
 
       if (isEmp) {
         const emp = item as any;
-        pdf.text(printable(emp.category || 'A1(skilling)'), 135, y + 4.2);
         pdf.setTextColor(5, 150, 105);
         pdf.setFont('helvetica', 'bold');
-        pdf.text('Eligible', 158, y + 4.2);
+        pdf.text('Eligible', 145, y + 4.2);
         pdf.setTextColor(15, 23, 42);
         pdf.setFont('helvetica', 'normal');
-        pdf.text(printable(emp.marksGrade || 'A'), 182, y + 4.2);
+        pdf.text(printable(emp.marksGrade || 'A'), 165, y + 4.2);
       } else {
         const rej = item as any;
         pdf.setTextColor(225, 29, 72);

@@ -6,6 +6,7 @@ import { StorageService } from '../services/storage.service';
 import { environment } from '../../../environments/environment';
 import { API_ENDPOINTS, buildApiUrl } from '../config/api.config';
 import { AuthApiService } from './auth-api.service';
+import { ApiReadCacheService } from '../http/api-read-cache.service';
 import type { BackendRoleSummary, BackendUser, CurrentUserResponse } from './auth-api.models';
 
 /** The user's roles and the one the backend session is scoped to (real sign-in). */
@@ -13,7 +14,7 @@ export interface SessionRoles {
   roles: BackendRoleSummary[];
   activeRoleId: number | null;
 }
-import { humanizeRoleName, landingRouteFor, toPortalRole } from './sso-session.util';
+import { humanizeRoleName, toPortalRole } from './sso-session.util';
 
 /** Where a real sign-in lands when the backend menu has no item for the role. */
 const NO_MENU_LANDING = '/profile';
@@ -45,7 +46,7 @@ export const USER_ROLES: RoleConfig[] = [
     role: 'new_user',
     label: 'New User',
     badge: 'First Time User',
-    description: 'First time applicant with incomplete OTR profile'
+    description: 'First time applicant with incomplete Organization Registration Form profile'
   },
   {
     role: 'existing_user',
@@ -75,6 +76,43 @@ export const USER_ROLES: RoleConfig[] = [
 
 export const ASPIRANT_ROLE_CONFIG: RoleConfig = USER_ROLES[4];
 
+/**
+ * A role granted to the signed-in user. One user can hold more than one role
+ * and switch the active one without signing out. Only the role changes on a
+ * switch - the user identity (name / SSO ID) stays the same.
+ */
+export interface AssignedRole {
+  /** Matches the UserRole it activates */
+  id: Extract<UserRole, 'dept_admin' | 'super_admin'>;
+  /** Label shown in the switcher - role only, no person or designation */
+  label: string;
+  /** Landing route for the role */
+  defaultRoute: string;
+}
+
+/**
+ * Display identity for each admin role. Used as both the name shown in the
+ * header and the SSO ID placeholder - plain role identifiers, no person name.
+ */
+export const ACCOUNT_LABELS: Record<Extract<UserRole, 'dept_admin' | 'super_admin'>, string> = {
+  dept_admin: 'dept_user',
+  super_admin: 'super_admin'
+};
+
+/** The two roles a dual-role departmental account can switch between. */
+export const SWITCHABLE_ROLES: AssignedRole[] = [
+  {
+    id: 'dept_admin',
+    label: 'Department User',
+    defaultRoute: '/admin/eoi-view'
+  },
+  {
+    id: 'super_admin',
+    label: 'Super Admin',
+    defaultRoute: '/admin/eoi-configuration'
+  }
+];
+
 @Injectable({
   providedIn: 'root'
 })
@@ -84,10 +122,10 @@ export class AuthService {
   private tokens = inject(TokenService);
   private authApi = inject(AuthApiService);
   private tableAccess = inject(TableAccessService);
+  private readCache = inject(ApiReadCacheService);
   private readonly STORAGE_KEY = 'isms_user';
   private readonly USER_DETAILS_KEY = 'isms_user_details';
   private readonly SESSION_ROLES_KEY = 'isms_session_roles';
-  private readonly OTP_VERIFIED_KEY = 'isms_dept_admin_otp_verified';
   private readonly OTR_PROMPT_DISMISSED_KEY = 'isms_otr_prompt_dismissed';
 
   /** Controls visibility of the theme-based SSO redirecting modal */
@@ -96,13 +134,25 @@ export class AuthService {
   /** Active logged in user persona */
   currentUser = signal<UserPersona | null>(null);
 
-  /** Flag indicating whether the current department admin session has verified OTP */
-  isDeptAdminOtpVerified = signal<boolean>(false);
+  /** Roles granted to the signed-in user. Empty when the user holds a single role. */
+  // The backend session is scoped to the role chosen at sign-in (token `selected_role_id`), so the role changes only
+  // through the backend's switch-role (`sessionRoles`), never in the browser alone.
+  readonly assignedRoles = computed<AssignedRole[]>(() => []);
 
-  /** Label of the active role (the backend role the session is scoped to, e.g. "Super Admin"). */
+  /** True when the signed-in user can switch between roles. */
+  readonly canSwitchRole = computed<boolean>(() => this.assignedRoles().length > 1);
+
+  /** The currently active role of the signed-in user. */
+  readonly activeRole = computed<AssignedRole | null>(() => {
+    const role = this.currentUser()?.role;
+    return SWITCHABLE_ROLES.find(r => r.id === role) ?? null;
+  });
+
+  /** Label of the active role - used wherever the role has to be displayed. */
   readonly activeRoleLabel = computed<string>(() => {
     const user = this.currentUser();
     if (!user) return '';
+    // The backend role the session is scoped to (e.g. "Super Admin"), not a portal persona label.
     return user.subLabel || this.getRoleConfig(user.role).label;
   });
 
@@ -124,20 +174,24 @@ export class AuthService {
     } catch {
       // Fallback gracefully
     }
-    if (this.storage.getSessionString(this.OTP_VERIFIED_KEY) === 'true') {
-      this.isDeptAdminOtpVerified.set(true);
-    }
   }
 
   /** "Login" on the landing page. A user who is still signed in goes straight back into the portal. */
   triggerSsoRedirect(): void {
-    const user = this.currentUser();
-    if (user) {
-      const home = landingRouteFor(user.role);
-      void this.router.navigate([home.path], home.queryParams ? { queryParams: home.queryParams } : {});
+    if (this.currentUser()) {
+      this.openFirstPermittedScreen();
       return;
     }
     this.isRedirecting.set(true);
+  }
+
+  /**
+   * The first screen of the user's permission-driven menu (backend menu order), or the profile when the role has no
+   * menu item. Same rule as after a sign-in; no role is tied to a fixed screen.
+   */
+  private openFirstPermittedScreen(): void {
+    const go = () => void this.router.navigateByUrl(this.tableAccess.firstPermittedRoute() ?? NO_MENU_LANDING);
+    this.tableAccess.ensureLoaded().subscribe({ next: go, error: go });
   }
 
   closeSsoRedirect(): void {
@@ -153,7 +207,7 @@ export class AuthService {
     if (environment.sso.loginUrl) window.location.assign(environment.sso.loginUrl);
   }
 
-  /** True when "Back to SSO" can be offered (someone is signed in through RajSSO). */
+  /** True when "Back to SSO" can be offered: a RajSSO user is signed in. */
   canGoBackToSso(): boolean {
     return !!this.currentUser();
   }
@@ -187,7 +241,6 @@ export class AuthService {
     }
     this.storage.removeSessionItem(this.OTR_PROMPT_DISMISSED_KEY);
     this.login(persona, null);
-    this.setDeptAdminOtpVerified(persona.role === 'dept_admin' || persona.role === 'super_admin');
 
     // Load the table permissions (GET /auth/permissions), then open the first screen the user may use.
     const goHome = () => {
@@ -220,6 +273,7 @@ export class AuthService {
     const value: SessionRoles = { roles: unique, activeRoleId };
     this.sessionRoles.set(value);
     this.storage.setItem(this.SESSION_ROLES_KEY, value);
+    this.readCache.clear();
   }
 
   /** Short user details returned at sign-in (id, SSOID, name, email, mobile, roles); kept in localStorage. */
@@ -266,21 +320,41 @@ export class AuthService {
     }
   }
 
+  loginWithCredentials(
+    identifier: string,
+    role: UserRole = 'new_user',
+    redirectUrl: string | null = '/registration'
+  ): void {
+    const ssoId = identifier.trim() || 'new_user';
+    const roleConfig = this.getRoleConfig(role);
+
+    let label = ssoId;
+    // The sub label always carries the active role, never a designation or name.
+    const subLabel = roleConfig.label;
+
+    // Admin roles display a plain role identifier instead of a person name.
+    const isPlaceholderId = !identifier.trim() || identifier.trim() === role;
+    if ((role === 'dept_admin' || role === 'super_admin') && isPlaceholderId) {
+      label = ACCOUNT_LABELS[role];
+    }
+
+    const persona: UserPersona = {
+      id: ssoId,
+      ssoId: ssoId,
+      label: label,
+      subLabel: subLabel,
+      role: role,
+      isProfileComplete: role !== 'new_user' && role !== 'aspirant'
+    };
+    this.login(persona, redirectUrl);
+  }
+
   markProfileCompleted(): void {
     const user = this.currentUser();
     if (user) {
       const updated: UserPersona = { ...user, isProfileComplete: true };
       this.currentUser.set(updated);
       this.storage.setItem(this.STORAGE_KEY, updated);
-    }
-  }
-
-  setDeptAdminOtpVerified(verified: boolean): void {
-    this.isDeptAdminOtpVerified.set(verified);
-    if (verified) {
-      this.storage.setSessionString(this.OTP_VERIFIED_KEY, 'true');
-    } else {
-      this.storage.removeSessionItem(this.OTP_VERIFIED_KEY);
     }
   }
 
@@ -307,7 +381,6 @@ export class AuthService {
   private clearLocalSession(): void {
     this.tokens.clear();
     this.currentUser.set(null);
-    this.setDeptAdminOtpVerified(false);
     this.storage.removeItem(this.STORAGE_KEY);
     this.storage.removeSessionItem(this.OTR_PROMPT_DISMISSED_KEY);
     this.storage.removeItem(this.USER_DETAILS_KEY);
@@ -315,6 +388,7 @@ export class AuthService {
     this.storage.removeItem(this.SESSION_ROLES_KEY);
     this.sessionRoles.set({ roles: [], activeRoleId: null });
     this.tableAccess.clear();
+    this.readCache.clear();
     this.profile.set(null);
   }
 
@@ -323,5 +397,34 @@ export class AuthService {
     return USER_ROLES.find(r => r.role === role) || USER_ROLES[0];
   }
 
+  /** All roles the signed-in user may switch between. */
+  getAssignedRoles(): AssignedRole[] {
+    return this.assignedRoles();
+  }
 
+  /**
+   * Switches the active role of the signed-in user without signing out.
+   * The identity is preserved - only the role changes, and with it the
+   * permissions, navigation and landing page.
+   */
+  switchActiveRole(roleId: AssignedRole['id'], navigate = true): void {
+    const target = SWITCHABLE_ROLES.find(r => r.id === roleId);
+    const user = this.currentUser();
+    if (!target || !user || user.role === target.id) return;
+
+    const persona: UserPersona = {
+      ...user,
+      label: ACCOUNT_LABELS[target.id],
+      subLabel: target.label,
+      role: target.id,
+      isProfileComplete: true
+    };
+
+    this.currentUser.set(persona);
+    this.storage.setItem(this.STORAGE_KEY, persona);
+
+    if (navigate) {
+      this.router.navigate([target.defaultRoute]);
+    }
+  }
 }

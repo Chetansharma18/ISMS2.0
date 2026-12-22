@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, filter, map, switchMap, tap } from 'rxjs';
-import { ActionModalComponent, IconComponent, InputDirective, LoaderComponent } from '../../../shared';
+import { ActionModalComponent, IconComponent, InputDirective } from '../../../shared';
 import type { SsoProfile } from '../models/sso-profile.model';
 import { SsoDirectoryService } from '../services/sso-directory.service';
 
@@ -18,7 +18,7 @@ type LookupStatus = 'idle' | 'loading' | 'found' | 'notFound';
   selector: 'app-center-head-assign-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionModalComponent, IconComponent, InputDirective, LoaderComponent],
+  imports: [ActionModalComponent, IconComponent, InputDirective],
   template: `
     <app-action-modal
       [isOpen]="true"
@@ -54,7 +54,10 @@ type LookupStatus = 'idle' | 'loading' | 'found' | 'notFound';
 
         @switch (status()) {
           @case ('loading') {
-            <app-loader mode="inline" size="sm" text="Fetching details from SSO..." />
+            <div class="flex items-center gap-2 text-slate-600" role="status">
+              <app-icon name="spinner" size="sm" [stroke]="2.5" class="animate-spin text-brand" />
+              <span>Fetching details from SSO...</span>
+            </div>
           }
           @case ('notFound') {
             <div class="p-2.5 rounded bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2" role="alert">
@@ -66,22 +69,22 @@ type LookupStatus = 'idle' | 'loading' | 'found' | 'notFound';
             @if (profile(); as person) {
               <div class="bg-primary-light border border-border rounded-lg p-3 space-y-2">
                 <div class="text-[11px] font-semibold text-slate-500 uppercase">Details from SSO</div>
-                <dl class="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1.5 m-0">
+                <dl class="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1.5">
                   <dt class="text-slate-500">Name</dt>
-                  <dd class="m-0 font-semibold text-slate-900">{{ person.name }}</dd>
+                  <dd class="font-semibold text-slate-900">{{ person.name }}</dd>
                   <dt class="text-slate-500">SSO ID</dt>
-                  <dd class="m-0 tabular-nums text-slate-900">{{ person.ssoId }}</dd>
+                  <dd class="tabular-nums text-slate-900">{{ person.ssoId }}</dd>
                   <dt class="text-slate-500">Mobile</dt>
-                  <dd class="m-0 tabular-nums text-slate-900">{{ person.mobile }}</dd>
+                  <dd class="tabular-nums text-slate-900">{{ person.mobile }}</dd>
                   <dt class="text-slate-500">Email</dt>
-                  <dd class="m-0 text-slate-900 break-all">{{ person.email }}</dd>
+                  <dd class="text-slate-900 break-all">{{ person.email }}</dd>
                   <dt class="text-slate-500">Designation</dt>
-                  <dd class="m-0 text-slate-900">{{ person.designation }}</dd>
+                  <dd class="text-slate-900">{{ person.designation }}</dd>
                   <dt class="text-slate-500">Department</dt>
-                  <dd class="m-0 text-slate-900">{{ person.department }}</dd>
+                  <dd class="text-slate-900">{{ person.department }}</dd>
                 </dl>
               </div>
-              <p class="m-0 text-slate-600">Check these details, then confirm to make {{ person.name }} the {{ role() }}.</p>
+              <p class="text-slate-600">Check these details, then confirm to make {{ person.name }} the {{ role() }}.</p>
             }
           }
         }

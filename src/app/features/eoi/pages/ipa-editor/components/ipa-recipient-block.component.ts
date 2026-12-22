@@ -11,7 +11,7 @@ import { InputDirective } from '../../../../../shared';
   host: { class: 'block' },
   template: `
     <div class="space-y-0.5 mb-4 font-serif text-[13px] sm:text-sm font-bold text-slate-900">
-      <p class="m-0">To,</p>
+      <p>To,</p>
       <input
         appInput
         variant="plain"

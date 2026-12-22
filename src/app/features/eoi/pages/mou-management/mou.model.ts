@@ -6,3 +6,4 @@ export interface MouDocument {
   uploadedOn: string;
   uploadedBy: string;
 }
+

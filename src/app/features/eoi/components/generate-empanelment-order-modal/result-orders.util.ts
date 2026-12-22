@@ -1,3 +1,4 @@
+import type { EoiAppeal } from '../../pages/appeals/appeals.util';
 import type { BadgeVariant } from '../../../../shared/components/table/table.types';
 import { formatDateTime } from '../../../../shared/utils/date.util';
 
@@ -125,6 +126,12 @@ export interface OrdersOverviewDto {
   rejected: number;
   undecided: number;
   orders: OrderDto[];
+  /** After the results are published: the round the next supplementary order is for. */
+  nextSupplementaryRound?: number | null;
+  /** After the results are published: the next supplementary order can be drafted after this time. */
+  draftableFrom?: string | null;
+  /** Round 2+: the appeals the round decides (accepted, decided, or carried by its orders). */
+  appeals?: EoiAppeal[] | null;
 }
 
 /** GET /results: can the orders be e-signed and released, and what is missing. */
@@ -139,13 +146,19 @@ export interface ReadinessDto {
   canPublish: boolean;
 }
 
-/** POST /results/publish/challenge: the e-sign OTP was sent to this mobile. */
+/** Shared OTP action (POST /api/otp/send) that confirms publishing the results of an EOI (id = EOI id). */
+export const EOI_RESULTS_PUBLISH_OTP = 'eoi-results-publish';
+
+/**
+ * An OTP was sent to this mobile: POST /orders/{id}/esign/challenge (order e-sign), or the publishing OTP of
+ * POST /api/otp/send mapped to this shape (challengeId 0: the publish endpoint does not need it).
+ * tempOtp: only on test systems without a real SMS gateway (the backend returns null otherwise).
+ */
 export interface ESignChallengeDto {
   challengeId: number;
   mobileMasked: string;
   expiresAt: string;
   resendAvailableAt: string;
-  /** [TEMP TESTING] The OTP itself, sent only while the backend has no real SMS gateway (like the login OTP). */
   tempOtp?: string | null;
 }
 
@@ -341,7 +354,7 @@ export function eSignActionFor(o: OrderDto, type: OrderType = o.type === 'Reject
   const who = signer?.name || signer?.authorityName || 'the signing authority';
   let note = '';
   if (!done && !signer?.canESign) {
-    if (!signer?.ssoId) note = 'No signing authority is set. Choose one in the draft editor.';
+    if (!signer?.ssoId) note = 'No signing authority is set. Choose one under Draft Orders.';
     else if (!signer.isMe) note = `Only ${who} can e-sign this order.`;
     else if (o.isStale) note = 'A decision changed after this draft was generated. Generate a new draft first.';
     else if (o.status === 'Final') note = 'The signed copy is uploaded; the committee OTP sign-off completes it.';
@@ -396,12 +409,7 @@ export interface OrderSlot {
   order: OrderDto | null;
 }
 
-/**
- * One slot per order type that is needed: at least one application has that result, or the order of that type is
- * already signed / final / published (it stays visible). A leftover Draft of a type that no longer has any
- * application (for example a Rejection draft after every application was approved) is not needed: the backend
- * cannot regenerate it (no rows) and does not require it to publish, so it must not block the dialog.
- */
+/** One slot per order type that is needed (at least one application with that result, or an order already exists). */
 export function orderSlots(overview: OrdersOverviewDto | null): OrderSlot[] {
   if (!overview) return [];
   const current = (type: OrderType) =>
@@ -413,7 +421,7 @@ export function orderSlots(overview: OrdersOverviewDto | null): OrderSlot[] {
       applications: type === 'Empanelment' ? overview.approved : overview.rejected,
       order: current(type)
     }))
-    .filter(slot => slot.applications > 0 || isOrderFinal(slot.order));
+    .filter(slot => slot.applications > 0 || slot.order !== null);
 }
 
 /** Signed by every committee member (or published). */

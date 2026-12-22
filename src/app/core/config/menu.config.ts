@@ -16,7 +16,7 @@ export const MAIN_NAV_ITEMS: MenuItem[] = [
     icon: 'home'
   },
   {
-    label: 'Registration (OTR)',
+    label: 'Organization Registration Form',
     route: '/registration',
     icon: 'assignment',
     roles: ['new_user', 'existing_user']

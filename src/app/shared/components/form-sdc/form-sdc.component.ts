@@ -7,10 +7,14 @@ import {
   computed,
   TemplateRef,
   inject,
-  HostListener
+  HostListener,
+  OnInit,
+  OnChanges,
+  SimpleChanges
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
 import type { DropdownItem } from '../dropdown/dropdown.component';
@@ -28,6 +32,8 @@ import {
   FormLayoutMode
 } from './form-sdc.types';
 import { DocumentViewerService } from '../../../core/services/document-viewer.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { MemoryStoreService } from '../../../core/services/memory-store.service';
 import {
   appendPhotos,
   buildFileData,
@@ -43,6 +49,7 @@ import {
   resolveFlag,
   resolveText,
   validateFields,
+  validateSdcField,
   writeModelValue
 } from './form-sdc.util';
 
@@ -58,12 +65,12 @@ import {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
           <div>
             @if (title) {
-              <h2 class="text-base sm:text-lg font-bold text-brand tracking-tight leading-snug m-0">
+              <h2 class="text-base sm:text-lg font-bold text-brand tracking-tight leading-snug">
                 {{ title }}
               </h2>
             }
             @if (subtitle) {
-              <p class="text-[11px] text-slate-500 mt-0.5 m-0">
+              <p class="text-[11px] text-slate-500 mt-0.5">
                 {{ subtitle }}
               </p>
             }
@@ -130,7 +137,7 @@ import {
                             </ng-container>
                           </div>
                         }
-                        <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider truncate m-0">
+                        <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider truncate">
                           {{ section.title }}
                         </h3>
                       </div>
@@ -188,7 +195,7 @@ import {
                 <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                   <div class="flex items-center gap-2.5">
                     <span class="w-1.5 h-4 bg-primary rounded-full"></span>
-                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider m-0">
+                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">
                       {{ section.title }}
                     </h3>
                   </div>
@@ -327,12 +334,12 @@ import {
             <div class="pt-2 pb-1.5 border-b border-slate-200/80 col-span-full">
               <div class="flex items-center gap-2">
                 <span class="w-1.5 h-3.5 bg-navy rounded-xs inline-block"></span>
-                <h4 class="font-bold m-0" style="font-size: 13.5px !important; color: #0B3558 !important;">
+                <h4 class="font-bold" style="font-size: 13.5px !important; color: #7C0E44 !important;">
                   {{ headingText(field) }}
                 </h4>
               </div>
               @if (field.hint) {
-                <p class="text-[11px] text-slate-500 mt-0.5 m-0">{{ field.hint }}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">{{ field.hint }}</p>
               }
             </div>
           } @else if (field.type === 'divider') {
@@ -356,12 +363,12 @@ import {
                     }
                   </span>
                   @if (field.hint) {
-                    <p class="text-[11px] text-slate-500 mt-0.5 leading-tight m-0">{{ field.hint }}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5 leading-tight">{{ field.hint }}</p>
                   }
                 </div>
               </label>
               @if (getFieldError(field.key)) {
-                <div class="form-error-text text-rose-600 font-medium flex items-center gap-1 mt-0.5 m-0 leading-tight" style="font-size: 11px !important; line-height: 14px !important;">
+                <div class="form-error-text text-rose-600 font-medium flex items-center gap-1 mt-0.5 leading-tight" style="font-size: 11px !important; line-height: 14px !important;">
                   <app-icon name="error-circle" solid size="auto" class="w-3 h-3 text-rose-600" />
                   <span style="font-size: 11px !important; line-height: 14px !important;">{{ getFieldError(field.key) }}</span>
                 </div>
@@ -378,7 +385,7 @@ import {
                   }
                 </span>
                 @if (field.hint) {
-                  <p class="text-[11px] text-slate-500 mt-0.5 m-0">{{ field.hint }}</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">{{ field.hint }}</p>
                 }
               </div>
               <app-switch
@@ -638,8 +645,8 @@ import {
 
                 <!-- Info description alongside the passport box -->
                 <div class="text-xs space-y-1 text-slate-500 max-w-sm">
-                  <p class="font-semibold text-slate-800 m-0">Official Candidate Photograph</p>
-                  <p class="text-[11.5px] leading-relaxed text-slate-500 m-0">
+                  <p class="font-semibold text-slate-800">Official Candidate Photograph</p>
+                  <p class="text-[11.5px] leading-relaxed text-slate-500">
                     Upload a clear, recent passport-size photograph with white or light background.
                   </p>
                   <div class="flex items-center gap-2 pt-0.5 text-[11px] text-slate-500 font-medium">
@@ -748,13 +755,13 @@ import {
             <!-- Validation error and hint of the fields that have no shared control (the shared controls show their own) -->
             @if (!usesFormControl(field)) {
               @if (getFieldError(field.key)) {
-                <div class="form-error-text text-rose-600 font-medium flex items-center gap-1 mt-0.5 m-0 leading-tight" style="font-size: 11px !important; line-height: 14px !important;">
+                <div class="form-error-text text-rose-600 font-medium flex items-center gap-1 mt-0.5 leading-tight" style="font-size: 11px !important; line-height: 14px !important;">
                   <app-icon name="error-circle" solid size="auto" class="w-3 h-3 text-rose-600" />
                   <span style="font-size: 11px !important; line-height: 14px !important;">{{ getFieldError(field.key) }}</span>
                 </div>
               } @else if (field.hint) {
                 <!-- Field Help Hint -->
-                <p class="text-[11px] text-slate-400 mt-0.5 leading-tight m-0">
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-tight">
                   {{ field.hint }}
                 </p>
               }
@@ -786,7 +793,7 @@ import {
     </div>
   `
 })
-export class FormSdcComponent {
+export class FormSdcComponent implements OnInit, OnChanges {
   /** Form title shown at top */
   @Input() title?: string;
 
@@ -823,6 +830,9 @@ export class FormSdcComponent {
   /** Save Draft button text */
   @Input() draftLabel: string = 'Save Draft';
 
+  /** Optional localStorage key used when showDraft is enabled */
+  @Input() draftKey?: string;
+
   /** Visibility toggles for form actions */
   @Input() showSubmit: boolean = true;
   @Input() showCancel: boolean = false;
@@ -856,9 +866,37 @@ export class FormSdcComponent {
   @Output() fileRemove = new EventEmitter<{ key: string }>();
 
   private docViewer = inject(DocumentViewerService);
+  private storage = inject(MemoryStoreService);
+  private notifications = inject(NotificationService);
+  private router = inject(Router, { optional: true });
+  private pendingSubmitClear = false;
 
   /** Internal local validation errors map */
   internalErrors: Record<string, string> = {};
+
+  ngOnInit(): void {
+    if (!this.showDraft || this.readOnly) return;
+    const saved = this.storage.getItem<Record<string, any>>(this.resolvedDraftKey());
+    if (saved && typeof saved === 'object') {
+      this.model = { ...(this.model ?? {}), ...saved };
+      this.modelChange.emit(this.model);
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const loadingChange = changes['submitLoading'];
+    if (
+      loadingChange &&
+      loadingChange.previousValue === true &&
+      loadingChange.currentValue === false &&
+      this.pendingSubmitClear
+    ) {
+      this.pendingSubmitClear = false;
+      if (!this.hasSubmissionErrors()) {
+        this.clearSavedDraft();
+      }
+    }
+  }
 
   /** Helper to read a value from the model, supporting dot-notation ('step1.sdcName') */
   getValue(key: string): any {
@@ -871,8 +909,13 @@ export class FormSdcComponent {
 
     writeModelValue(this.model, key, value);
 
-    // Clear error for this field
-    delete this.internalErrors[key];
+    // Input-time validation driven by field rules and backend FormFieldValidationRule metadata.
+    const liveError = field ? validateSdcField(field, this.model) : undefined;
+    if (liveError) {
+      this.internalErrors[key] = liveError;
+    } else {
+      delete this.internalErrors[key];
+    }
     if (this.errors && this.errors[key]) {
       delete this.errors[key];
     }
@@ -1180,7 +1223,14 @@ export class FormSdcComponent {
   /** Triggered on form submit */
   onSubmit(): void {
     if (this.validate()) {
+      this.pendingSubmitClear = true;
       this.formSubmit.emit(this.model);
+      queueMicrotask(() => {
+        if (this.pendingSubmitClear && !this.submitLoading && !this.hasSubmissionErrors()) {
+          this.pendingSubmitClear = false;
+          this.clearSavedDraft();
+        }
+      });
     }
   }
 
@@ -1195,9 +1245,33 @@ export class FormSdcComponent {
     this.formReset.emit();
   }
 
-  /** Triggered on save draft */
+  /** Triggered on save draft: stores details in localStorage until submit succeeds */
   onSaveDraft(): void {
+    this.storage.setItem(this.resolvedDraftKey(), this.model ?? {});
+    this.notifications.success(
+      'Your draft data is saved in your browser on this system. Click "Next" or "Submit" to save it properly to the portal.',
+      'Saved in Browser',
+      7000
+    );
     this.formDraft.emit(this.model);
+  }
+
+  clearSavedDraft(): void {
+    this.storage.removeItem(this.resolvedDraftKey());
+  }
+
+  private hasSubmissionErrors(): boolean {
+    return (
+      Object.keys(this.internalErrors).length > 0 ||
+      Object.keys(this.errors ?? {}).length > 0 ||
+      (this.alertType === 'error' && !!this.alertMessage)
+    );
+  }
+
+  private resolvedDraftKey(): string {
+    if (this.draftKey?.trim()) return this.draftKey.trim();
+    const scope = this.router?.url || this.title || 'form';
+    return `isms_form_draft_${scope}`;
   }
 }
 

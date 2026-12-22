@@ -24,7 +24,7 @@ import type { ApplicantAppeal, ApplicantResponse } from '../../../services/eoi-s
             </div>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-base font-bold text-slate-900 m-0">Appeal Request & Documents</h2>
+                <h2 class="text-base font-bold text-slate-900">Appeal Request & Documents</h2>
                 <span
                   class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
                   [class.bg-amber-100]="appAppeal.status === 'Pending'"
@@ -49,7 +49,7 @@ import type { ApplicantAppeal, ApplicantResponse } from '../../../services/eoi-s
                   }
                 </span>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5 m-0">
+              <p class="text-xs text-slate-500 mt-0.5">
                 Submitted on {{ appAppeal.submittedOn }} by {{ applicant()?.anonymousLabel || 'Applicant' }}
               </p>
             </div>
@@ -102,7 +102,7 @@ import type { ApplicantAppeal, ApplicantResponse } from '../../../services/eoi-s
                 <app-icon [name]="isApprovedProposal() ? 'check' : 'alert-triangle'" size="xs" />
                 {{ isApprovedProposal() ? 'Original Approved Proposal Decision' : 'Original Disqualification / Rejection Reason' }}
               </span>
-              <p class="m-0 text-slate-800 leading-relaxed font-medium">
+              <p class="text-slate-800 leading-relaxed font-medium">
                 {{ rejectionReason() }}
               </p>
             </div>
@@ -113,7 +113,7 @@ import type { ApplicantAppeal, ApplicantResponse } from '../../../services/eoi-s
             <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wide block">
               Applicant's Appeal Remarks / Justification
             </span>
-            <p class="m-0 text-slate-800 leading-relaxed whitespace-pre-line text-[12.5px] font-medium">
+            <p class="text-slate-800 leading-relaxed whitespace-pre-line text-[12.5px] font-medium">
               {{ appAppeal.reply }}
             </p>
           </div>
@@ -161,7 +161,7 @@ import type { ApplicantAppeal, ApplicantResponse } from '../../../services/eoi-s
               <app-icon name="check" size="sm" class="text-emerald-700 mt-0.5 shrink-0" />
               <div>
                 <span class="font-bold text-xs block">Appeal Approved by Scrutiny Committee</span>
-                <p class="text-xs text-emerald-800 mt-0.5 m-0 leading-relaxed">
+                <p class="text-xs text-emerald-800 mt-0.5 leading-relaxed">
                   The scrutiny committee has verified the applicant's appeal remarks and supporting documents. The application has been approved.
                 </p>
               </div>
@@ -171,7 +171,7 @@ import type { ApplicantAppeal, ApplicantResponse } from '../../../services/eoi-s
               <app-icon name="close" size="sm" class="text-rose-700 mt-0.5 shrink-0" />
               <div>
                 <span class="font-bold text-xs block">Appeal Rejected by Scrutiny Committee</span>
-                <p class="text-xs text-rose-800 mt-0.5 m-0 leading-relaxed">
+                <p class="text-xs text-rose-800 mt-0.5 leading-relaxed">
                   {{ appAppeal.decisionRemarks || 'The appeal was reviewed by the scrutiny committee and rejected.' }}
                 </p>
               </div>

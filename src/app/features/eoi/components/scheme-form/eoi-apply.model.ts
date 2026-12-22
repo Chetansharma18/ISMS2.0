@@ -3,6 +3,7 @@
  * (EoiApplicationDto and friends in EoiDtos.cs).
  */
 import type { EoiOpenNotice } from '../../../tenders/services/eoi-config.model';
+import type { BackendFieldValidationRule } from '../../../../shared/utils/field-validation.util';
 
 export interface EoiApplyFile {
   fileName: string;
@@ -38,6 +39,7 @@ export interface EoiCustomField {
   helpText: string | null;
   options: string[];
   section: string;
+  validation?: BackendFieldValidationRule | null;
 }
 
 export interface EoiStepStatus {
@@ -106,6 +108,8 @@ export interface EoiProposalOrganisation {
   placeOfRegistration: string | null;
   isBlacklisted: boolean | null;
   blacklistDetails: string | null;
+  /** Net worth in rupees (latest audited; may be negative). */
+  netWorth: number | null;
 }
 
 /** The project-level authorized person; the other fields are null when `sameAsOrganisation` is true. */
@@ -135,6 +139,11 @@ export interface EoiTrainingCentreRow {
   separateWashrooms: boolean | null;
   labAvailable: boolean | null;
   address: string | null;
+  nearestLandmark: string | null;
+  /** The residential facility, when the centre has one. */
+  residentialAddress: string | null;
+  residentialCapacityBoys: number | null;
+  residentialCapacityGirls: number | null;
 }
 
 export interface EoiTrainingPlacementRow {
@@ -142,7 +151,17 @@ export interface EoiTrainingPlacementRow {
   financialYear: string | null;
   trained: number | null;
   placed: number | null;
-  proofCount: number | null;
+  /** The supporting proof, uploaded with POST .../proposal-files; the name is filled in by the server. */
+  proofDocumentId: number | null;
+  proofFileName: string | null;
+}
+
+/** A file uploaded for the EOI Form (POST .../proposal-files). */
+export interface EoiProposalFile {
+  documentId: number;
+  fileName: string;
+  sizeBytes: number;
+  url: string;
 }
 
 export interface EoiActionPlanRow {
@@ -154,6 +173,7 @@ export interface EoiActionPlanRow {
   courses: string | null;
   residentialType: string | null;
   batches: number | null;
+  candidatesPerYear: number | null;
 }
 
 /** As stored and sent (camelCase); every part may be null or absent in a draft. */

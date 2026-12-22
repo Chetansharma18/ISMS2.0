@@ -1,9 +1,9 @@
-import type { RoleTablePermission, UserRoleMasterItem } from './admin-masters.model';
+import type { RoleTablePermission, RoleType, UserRoleMasterItem } from './admin-masters.model';
 
 /**
  * Converters between the backend roles API (`/api/roles`) and the screens.
  *
- * Backend role:        `{ id, name, description, isActive, userCount, permissions: RolePermissionDto[] }`
+ * Backend role:        `{ id, name, roleType, description, isActive, userCount, permissions: RolePermissionDto[] }`
  * Backend permission:  `{ id, roleId, tableName, status, methodAllowGet/Post/Put/Delete, enableInMenu, menuCallingName }`
  * Mock role (old):     `{ id, roleTypeName, permissions: string[], status }`
  */
@@ -27,13 +27,19 @@ export function toRoleTablePermission(item: unknown, roleId = 0): RoleTablePermi
     roleId: num(raw['roleId'] ?? roleId),
     tableName: text(raw['tableName'] ?? raw['table_name']),
     status: raw['status'] === undefined ? true : flag(raw['status']),
-    get: flag(raw['methodAllowGet']),
-    post: flag(raw['methodAllowPost']),
-    put: flag(raw['methodAllowPut']),
+    get: (raw['methodAllowGet'] === null ? null : flag(raw['methodAllowGet'])) as unknown as boolean,
+    post: (raw['methodAllowPost'] === null ? null : flag(raw['methodAllowPost'])) as unknown as boolean,
+    put: (raw['methodAllowPut'] === null ? null : flag(raw['methodAllowPut'])) as unknown as boolean,
     delete: flag(raw['methodAllowDelete']),
     enableInMenu: flag(raw['enableInMenu']),
     menuCallingName: menuName || null
   };
+}
+
+/** "Public" / "Departmental" in any case; anything else ''. */
+export function toRoleType(value: unknown): RoleType | '' {
+  const v = text(value).trim().toLowerCase();
+  return v === 'public' ? 'Public' : v === 'departmental' ? 'Departmental' : '';
 }
 
 /** One role row, from the backend or the mock store. Missing fields become '' / [] so screens stay safe. */
@@ -50,6 +56,7 @@ export function toUserRoleItem(item: unknown, index = 0): UserRoleMasterItem {
     sNo: typeof raw['sNo'] === 'number' ? (raw['sNo'] as number) : index + 1,
     id,
     roleTypeName: text(raw['roleTypeName'] ?? raw['name']),
+    roleType: toRoleType(raw['roleType']),
     // Mock roles list permission names; backend roles list objects (kept in tablePermissions).
     permissions: rawPermissions.filter((p): p is string => typeof p === 'string'),
     status: inactive ? 'Inactive' : 'Active',
@@ -62,15 +69,17 @@ export function toUserRoleItem(item: unknown, index = 0): UserRoleMasterItem {
 /**
  * Body of POST /api/roles and PUT /api/roles/{id} (CreateRoleRequest / UpdateRoleRequest).
  * `permissions` is left out, so an update keeps the role's permissions (they are managed on the permissions screen).
+ * The name is fixed once created: an update sends the saved name (the backend refuses any other).
  */
 export function toRoleRequest(
   changes: Partial<UserRoleMasterItem>,
   current: UserRoleMasterItem | null = null
-): { name: string; description: string | null; isActive: boolean } {
+): { name: string; roleType: RoleType | null; description: string | null; isActive: boolean } {
   const merged = { ...(current ?? {}), ...changes };
   const description = text(merged.description).trim();
   return {
-    name: text(merged.roleTypeName).trim(),
+    name: text(current ? current.roleTypeName : merged.roleTypeName).trim(),
+    roleType: toRoleType(merged.roleType) || null,
     description: description || null,
     isActive: merged.status !== 'Inactive'
   };
@@ -85,7 +94,6 @@ export function toTablePermissionRequest(permission: Omit<RoleTablePermission, '
     methodAllowGet: permission.get,
     methodAllowPost: permission.post,
     methodAllowPut: permission.put,
-    methodAllowDelete: permission.delete,
     enableInMenu: permission.enableInMenu,
     menuCallingName: menuName || null
   };

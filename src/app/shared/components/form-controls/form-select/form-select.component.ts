@@ -11,6 +11,9 @@ import {
   Injector,
   afterNextRender,
   inject,
+  OnInit,
+  OnChanges,
+  SimpleChanges,
   OnDestroy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -38,12 +41,36 @@ export interface SelectItem {
         <div class="flex items-center justify-between mb-1 font-sans">
           <label
             (click)="onLabelClick($event)"
-            class="text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#1A2240] select-none inline-flex items-center gap-1"
+            class="text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] select-none inline-flex items-center gap-1"
             [class.cursor-default]="disableLabelClick"
           >
             <span>{{ label }}</span>
             @if (required) {
               <span class="text-rose-600 font-bold ml-0.5">*</span>
+            }
+            @if (infoTooltip) {
+              <span
+                class="relative group/tip inline-flex items-center justify-center cursor-help ml-0.5"
+                (click)="$event.stopPropagation(); $event.preventDefault()"
+              >
+                <span
+                  class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-400 text-slate-500 text-[10px] font-bold hover:text-[#7C0E44] hover:border-[#7C0E44] hover:bg-[#7C0E44]/5 transition-colors"
+                >
+                  i
+                </span>
+                <!-- Custom Floating Tooltip Bubble -->
+                <div
+                  role="tooltip"
+                  class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:flex flex-col items-center z-50 pointer-events-none"
+                >
+                  <div
+                    class="bg-slate-700 text-white text-[11px] font-normal px-3 py-1.5 rounded-lg shadow-xl w-max max-w-[320px] sm:max-w-[360px] text-center leading-normal whitespace-normal"
+                  >
+                    {{ infoTooltip }}
+                  </div>
+                  <div class="w-2 h-2 bg-slate-700 rotate-45 -mt-1"></div>
+                </div>
+              </span>
             }
           </label>
         </div>
@@ -103,12 +130,12 @@ export interface SelectItem {
       @if (isOpen()) {
         <div
           #panel
-          class="bg-white rounded-[6px] border border-theme shadow-[0_12px_32px_rgba(31,41,51,0.16)] overflow-hidden font-sans"
+          class="bg-white rounded-[6px] border border-theme shadow-[0_12px_32px_rgba(31,41,51,0.16)] overflow-hidden flex flex-col font-sans"
           role="listbox"
         >
           <!-- Search input for large lists -->
           @if (shouldShowSearch()) {
-            <div class="p-2 border-b border-theme bg-surface-muted flex items-center gap-2">
+            <div class="shrink-0 p-2 border-b border-theme bg-surface-muted flex items-center gap-2">
               <div class="relative flex-1 flex items-center">
                 <input
                   #searchInput
@@ -152,7 +179,7 @@ export interface SelectItem {
           }
 
           <!-- Options List -->
-          <ul class="max-h-56 overflow-y-auto py-1 divide-y divide-border/40 text-[13px]">
+          <ul class="flex-1 min-h-0 overflow-y-auto py-1 divide-y divide-border/40 text-[13px]">
             @for (opt of filteredEntries(); track opt.value) {
               <li
                 (click)="toggleOption(opt, $event)"
@@ -194,7 +221,7 @@ export interface SelectItem {
 
           <!-- Footer for Multiple Selection -->
           @if (multiple) {
-            <div class="p-2 border-t border-theme bg-surface-muted flex items-center justify-between text-xs font-sans">
+            <div class="shrink-0 p-2 border-t border-theme bg-surface-muted flex items-center justify-between text-xs font-sans">
               <span class="text-slate-600 font-medium">{{ selectedValues().length }} selected</span>
               <button
                 appButton
@@ -236,7 +263,7 @@ export interface SelectItem {
     }
   `]
 })
-export class FormSelectComponent implements OnDestroy {
+export class FormSelectComponent implements OnInit, OnChanges, OnDestroy {
   private static nextId = 0;
   readonly id = `form-select-${++FormSelectComponent.nextId}`;
 
@@ -246,6 +273,9 @@ export class FormSelectComponent implements OnDestroy {
   private overlayService = inject(OverlayService);
   private injector = inject(Injector);
   private overlayRef: ConnectedOverlayRef | null = null;
+  private destroyed = false;
+  private manuallyCleared = false;
+  private autoSelectScheduled = false;
 
   @Input() label: string = '';
   @Input() value: string = '';
@@ -257,6 +287,7 @@ export class FormSelectComponent implements OnDestroy {
   @Input() items?: SelectItem[];
   @Input() placeholder: string = 'Please select';
   @Input() required: boolean = false;
+  @Input() infoTooltip?: string;
   @Input() disabled: boolean = false;
   @Input() clearable: boolean = false;
   @Input() direction: 'down' | 'up' | 'auto' = 'auto';
@@ -274,9 +305,60 @@ export class FormSelectComponent implements OnDestroy {
 
   constructor(private elementRef: ElementRef) { }
 
+  ngOnInit(): void {
+    this.scheduleSingleOptionAutoSelect();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['options'] || changes['items']) {
+      this.manuallyCleared = false;
+    }
+    if (changes['options'] || changes['items'] || changes['value'] || changes['values'] || changes['disabled'] || changes['multiple']) {
+      this.scheduleSingleOptionAutoSelect();
+    }
+  }
+
+  /** Automatically selects the lone enabled option when no value is chosen yet. */
+  private scheduleSingleOptionAutoSelect(): void {
+    if (this.disabled || this.manuallyCleared || this.autoSelectScheduled) return;
+    const enabled = this.entries().filter(e => !e.disabled);
+    if (enabled.length !== 1) return;
+
+    const needsSingle = !this.multiple && !this.value;
+    const needsMultiple = this.multiple && this.selectedValues().length === 0;
+    if (!needsSingle && !needsMultiple) return;
+
+    this.autoSelectScheduled = true;
+    queueMicrotask(() => {
+      this.autoSelectScheduled = false;
+      if (this.destroyed || this.disabled || this.manuallyCleared) return;
+      const currentEnabled = this.entries().filter(e => !e.disabled);
+      if (currentEnabled.length !== 1) return;
+      const only = currentEnabled[0];
+      if (!this.multiple) {
+        if (!this.value) {
+          this.value = only.value;
+          this.valueChange.emit(only.value);
+        }
+      } else if (this.selectedValues().length === 0) {
+        this.values = [only.value];
+        this.value = only.value;
+        this.valueChange.emit(only.value);
+        this.valuesChange.emit([only.value]);
+      }
+    });
+  }
+
   /** Every option as value and shown text. */
   protected entries(): SelectItem[] {
-    return this.items ?? (this.options || []).map(option => ({ value: option, label: option }));
+    if (this.items) return this.items;
+    return (this.options || []).map((option: unknown) => {
+      if (option && typeof option === 'object' && 'value' in option && 'label' in option) {
+        const opt = option as { value: unknown; label: unknown };
+        return { value: String(opt.value), label: String(opt.label) };
+      }
+      return { value: String(option), label: String(option) };
+    });
   }
 
   shouldShowSearch(): boolean {
@@ -306,10 +388,12 @@ export class FormSelectComponent implements OnDestroy {
     if (this.multiple) {
       const list = this.selectedValues();
       if (list.length === 0) return '';
-      if (list.length <= 2) {
-        return list.join(', ');
+      const entries = this.entries();
+      const labels = list.map(v => entries.find(e => e.value === v)?.label ?? v);
+      if (labels.length <= 2) {
+        return labels.join(', ');
       }
-      return `${list[0]}, ${list[1]} (+${list.length - 2} more)`;
+      return `${labels[0]}, ${labels[1]} (+${labels.length - 2} more)`;
     }
     if (!this.value) return '';
     return this.entries().find(entry => entry.value === this.value)?.label ?? this.value;
@@ -335,7 +419,7 @@ export class FormSelectComponent implements OnDestroy {
             this.overlayRef = this.overlayService.attachConnectedOverlay(
               trigger,
               panel,
-              { preferredMaxHeight: 280, gap: 4 },
+              { preferredMaxHeight: 320, gap: 4 },
               () => this.closeDropdown()
             );
           }
@@ -358,6 +442,7 @@ export class FormSelectComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     const ref = this.overlayRef;
     this.overlayRef = null;
     if (ref) {
@@ -403,6 +488,7 @@ export class FormSelectComponent implements OnDestroy {
 
   clearSelection(event: Event): void {
     event.stopPropagation();
+    this.manuallyCleared = true;
     this.value = '';
     this.valueChange.emit('');
     if (this.multiple) {

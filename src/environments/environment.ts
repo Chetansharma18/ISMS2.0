@@ -17,5 +17,9 @@ export const environment: AppEnvironment = {
   },
   sso: {
     loginUrl: 'https://ssotest.rajasthan.gov.in/signin'
+  },
+  aspirantPortal: {
+    enabled: false,
+    registrationUrl: ''
   }
 };

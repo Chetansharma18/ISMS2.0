@@ -1,176 +1,413 @@
 /**
- * Department users (backend `/api/department-users`, DepartmentUserDto) as the screen uses them, and the request
- * bodies it sends. Backend JSON keys keep their snake_case names (`sso_id`, `assign_role_type_id`, ...).
+ * Department users (backend `/api/department-users`, tables DepartmentUsers + DepartmentOicDetails): the shapes the
+ * page shows, read from the backend answers, and the OIC form's own checks (the same rules the backend applies).
  */
 
-export interface RoleHistoryEntry {
-  roleId: number;
-  roleName: string;
-  assignedByUserId: number;
-  assignedBySsoId: string;
-  assignedAt: string | null;
-  remarks: string;
-}
-
-export interface DepartmentUser {
+/** A linked record as the backend sends it: `{ id, name }`. */
+export interface RefItem {
   id: number;
+  name: string;
+}
+
+/** What Rajasthan SSO said about a person not in ISMS yet (looked up with the admin's own SSO session). */
+export type SsoStatus = 'Found' | 'NotFound' | 'NoSession' | 'SessionExpired' | 'NotConfigured' | 'Unavailable';
+
+/** The view-only Rajasthan SSO details of a person. */
+export interface SsoProfile {
   ssoId: string;
-  roleId: number;
-  roleName: string;
-  /** The portal user this department user is mapped under (User_base id). */
-  associatedUserId: number;
-  associatedUserName: string;
-  associatedUserSsoId: string;
-  createdByUserId: number;
-  createdByName: string;
-  createdBySsoId: string;
-  roleHistory: RoleHistoryEntry[];
-  designationId: number | null;
-  designationName: string;
-  schemeIds: number[];
-  districtIds: number[];
-  blockIds: number[];
-  /** Names the backend sends for the primary scheme / district / block (the others are looked up from the masters). */
-  primarySchemeName: string;
-  primaryDistrictName: string;
-  primaryBlockName: string;
-  /** true once activated: the role is then assigned to the portal user with this SSO ID. */
-  active: boolean;
-  /** A portal user with this SSO ID exists (backend `user_exists_in_base`); null when the backend did not say. */
-  existsInPortal: boolean | null;
-  /** That portal user's id (backend `user_id`). */
-  portalUserId: number | null;
-  createdAt: string | null;
-  updatedAt: string | null;
+  name: string;
+  designation: string;
+  department: string;
+  employeeNumber: string;
+  userType: string;
+  officialEmail: string;
+  personalEmail: string;
+  mobile: string;
+  gender: string;
+  city: string;
+  state: string;
 }
 
-/** What the add / edit dialog collects. */
-export interface DepartmentUserForm {
-  ssoId: string;
-  roleId: string;
-  associatedUserId: string;
-  designationId: string;
-  schemeIds: string[];
-  districtIds: string[];
-  blockIds: string[];
-  remarks: string;
-}
-
-type Raw = Record<string, unknown>;
-const asRaw = (value: unknown): Raw => (value && typeof value === 'object' ? (value as Raw) : {});
-const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : value == null ? '' : String(value));
-const int = (value: unknown): number => {
-  const n = Number(value);
-  return Number.isInteger(n) ? n : 0;
-};
-const intOrNull = (value: unknown): number | null => (value == null || value === '' ? null : int(value) || null);
-/** A backend id list, falling back to the single primary id. */
-const ids = (list: unknown, single: unknown): number[] => {
-  const values = Array.isArray(list) ? list.map(int).filter(n => n > 0) : [];
-  if (values.length === 0 && int(single) > 0) values.push(int(single));
-  return [...new Set(values)];
-};
-
-export function toDepartmentUser(item: unknown): DepartmentUser {
-  const raw = asRaw(item);
-  const history = (Array.isArray(raw['role_assigned_by_user_id']) ? raw['role_assigned_by_user_id'] : []).map(asRaw).map(h => ({
-    roleId: int(h['roleId']),
-    roleName: text(h['roleName']),
-    assignedByUserId: int(h['assignedByUserId']),
-    assignedBySsoId: text(h['assignedBySsoId']),
-    assignedAt: text(h['assignedAt']) || null,
-    remarks: text(h['remarks'])
-  }));
-  return {
-    id: int(raw['id']),
-    ssoId: text(raw['sso_id']),
-    roleId: int(raw['assign_role_type_id']),
-    roleName: text(raw['roleName']),
-    associatedUserId: int(raw['asocit_with_user_id']),
-    associatedUserName: text(raw['associatedWithUserName']),
-    associatedUserSsoId: text(raw['associatedWithUserSsoId']),
-    createdByUserId: int(raw['user_created_by_user_id']),
-    createdByName: text(raw['createdByUserName']),
-    createdBySsoId: text(raw['createdByUserSsoId']),
-    roleHistory: history,
-    designationId: intOrNull(raw['designation_id']),
-    designationName: text(raw['designation_name']),
-    schemeIds: ids(raw['scheme_ids'], raw['scheme_id']),
-    districtIds: ids(raw['district_ids'], raw['district_id']),
-    blockIds: ids(raw['block_ids'], raw['block_id']),
-    primarySchemeName: text(raw['schemeName']),
-    primaryDistrictName: text(raw['districtName']),
-    primaryBlockName: text(raw['blockName']),
-    active: raw['user_activation_statu'] === true,
-    existsInPortal: typeof raw['user_exists_in_base'] === 'boolean' ? (raw['user_exists_in_base'] as boolean) : null,
-    portalUserId: intOrNull(raw['user_id']),
-    createdAt: text(raw['created_at']) || null,
-    updatedAt: text(raw['updated_at']) || null
-  };
-}
-
-/** One page of GET /api/department-users (`{ items, totalPages }`), or a plain array. */
-export function toDepartmentUserPage(response: unknown): { users: DepartmentUser[]; totalPages: number } {
-  if (Array.isArray(response)) return { users: response.map(toDepartmentUser), totalPages: 1 };
-  const root = asRaw(response);
-  const items = root['items'] ?? root['Items'];
-  return {
-    users: Array.isArray(items) ? items.map(toDepartmentUser) : [],
-    totalPages: Math.max(1, int(root['totalPages'] ?? root['TotalPages']) || 1)
-  };
-}
-
-/** SSO IDs the backend accepts: letters, digits, dots, underscores and hyphens, at most 100 characters. */
-export const SSO_ID_PATTERN = /^[a-zA-Z0-9._-]{1,100}$/;
-
-/** The first problem with the form, or null when it can be sent. */
-export function departmentUserFormError(form: DepartmentUserForm): string | null {
-  const sso = form.ssoId.trim();
-  if (!sso) return 'Enter the SSO ID.';
-  if (!SSO_ID_PATTERN.test(sso)) return 'The SSO ID can only contain letters, numbers, dots, underscores and hyphens.';
-  if (!(int(form.roleId) > 0)) return 'Select the role to assign.';
-  if (!(int(form.associatedUserId) > 0)) return 'Select the user this department user is associated with.';
-  if (form.remarks.trim().length > 500) return 'Remarks can be at most 500 characters.';
-  return null;
-}
+/** Active | Inactive | Pending (added before the person's first sign-in; becomes active then). */
+export type DepartmentUserStatus = 'Active' | 'Inactive' | 'Pending';
 
 /**
- * Body of POST (create) / PUT (update) /api/department-users. Lists are always sent, so clearing a list on edit
- * clears it on the server; designation_id is left out when none is chosen.
+ * Section 1: the person with the SSO ID. `exists` = they have signed in to ISMS (a portal user); when not, they can still
+ * be added with a role and become active on their first sign-in. `assignableRoles`: the roles the Add can give.
  */
-export function toDepartmentUserRequest(form: DepartmentUserForm, designationName?: string): Record<string, unknown> {
-  const toIds = (values: string[]) => [...new Set(values.map(int).filter(n => n > 0))];
-  const designationId = int(form.designationId);
-  const body: Record<string, unknown> = {
-    sso_id: form.ssoId.trim(),
-    assign_role_type_id: int(form.roleId),
-    asocit_with_user_id: int(form.associatedUserId),
-    scheme_ids: toIds(form.schemeIds),
-    district_ids: toIds(form.districtIds),
-    block_ids: toIds(form.blockIds)
-  };
-  if (designationId > 0) body['designation_id'] = designationId;
-  else if (designationName !== undefined) body['designation_name'] = designationName;
-  const remarks = form.remarks.trim();
-  if (remarks) body['remarks'] = remarks;
-  return body;
+export interface UserLookup {
+  exists: boolean;
+  userId: number | null;
+  ssoId: string;
+  name: string;
+  email: string;
+  mobile: string;
+  designation: string;
+  department: string;
+  roles: string[];
+  departmentUserId: number | null;
+  departmentUserActive: boolean | null;
+  departmentUserStatus: DepartmentUserStatus | null;
+  departmentUserRole: RefItem | null;
+  assignableRoles: RefItem[];
+  /** Not in ISMS yet: what Rajasthan SSO said, its message, and the details it gave. */
+  ssoStatus: SsoStatus | null;
+  ssoMessage: string;
+  ssoProfile: SsoProfile | null;
+  /** False when Rajasthan SSO says the SSO ID does not exist. */
+  canAdd: boolean;
 }
 
-/** The dialog's starting values for a row (edit) or a blank form (add). */
-export function toDepartmentUserForm(user: DepartmentUser | null, defaultAssociatedUserId = ''): DepartmentUserForm {
+/** A row of the department users list. */
+export interface DepartmentUserRow {
+  sNo: number;
+  id: number;
+  userId: number | null;
+  ssoId: string;
+  name: string;
+  email: string;
+  mobile: string;
+  roles: string[];
+  oicCount: number;
+  activeOicCount: number;
+  schemes: RefItem[];
+  districts: RefItem[];
+  isActive: boolean;
+  status: DepartmentUserStatus;
+  /** The role given with the record (on first sign-in for a pending one). */
+  role: RefItem | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Section 2: one OIC mapping. */
+export interface OicDetail {
+  id: number;
+  departmentUserId: number;
+  designation: RefItem | null;
+  oicName: string;
+  /** Office contact for this charge (the personal mobile / email come from SSO). */
+  officeMobile: string;
+  officeEmail: string;
+  office: string;
+  scheme: RefItem | null;
+  state: RefItem | null;
+  district: RefItem | null;
+  block: RefItem | null;
+  isActive: boolean;
+  updatedAt: string;
+  lastModifiedBy: RefItem | null;
+}
+
+export interface DepartmentUserDetail {
+  id: number;
+  userId: number | null;
+  ssoId: string;
+  name: string;
+  email: string;
+  mobile: string;
+  roles: string[];
+  isActive: boolean;
+  status: DepartmentUserStatus;
+  role: RefItem | null;
+  activatedAt: string;
+  oicDetails: OicDetail[];
+}
+
+/** The OIC form's dropdowns (GET oic/form): districts carry their state, blocks their district. */
+export interface OicFormOptions {
+  designations: RefItem[];
+  schemes: RefItem[];
+  states: RefItem[];
+  districts: (RefItem & { stateId: number | null })[];
+  blocks: (RefItem & { districtId: number })[];
+}
+
+/** The Scheme & District Map form's values (dropdown values are ids as text, '' for none). */
+export interface OicFormValues {
+  schemeId: string;
+  stateId: string;
+  districtId: string;
+  blockId: string;
+  isActive: boolean;
+}
+
+export type OicFormErrors = Partial<Record<keyof OicFormValues, string>>;
+
+/** SSO IDs: letters, digits, dot, underscore, hyphen (as Rajasthan SSO issues them). */
+export const SSO_ID_PATTERN = /^[A-Za-z0-9._-]{3,100}$/;
+
+type Raw = Record<string, unknown>;
+const rec = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {});
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
+const num = (v: unknown): number => (typeof v === 'number' ? v : Number(v));
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const body = (res: unknown): Raw => {
+  const root = rec(res);
+  return root['data'] && typeof root['data'] === 'object' && !Array.isArray(root['data']) ? rec(root['data']) : root;
+};
+
+export function toRef(v: unknown): RefItem | null {
+  const r = rec(v);
+  const id = num(r['id']);
+  return Number.isFinite(id) && id > 0 ? { id, name: text(r['name']) || `#${id}` } : null;
+}
+const refs = (v: unknown): RefItem[] => list(v).map(toRef).filter((x): x is RefItem => !!x);
+const optId = (v: unknown): number | null => {
+  const n = num(v);
+  return v != null && Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** The backend status, or what the fields say (no portal user yet = Pending). */
+export function toStatus(v: unknown, userId: number | null, isActive: boolean): DepartmentUserStatus {
+  const s = text(v).toLowerCase();
+  if (s === 'pending' || s === 'active' || s === 'inactive') return (s.charAt(0).toUpperCase() + s.slice(1)) as DepartmentUserStatus;
+  return userId == null ? 'Pending' : isActive ? 'Active' : 'Inactive';
+}
+
+/** Badge colour of a status. */
+export function statusVariant(status: DepartmentUserStatus): 'success' | 'warning' | 'neutral' {
+  return status === 'Active' ? 'success' : status === 'Pending' ? 'warning' : 'neutral';
+}
+
+/** What section 1 offers for a looked-up SSO ID. */
+export type LookupAction = 'open' | 'add-existing' | 'add-pending';
+export type LookupActionOrNone = LookupAction | 'none';
+export function lookupAction(u: UserLookup): LookupActionOrNone {
+  if (u.departmentUserId) return 'open';
+  if (!u.canAdd) return 'none';
+  return u.exists ? 'add-existing' : 'add-pending';
+}
+
+/** The POST body: a role is required for a person not in ISMS yet, optional otherwise. */
+export function toCreateRequest(u: UserLookup, roleId: string): { ssoId: string; roleId: number | null; isActive: boolean } | { error: string } {
+  const role = optId(roleId);
+  if (!u.exists && !role) return { error: 'Choose the role: they get it and become active on their first sign-in.' };
+  return { ssoId: u.ssoId, roleId: role, isActive: true };
+}
+
+export function toUserLookup(res: unknown): UserLookup {
+  const r = body(res);
+  const deptId = num(r['departmentUserId']);
+  const userId = optId(r['userId']);
+  const active = typeof r['departmentUserActive'] === 'boolean' ? (r['departmentUserActive'] as boolean) : null;
+  const hasDept = Number.isFinite(deptId) && deptId > 0;
   return {
-    ssoId: user?.ssoId ?? '',
-    roleId: user ? String(user.roleId) : '',
-    associatedUserId: user ? String(user.associatedUserId) : defaultAssociatedUserId,
-    designationId: user?.designationId ? String(user.designationId) : '',
-    schemeIds: (user?.schemeIds ?? []).map(String),
-    districtIds: (user?.districtIds ?? []).map(String),
-    blockIds: (user?.blockIds ?? []).map(String),
-    remarks: ''
+    exists: r['exists'] === undefined ? userId != null : r['exists'] === true,
+    userId,
+    ssoId: text(r['ssoid'] ?? r['ssoId'] ?? r['SSOID']),
+    name: text(r['name']),
+    email: text(r['email']),
+    mobile: text(r['mobile']),
+    designation: text(r['designation']),
+    department: text(r['department']),
+    roles: list(r['roles']).map(text).filter(Boolean),
+    departmentUserId: hasDept ? deptId : null,
+    departmentUserActive: active,
+    departmentUserStatus: hasDept ? toStatus(r['departmentUserStatus'], userId, active ?? false) : null,
+    departmentUserRole: toRef(r['departmentUserRole']),
+    assignableRoles: refs(r['assignableRoles']),
+    ssoStatus: toSsoStatus(r['ssoStatus']),
+    ssoMessage: text(r['ssoMessage']),
+    ssoProfile: toSsoProfile(r['ssoProfile']),
+    canAdd: r['canAdd'] !== false
   };
 }
 
-/** Names for a list of ids from a lookup, falling back to "#id" for unknown ids. */
-export function namesOf(idList: readonly number[], lookup: ReadonlyMap<number, string>): string[] {
-  return idList.map(id => lookup.get(id) ?? `#${id}`);
+const SSO_STATUSES: SsoStatus[] = ['Found', 'NotFound', 'NoSession', 'SessionExpired', 'NotConfigured', 'Unavailable'];
+function toSsoStatus(v: unknown): SsoStatus | null {
+  const s = text(v).toLowerCase();
+  return SSO_STATUSES.find(x => x.toLowerCase() === s) ?? null;
+}
+
+export function toSsoProfile(v: unknown): SsoProfile | null {
+  if (!v || typeof v !== 'object') return null;
+  const r = rec(v);
+  return {
+    ssoId: text(r['ssoid'] ?? r['ssoId'] ?? r['SSOID']),
+    name: text(r['name']),
+    designation: text(r['designation']),
+    department: text(r['department']),
+    employeeNumber: text(r['employeeNumber']),
+    userType: text(r['userType']),
+    officialEmail: text(r['officialEmail']),
+    personalEmail: text(r['personalEmail']),
+    mobile: text(r['mobile']),
+    gender: text(r['gender']),
+    city: text(r['city']),
+    state: text(r['state'])
+  };
+}
+
+/** How the screen shows the SSO answer: details, a stop (no such SSO ID) or a warning (could not check). */
+export function ssoView(u: UserLookup): 'details' | 'not-found' | 'warning' | null {
+  if (u.exists || !u.ssoStatus) return null;
+  if (u.ssoStatus === 'Found') return 'details';
+  return u.ssoStatus === 'NotFound' ? 'not-found' : 'warning';
+}
+
+export function toDepartmentUserRow(raw: unknown, index: number): DepartmentUserRow {
+  const r = rec(raw);
+  const userId = optId(r['userId']);
+  const isActive = r['isActive'] !== false;
+  return {
+    sNo: index + 1,
+    id: num(r['id']),
+    userId,
+    ssoId: text(r['ssoid'] ?? r['ssoId'] ?? r['SSOID']),
+    name: text(r['name']),
+    email: text(r['email']),
+    mobile: text(r['mobile']),
+    roles: list(r['roles']).map(text).filter(Boolean),
+    oicCount: num(r['oicCount']) || 0,
+    activeOicCount: num(r['activeOicCount']) || 0,
+    schemes: refs(r['schemes']),
+    districts: refs(r['districts']),
+    isActive,
+    status: toStatus(r['status'], userId, isActive),
+    role: toRef(r['role']),
+    createdAt: text(r['createdAt']),
+    updatedAt: text(r['updatedAt'])
+  };
+}
+
+export function toOicDetail(raw: unknown): OicDetail {
+  const r = body(raw);
+  return {
+    id: num(r['id']),
+    departmentUserId: num(r['departmentUserId']),
+    designation: toRef(r['designation']),
+    oicName: text(r['oicName']),
+    officeMobile: text(r['officeMobile']),
+    officeEmail: text(r['officeEmail']),
+    office: text(r['office']),
+    scheme: toRef(r['scheme']),
+    state: toRef(r['state']),
+    district: toRef(r['district']),
+    block: toRef(r['block']),
+    isActive: r['isActive'] !== false,
+    updatedAt: text(r['updatedAt'] ?? r['createdAt']),
+    lastModifiedBy: toRef(r['lastModifiedBy'] ?? r['createdBy'])
+  };
+}
+
+export function toDepartmentUserDetail(res: unknown): DepartmentUserDetail {
+  const r = body(res);
+  const userId = optId(r['userId']);
+  const isActive = r['isActive'] !== false;
+  return {
+    id: num(r['id']),
+    userId,
+    ssoId: text(r['ssoid'] ?? r['ssoId'] ?? r['SSOID']),
+    name: text(r['name']),
+    email: text(r['email']),
+    mobile: text(r['mobile']),
+    roles: list(r['roles']).map(text).filter(Boolean),
+    isActive,
+    status: toStatus(r['status'], userId, isActive),
+    role: toRef(r['role']),
+    activatedAt: text(r['activatedAt']),
+    oicDetails: list(r['oicDetails']).map(toOicDetail)
+  };
+}
+
+/** The detail as a list row (the list shows the saved user without reading the list again). */
+export function detailToRow(d: DepartmentUserDetail, sNo: number): DepartmentUserRow {
+  const active = d.oicDetails.filter(o => o.isActive);
+  const unique = (items: (RefItem | null)[]) =>
+    [...new Map(items.filter((x): x is RefItem => !!x).map(x => [x.id, x])).values()].sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    sNo,
+    id: d.id,
+    userId: d.userId,
+    ssoId: d.ssoId,
+    name: d.name,
+    email: d.email,
+    mobile: d.mobile,
+    roles: d.roles,
+    oicCount: d.oicDetails.length,
+    activeOicCount: active.length,
+    schemes: unique(active.map(o => o.scheme)),
+    districts: unique(active.map(o => o.district)),
+    isActive: d.isActive,
+    status: d.status,
+    role: d.role,
+    createdAt: '',
+    updatedAt: ''
+  };
+}
+
+export function toOicFormOptions(res: unknown): OicFormOptions {
+  const r = body(res);
+  return {
+    designations: refs(r['designations']),
+    schemes: refs(r['schemes']),
+    states: refs(r['states']),
+    districts: list(r['districts'])
+      .map(d => ({ ref: toRef(d), stateId: rec(d)['stateId'] }))
+      .filter(d => !!d.ref)
+      .map(d => ({ ...d.ref!, stateId: d.stateId == null ? null : num(d.stateId) })),
+    blocks: list(r['blocks'])
+      .map(b => ({ ref: toRef(b), districtId: num(rec(b)['districtId']) }))
+      .filter(b => !!b.ref && Number.isFinite(b.districtId))
+      .map(b => ({ ...b.ref!, districtId: b.districtId }))
+  };
+}
+
+/** The districts of a state (every district when no state is chosen). */
+export function districtsOf(options: OicFormOptions, stateId: string): RefItem[] {
+  const id = Number(stateId);
+  return id ? options.districts.filter(d => d.stateId === id) : options.districts;
+}
+
+/** The blocks of a district (none until a district is chosen). */
+export function blocksOf(options: OicFormOptions, districtId: string): RefItem[] {
+  const id = Number(districtId);
+  return id ? options.blocks.filter(b => b.districtId === id) : [];
+}
+
+export function emptyOicForm(): OicFormValues {
+  return { schemeId: '', stateId: '', districtId: '', blockId: '', isActive: true };
+}
+
+export function oicFormFrom(o: OicDetail): OicFormValues {
+  const id = (r: RefItem | null) => (r ? String(r.id) : '');
+  return {
+    schemeId: id(o.scheme),
+    stateId: id(o.state),
+    districtId: id(o.district),
+    blockId: id(o.block),
+    isActive: o.isActive
+  };
+}
+
+/** The same check as the backend, shown before sending: something to be in charge of. */
+export function oicFormErrors(v: OicFormValues): OicFormErrors {
+  const errors: OicFormErrors = {};
+  if (!v.schemeId && !v.stateId && !v.districtId && !v.blockId)
+    errors.schemeId = 'Select what the officer is in charge of: a scheme, a state, a district or a block.';
+  return errors;
+}
+
+export function toOicRequest(v: OicFormValues): Record<string, unknown> {
+  const id = (s: string) => (s ? Number(s) : null);
+  return {
+    schemeId: id(v.schemeId),
+    stateId: id(v.stateId),
+    districtId: id(v.districtId),
+    blockId: id(v.blockId),
+    isActive: v.isActive
+  };
+}
+
+/** "Jaipur / Sanganer", "Rajasthan", or "-": what the officer's charge covers. */
+export function locationText(o: Pick<OicDetail, 'state' | 'district' | 'block'>): string {
+  if (o.block) return `${o.district?.name ?? ''} / ${o.block.name}`.replace(/^ \/ /, '');
+  if (o.district) return o.district.name;
+  return o.state?.name ?? '-';
+}
+
+/** Replaces a mapping in the list (or adds a new one first). */
+export function upsertOic(list: OicDetail[], saved: OicDetail): OicDetail[] {
+  return list.some(o => o.id === saved.id) ? list.map(o => (o.id === saved.id ? saved : o)) : [saved, ...list];
 }

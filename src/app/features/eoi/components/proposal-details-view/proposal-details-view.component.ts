@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { SectionCardComponent, TableColumn, TableComponent } from '../../../../shared';
+import { ButtonComponent, IconComponent, SectionCardComponent, TableColumn, TableComponent } from '../../../../shared';
 import type {
   EoiActionPlanRow,
   EoiFinancialRow,
@@ -28,12 +28,12 @@ interface Item {
 @Component({
   selector: 'app-proposal-details-view',
   standalone: true,
-  imports: [NgTemplateOutlet, SectionCardComponent, TableComponent],
+  imports: [NgTemplateOutlet, ButtonComponent, IconComponent, SectionCardComponent, TableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block space-y-4' },
   template: `
     @if (!details()) {
-      <p class="m-0 text-xs text-slate-500 italic">{{ emptyText() }}</p>
+      <p class="text-xs text-slate-500 italic">{{ emptyText() }}</p>
     } @else {
       @if (show('organisation')) {
         <app-section-card title="Organisation Details (EOI Specific)">
@@ -43,7 +43,7 @@ interface Item {
       @if (show('person')) {
         <app-section-card title="Authorized Person (Project Level)">
           @if (sameAsOrganisation()) {
-            <p class="m-0 text-[13px] text-slate-800">
+            <p class="text-[13px] text-slate-800">
               Same as organisation-level authorized person@if (otrPersonName()) {: <span class="font-semibold">{{ otrPersonName() }}</span>}
             </p>
           } @else {
@@ -63,7 +63,8 @@ interface Item {
       }
       @if (show('placements')) {
         <app-section-card title="Training & Placement Details" [flush]="true">
-          <app-table [columns]="placementColumns" [data]="placements()" emptyMessage="No training and placement details entered." />
+          <app-table [columns]="placementColumns" [data]="placements()" emptyMessage="No training and placement details entered."
+            [customTemplates]="{ proofFileName: proofTpl }" />
         </app-section-card>
       }
       @if (show('actionPlan')) {
@@ -73,12 +74,22 @@ interface Item {
       }
     }
 
+    <ng-template #proofTpl let-row>
+      @if (row.proofDocumentId) {
+        <button appButton variant="ghost" size="sm" type="button" (click)="openProof.emit(row.proofDocumentId)">
+          <app-icon name="paperclip" size="sm" /><span class="truncate max-w-[200px]">{{ row.proofFileName || 'View file' }}</span>
+        </button>
+      } @else {
+        <span class="text-slate-400">-</span>
+      }
+    </ng-template>
+
     <ng-template #grid let-items>
-      <dl class="m-0 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
+      <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
         @for (item of items; track item.label) {
           <div class="min-w-0" [class.md:col-span-2]="item.wide">
             <dt class="text-[11.5px] font-medium text-slate-500">{{ item.label }}</dt>
-            <dd class="m-0 mt-0.5 text-[13px] font-medium text-slate-900 whitespace-pre-line break-words" [class.tabular-nums]="item.numeric">{{ item.value }}</dd>
+            <dd class="mt-0.5 text-[13px] font-medium text-slate-900 whitespace-pre-line break-words" [class.tabular-nums]="item.numeric">{{ item.value }}</dd>
           </div>
         }
       </dl>
@@ -91,6 +102,8 @@ export class ProposalDetailsViewComponent {
   /** The OTR authorized person's name, shown when the project person is the same. */
   readonly otrPersonName = input('');
   readonly emptyText = input('The EOI Form has not been filled in yet.');
+  /** A placement proof was clicked (its application document id); the parent opens it with its own endpoint. */
+  readonly openProof = output<number>();
 
   protected show(section: ProposalViewSection): boolean {
     return this.sections().includes(section);
@@ -104,7 +117,8 @@ export class ProposalDetailsViewComponent {
       { label: 'Type of Business / Activity', value: plainText(o?.businessActivity) },
       { label: 'Name of Registering Authority', value: plainText(o?.registeringAuthority) },
       { label: 'Place of Registration', value: plainText(o?.placeOfRegistration) },
-      { label: 'Blacklisted by any Government Department / Agency', value: yesNo(o?.isBlacklisted) }
+      { label: 'Blacklisted by any Government Department / Agency', value: yesNo(o?.isBlacklisted) },
+      { label: 'Net Worth', value: amountText(o?.netWorth), numeric: true }
     ];
     if (o?.isBlacklisted) items.push({ label: 'Blacklisting Details', value: plainText(o.blacklistDetails), wide: true });
     return items;
@@ -141,11 +155,15 @@ export class ProposalDetailsViewComponent {
     { key: 'district', label: 'District', format: v => plainText(v) },
     { key: 'centreName', label: 'Centre Name', format: v => plainText(v) },
     { key: 'address', label: 'Address', width: 'min-w-[200px]', format: v => plainText(v) },
+    { key: 'nearestLandmark', label: 'Nearest Landmark', format: v => plainText(v) },
     { key: 'telephone', label: 'Telephone', cellClass: ProposalDetailsViewComponent.NUM, format: v => plainText(v) },
     { key: 'classrooms', label: 'Classrooms', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) },
     { key: 'practicalRooms', label: 'Practical Rooms', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) },
     { key: 'separateWashrooms', label: 'Separate Washrooms', align: 'center', format: v => yesNo(v) },
-    { key: 'labAvailable', label: 'Lab', align: 'center', format: v => yesNo(v) }
+    { key: 'labAvailable', label: 'Lab', align: 'center', format: v => yesNo(v) },
+    { key: 'residentialAddress', label: 'Residential Facility', width: 'min-w-[180px]', format: v => plainText(v) },
+    { key: 'residentialCapacityBoys', label: 'Capacity (Boys)', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) },
+    { key: 'residentialCapacityGirls', label: 'Capacity (Girls)', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) }
   ];
 
   protected readonly placementColumns: TableColumn<EoiTrainingPlacementRow>[] = [
@@ -154,18 +172,19 @@ export class ProposalDetailsViewComponent {
     { key: 'financialYear', label: 'Financial Year', cellClass: ProposalDetailsViewComponent.NUM, format: v => plainText(v) },
     { key: 'trained', label: 'Trained', align: 'right', cellClass: 'tabular-nums', format: v => countText(v) },
     { key: 'placed', label: 'Placed', align: 'right', cellClass: 'tabular-nums', format: v => countText(v) },
-    { key: 'proofCount', label: 'Placement Proofs', align: 'right', cellClass: 'tabular-nums', format: v => countText(v) }
+    { key: 'proofFileName', label: 'Supporting Proof', type: 'custom' }
   ];
 
   protected readonly actionPlanColumns: TableColumn<EoiActionPlanRow>[] = [
     { key: '$index', label: '#', align: 'center', width: 'w-10' },
     { key: 'year', label: 'Year', cellClass: ProposalDetailsViewComponent.NUM, format: v => plainText(v) },
-    { key: 'district', label: 'District', format: v => plainText(v) },
+    { key: 'district', label: 'Districts', width: 'min-w-[140px]', format: v => plainText(v) },
     { key: 'sdcCount', label: 'No. of SDCs', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) },
     { key: 'sdcLocation', label: 'SDC Location', format: v => plainText(v) },
     { key: 'sectors', label: 'Sectors', width: 'min-w-[160px]', format: v => plainText(v) },
     { key: 'courses', label: 'Courses', width: 'min-w-[180px]', format: v => plainText(v) },
     { key: 'residentialType', label: 'Residential / Non-Residential', format: v => plainText(v) },
-    { key: 'batches', label: 'Batches', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) }
+    { key: 'batches', label: 'Batches', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) },
+    { key: 'candidatesPerYear', label: 'Candidates / Year', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) }
   ];
 }

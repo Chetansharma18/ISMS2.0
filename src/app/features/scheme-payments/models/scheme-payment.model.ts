@@ -54,6 +54,7 @@ export interface RequiredPaymentDocumentRule {
 
 export type PayoutBasis = 'PER_TRAINEE_HOUR' | 'FIXED_TRANCHE' | 'OUTCOME_LINKED';
 export type AttendanceBasis = 'BIOMETRIC' | 'MANUAL_REGISTER' | 'HYBRID';
+export type BatchTimingPhase = 'ONGOING_BATCH' | 'AFTER_BATCH';
 export type MissedClaimTreatment = 'FORFEIT' | 'ALLOW_WITH_LATE_FEE' | 'CARRY_FORWARD_NEXT_INSTALLMENT';
 export type PenaltyCalculationBase = 'GROSS_INSTALLMENT' | 'ELIGIBLE_CLAIM_AMOUNT' | 'PER_DAY_DELAY';
 
@@ -78,6 +79,13 @@ export interface SchemeInstallmentRule {
   title: string;
   percentage: number;
   eligibleTrigger: string;
+  milestoneTriggers?: readonly string[];
+  milestoneThresholds?: Readonly<Record<string, number>>;
+  batchPhase?: BatchTimingPhase;
+  batchStartDate?: string;
+  batchDurationDays?: number;
+  batchCompletionPercent?: number;
+  batchEndDate?: string;
   claimDeadlineDays: number;
   thresholdPercent?: number;
   attendanceBasis?: AttendanceBasis;

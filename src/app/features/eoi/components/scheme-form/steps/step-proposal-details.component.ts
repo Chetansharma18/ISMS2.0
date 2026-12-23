@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent, DropdownComponent, FormFieldComponent, IconComponent, InputDirective, SectionCardComponent, SwitchComponent } from '../../../../../shared';
@@ -8,12 +8,20 @@ import {
   ID_PROOF_TYPES,
   MAX_RESIDENTIAL_CAPACITY,
   MAX_ROWS,
+  PROPOSAL_SECTION_KEYS,
   ProposalRowList,
   ProposalSection,
+  ProposalSectionKey,
+  ProposalSectionStatus,
   RESIDENTIAL_TYPES,
   completedFinancialYears,
+  countText,
   otrPersonDetails,
-  upcomingFinancialYears
+  residentialTotal,
+  sectionOfPath,
+  sectionStatus,
+  upcomingFinancialYears,
+  validateProposal
 } from '../proposal-details.util';
 
 const YES_NO = ['Yes', 'No'];
@@ -32,8 +40,19 @@ const YES_NO = ['Yes', 'No'];
   template: `
     @let p = state.proposal();
     <div class="space-y-5">
+      <!-- Progress over the six sections, and open / close them all -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs font-medium text-slate-600">
+          <span class="font-semibold text-slate-800 tabular-nums">{{ completeCount() }} of {{ sectionKeys.length }}</span> sections complete
+        </p>
+        <button appButton variant="ghost" size="sm" type="button" (click)="setAll(!allOpen())">
+          <app-icon [name]="allOpen() ? 'chevron-up' : 'chevron-down'" size="sm" />
+          <span>{{ allOpen() ? 'Collapse all' : 'Expand all' }}</span>
+        </button>
+      </div>
+
       <!-- 1. Organisation Details (EOI specific) -->
-      <app-section-card title="1. Organisation Details (EOI Specific)" subtitle="Name, registration, PAN, address and contact come from your Organization Registration Form.">
+      <app-section-card collapsible [open]="isOpen('organisation')" (openChange)="setOpen('organisation', $event)" [status]="statusOf('organisation')" title="1. Organisation Details (EOI Specific)" subtitle="Name, registration, PAN, address and contact come from your Organization Registration Form.">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
           <app-form-field label="Type of Business / Activity" id="pd-org-activity" [required]="true" [error]="err('organisation.businessActivity')">
             <app-dropdown
@@ -83,7 +102,7 @@ const YES_NO = ['Yes', 'No'];
       </app-section-card>
 
       <!-- 2. Authorized Person (Project Level) -->
-      <app-section-card title="2. Authorized Person (Project Level)" subtitle="The person responsible for this project.">
+      <app-section-card collapsible [open]="isOpen('projectAuthorizedPerson')" (openChange)="setOpen('projectAuthorizedPerson', $event)" [status]="statusOf('projectAuthorizedPerson')" title="2. Authorized Person (Project Level)" subtitle="The person responsible for this project.">
         <div class="flex items-center gap-3 mb-4">
           <app-switch
             color="navy"
@@ -146,7 +165,7 @@ const YES_NO = ['Yes', 'No'];
       </app-section-card>
 
       <!-- 3. Financial Details -->
-      <app-section-card title="3. Financial Details" subtitle="Turnover of the last three completed financial years, in rupees.">
+      <app-section-card collapsible [open]="isOpen('financials')" (openChange)="setOpen('financials', $event)" [status]="statusOf('financials')" title="3. Financial Details" subtitle="Turnover of the last three completed financial years, in rupees.">
         @if (err('financials'); as message) {
           <p class="mb-3 text-[12px] text-rose-600 font-medium" role="alert">{{ message }}</p>
         }
@@ -172,7 +191,7 @@ const YES_NO = ['Yes', 'No'];
       </app-section-card>
 
       <!-- 4. Training Centre Details -->
-      <app-section-card title="4. Training Centre Details" subtitle="Your existing training centres.">
+      <app-section-card collapsible [open]="isOpen('trainingCentres')" (openChange)="setOpen('trainingCentres', $event)" [status]="statusOf('trainingCentres')" title="4. Training Centre Details" subtitle="Your existing training centres.">
         <button actions appButton variant="outline" size="sm" type="button" [disabled]="p.trainingCentres.length >= maxRows" (click)="state.addProposalRow('trainingCentres')">
           <app-icon name="plus" size="sm" /><span>Add row</span>
         </button>
@@ -231,22 +250,26 @@ const YES_NO = ['Yes', 'No'];
                 <div class="md:col-span-2 lg:col-span-4 pt-1">
                   <p class="mb-2 text-[11.5px] font-semibold text-slate-600">Residential Facility (if applicable)</p>
                   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-4">
-                    <div class="md:col-span-2">
+                    <div class="md:col-span-2 lg:col-span-4">
                       <app-form-field label="Address of Residential Facility" [id]="'pd-tc-' + i + '-resaddr'" [error]="err('trainingCentres[' + i + '].residentialAddress')">
                         <textarea appInput rows="2" maxlength="500" class="w-full" [id]="'pd-tc-' + i + '-resaddr'"
                           [ngModel]="row.residentialAddress" (ngModelChange)="rowField('trainingCentres', i, 'residentialAddress', $event)"
                           [invalid]="!!err('trainingCentres[' + i + '].residentialAddress')"></textarea>
                       </app-form-field>
                     </div>
-                    <app-form-field label="Capacity (Boys)" [id]="'pd-tc-' + i + '-resboys'" [error]="err('trainingCentres[' + i + '].residentialCapacityBoys')">
+                    <app-form-field label="Residential Seats (Boys)" [id]="'pd-tc-' + i + '-resboys'" [error]="err('trainingCentres[' + i + '].residentialCapacityBoys')">
                       <input appInput size="sm" type="number" min="0" [max]="maxResidential" step="1" class="w-full tabular-nums" [id]="'pd-tc-' + i + '-resboys'"
                         [ngModel]="row.residentialCapacityBoys" (ngModelChange)="rowField('trainingCentres', i, 'residentialCapacityBoys', $event)"
                         [invalid]="!!err('trainingCentres[' + i + '].residentialCapacityBoys')" />
                     </app-form-field>
-                    <app-form-field label="Capacity (Girls)" [id]="'pd-tc-' + i + '-resgirls'" [error]="err('trainingCentres[' + i + '].residentialCapacityGirls')">
+                    <app-form-field label="Residential Seats (Girls)" [id]="'pd-tc-' + i + '-resgirls'" [error]="err('trainingCentres[' + i + '].residentialCapacityGirls')">
                       <input appInput size="sm" type="number" min="0" [max]="maxResidential" step="1" class="w-full tabular-nums" [id]="'pd-tc-' + i + '-resgirls'"
                         [ngModel]="row.residentialCapacityGirls" (ngModelChange)="rowField('trainingCentres', i, 'residentialCapacityGirls', $event)"
                         [invalid]="!!err('trainingCentres[' + i + '].residentialCapacityGirls')" />
+                    </app-form-field>
+                    <app-form-field label="Total Residential Seats" [id]="'pd-tc-' + i + '-restotal'">
+                      <input appInput size="sm" type="text" readonly tabindex="-1" class="w-full tabular-nums" [id]="'pd-tc-' + i + '-restotal'"
+                        [value]="countText(residentialTotal(row))" aria-label="Total residential seats (boys + girls)" />
                     </app-form-field>
                   </div>
                 </div>
@@ -259,7 +282,7 @@ const YES_NO = ['Yes', 'No'];
       </app-section-card>
 
       <!-- 5. Training & Placement Details -->
-      <app-section-card title="5. Training & Placement Details" subtitle="Candidates trained and placed, by sector and financial year.">
+      <app-section-card collapsible [open]="isOpen('trainingPlacements')" (openChange)="setOpen('trainingPlacements', $event)" [status]="statusOf('trainingPlacements')" title="5. Training & Placement Details" subtitle="Candidates trained and placed, by sector and financial year.">
         <button actions appButton variant="outline" size="sm" type="button" [disabled]="p.trainingPlacements.length >= maxRows" (click)="state.addProposalRow('trainingPlacements')">
           <app-icon name="plus" size="sm" /><span>Add row</span>
         </button>
@@ -325,7 +348,7 @@ const YES_NO = ['Yes', 'No'];
       </app-section-card>
 
       <!-- 6. Annual Action Plan -->
-      <app-section-card title="6. Annual Action Plan" subtitle="Skill development centres you plan to run under this EOI.">
+      <app-section-card collapsible [open]="isOpen('actionPlan')" (openChange)="setOpen('actionPlan', $event)" [status]="statusOf('actionPlan')" title="6. Annual Action Plan" subtitle="Skill development centres you plan to run under this EOI.">
         <button actions appButton variant="outline" size="sm" type="button" [disabled]="p.actionPlan.length >= maxRows" (click)="state.addProposalRow('actionPlan')">
           <app-icon name="plus" size="sm" /><span>Add row</span>
         </button>
@@ -416,12 +439,58 @@ const YES_NO = ['Yes', 'No'];
 export class StepProposalDetailsComponent {
   protected readonly state = inject(SchemeFormState);
 
+  // ---- Collapsible sections ----------------------------------------------------------------
+
+  protected readonly sectionKeys = PROPOSAL_SECTION_KEYS;
+  /** Open sections: the first one to start with; the rest are opened by the user or by an error in them. */
+  private readonly openSections = signal<ReadonlySet<ProposalSectionKey>>(new Set<ProposalSectionKey>(['organisation']));
+  /** What the complete check still misses, per field (drives "Incomplete" / "Complete"). */
+  private readonly missing = computed(() => validateProposal(this.state.proposal(), true));
+  private readonly statuses = computed(() => {
+    const shown = this.state.proposalErrors();
+    const missing = this.missing();
+    return Object.fromEntries(PROPOSAL_SECTION_KEYS.map(k => [k, sectionStatus(k, shown, missing)])) as Record<ProposalSectionKey, ProposalSectionStatus>;
+  });
+  protected readonly completeCount = computed(() => Object.values(this.statuses()).filter(s => s.tone === 'success').length);
+  protected readonly allOpen = computed(() => this.openSections().size === PROPOSAL_SECTION_KEYS.length);
+
+  constructor() {
+    // Errors shown (Save / Next, or the backend's answer): their sections open so nothing is hidden.
+    effect(() => {
+      const withErrors = Object.keys(this.state.proposalErrors()).map(sectionOfPath).filter((s): s is ProposalSectionKey => s !== null);
+      if (withErrors.length === 0) return;
+      untracked(() => this.openSections.update(open => new Set([...open, ...withErrors])));
+    });
+  }
+
+  protected isOpen(section: ProposalSectionKey): boolean {
+    return this.openSections().has(section);
+  }
+
+  protected setOpen(section: ProposalSectionKey, open: boolean): void {
+    this.openSections.update(current => {
+      const next = new Set(current);
+      if (open) next.add(section); else next.delete(section);
+      return next;
+    });
+  }
+
+  protected setAll(open: boolean): void {
+    this.openSections.set(new Set(open ? PROPOSAL_SECTION_KEYS : []));
+  }
+
+  protected statusOf(section: ProposalSectionKey): ProposalSectionStatus {
+    return this.statuses()[section];
+  }
+
   protected readonly activities: string[] = [...BUSINESS_ACTIVITIES];
   protected readonly idProofTypes: string[] = [...ID_PROOF_TYPES];
   protected readonly residentialTypes: string[] = [...RESIDENTIAL_TYPES];
   protected readonly yesNo = YES_NO;
   protected readonly maxRows = MAX_ROWS;
   protected readonly maxResidential = MAX_RESIDENTIAL_CAPACITY;
+  protected readonly countText = countText;
+  protected readonly residentialTotal = residentialTotal;
 
   /** A placement proof picked in the file dialog: checked here (type, 25 MB), then uploaded. */
   protected pickProof(index: number, event: Event): void {

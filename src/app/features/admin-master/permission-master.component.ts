@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActionModalComponent,
   ButtonComponent,
+  DetailFieldComponent,
   DropdownComponent,
   EmptyStateComponent,
   IconComponent,
@@ -13,10 +15,12 @@ import {
   PageShellComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  SubPageComponent,
   SwitchComponent,
   TableColumn,
   TableComponent
 } from '../../shared';
+import { scrollPageToTop } from '../../shared/utils/scroll.util';
 import type { MasterFilterConfig } from '../../shared/components/master-crud/master-crud.types';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
 import {
@@ -28,6 +32,7 @@ import {
   debounceTime,
   distinctUntilChanged,
   expand,
+  forkJoin,
   from,
   map,
   of,
@@ -56,6 +61,21 @@ import {
   toPageRows,
   toRolePermissionBody
 } from './role-permissions.util';
+import {
+  TableUserRow,
+  accessText,
+  bulkMenuTargets,
+  bulkStatusTargets,
+  createBody,
+  hasAllAccess,
+  offersAll,
+  searchRows,
+  tableUsers,
+  utcIso,
+  withAllAccess
+} from './permission-bulk.util';
+import { formatIstDateTime } from '../../shared/utils/field-label.util';
+import { toUserRoleListRows, type UserRoleListRow } from '../users/user-roles.util';
 
 type Access = Pick<RoleTablePermission, 'get' | 'post' | 'put' | 'delete'>;
 type AccessKey = keyof Access;
@@ -116,8 +136,11 @@ const emptyForm = (roleId = ''): PermissionForm => ({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    NgTemplateOutlet,
     ActionModalComponent,
     ButtonComponent,
+    DetailFieldComponent,
+    SubPageComponent,
     DropdownComponent,
     EmptyStateComponent,
     IconComponent,
@@ -131,25 +154,116 @@ const emptyForm = (roleId = ''): PermissionForm => ({
     MasterFilterBarComponent
   ],
   template: `
-    <app-page-shell>
-      <app-page-header
-        title="Role Permissions"
-        [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'User Management' }, { label: 'Role Permissions' }]"
+    @if (roleId()) {
+      <!-- Embedded on a role's details: only that role's permissions -->
+      <!-- No Assign button: every feature is listed, and access is given from its row -->
+      <app-section-card
+        collapsible
+        [(open)]="embeddedOpen"
+        title="Permissions"
+        subtitle="What this role may do in each feature. Every change is saved at once."
       >
-        @if (canAdd()) {
-          <button appButton size="sm" type="button" class="shrink-0" (click)="openAdd()">
-            <app-icon name="plus" size="sm" />
-            <span>Add Permission</span>
-          </button>
-        }
-      </app-page-header>
+        <ng-container *ngTemplateOutlet="body" />
+      </app-section-card>
+    } @else {
+      <app-page-shell>
+        @if (detailTable(); as t) {
+          <!-- Table details: what the table is, the roles that have it and the users who get it through them -->
+          <app-sub-page
+            [wrapped]="false"
+            [title]="t.tableLabel"
+            subtitle="Feature details"
+            backLabel="Back to Role Permissions"
+            (back)="closeTable()"
+          >
+            <div class="space-y-5">
+              <app-section-card title="Feature">
+                <div class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+                  <app-detail-field label="Feature" [value]="t.tableLabel" />
+                  <app-detail-field label="System Code" [value]="t.tableName" [tabular]="true" />
+                  <app-detail-field label="Roles with Access" [value]="detailLoading() ? '...' : '' + activeDetailRoles()" [tabular]="true" />
+                  <app-detail-field label="Users with Access" [value]="usersLoading() ? '...' : '' + detailUsers().length" [tabular]="true" />
+                  <app-detail-field label="Description" [value]="descriptionOf(t) || '-'" [span]="3" />
+                </div>
+              </app-section-card>
 
+              <app-section-card
+                collapsible
+                [(open)]="rolesOpen"
+                [title]="'Assigned to Roles (' + detailRoles().length + ')'"
+                subtitle="Every role with a permission on this feature, active or not."
+              >
+                <div class="mb-3 max-w-sm">
+                  <input
+                    appInput
+                    size="sm"
+                    type="search"
+                    class="w-full"
+                    aria-label="Search roles"
+                    placeholder="Search role, access, menu, status or given by..."
+                    [value]="roleSearch()"
+                    (input)="roleSearch.set($any($event.target).value)"
+                  />
+                </div>
+                <app-table
+                  [columns]="detailRoleColumns"
+                  [data]="shownRoles()"
+                  [loading]="detailLoading()"
+                  [pagination]="true"
+                  [pageSize]="10"
+                  itemUnit="roles"
+                  [emptyMessage]="roleSearch().trim() ? 'No role matches the search.' : 'No role has a permission on this feature.'"
+                />
+              </app-section-card>
+
+              <app-section-card
+                collapsible
+                [(open)]="usersOpen"
+                [title]="'Assigned to Users (' + detailUsers().length + ')'"
+                subtitle="Users get this feature through their roles. Only active permissions and active roles count."
+              >
+                <div class="mb-3 max-w-sm">
+                  <input
+                    appInput
+                    size="sm"
+                    type="search"
+                    class="w-full"
+                    aria-label="Search users"
+                    placeholder="Search name, SSO ID, email, mobile, role or given by..."
+                    [value]="userSearch()"
+                    (input)="userSearch.set($any($event.target).value)"
+                  />
+                </div>
+                <app-table
+                  [columns]="detailUserColumns"
+                  [data]="shownUsers()"
+                  [loading]="usersLoading()"
+                  [pagination]="true"
+                  [pageSize]="10"
+                  itemUnit="users"
+                  [emptyMessage]="userSearch().trim() ? 'No user matches the search.' : 'No user gets this feature.'"
+                />
+              </app-section-card>
+            </div>
+          </app-sub-page>
+        } @else {
+          <!-- No Add button: picking a role lists every feature, and access is given from its row -->
+          <app-page-header
+            title="Role Permissions"
+            [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'User Management' }, { label: 'Role Permissions' }]"
+          />
+          <ng-container *ngTemplateOutlet="body" />
+        }
+      </app-page-shell>
+    }
+
+    <ng-template #body>
       <!-- Filter bar: exactly the filters the backend returned in availableFilters (no search / status of its own) -->
-      @if (serverFilters().length > 0) {
+      @if (visibleFilters().length > 0) {
         <app-master-filter-bar
           [showSearch]="false"
           [showStatusFilter]="false"
-          [filters]="serverFilters()"
+          [filters]="visibleFilters()"
           [filterValues]="filterValues()"
           (filterValuesChange)="setFilters($event)"
           [totalCount]="totalCount()"
@@ -161,7 +275,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
 
       <!-- Process help (Process Description Master): what the process needs, its tables, and the next step -->
       @if (processHelp(); as help) {
-        <app-section-card [title]="help.processName" subtitle="Process help: the rows below are this process's tables">
+        <app-section-card [title]="help.processName" subtitle="Process help: the rows below are this process's features">
           @if (canAdd() && roleFilter() && help.missingTables.length > 0) {
             <button actions appButton size="sm" type="button" (click)="openAddForProcess(help)">
               <app-icon name="plus" size="sm" />
@@ -169,8 +283,25 @@ const emptyForm = (roleId = ''): PermissionForm => ({
             </button>
           }
           <div class="space-y-3 text-[13px]">
+            <!-- The long process description stays behind the "i" button -->
             @if (help.description) {
-              <p class="whitespace-pre-line text-slate-700">{{ help.description }}</p>
+              <div>
+                <button
+                  appButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [attr.aria-expanded]="processInfoOpen()"
+                  [attr.aria-label]="(processInfoOpen() ? 'Hide' : 'Show') + ' what ' + help.processName + ' needs'"
+                  (click)="processInfoOpen.set(!processInfoOpen())"
+                >
+                  <app-icon name="info-circle" size="sm" />
+                  <span>{{ processInfoOpen() ? 'Hide details' : 'What this process needs' }}</span>
+                </button>
+                @if (processInfoOpen()) {
+                  <p class="mt-2 whitespace-pre-line rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">{{ help.description }}</p>
+                }
+              </div>
             }
             <div class="flex flex-wrap items-center gap-2">
               @for (table of help.tables; track table.tableId; let i = $index) {
@@ -197,9 +328,40 @@ const emptyForm = (roleId = ''): PermissionForm => ({
         <app-empty-state
           icon="shield-check"
           title="Choose a filter"
-          description="Pick a role, a table or a status, or search, to see and change table permissions."
+          description="Pick a role, a feature or a status, or search, to see and change permissions."
         />
       } @else {
+        <!-- Select rows of this page and switch them Active / Inactive in one go -->
+        @if (canEdit() && rows().length > 0) {
+          <div class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+            @if (!selectMode()) {
+              <!-- The row checkboxes appear only after "Select" -->
+              <button appButton variant="outline" size="xs" type="button" (click)="startSelect()">
+                <app-icon name="check" size="sm" />
+                <span>Select</span>
+              </button>
+            } @else {
+              <label class="inline-flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 cursor-pointer accent-primary"
+                  [checked]="allOnPageSelected()"
+                  [disabled]="saving()"
+                  (change)="selectPage($any($event.target).checked)"
+                />
+                <span>Select all on this page</span>
+              </label>
+              <span class="font-medium text-slate-600">{{ selected().size }} selected</span>
+              @if (selected().size > 0) {
+                <button appButton size="xs" type="button" [disabled]="saving()" (click)="bulkStatus(true)">Set Active</button>
+                <button appButton variant="outline" size="xs" type="button" [disabled]="saving()" (click)="bulkStatus(false)">Set Inactive</button>
+                <button appButton variant="outline" size="xs" type="button" [disabled]="saving()" (click)="bulkMenu(true)">Show in Menu</button>
+                <button appButton variant="outline" size="xs" type="button" [disabled]="saving()" (click)="bulkMenu(false)">Hide from Menu</button>
+              }
+              <button appButton variant="ghost" size="xs" type="button" class="ml-auto" [disabled]="saving()" (click)="endSelect()">Done</button>
+            }
+          </div>
+        }
         <app-table
           [columns]="columns()"
           [data]="rows()"
@@ -211,17 +373,41 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           (pageChange)="loadPage($event)"
           itemUnit="permissions"
           [rowClass]="rowClass"
-          (rowClick)="canEdit() && openEdit($event)"
-          emptyMessage="No permissions found. Change the filters or use Add Permission."
-          [customTemplates]="{ table: tableTpl, access: accessTpl, menu: menuTpl, action: actionTpl }"
+          [trackBy]="trackRow"
+          [emptyMessage]="roleId() ? 'No features match the filters.' : 'No permissions found. Change the filters, or pick a role to see all its features.'"
+          [customTemplates]="{ select: selectTpl, table: tableTpl, access: accessTpl, menu: menuTpl, action: actionTpl }"
         />
       }
+
+      <!-- Row selection (bulk Active / Inactive) -->
+      <ng-template #selectTpl let-row>
+        <div class="flex justify-center" (click)="$event.stopPropagation()">
+          <input
+            type="checkbox"
+            class="h-4 w-4 cursor-pointer accent-primary"
+            [attr.aria-label]="'Select ' + row.tableLabel"
+            [checked]="selected().has(row.key)"
+            [disabled]="saving()"
+            (change)="toggleSelected(row, $any($event.target).checked)"
+          />
+        </div>
+      </ng-template>
 
       <!-- Table name with an "i" button that shows the table's description -->
       <ng-template #tableTpl let-row>
         <div class="min-w-[200px] max-w-[280px]">
           <div class="flex items-center gap-1">
-            <span class="font-medium text-slate-700">{{ row.tableLabel }}</span>
+            @if (roleId()) {
+              <span class="font-medium text-slate-700">{{ row.tableLabel }}</span>
+            } @else {
+              <!-- Opens the table's details: what it is, the roles that have it and the users who get it -->
+              <a
+                href=""
+                class="font-medium text-navy hover:underline"
+                [attr.aria-label]="'Details of ' + row.tableLabel"
+                (click)="$event.preventDefault(); $event.stopPropagation(); openTable(row)"
+              >{{ row.tableLabel }}</a>
+            }
             <button
               appButton
               variant="ghost"
@@ -238,7 +424,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           </div>
           @if (infoOpen() === row.key) {
             <p class="mt-0.5 whitespace-normal text-xs leading-4 text-slate-500">
-              {{ descriptionOf(row) || 'No description for this table.' }}
+              {{ descriptionOf(row) || 'No description for this feature.' }}
             </p>
           }
         </div>
@@ -246,7 +432,20 @@ const emptyForm = (roleId = ''): PermissionForm => ({
 
       <!-- Access ticks: each change is saved at once -->
       <ng-template #accessTpl let-row>
-        <div class="flex items-center gap-4 select-none py-1" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-4 select-none py-1">
+          <!-- "All": ticks every method the table has at once (unticking clears them all) -->
+          @if (offersAll(row)) {
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700" [class.cursor-pointer]="canEdit()">
+              <input
+                type="checkbox"
+                class="h-4 w-4 cursor-pointer accent-primary"
+                [checked]="hasAllAccess(row)"
+                [disabled]="!canEdit() || isRowSaving(row)"
+                (change)="toggleAllAccess(row, $event)"
+              />
+              <span>All</span>
+            </label>
+          }
           @for (opt of accessOptions; track opt.key) {
             <!-- null from the backend = the method does not exist for this table (e.g. Add / Edit on Audit Logs) -->
             @if (row[opt.key] !== null) {
@@ -255,7 +454,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
                   type="checkbox"
                   class="h-4 w-4 cursor-pointer accent-primary"
                   [checked]="row[opt.key]"
-                  [disabled]="!canEdit() || saving()"
+                  [disabled]="!canEdit() || isRowSaving(row)"
                   (change)="toggleAccess(row, opt.key, $event)"
                 />
                 <span>{{ opt.label }}</span>
@@ -271,7 +470,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           <app-switch
             [checked]="row.enableInMenu"
             [label]="row.enableInMenu ? 'Shown in menu' : 'Not in menu'"
-            [disabled]="!canEdit() || saving()"
+            [disabled]="!canEdit() || isRowSaving(row) || row.granted === false"
             (toggled)="toggleMenu(row, $event)"
           />
           @if (row.enableInMenu) {
@@ -283,7 +482,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               [attr.aria-label]="'Menu name for ' + row.tableLabel"
               [value]="row.menuCallingName ?? ''"
               [placeholder]="row.tableLabel"
-              [disabled]="!canEdit() || saving()"
+              [disabled]="!canEdit() || isRowSaving(row)"
               (change)="saveMenuName(row, $any($event.target).value)"
               (keydown.enter)="$any($event.target).blur()"
             />
@@ -311,12 +510,13 @@ const emptyForm = (roleId = ''): PermissionForm => ({
             </button>
             <div
               class="inline-flex items-center"
-              [title]="row.status ? 'Status: Active (Click to deactivate)' : 'Status: Inactive (Click to activate)'"
+              [title]="row.granted === false ? 'Not allowed (Click to give View access)' : row.status ? 'Status: Active (Click to deactivate)' : 'Status: Inactive (Click to activate)'"
+              (click)="$event.stopPropagation()"
             >
               <app-switch
-                [checked]="row.status"
-                [label]="row.status ? 'Active' : 'Inactive'"
-                [disabled]="saving()"
+                [checked]="row.granted !== false && row.status"
+                [label]="row.granted === false ? 'Not allowed' : row.status ? 'Active' : 'Inactive'"
+                [disabled]="isRowSaving(row)"
                 (toggled)="toggleStatus(row)"
               />
             </div>
@@ -328,7 +528,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       <app-action-modal
         [isOpen]="modalOpen()"
         [title]="editing() ? 'Edit Permission' : 'Add Permission'"
-        [description]="editing() ? 'Change what this role may do on the table and how it appears in the menu.' : 'Grant a role access to one or more tables.'"
+        [description]="editing() ? 'Change what this role may do in the feature and how it appears in the menu.' : 'Give a role access to one or more features.'"
         [showCloseButton]="true"
         [closeOnBackdrop]="false"
         [reverseButtons]="true"
@@ -352,7 +552,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               searchPlaceholder="Search roles..."
               emptyText="No role matches"
               [options]="roleOptions()"
-              [disabled]="!!editing()"
+              [disabled]="!!editing() || !!roleId()"
               [invalid]="submitted() && !form.roleId"
               [value]="form.roleId"
               (valueChange)="pickDialogRole($event)"
@@ -369,7 +569,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               <app-dropdown
                 inputId="perm-process"
                 class="w-full"
-                placeholder="Pick a process to fill in its tables"
+                placeholder="Pick a process to fill in its features"
                 [searchable]="true"
                 searchPlaceholder="Search processes..."
                 emptyText="No process matches"
@@ -388,7 +588,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
 
           <div>
             <div class="mb-1 flex items-center justify-between">
-              <label class="font-medium text-slate-700">{{ editing() ? 'Table' : 'Tables*' }}</label>
+              <label class="font-medium text-slate-700">{{ editing() ? 'Feature' : 'Features*' }}</label>
               @if (!editing()) {
                 <span class="text-xs text-slate-500">{{ form.tables.length }} selected</span>
               }
@@ -401,22 +601,22 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               <app-dropdown
                 multiple
                 [searchable]="true"
-                searchPlaceholder="Search tables..."
-                emptyText="No table matches"
-                placeholder="Select tables"
-                selectAllLabel="Select all tables"
+                searchPlaceholder="Search features..."
+                emptyText="No feature matches"
+                placeholder="Select features"
+                selectAllLabel="Select all features"
                 [options]="tableOptions()"
                 [(values)]="form.tables"
                 [invalid]="submitted() && form.tables.length === 0"
               />
               @if (submitted() && form.tables.length === 0) {
-                <p class="mt-1 text-xs font-medium text-rose-700">Select at least one table.</p>
+                <p class="mt-1 text-xs font-medium text-rose-700">Select at least one feature.</p>
               } @else if (alreadyGranted().length > 0) {
                 <p class="mt-1 text-xs text-amber-700">
                   Already granted to this role, will be updated: {{ alreadyGranted().join(', ') }}
                 </p>
               } @else if (form.tables.length > 0) {
-                <p class="mt-1 text-xs text-slate-500">A table the role already has is updated, not added twice.</p>
+                <p class="mt-1 text-xs text-slate-500">A feature the role already has is updated, not added twice.</p>
               }
             }
           </div>
@@ -481,10 +681,10 @@ const emptyForm = (roleId = ''): PermissionForm => ({
                     [placeholder]="menuNamePlaceholder()"
                     [(ngModel)]="form.menuCallingName"
                   />
-                  <p class="mt-1 text-xs text-slate-500">Leave empty to use the table name.</p>
+                  <p class="mt-1 text-xs text-slate-500">Leave empty to use the feature name.</p>
                 </div>
               } @else {
-                <p class="text-xs text-slate-500">Each table uses its table name. Edit a row to give it its own menu name.</p>
+                <p class="text-xs text-slate-500">Each feature uses its own name. Edit a row to give it its own menu name.</p>
               }
             }
           </div>
@@ -497,10 +697,23 @@ const emptyForm = (roleId = ''): PermissionForm => ({
           }
         </div>
       </app-action-modal>
-    </app-page-shell>
+    </ng-template>
   `
 })
-export class PermissionMasterComponent {
+export class PermissionMasterComponent implements OnInit {
+  /**
+   * Embedded on a role's details (Roles > View): shows and assigns only this role's permissions, without the page
+   * frame and without the Role filter; the dialog's role is fixed. Null: the full Role Permissions screen.
+   */
+  readonly roleId = input<string | null>(null);
+  /** Embedded on a role: the Permissions section is open (it can be collapsed). */
+  readonly embeddedOpen = signal(true);
+
+  /** The filter bar's filters: all the backend's, minus the Role filter when embedded on a role. */
+  protected readonly visibleFilters = computed(() =>
+    this.roleId() ? this.serverFilters().filter(f => f.key !== 'roleId') : this.serverFilters()
+  );
+
   private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
@@ -523,6 +736,7 @@ export class PermissionMasterComponent {
   protected readonly pageSize = LIST_PAGE_SIZE;
   readonly loading = signal(true);
   readonly saving = signal(false);
+  readonly savingRowKeys = signal<ReadonlySet<string>>(new Set());
   /** Ignores answers to requests that a newer page or filter change replaced. */
   private loadSeq = 0;
 
@@ -542,12 +756,14 @@ export class PermissionMasterComponent {
 
   /** Help of the process picked in the `processId` filter (from the list answer), or null. */
   readonly processHelp = signal<ProcessHelp | null>(null);
+  /** The process help's long description is shown ("i" button); closed by default. */
+  readonly processInfoOpen = signal(false);
 
   /** True once a filter value is chosen; before that the backend sends no rows, only the filter definitions. */
   readonly hasActiveFilter = computed(() => Object.keys(this.queryFilters(this.filterValues())).length > 0);
 
   /** The role picked in the backend's `roleId` filter, or '' when none. */
-  protected readonly roleFilter = computed(() => this.filterValues()['roleId'] ?? '');
+  protected readonly roleFilter = computed(() => this.roleId() || (this.filterValues()['roleId'] ?? ''));
 
   /** "Add missing": the Add dialog for the chosen role with the process's tables it does not have yet. */
   openAddForProcess(help: ProcessHelp): void {
@@ -660,20 +876,342 @@ export class PermissionMasterComponent {
   }
   readonly canEdit = computed(() => this.tableAccess.can('RolePermissions', 'PUT'));
 
+  private static readonly SELECT_COLUMN: TableColumn<PermissionRow> =
+    { key: 'select', label: '', type: 'custom', align: 'center', width: 'w-10 min-w-[40px]' };
+
+  // ---- Selection and bulk Active / Inactive (rows of the page shown) ----
+
+  /**
+   * Keys (`roleId/tableName`) of the selected rows; cleared whenever another page or filter is read. Keys, not ids:
+   * every feature a role has no row for has id 0.
+   */
+  readonly selected = signal<ReadonlySet<string>>(new Set());
+  readonly allOnPageSelected = computed(() => {
+    const rows = this.rows();
+    const selected = this.selected();
+    return rows.length > 0 && rows.every(r => selected.has(r.key));
+  });
+
+  toggleSelected(row: PermissionRow, on: boolean): void {
+    this.selected.update(set => {
+      const next = new Set(set);
+      if (on) next.add(row.key);
+      else next.delete(row.key);
+      return next;
+    });
+  }
+
+  selectPage(on: boolean): void {
+    this.selected.set(on ? new Set(this.rows().map(r => r.key)) : new Set());
+  }
+
+  /** POST /api/roles/permissions: gives the role a feature it has no row for yet, with the wanted access. */
+  private create$(row: PermissionRow, values: Pick<PermissionRow, 'get' | 'post' | 'put'> & { enableInMenu?: boolean }): Observable<unknown> {
+    return this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.ADD, { body: createBody(row, values) });
+  }
+
+  clearSelection(): void {
+    this.selected.set(new Set());
+  }
+
+  /** "Select" was pressed: the row checkboxes and bulk actions show until "Done". */
+  readonly selectMode = signal(false);
+
+  startSelect(): void {
+    this.selectMode.set(true);
+  }
+
+  endSelect(): void {
+    this.selectMode.set(false);
+    this.clearSelection();
+  }
+
+  /**
+   * Shows (or hides) the selected rows in the menu: PUT {id} with the row's values and the new menu switch. Rows
+   * already in that state and features without access are skipped.
+   */
+  bulkMenu(inMenu: boolean): void {
+    const targets = bulkMenuTargets(this.rows(), this.selected(), inMenu);
+    const label = inMenu ? 'shown in the menu' : 'hidden from the menu';
+    if (targets.length === 0) {
+      this.notifications.info(`The selected features are already ${label}, or have no access yet.`);
+      return;
+    }
+    if (inMenu && targets.some(r => !r.get)) this.notifications.warning('A menu link needs View access to open the screen.');
+    this.runBulk(
+      targets,
+      row => this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, { id: row.id, body: toRolePermissionBody({ ...row, enableInMenu: inMenu }) }),
+      label
+    );
+  }
+
+  /** Saves the rows one after another (a failed one does not stop the rest), then shows the saved rows and a summary. */
+  private runBulk(targets: PermissionRow[], call: (row: PermissionRow) => Observable<unknown>, doneLabel: string): void {
+    this.saving.set(true);
+    from(targets)
+      .pipe(
+        concatMap(row =>
+          call(row).pipe(
+            map(res => ({ ok: true as const, res })),
+            // The HTTP layer shows the error; the next row is still saved.
+            catchError(() => of({ ok: false as const, res: null }))
+          )
+        ),
+        toArray(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(results => {
+        const saved = results.filter(r => r.ok);
+        for (const r of saved) this.applySaved(r.res);
+        this.saving.set(false);
+        if (saved.length > 0) this.syncOwnPermissions();
+        const failed = results.length - saved.length;
+        if (failed === 0) {
+          this.clearSelection();
+          this.notifications.success(`${saved.length} permission${saved.length === 1 ? '' : 's'} ${doneLabel}.`);
+        } else {
+          this.notifications.warning(`${saved.length} ${doneLabel}, ${failed} could not be changed.`);
+        }
+      });
+  }
+
+  /** Switches the selected rows Active (or Inactive): PATCH {id}/status per row that is not in that state yet. */
+  bulkStatus(active: boolean): void {
+    const targets = bulkStatusTargets(this.rows(), this.selected(), active);
+    const label = active ? 'Active' : 'Inactive';
+    if (targets.length === 0) {
+      this.notifications.info(`The selected permissions are already ${label.toLowerCase()}.`);
+      return;
+    }
+    this.saving.set(true);
+    from(targets)
+      .pipe(
+        concatMap(row =>
+          // A feature without a row is given View access; a saved row only changes its Active switch.
+          (row.granted === false
+            ? this.create$(row, { get: true, post: false, put: false })
+            : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, { id: row.id, body: { status: active } })
+          ).pipe(
+            map(res => ({ ok: true as const, res })),
+            // The HTTP layer shows the error; the next row is still saved.
+            catchError(() => of({ ok: false as const, res: null }))
+          )
+        ),
+        toArray(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(results => {
+        const saved = results.filter(r => r.ok);
+        for (const r of saved) this.applySaved(r.res);
+        this.saving.set(false);
+        if (saved.length > 0) this.syncOwnPermissions();
+        const failed = results.length - saved.length;
+        if (failed === 0) {
+          this.clearSelection();
+          this.notifications.success(`${saved.length} permission${saved.length === 1 ? '' : 's'} set ${label}.`);
+        } else {
+          this.notifications.warning(`${saved.length} set ${label}, ${failed} could not be changed.`);
+        }
+      });
+  }
+
+  // ---- Table details (click a table name) ----
+
+  /** The table whose details are shown, or null (the list). */
+  readonly detailTable = signal<PermissionRow | null>(null);
+  readonly detailRoles = signal<DetailRoleRow[]>([]);
+  readonly detailUsers = signal<DetailUserRow[]>([]);
+  readonly detailLoading = signal(false);
+  readonly usersLoading = signal(false);
+  /** Roles whose permission on the table is switched on. */
+  readonly activeDetailRoles = signal(0);
+  /** The two tables of the feature details: open or closed, and their search text. */
+  readonly rolesOpen = signal(true);
+  readonly usersOpen = signal(true);
+  readonly roleSearch = signal('');
+  readonly userSearch = signal('');
+  readonly shownRoles = computed(() =>
+    searchRows(this.detailRoles(), ['roleName', 'access', 'menu', 'status', 'givenOn', 'givenBy', 'changedOn', 'changedBy'], this.roleSearch())
+  );
+  readonly shownUsers = computed(() =>
+    searchRows(this.detailUsers(), ['name', 'ssoId', 'email', 'mobile', 'viaRoles', 'accessSinceText', 'accessGivenBy'], this.userSearch())
+  );
+  private detailSeq = 0;
+
+  protected readonly detailRoleColumns: TableColumn<DetailRoleRow>[] = [
+    { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
+    { key: 'roleName', label: 'Role' },
+    { key: 'access', label: 'Access' },
+    { key: 'menu', label: 'Menu' },
+    { key: 'status', label: 'Status' },
+    { key: 'givenOn', label: 'Access Given On', cellClass: 'tabular-nums' },
+    { key: 'givenBy', label: 'Given By' },
+    { key: 'changedOn', label: 'Last Changed', cellClass: 'tabular-nums' },
+    { key: 'changedBy', label: 'Changed By' }
+  ];
+
+  protected readonly detailUserColumns: TableColumn<DetailUserRow>[] = [
+    { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
+    { key: 'name', label: 'Name' },
+    { key: 'ssoId', label: 'SSO ID' },
+    { key: 'email', label: 'Email' },
+    { key: 'mobile', label: 'Mobile' },
+    { key: 'viaRoles', label: 'Through Roles' },
+    { key: 'accessSinceText', label: 'Access Given On', cellClass: 'tabular-nums' },
+    { key: 'accessGivenBy', label: 'Given By' }
+  ];
+
+  /**
+   * Opens a table's details: every role with a permission on it (GET /roles/permissions?tableName=), then the users of
+   * the roles whose permission is on (GET /roles/users?roleId=), each user once.
+   */
+  openTable(row: PermissionRow): void {
+    const seq = ++this.detailSeq;
+    this.detailTable.set(row);
+    this.detailRoles.set([]);
+    this.detailUsers.set([]);
+    this.roleSearch.set('');
+    this.userSearch.set('');
+    this.rolesOpen.set(true);
+    this.usersOpen.set(true);
+    this.activeDetailRoles.set(0);
+    this.detailLoading.set(true);
+    this.usersLoading.set(true);
+    scrollPageToTop();
+    this.readTableRows(row.tableName)
+      .pipe(
+        switchMap(grants => {
+          if (seq !== this.detailSeq) return EMPTY;
+          this.detailRoles.set(
+            grants.map((g, i) => ({
+              sNo: i + 1,
+              roleName: g.roleName || `Role ${g.roleId}`,
+              access: accessText(g),
+              menu: g.enableInMenu ? g.menuCallingName || g.tableLabel : 'Not in menu',
+              status: g.status ? 'Active' : 'Inactive',
+              givenOn: g.givenAt ? formatIstDateTime(g.givenAt) : '-',
+              givenBy: g.givenBy || '-',
+              changedOn: g.changedAt ? formatIstDateTime(g.changedAt) : '-',
+              changedBy: g.changedBy || '-'
+            }))
+          );
+          const active = grants.filter(g => g.status);
+          this.activeDetailRoles.set(active.length);
+          this.detailLoading.set(false);
+          if (active.length === 0) return of([] as DetailUserRow[]);
+          return forkJoin(active.map(g => this.readRoleUsers(g.roleId).pipe(map(users => [g.roleId, users] as const)))).pipe(
+            map(pairs =>
+              tableUsers(
+                active.map(g => ({ roleId: g.roleId, roleName: g.roleName || `Role ${g.roleId}`, grantedAt: g.givenAt, grantedBy: g.givenBy })),
+                new Map(pairs)
+              ).map(u => ({
+                ...u,
+                accessSinceText: u.accessSince ? formatIstDateTime(u.accessSince) : '-',
+                accessGivenBy: u.accessGivenBy || '-'
+              }))
+            )
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: users => {
+          if (seq !== this.detailSeq) return;
+          this.detailUsers.set(users);
+          this.usersLoading.set(false);
+        },
+        error: () => {
+          if (seq !== this.detailSeq) return;
+          this.detailLoading.set(false);
+          this.usersLoading.set(false);
+        }
+      });
+  }
+
+  closeTable(): void {
+    this.detailSeq++;
+    this.detailTable.set(null);
+  }
+
+  /**
+   * Every role's row on one feature, with when the role was given it (`createdAt`) and when it last changed
+   * (`updatedAt`): GET /api/roles/permissions?tableName=&page=n&pageSize=100, page after page.
+   */
+  private readTableRows(tableName: string): Observable<DetailGrant[]> {
+    const page = (n: number) =>
+      this.http
+        .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.LIST, {
+          params: { tableName, page: n, pageSize: ROLE_ROWS_PAGE_SIZE },
+          flags: { skipCache: true }
+        })
+        .pipe(map(res => ({ n, ...pagedItems(res) })));
+    return page(1).pipe(
+      expand(p => (p.n < p.totalPages && p.n < MAX_ROLE_ROW_PAGES ? page(p.n + 1) : EMPTY)),
+      reduce((all, p) => [...all, ...p.items], [] as unknown[]),
+      map(items =>
+        items
+          .map(item => {
+            const [row] = toPageRows([item], i => toRoleTablePermission(i));
+            const raw = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+            const who = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+            return row
+              ? {
+                ...row,
+                givenAt: utcIso(raw['createdAt']),
+                changedAt: utcIso(raw['updatedAt']),
+                givenBy: who(raw['givenBy']),
+                changedBy: who(raw['changedBy'])
+              }
+              : null;
+          })
+          .filter((r): r is DetailGrant => !!r)
+          .filter(r => r.tableName.toLowerCase() === tableName.toLowerCase())
+          .sort((a, b) => a.roleName.localeCompare(b.roleName))
+      )
+    );
+  }
+
+  /** Every user holding a role: GET /api/roles/users?roleId=&page=n&pageSize=100, page after page. */
+  private readRoleUsers(roleId: number): Observable<UserRoleListRow[]> {
+    const page = (n: number) =>
+      this.http
+        .call<unknown>(API_ENDPOINTS.USER_ROLE_ASSIGNMENTS.LIST, {
+          params: { roleId, page: n, pageSize: ROLE_ROWS_PAGE_SIZE },
+          flags: { skipCache: true }
+        })
+        .pipe(map(res => ({ n, ...pagedItems(res) })));
+    return page(1).pipe(
+      expand(p => (p.n < p.totalPages && p.n < MAX_ROLE_ROW_PAGES ? page(p.n + 1) : EMPTY)),
+      reduce((all, p) => [...all, ...p.items], [] as unknown[]),
+      map(items => toUserRoleListRows(items)),
+      // A failed read leaves this role's users out instead of failing the whole list (the HTTP layer shows the error).
+      catchError(() => of([] as UserRoleListRow[]))
+    );
+  }
+
   private static readonly ROLE_COLUMN: TableColumn<PermissionRow> =
     { key: 'roleName', label: 'Role', cellClass: 'min-w-[140px] font-medium text-slate-700' };
 
   /** The table's columns. The Role column is left out while a role is picked in the filter: every row is that role. */
   readonly columns = computed<TableColumn<PermissionRow>[]>(() => [
+    ...(this.canEdit() && this.selectMode() ? [PermissionMasterComponent.SELECT_COLUMN] : []),
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
     ...(this.roleFilter() ? [] : [PermissionMasterComponent.ROLE_COLUMN]),
-    { key: 'table', label: 'Table', type: 'custom' },
+    { key: 'table', label: 'Feature', type: 'custom' },
     { key: 'access', label: 'Access', type: 'custom', cellClass: 'min-w-[260px]' },
     { key: 'menu', label: 'Menu', type: 'custom', cellClass: 'min-w-[240px]' },
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[160px]' }
   ]);
 
-  protected readonly rowClass = (row: PermissionRow): string => (row.status ? 'bg-white' : 'opacity-60 !bg-slate-100/70');
+  /** Rows are tracked by `roleId/tableName`: every feature a role has no row for has id 0. */
+  protected readonly trackRow = (row: PermissionRow): string => row.key;
+  protected readonly rowClass = (row: PermissionRow): string =>
+    row.granted === false ? '!bg-slate-50/70' : row.status ? 'bg-white' : 'opacity-60 !bg-slate-100/70';
+
+  // Embedded on a role: read again once the `roleId` input is known (the constructor's read is then ignored).
+  ngOnInit(): void {
+    if (this.roleId()) this.loadPage(1);
+  }
 
   constructor() {
     this.loadPage(1);
@@ -818,17 +1356,20 @@ export class PermissionMasterComponent {
       });
   }
 
+  protected readonly offersAll = offersAll;
+  protected readonly hasAllAccess = hasAllAccess;
+
+  /** The row's "All" tick: View, Add and Edit together, saved at once (unticking clears them all). */
+  toggleAllAccess(row: PermissionRow, event: Event): void {
+    const next = withAllAccess(row, (event.target as HTMLInputElement).checked);
+    if (next.get === row.get && next.post === row.post && next.put === row.put) return;
+    this.update(row, next);
+  }
+
   toggleAccess(row: PermissionRow, key: AccessKey, event: Event): void {
     if (!this.canEdit() || this.saving()) return;
     const checked = (event.target as HTMLInputElement).checked;
-    if (row[key] === checked) return;
-    const next = { ...row, [key]: checked };
-    if (!next.get && !next.post && !next.put) {
-      (event.target as HTMLInputElement).checked = true;
-      this.notifications.warning('A permission needs at least one access right. Switch it off with Active instead.');
-      return;
-    }
-    this.update(row, next);
+    this.update(row, { ...row, [key]: checked });
   }
 
   protected descriptionOf(row: PermissionRow): string {
@@ -859,46 +1400,80 @@ export class PermissionMasterComponent {
     this.update(row, { ...row, menuCallingName: cleaned.name });
   }
 
-  /** PATCH /api/roles/permissions/{id}/status. */
+  /** PATCH /api/roles/permissions/{id}/status. A feature without a row is given View access (POST) instead. */
   toggleStatus(row: PermissionRow): void {
-    this.saving.set(true);
-    this.http
-      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, { id: row.id, body: { status: !row.status } })
+    if (this.isRowSaving(row)) return;
+    this.setRowSaving(row, true);
+    const call$ = row.granted === false
+      ? this.create$(row, { get: true, post: false, put: false })
+      : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, {
+        id: row.id,
+        body: { status: !row.status },
+        flags: { skipLoading: true }
+      });
+    call$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: res => this.afterSave(res),
+        next: res => this.afterRowSave(row, res),
         error: () => this.afterFailedSave(row)
       });
   }
 
   // ---- internals ----
 
-  /** PUT /api/roles/permissions/{id} with the row's new values. */
+  /**
+   * A row being saved: its own controls are locked (other rows stay usable), and every row while a bulk change runs.
+   * By key, not id: every feature a role has no row for has id 0.
+   */
+  protected isRowSaving(row: PermissionRow): boolean {
+    return this.saving() || this.savingRowKeys().has(row.key);
+  }
+  private setRowSaving(row: PermissionRow, busy: boolean): void {
+    this.savingRowKeys.update(prev => {
+      const next = new Set(prev);
+      if (busy) next.add(row.key);
+      else next.delete(row.key);
+      return next;
+    });
+  }
+  /**
+   * PUT /api/roles/permissions/{id} with the row's new values. A feature the role has no row for is created (POST)
+   * with them instead, active.
+   */
   private update(row: PermissionRow, next: PermissionRow): void {
-    this.saving.set(true);
-    this.http
-      .call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, { id: row.id, body: toRolePermissionBody(next) })
+    if (this.isRowSaving(row)) return;
+    this.setRowSaving(row, true);
+    const call$ = row.granted === false
+      ? this.create$(row, next)
+      : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, {
+        id: row.id,
+        body: toRolePermissionBody(next),
+        flags: { skipLoading: true }
+      });
+    call$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: res => this.afterSave(res),
+        next: res => this.afterRowSave(row, res),
         error: () => this.afterFailedSave(row)
       });
   }
 
-  /** A PUT / PATCH answered: show the saved row from the answer, and refresh the user's own menu and buttons. */
-  private afterSave(response: unknown): void {
-    this.saving.set(false);
+  /** A row's PUT / PATCH / POST answered: show the saved row from the answer, and refresh the user's own menu and buttons. */
+  private afterRowSave(row: PermissionRow, response: unknown): void {
+    this.setRowSaving(row, false);
     this.applySaved(response);
     this.syncOwnPermissions();
   }
+
 
   /**
    * A save failed (the HTTP layer shows the error): redraw the row with its stored values, so a checkbox or switch
    * the user flipped goes back to what is saved.
    */
   private afterFailedSave(row: PermissionRow): void {
-    this.saving.set(false);
-    this.rows.update(list => list.map(r => (r.id === row.id ? { ...row } : r)));
+    this.setRowSaving(row, false);
+    // By key: every feature without a row has id 0.
+    this.rows.update(list => list.map(r => (r.key === row.key ? { ...row } : r)));
   }
 
   /**
@@ -910,7 +1485,8 @@ export class PermissionMasterComponent {
     const [saved] = toPageRows([response], item => toRoleTablePermission(item));
     if (!saved || !saved.id) return;
     const list = this.rows();
-    const at = list.findIndex(r => r.id === saved.id);
+    // A feature that had no row (listed for a role, id 0) is replaced in place by its new row.
+    const at = list.findIndex(r => r.id === saved.id || (r.granted === false && r.key.toLowerCase() === saved.key.toLowerCase()));
     if (at >= 0) {
       const current = list[at];
       // The answer may leave out the role name; keep the one shown.
@@ -942,16 +1518,19 @@ export class PermissionMasterComponent {
       missingTables,
       nextStep: missingTables.length > 0
         ? `Add a permission for: ${missingTables.join(', ')}. Then tick the rights the description asks for.`
-        : 'Every table of this process is granted. Check the View / Add / Edit ticks against the description.'
+        : 'Every feature of this process is granted. Check the View / Add / Edit ticks against the description.'
     });
   }
 
   /** The filter values to send: the non-empty ones of the filters the backend offers (`{}` before they are known). */
   private queryFilters(values: Record<string, string>): Record<string, string> {
     const known = new Set(this.serverFilters().map(f => f.key));
-    return Object.fromEntries(
+    const picked = Object.fromEntries(
       Object.entries(values).filter(([key, value]) => known.has(key) && value !== '' && value != null)
     );
+    // Embedded on a role: always that role's rows, from the first request on.
+    const roleId = this.roleId();
+    return roleId ? { ...picked, roleId } : picked;
   }
 
   /**
@@ -960,6 +1539,8 @@ export class PermissionMasterComponent {
    */
   loadPage(page: number): void {
     const seq = ++this.loadSeq;
+    // A selection belongs to the page it was made on.
+    this.selected.set(new Set());
     const askFilters = this.serverFilters().length === 0;
     this.loading.set(true);
     this.http
@@ -980,8 +1561,11 @@ export class PermissionMasterComponent {
             // Every dropdown the backend sends is searchable (role and table lists are long).
             const filters = (toModuleFilters(res) ?? []).map(f =>
               f.key === 'search'
-                ? { ...f, placeholder: 'Search by table, menu or role name...' }
-                : f.type === 'select' ? { ...f, searchable: true } : f
+                ? { ...f, placeholder: 'Search by feature, menu or role name...' }
+                : f.key === 'tableName'
+                  // The backend calls it "Table"; the screen says "Feature".
+                  ? { ...f, label: 'Feature', placeholder: 'All Features', searchable: true }
+                  : f.type === 'select' ? { ...f, searchable: true } : f
             );
             this.serverFilters.set(filters);
             this.roleChoices.set(filterChoices(res, 'roleId'));
@@ -1014,7 +1598,8 @@ export class PermissionMasterComponent {
     return page(1).pipe(
       expand(p => (p.n < p.totalPages && p.n < MAX_ROLE_ROW_PAGES ? page(p.n + 1) : EMPTY)),
       reduce((all, p) => [...all, ...p.items], [] as unknown[]),
-      map(items => toGrantRows(items, item => toRoleTablePermission(item, Number(roleId))))
+      // The role's list also names every feature it has no row for (granted false): those are not rows to update.
+      map(items => toGrantRows(items, item => toRoleTablePermission(item, Number(roleId))).filter(r => r.granted !== false))
     );
   }
 
@@ -1026,6 +1611,26 @@ export class PermissionMasterComponent {
     this.tableAccess.refresh();
   }
 }
+
+/** A role on a feature's details: its access, menu, status and when it was given / last changed (IST text). */
+interface DetailRoleRow {
+  sNo: number;
+  roleName: string;
+  access: string;
+  menu: string;
+  status: string;
+  givenOn: string;
+  /** SSO ID of who gave the role the feature ("System" when seeded). */
+  givenBy: string;
+  changedOn: string;
+  changedBy: string;
+}
+
+/** A role's permission on a feature, with when and by whom it was given and last changed. */
+type DetailGrant = PermissionRow & { givenAt: string | null; changedAt: string | null; givenBy: string | null; changedBy: string | null };
+
+/** A user on a feature's details, with when they got the feature (IST text). */
+type DetailUserRow = TableUserRow & { accessSinceText: string };
 
 /** Rows per page of the list. */
 const LIST_PAGE_SIZE = 10;

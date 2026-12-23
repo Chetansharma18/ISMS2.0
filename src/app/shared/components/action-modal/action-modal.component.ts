@@ -109,6 +109,28 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                       {{ cancelLabel }}
                     </button>
                   }
+                  @if (extraLabel) {
+                    <span
+                      class="inline-flex w-full sm:flex-1"
+                      [class.cursor-not-allowed]="disablePrimary || primaryLoading || extraLoading"
+                      [attr.title]="disablePrimary && !primaryLoading && primaryTitle ? primaryTitle : null"
+                    >
+                      <button
+                        type="button"
+                        (click)="extraAction.emit()"
+                        [disabled]="disablePrimary || primaryLoading || extraLoading"
+                        [attr.aria-busy]="extraLoading ? 'true' : null"
+                        class="w-full py-2.5 px-4 rounded-lg border border-[#7C0E44] text-[#7C0E44] text-sm font-semibold hover:bg-[#F8EDF1] transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
+                      >
+                        @if (extraLoading) {
+                          <span class="app-loader app-loader--inline" aria-hidden="true">
+                            <span class="minimal-orbit"></span>
+                          </span>
+                        }
+                        {{ extraLabel }}
+                      </button>
+                    </span>
+                  }
                   @if (primaryLabel) {
                     <span
                       class="inline-flex w-full"
@@ -175,6 +197,12 @@ export class ActionModalComponent implements OnChanges, OnDestroy {
   @Input() primaryTitle = '';
   /** The primary action is running (e.g. saving): the button shows a loader and cannot be pressed again. */
   @Input() primaryLoading = false;
+  /**
+   * A second action next to the primary one (e.g. "Save & Assign"), outlined. Disabled together with the primary
+   * button; shows the loader while `extraLoading`. Empty: no button.
+   */
+  @Input() extraLabel = '';
+  @Input() extraLoading = false;
   @Input() reverseButtons = false;
   /** When true, forces the modal body to scroll internally instead of natural height with overlay dropdowns */
   @Input() scrollable = false;
@@ -226,6 +254,8 @@ export class ActionModalComponent implements OnChanges, OnDestroy {
   }
 
   @Output() primaryAction = new EventEmitter<void>();
+  /** The optional button next to the primary one (`extraLabel`, e.g. "Save & Assign"). */
+  @Output() extraAction = new EventEmitter<void>();
   @Output() secondaryAction = new EventEmitter<void>();
   @Output() close = new EventEmitter<void>();
 

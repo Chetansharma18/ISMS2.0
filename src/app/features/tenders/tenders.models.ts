@@ -20,6 +20,8 @@ export interface SchemeTender {
   category?: string;
   code?: string;
   status?: 'Open' | 'Closed' | 'Draft' | 'Scheduled' | 'Cancelled';
+  /** The signed-in applicant's own application to this EOI ("Draft", "Submitted", ...); null when they have none. */
+  myApplicationStatus?: string | null;
   rfpDocSize?: string;
   sopDocSize?: string;
   preBidDate?: string;

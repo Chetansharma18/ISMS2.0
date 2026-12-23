@@ -29,7 +29,7 @@ export interface StatusFilterOption {
   imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, DropdownComponent, FilterTabsComponent],
   template: `
     <div
-      class="mb-4 bg-white px-4 py-3.5 rounded-[10px] border border-[#E2E8F0] shadow-2xs text-xs font-sans relative z-20 space-y-3"
+      class="mb-4 bg-white px-4 py-3.5 rounded-[10px] border border-[#EADCE2] shadow-2xs text-xs font-sans relative z-20 space-y-3"
     >
       @if (tabs().length > 0) {
         <app-filter-tabs
@@ -43,22 +43,37 @@ export interface StatusFilterOption {
 
       @if (showSearch() || showStatusFilter() || filters().length > 0) {
         <div class="flex flex-wrap items-end gap-3 w-full">
+          <!-- Search by: which field the search box looks in (All fields by default) -->
+          @if (showSearch() && searchFieldOptions().length > 0) {
+            <div class="flex flex-col gap-1 w-full sm:flex-[1_1_170px] sm:max-w-[200px]">
+              <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">Search by</label>
+              <app-dropdown
+                class="w-full"
+                [size]="inputSize()"
+                ariaLabel="Field to search in"
+                [options]="searchByOptions()"
+                [value]="searchField()"
+                (valueChange)="onSearchFieldChange($event)"
+              />
+            </div>
+          }
+
           <!-- Search Input with Search Icon & Clear Button -->
           @if (showSearch()) {
             <div
               class="flex flex-col gap-1 w-full min-w-0"
-              [ngClass]="hasOtherFilters() ? 'sm:flex-1 sm:min-w-[220px]' : 'flex-1'"
+              [ngClass]="hasOtherFilters() ? 'sm:flex-[2_1_280px]' : 'flex-1'"
             >
-              <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">Search</label>
+              <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">Search</label>
               <div class="relative w-full">
-                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#89818A]">
                   <app-icon name="search" size="sm" />
                 </span>
                 <input
                   appInput
                   [size]="inputSize()"
                   type="text"
-                  [placeholder]="searchPlaceholder()"
+                  [placeholder]="searchFieldPlaceholder()"
                   [ngModel]="resolvedSearchQuery()"
                   (ngModelChange)="onSearchChange($event)"
                   class="w-full pl-9 pr-8 text-[13px] font-normal"
@@ -84,8 +99,8 @@ export interface StatusFilterOption {
 
           <!-- Status Filter Dropdown (Unified Design) -->
           @if (showStatusFilter()) {
-            <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[165px]">
-              <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">Status</label>
+            <div class="flex flex-col gap-1 w-full sm:flex-[1_1_160px] sm:max-w-[220px]">
+              <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">Status</label>
               <app-dropdown
                 class="w-full"
                 [size]="inputSize()"
@@ -100,8 +115,8 @@ export interface StatusFilterOption {
           <!-- Dynamic Master Filters (e.g. Sector, Scheme, Category, Role dropdowns & Date filters) -->
           @for (filter of filters(); track filter.key) {
             @if (filter.type === 'date') {
-              <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[148px]">
-                <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
+              <div class="flex flex-col gap-1 w-full sm:flex-[1_1_155px] sm:max-w-[200px]">
+                <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">{{ filter.label }}</label>
                 <input
                   appInput
                   [size]="inputSize()"
@@ -114,10 +129,10 @@ export interface StatusFilterOption {
                 />
               </div>
             } @else if (filter.type === 'text') {
-              <div class="flex flex-col gap-1 shrink-0 w-full sm:w-auto sm:min-w-[200px] sm:max-w-[260px]">
-                <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
+              <div class="flex flex-col gap-1 w-full sm:flex-[1_1_190px] sm:max-w-[260px]">
+                <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">{{ filter.label }}</label>
                 <div class="relative w-full">
-                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#89818A]">
                     <app-icon name="search" size="sm" />
                   </span>
                   <input
@@ -133,8 +148,8 @@ export interface StatusFilterOption {
                 </div>
               </div>
             } @else {
-              <div class="flex flex-col gap-1 shrink-0 w-full sm:w-auto sm:min-w-[175px] sm:max-w-[240px]">
-                <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
+              <div class="flex flex-col gap-1 w-full sm:flex-[1_1_175px] sm:max-w-[240px]">
+                <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">{{ filter.label }}</label>
                 <app-dropdown
                   class="w-full"
                   [size]="inputSize()"
@@ -179,6 +194,10 @@ export class MasterFilterBarComponent {
   readonly showSearch = input<boolean>(true);
   readonly searchQuery = model<string>('');
   readonly searchPlaceholder = input<string>('Search records...');
+  /** Fields the search box can be limited to ("Search by"). Empty: no Search by dropdown. */
+  readonly searchFieldOptions = input<readonly { value: string; label: string }[]>([]);
+  /** The chosen field; '' = all fields. */
+  readonly searchField = model<string>('');
 
   readonly status = model<string>('ALL');
   readonly showStatusFilter = input<boolean>(true);
@@ -204,6 +223,17 @@ export class MasterFilterBarComponent {
   readonly resolvedStatus = computed(() => this.state()?.status() ?? this.status());
   readonly resolvedTab = computed(() => this.state()?.tab() ?? this.tab());
   readonly resolvedFilterValues = computed(() => this.state()?.filterValues() ?? this.filterValues());
+
+  protected readonly searchByOptions = computed<DropdownOption[]>(() => [
+    { value: '', label: 'All fields' },
+    ...this.searchFieldOptions().map(o => ({ value: o.value, label: o.label }))
+  ]);
+
+  /** "Search Doc Name..." while a field is chosen, else the screen's own placeholder. */
+  protected readonly searchFieldPlaceholder = computed(() => {
+    const field = this.searchFieldOptions().find(o => o.value === this.searchField());
+    return field ? `Search ${field.label}...` : this.searchPlaceholder();
+  });
 
   readonly hasOtherFilters = computed<boolean>(() => {
     return this.showStatusFilter() || (this.filters() && this.filters().length > 0);
@@ -232,6 +262,7 @@ export class MasterFilterBarComponent {
     const st = this.state();
     if (st) return st.isActive();
     if (this.resolvedSearchQuery().trim()) return true;
+    if (this.searchField()) return true;
     if (this.showStatusFilter() && this.resolvedStatus() !== 'ALL') return true;
     const fv = this.resolvedFilterValues();
     return Object.values(fv).some(v => !!v);
@@ -260,6 +291,11 @@ export class MasterFilterBarComponent {
     this.emitChange();
   }
 
+  onSearchFieldChange(val: string): void {
+    this.searchField.set(val ?? '');
+    this.emitChange();
+  }
+
   onStatusChange(val: string): void {
     this.status.set(val);
     this.state()?.setStatus(val);
@@ -280,6 +316,7 @@ export class MasterFilterBarComponent {
 
   onReset(): void {
     this.searchQuery.set('');
+    this.searchField.set('');
     this.status.set('ALL');
     this.tab.set('all');
     this.filterValues.set({});

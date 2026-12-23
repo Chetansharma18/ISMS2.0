@@ -8,7 +8,7 @@ import type {
   EoiTrainingCentreRow,
   EoiTrainingPlacementRow
 } from '../scheme-form/eoi-apply.model';
-import { amountText, countText, plainText, yesNo } from '../scheme-form/proposal-details.util';
+import { amountText, countText, plainText, residentialTotal, yesNo } from '../scheme-form/proposal-details.util';
 
 export type ProposalViewSection = 'organisation' | 'person' | 'financials' | 'centres' | 'placements' | 'actionPlan';
 
@@ -162,8 +162,9 @@ export class ProposalDetailsViewComponent {
     { key: 'separateWashrooms', label: 'Separate Washrooms', align: 'center', format: v => yesNo(v) },
     { key: 'labAvailable', label: 'Lab', align: 'center', format: v => yesNo(v) },
     { key: 'residentialAddress', label: 'Residential Facility', width: 'min-w-[180px]', format: v => plainText(v) },
-    { key: 'residentialCapacityBoys', label: 'Capacity (Boys)', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) },
-    { key: 'residentialCapacityGirls', label: 'Capacity (Girls)', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) }
+    { key: 'residentialCapacityBoys', label: 'Residential Seats (Boys)', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) },
+    { key: 'residentialCapacityGirls', label: 'Residential Seats (Girls)', align: 'center', cellClass: 'tabular-nums', format: v => countText(v) },
+    { key: 'residentialTotal', label: 'Total Residential Seats', align: 'center', cellClass: 'tabular-nums', format: (_v, row) => countText(residentialTotal(row)) }
   ];
 
   protected readonly placementColumns: TableColumn<EoiTrainingPlacementRow>[] = [

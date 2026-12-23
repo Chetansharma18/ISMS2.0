@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Blacklist Fee Refunds screen at /admin/blacklist-refunds on GET /api/eoi/blacklist-refunds (PaymentRefunds permission, mapped to this route in FEAT-001): one row per application of a blacklisted organisation with its processing fee and EMD, a Refund action per fee (remarks 5-250 characters, confirmed in an app-action-modal) shown only when the backend's `canRefund` is true, a Refresh status action when a refund is in progress, and the backend `blockedReason` shown otherwise. Depends on FEAT-001 (API_ENDPOINTS.EOI_BLACKLIST_REFUNDS, feeStateBadge in features/blacklist/blacklist.util.ts, blacklistErrorMessage / EoiBlacklistState in core/models/blacklist.model.ts, app-blacklist-tag). Exact texts are in plan.md step 8.",
+  "status": "pending",
+  "steps": [
+    "Read plan.md step 8 and the Digest entry for the refund contract (EoiBlacklistRefundRowDto / EoiBlacklistFeeDto / PaymentRefundResponse).",
+    "Create src/app/features/blacklist/blacklist-refunds.util.ts: FeeKey ('process-fee' | 'emd'), FEE_LABEL, BlacklistFeeRefund, BlacklistFee, BlacklistRefundRow, toRefundRow(raw, index), toRefundPage(res, page, pageSize) using pagedItems/pageInfo from features/admin-master/role-permissions.util.ts, refundRemarksError (backend texts: 'Give the reason for the refund (at least 5 characters).', 'The reason cannot exceed 250 characters.'), canRefresh(fee) = !!fee.refund && fee.state === 'InProgress', rowBlacklistState(row), replaceRow(rows, updated) keeping sNo.",
+    "Create src/app/features/blacklist/blacklist-refunds.util.spec.ts covering row mapping (both fees, refund null/present, { data } envelope), remark bounds 4/5/250/251 with trimming, canRefresh, rowBlacklistState, replaceRow.",
+    "Create src/app/features/blacklist/blacklist-refunds-page.component.ts (BlacklistRefundsPageComponent): app-page-shell, app-page-header 'Blacklist Fee Refunds' searchable, app-filter-tabs for state (All / Eligible / InProgress / Refunded / NotEligible / NotPaid with the labels of feeStateBadge), app-table with server paging (pageSize 20) and a shared fee-cell ng-template for Processing fee and EMD (formatInr from shared/utils/formatters.util, feeStateBadge, PRN, refund statusText/statusMessage, blockedReason, Refund and Refresh status buttons), app-blacklist-tag per row; Refund dialog app-action-modal with textarea appInput and inline error (blacklistErrorMessage), POST API_ENDPOINTS.EOI_BLACKLIST_REFUNDS.REFUND { id: applicationId + '/' + fee, body: { remarks }, flags: { skipErrorToast: true } }; Refresh POST API_ENDPOINTS.EOI_BLACKLIST_REFUNDS.REFRESH { id, body: {} }; both replace the row from the response and show a success/info toast.",
+    "Register route { path: 'admin/blacklist-refunds', loadComponent: ... BlacklistRefundsPageComponent } in src/app/app.routes.ts right after 'admin/blacklists'.",
+    "Run the verification; commit locally ('feat(blacklist): blacklist fee refunds screen')."
+  ],
+  "acceptance_criteria": [
+    "blacklist-refunds.util.spec.ts passes.",
+    "ng build finishes with 0 errors.",
+    "Refund button renders only for fees with canRefund true; blockedReason is shown for the others; Refresh only when a refund is in progress.",
+    "All calls use API_ENDPOINTS.EOI_BLACKLIST_REFUNDS.*; no '/eoi/blacklist-refunds' string outside api.config.ts.",
+    "node tools/ui-guard.mjs lists no file under features/blacklist."
+  ],
+  "verification": [
+    "cd /d \"D:\\ISMS\\ISMS Frontend\\ISMS2.0\\.worktrees\\blacklist-integration\" && node \"D:\\ISMS\\ISMS Frontend\\ISMS2.0\\node_modules\\@angular\\cli\\bin\\ng.js\" test --no-watch --include=src/app/features/blacklist/blacklist-refunds.util.spec.ts --include=src/app/features/blacklist/blacklist.util.spec.ts",
+    "node \"D:\\ISMS\\ISMS Frontend\\ISMS2.0\\node_modules\\@angular\\cli\\bin\\ng.js\" build",
+    "node tools/ui-guard.mjs   (only the 7 pre-existing files may be listed)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

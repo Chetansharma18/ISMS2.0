@@ -1465,22 +1465,18 @@ pre {
 .sidebar-navigation {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 calc(100% - 115px),
-    rgba(0, 0, 0, 0.45) calc(100% - 90px),
-    transparent calc(100% - 68px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 calc(100% - 115px),
-    rgba(0, 0, 0, 0.45) calc(100% - 90px),
-    transparent calc(100% - 68px),
-    transparent 100%
-  );
+  -webkit-mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 calc(100% - 115px),
+      rgba(0, 0, 0, 0.45) calc(100% - 90px),
+      transparent calc(100% - 68px),
+      transparent 100%);
+  mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 calc(100% - 115px),
+      rgba(0, 0, 0, 0.45) calc(100% - 90px),
+      transparent calc(100% - 68px),
+      transparent 100%);
 }
 
 .sidebar-navigation::-webkit-scrollbar {
@@ -1524,43 +1520,36 @@ pre {
   }
 
   .sidebar-navigation {
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      #000 0%,
-      #000 calc(100% - 102px),
-      rgba(0, 0, 0, 0.45) calc(100% - 78px),
-      transparent calc(100% - 58px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      #000 0%,
-      #000 calc(100% - 102px),
-      rgba(0, 0, 0, 0.45) calc(100% - 78px),
-      transparent calc(100% - 58px),
-      transparent 100%
-    );
+    -webkit-mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 102px),
+        rgba(0, 0, 0, 0.45) calc(100% - 78px),
+        transparent calc(100% - 58px),
+        transparent 100%);
+    mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 102px),
+        rgba(0, 0, 0, 0.45) calc(100% - 78px),
+        transparent calc(100% - 58px),
+        transparent 100%);
   }
 }
 
-@media (max-height: 600px), (max-width: 768px) {
+@media (max-height: 600px),
+(max-width: 768px) {
   .sidebar-decoration {
     display: none;
   }
 
   .sidebar-navigation {
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      #000 0%,
-      #000 calc(100% - 36px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      #000 0%,
-      #000 calc(100% - 36px),
-      transparent 100%
-    );
+    -webkit-mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 36px),
+        transparent 100%);
+    mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 36px),
+        transparent 100%);
   }
 }
 
@@ -1595,10 +1584,22 @@ pre {
   display: none;
 }
 
-/* Header banner wave SVG removed so the page title banner stays clean */
+/* Subtle decorative accent line along bottom-right */
 .page-title-banner--panorama::after {
-  content: none;
-  display: none;
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 75%;
+  background-image: var(--asset-banner-soft-waves);
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% 100%;
+  opacity: 0.85;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .page-banner-content {
@@ -1892,9 +1893,12 @@ app-loader.loader-inverse {
 }
 
 @keyframes ismsSignatureFlow {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scaleY(0.28);
   }
+
   45% {
     transform: scaleY(1.55);
   }
@@ -1954,10 +1958,13 @@ app-loader.loader-inverse {
 }
 
 @keyframes ismsMorphingBlocks {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(0.55);
     opacity: 0.45;
   }
+
   50% {
     transform: scale(1);
     opacity: 1;
@@ -1991,10 +1998,13 @@ app-loader.loader-inverse {
 }
 
 @keyframes ismsSoftPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(0.6);
     opacity: 0.4;
   }
+
   50% {
     transform: scale(1.15);
     opacity: 1;
@@ -2030,6 +2040,7 @@ app-loader.loader-inverse {
   0% {
     transform: translateX(-110%);
   }
+
   100% {
     transform: translateX(280%);
   }
@@ -2080,6 +2091,7 @@ app-loader.loader-inverse {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .signature-flow span,
   .infinity-ribbon,
   .morphing-blocks span,
@@ -2156,18 +2168,23 @@ app-loader.loader-inverse {
   z-index: 2;
   background-color: inherit;
 }
+
 th.app-pin {
   z-index: 3;
 }
+
 .app-pin-edge-left {
   box-shadow: inset -1px 0 0 #EADCE2;
 }
+
 .app-pin-edge-right {
   box-shadow: inset 1px 0 0 #EADCE2;
 }
+
 .app-pin-edge-left.app-pin-shadow {
   box-shadow: inset -1px 0 0 #EADCE2, 6px 0 8px -6px rgba(37, 33, 42, 0.28);
 }
+
 .app-pin-edge-right.app-pin-shadow {
   box-shadow: inset 1px 0 0 #EADCE2, -6px 0 8px -6px rgba(37, 33, 42, 0.28);
 }
@@ -2178,11 +2195,12 @@ td.app-cell-oneline .flex-wrap {
   flex-wrap: nowrap;
 }
 
-tr:has(app-icon[data-icon="eye"]) > td.app-table-view-cell {
+tr:has(app-icon[data-icon="eye"])>td.app-table-view-cell {
   cursor: pointer;
   color: var(--color-navy);
 }
-tr:has(app-icon[data-icon="eye"]) > td.app-table-view-cell:hover {
+
+tr:has(app-icon[data-icon="eye"])>td.app-table-view-cell:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }

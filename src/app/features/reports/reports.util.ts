@@ -1,3 +1,4 @@
+import { replaceEmdLabel } from '../../shared/utils/field-label.util';
 import type {
   ReportChartResult,
   ReportColumn,
@@ -117,7 +118,7 @@ export function chartData(result: Pick<ReportResult, 'columns' | 'rows'>, chart:
   if (chart.seriesColumn === null || chart.seriesColumn === undefined) {
     return {
       categories: rows.map(r => cellText(r[chart.categoryColumn], cat)),
-      series: chart.valueColumns.map(i => ({ name: columns[i]?.label ?? '', values: rows.map(r => num(r[i])) }))
+      series: chart.valueColumns.map(i => ({ name: replaceEmdLabel(columns[i]?.label ?? ''), values: rows.map(r => num(r[i])) }))
     };
   }
   const seriesCol = columns[chart.seriesColumn];
@@ -186,9 +187,9 @@ export function newFilter(field: ReportField | undefined): ReportFilter {
 
 /** "Sum of Amount" style default label of a measure. */
 export function measureLabel(m: ReportMeasure, fields: readonly ReportField[]): string {
-  if (m.label?.en) return m.label.en;
+  if (m.label?.en) return replaceEmdLabel(m.label.en);
   const f = fields.find(x => x.key === m.field);
-  return m.fn === 'Count' && !f ? 'Count' : `${m.fn} of ${f?.label ?? m.field ?? ''}`;
+  return m.fn === 'Count' && !f ? 'Count' : `${m.fn} of ${replaceEmdLabel(f?.label ?? m.field ?? '')}`;
 }
 
 /** Query parameters without the ones not given (undefined / null / ''). */

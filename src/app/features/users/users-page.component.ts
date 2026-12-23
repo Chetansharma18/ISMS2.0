@@ -71,6 +71,8 @@ const NO_ROLE = '__none__';
         [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Users' }]"
         searchPlaceholder="Search name, SSO ID, email, mobile or role..."
         [filterState]="filterState"
+        [searchFields]="searchFields"
+        [(searchField)]="searchField"
         [filters]="filterConfigs()"
         [columns]="columns"
         [data]="rows()"
@@ -127,12 +129,27 @@ export class UsersPageComponent {
     }
   ]);
 
+  /** "Search by" choices (Created By / Updated By are added by the list page for Audit Log readers). */
+  protected readonly searchFields = [
+    { value: 'name', label: 'Name' },
+    { value: 'ssoId', label: 'SSO ID' },
+    { value: 'email', label: 'Email' },
+    { value: 'mobile', label: 'Mobile' }
+  ];
+  /** The chosen Search by field; '' = every field (name, SSO ID, email, mobile, role). */
+  protected readonly searchField = signal('');
   readonly rows = computed<UserRow[]>(() => {
     const filter = this.filterState.filterValues()['role'] || '';
     const q = this.filterState.searchQuery();
+    const field = this.searchField();
+    const term = q.trim().toLowerCase();
     return this.users()
       .filter(u => (!filter ? true : filter === NO_ROLE ? u.roles.length === 0 : u.roles.some(r => r.name === filter)))
-      .filter(u => userMatches(u, q))
+      .filter(u =>
+        field && term
+          ? String((u as unknown as Record<string, unknown>)[field] ?? '').toLowerCase().includes(term)
+          : userMatches(u, q)
+      )
       .map((u, i) => ({ ...u, sNo: i + 1 }));
   });
 

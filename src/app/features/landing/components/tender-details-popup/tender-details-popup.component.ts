@@ -246,12 +246,12 @@ export class TenderDetailsPopupComponent {
     sections.push({ title: 'Important Dates', items: dateItems });
 
     const financialItems = [
-      ...(item.isFeeExempted ? [{ label: 'EMD & Processing Fee', value: 'Exempted' }] : []),
+      ...(item.isFeeExempted ? [{ label: 'Bid Security & Processing Fee', value: 'Exempted' }] : []),
       ...(item.estimatedBudget !== undefined && item.estimatedBudget !== null
         ? [{ label: 'Estimated Budget', value: formatCurrencyInr(item.estimatedBudget) }]
         : []),
       ...(item.emdAmount !== undefined && item.emdAmount !== null
-        ? [{ label: 'EMD Amount', value: formatCurrencyInr(item.emdAmount) }]
+        ? [{ label: 'Bid Security Amount', value: formatCurrencyInr(item.emdAmount) }]
         : []),
       ...(item.processingFee !== undefined && item.processingFee !== null
         ? [{ label: 'Processing Fee', value: formatCurrencyInr(item.processingFee) }]

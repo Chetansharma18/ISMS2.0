@@ -265,7 +265,12 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
                     [class.cursor-pointer]="col.sortable"
                     (click)="col.sortable && toggleSort(col.key)"
                   >
-                    <span [class.text-center]="(col.headerAlign || col.align) === 'center'" class="inline-block">{{ col.label }}</span>
+                    <span [class.text-center]="(col.headerAlign || col.align) === 'center'" class="inline-block">
+                      {{ col.label }}
+                      @if (col.subLabel) {
+                        <span class="block text-[10.5px] font-normal opacity-80">{{ col.subLabel }}</span>
+                      }
+                    </span>
                     @if (col.sortable && sortKey() === col.key) {
                       <span class="text-[11px] text-[#7C0E44] shrink-0">
                         {{ sortAsc() ? '▲' : '▼' }}
@@ -317,7 +322,7 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
                       [style.left.px]="pinLeft(ci)"
                       [style.right.px]="pinRight(last)"
                       [class.app-table-view-cell]="ci === 1 && columns.length > 2"
-                      (click)="ci === 1 && columns.length > 2 && openRowView($event)"
+                      (click)="ci === 1 && columns.length > 2 ? openRowView($event) : null"
                       [ngClass]="[
                         col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left',
                         !last ? 'border-r border-[#EADCE2]' : '',
@@ -585,6 +590,8 @@ export class TableComponent {
   @Input() emptyMessage = 'No records found';
   @Input() customTemplates: Record<string, TemplateRef<any>> = {};
   @Input() rowClass?: (row: any, index: number) => string;
+  /** Gives each row a unique key for `@for` tracking. Set it when `id` is not unique (e.g. several rows with id 0). */
+  @Input() trackBy?: (row: any, index: number) => unknown;
 
   /**
    * Server-side paging: the total number of records on the backend. When set, `data` is the current page only
@@ -895,6 +902,7 @@ export class TableComponent {
   }
 
   getTrackBy(item: any, index: number): any {
+    if (this.trackBy) return this.trackBy(item, index);
     return item?.id ?? item?.referenceNo ?? item?.eoiRefNo ?? index;
   }
 

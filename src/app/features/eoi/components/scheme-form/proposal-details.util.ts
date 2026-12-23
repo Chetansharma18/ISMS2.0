@@ -93,7 +93,7 @@ export const emptyActionPlanRow = (): EoiActionPlanRow => ({
   candidatesPerYear: null
 });
 
-/** Residential capacity per centre (boys or girls), as the backend allows. */
+/** Most residential seats per centre (boys or girls), as the backend allows. */
 export const MAX_RESIDENTIAL_CAPACITY = 10_000;
 
 export const ROW_FACTORIES: Record<ProposalRowList, () => object> = {
@@ -236,6 +236,39 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * required field and the row counts. Answers `{ path: message }` with the backend's paths (`financials[1].skillTurnover`).
  */
 export function validateProposal(form: ProposalForm, complete: boolean): ProposalErrors {
+  return validateProposalSections(form, complete);
+}
+
+/** The EOI Form's built-in sections, in screen order (each is a collapsible card). */
+export const PROPOSAL_SECTION_KEYS = [
+  'organisation', 'projectAuthorizedPerson', 'financials', 'trainingCentres', 'trainingPlacements', 'actionPlan'
+] as const;
+export type ProposalSectionKey = (typeof PROPOSAL_SECTION_KEYS)[number];
+
+/** The section an error path belongs to: "financials[1].skillTurnover" -> "financials". */
+export function sectionOfPath(path: string): ProposalSectionKey | null {
+  const head = path.split(/[.[]/, 1)[0];
+  return (PROPOSAL_SECTION_KEYS as readonly string[]).includes(head) ? (head as ProposalSectionKey) : null;
+}
+
+export interface ProposalSectionStatus {
+  tone: 'success' | 'warning' | 'danger';
+  label: string;
+}
+
+/**
+ * The tag on a section's header. Errors shown on screen (from Save / Next or the backend): "N to fix".
+ * Else what the complete check still misses: "Incomplete". Else "Complete".
+ */
+export function sectionStatus(section: ProposalSectionKey, shown: ProposalErrors, missing: ProposalErrors): ProposalSectionStatus {
+  const count = (errors: ProposalErrors) => Object.keys(errors).filter(p => sectionOfPath(p) === section).length;
+  const errors = count(shown);
+  if (errors > 0) return { tone: 'danger', label: errors === 1 ? '1 to fix' : `${errors} to fix` };
+  if (count(missing) > 0) return { tone: 'warning', label: 'Incomplete' };
+  return { tone: 'success', label: 'Complete' };
+}
+
+function validateProposalSections(form: ProposalForm, complete: boolean): ProposalErrors {
   const c = new Checker(complete);
 
   const o = form.organisation;
@@ -286,8 +319,8 @@ export function validateProposal(form: ProposalForm, complete: boolean): Proposa
     c.text(P + 'address', r.address, 'the address', 500);
     c.text(P + 'nearestLandmark', r.nearestLandmark, 'the nearest landmark', 200);
     c.text(P + 'residentialAddress', r.residentialAddress, 'the residential facility address', 500, false);
-    c.optionalNumber(P + 'residentialCapacityBoys', r.residentialCapacityBoys, 'the residential capacity for boys', 0, MAX_RESIDENTIAL_CAPACITY);
-    c.optionalNumber(P + 'residentialCapacityGirls', r.residentialCapacityGirls, 'the residential capacity for girls', 0, MAX_RESIDENTIAL_CAPACITY);
+    c.optionalNumber(P + 'residentialCapacityBoys', r.residentialCapacityBoys, 'the residential seats for boys', 0, MAX_RESIDENTIAL_CAPACITY);
+    c.optionalNumber(P + 'residentialCapacityGirls', r.residentialCapacityGirls, 'the residential seats for girls', 0, MAX_RESIDENTIAL_CAPACITY);
   });
 
   c.list('trainingPlacements', form.trainingPlacements.length, 'training & placement rows', 1, MAX_ROWS);
@@ -432,6 +465,13 @@ export function countText(v: number | null | undefined): string {
   return v === null || v === undefined ? '-' : new Intl.NumberFormat('en-IN').format(v);
 }
 
+/** Boys + girls residential seats of a training centre; null when neither is filled in. */
+export function residentialTotal(row: Pick<EoiTrainingCentreRow, 'residentialCapacityBoys' | 'residentialCapacityGirls'>): number | null {
+  const seats = [row.residentialCapacityBoys, row.residentialCapacityGirls]
+    .map(v => (v === null || v === undefined || `${v}`.trim() === '' ? null : Number(v)))
+    .filter((v): v is number => v !== null && Number.isFinite(v));
+  return seats.length === 0 ? null : seats.reduce((sum, v) => sum + v, 0);
+}
 export function plainText(v: string | null | undefined): string {
   return cleanText(v) ?? '-';
 }

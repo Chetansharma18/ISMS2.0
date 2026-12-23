@@ -28,6 +28,8 @@ export interface ResourceAdapter<T = any> {
 }
 
 type Raw = Record<string, unknown>;
+/** Audit values the rows carry (see shared/utils/list-view.util), never part of a request. */
+const AUDIT_ROW_KEYS: ReadonlySet<string> = new Set(['createdAt', 'updatedAt', 'createdBySsoId', 'lastModifiedBySsoId']);
 const asRaw = (value: unknown): Raw => (value && typeof value === 'object' ? (value as Raw) : {});
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : value == null ? '' : String(value));
 const firstText = (raw: Raw, ...keys: string[]): string => {
@@ -59,7 +61,8 @@ function buildRequest(
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(patch)) {
-    if (value === undefined || key === 'id' || key === 'sNo' || drop.includes(key)) continue;
+    // Read-only audit values the rows carry for the list screens (times and who), never sent.
+    if (value === undefined || key === 'id' || key === 'sNo' || AUDIT_ROW_KEYS.has(key) || drop.includes(key)) continue;
     if (key === 'status') {
       body['isActive'] = value !== 'Inactive';
       continue;

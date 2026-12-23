@@ -76,23 +76,11 @@ const STATUS_FILTER_OPTIONS: StatusFilterOption[] = [
         }
       </app-page-header>
 
-      @if (foundation.isPreviewMode()) {
-        <div
-          class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#EADCE2] bg-[#FCF8FA] px-4 py-2.5 text-xs text-[#625663]"
-          role="status"
-        >
-          <div class="flex items-center gap-2">
-            <app-icon name="info" size="sm" class="text-[#7C0E44] shrink-0" />
-            <span>
-              <strong class="font-semibold text-[#7C0E44]">Preview Mode:</strong>
-              Showing Stage 1 payment policy scenarios. Live persistence activates once backend endpoints are connected.
-            </span>
-          </div>
-          @if (filteredSchemeLabel()) {
-            <span class="rounded-full border border-[#EADCE2] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#7C0E44]">
-              Filtered: {{ filteredSchemeLabel() }}
-            </span>
-          }
+      @if (filteredSchemeLabel()) {
+        <div class="mb-4 flex items-center justify-end">
+          <span class="rounded-full border border-[#EADCE2] bg-[#FCF8FA] px-3 py-1 text-xs font-semibold text-[#7C0E44]">
+            Filtered: {{ filteredSchemeLabel() }}
+          </span>
         </div>
       }
 

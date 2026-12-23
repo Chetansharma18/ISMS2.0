@@ -74,7 +74,7 @@ const PENALTY_BASE_OPTIONS: DropdownOption[] = [
   { value: 'PER_DAY_DELAY', label: 'Fixed Rate Per Day of Delay' }
 ];
 
-function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: number): SchemeInstallmentRule {
+function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: number, defaultPct?: number): SchemeInstallmentRule {
   return {
     installmentRuleId: `${policyVersionId}-INST-${seq}`,
     policyVersionId,
@@ -82,11 +82,17 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
     sequence: seq,
     code: `INST_${seq}`,
     title: `Installment ${seq}`,
-    percentage: seq === 1 ? 50 : seq === 2 ? 50 : 0,
+    percentage: defaultPct ?? (seq === 1 ? 50 : seq === 2 ? 50 : 0),
     eligibleTrigger: '',
+    milestoneTriggers: [],
+    milestoneThresholds: {},
+    batchPhase: seq === 1 ? 'ONGOING_BATCH' : 'AFTER_BATCH',
+    batchStartDate: '',
+    batchDurationDays: 90,
+    batchCompletionPercent: seq === 1 ? 50 : 100,
+    batchEndDate: '',
     claimDeadlineDays: 30,
     thresholdPercent: 75,
-    attendanceBasis: 'BIOMETRIC',
     dependsOnPrevious: seq > 1,
     requiredDocuments: [
       {
@@ -116,7 +122,6 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
     IconComponent,
     StatusBadgeComponent,
     DetailFieldComponent,
-    TableComponent,
     ModalComponent,
     PaymentMilestoneCardComponent
   ],
@@ -148,22 +153,6 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
       </app-page-header>
 
       <div class="space-y-5 font-sans">
-        @if (foundation.isPreviewMode()) {
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#EADCE2] bg-[#FCF8FA] px-4 py-2.5 text-xs text-[#625663]" role="status">
-            <span>
-              <strong class="font-semibold text-[#7C0E44]">Preview Mode:</strong>
-              {{ isReadOnly()
-                ? 'Published policy versions are read-only. Use Create New Version to make changes.'
-                : 'Changes are saved in the frontend preview session until backend policy endpoints are connected.' }}
-            </span>
-            @if (draft().isTestData) {
-              <span class="rounded border border-[#EADCE2] bg-[#F8EDF1] px-2 py-0.5 text-[10px] font-bold uppercase text-[#7C0E44]">
-                TEST DATA
-              </span>
-            }
-          </div>
-        }
-
         <!-- Desktop Horizontal Stepper -->
         <div class="hidden md:block">
           <app-stepper
@@ -196,96 +185,48 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
           </div>
         </div>
 
-        <!-- STEP 1: Scheme & Policy Details (Exactly 3 editable fields + Mapped Scheme Details) -->
+        <!-- STEP 1: Scheme & Policy Details (Scheme, Effective From, Effective To) -->
         @if (currentStep() === 1) {
-          <div class="rounded-[10px] border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-6">
-            <div>
+          <div class="rounded-[10px] border border-[#EADCE2] bg-white p-5 sm:p-6 space-y-5">
+            <div class="border-b border-[#EADCE2] pb-3.5">
               <h2 class="m-0 text-[18px] font-semibold text-[#7C0E44]">Scheme &amp; Policy Details</h2>
               <p class="m-0 mt-1 text-xs text-[#625663]">
-                Select the scheme and effective period. Category, beneficiary groups, and financial component rates are read from verified scheme and IPA mappings.
+                Select the scheme and effective validity period for this payment policy.
               </p>
-
-              <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                <div class="md:col-span-6">
-                  <label class="block text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] mb-1">
-                    Scheme <span class="text-rose-600 font-bold">*</span>
-                  </label>
-                  <app-dropdown
-                    [searchable]="true"
-                    [disabled]="isReadOnly() || mode() === 'edit-draft'"
-                    [options]="schemeSelectOptions()"
-                    [value]="draft().schemeId"
-                    (valueChange)="requestSchemeChange($event)"
-                  />
-                </div>
-                <div class="md:col-span-3">
-                  <app-form-input
-                    label="Effective From"
-                    type="date"
-                    [required]="true"
-                    [disabled]="isReadOnly()"
-                    [value]="'' + (draft().effectiveFrom)"
-                    (valueChange)="patchDraft({ effectiveFrom: $event })"
-                  />
-                </div>
-                <div class="md:col-span-3">
-                  <app-form-input
-                    label="Effective To (Optional)"
-                    type="date"
-                    [disabled]="isReadOnly()"
-                    [error]="dateRangeError()"
-                    [value]="'' + (draft().effectiveTo || '')"
-                    (valueChange)="patchDraft({ effectiveTo: $event || null })"
-                  />
-                </div>
-              </div>
             </div>
 
-            <!-- Read-only Mapped Scheme Details -->
-            <div class="border-t border-[#EADCE2] pt-5 space-y-5">
-              <div>
-                <h2 class="m-0 text-[18px] font-semibold text-[#7C0E44]">Mapped Scheme Details</h2>
-                @if (mappedDetails(); as details) {
-                  <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-[10px] border border-[#EADCE2] bg-[#FCF8FA] p-4">
-                    <app-detail-field label="Scheme Category" [value]="details.schemeCategory || 'Mapping unavailable'" />
-                    <app-detail-field
-                      label="Beneficiary Groups"
-                      [value]="details.beneficiaryGroups.length ? details.beneficiaryGroups.join(', ') : 'Mapping unavailable'"
-                    />
-                    <app-detail-field
-                      label="Approved Basis"
-                      [value]="draft().payoutBasis ? payoutBasisText(draft().payoutBasis!) : (details.payoutBasisLabel || 'Resolved from scheme policy')"
-                    />
-                  </div>
-                } @else {
-                  <div class="mt-3 rounded-[10px] border border-[#EADCE2] bg-[#FCF8FA] p-4 text-xs text-[#625663]">
-                    Select a scheme to load mapped categories, beneficiary groups, and financial components.
-                  </div>
-                }
-              </div>
-
-              <div>
-                <h3 class="m-0 mb-2.5 text-[15px] font-semibold text-[#7C0E44]">Financial Components</h3>
-                <app-table
-                  [columns]="componentTableColumns()"
-                  [data]="componentTableRows()"
-                  [pagination]="false"
-                  emptyMessage="No financial component mappings found for the selected scheme."
-                  [customTemplates]="{ rateDisplay: rateDisplayTpl }"
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+              <div class="md:col-span-6">
+                <label class="block text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] mb-1">
+                  Scheme <span class="text-rose-600 font-bold">*</span>
+                </label>
+                <app-dropdown
+                  [searchable]="true"
+                  [disabled]="isReadOnly() || mode() === 'edit-draft'"
+                  [options]="schemeSelectOptions()"
+                  [value]="draft().schemeId"
+                  (valueChange)="requestSchemeChange($event)"
                 />
-                <ng-template #rateDisplayTpl let-row>
-                  <div class="text-right tabular-nums">
-                    @if (row.state === 'RESOLVED_FROM_IPA') {
-                      <span class="text-xs text-[#625663] italic">Resolved from the batch’s approved IPA</span>
-                    } @else if (row.state === 'NOT_APPLICABLE') {
-                      <span class="text-xs text-[#89818A]">Not applicable</span>
-                    } @else if (row.state === 'MAPPING_UNAVAILABLE') {
-                      <span class="text-xs text-[#B85B18]">Mapping unavailable</span>
-                    } @else {
-                      <span class="text-[#25212A]">{{ formatRate(row.rateOrCap) }}</span>
-                    }
-                  </div>
-                </ng-template>
+              </div>
+              <div class="md:col-span-3">
+                <app-form-input
+                  label="Effective From"
+                  type="date"
+                  [required]="true"
+                  [disabled]="isReadOnly()"
+                  [value]="'' + (draft().effectiveFrom)"
+                  (valueChange)="patchDraft({ effectiveFrom: $event })"
+                />
+              </div>
+              <div class="md:col-span-3">
+                <app-form-input
+                  label="Effective To (Optional)"
+                  type="date"
+                  [disabled]="isReadOnly()"
+                  [error]="dateRangeError()"
+                  [value]="'' + (draft().effectiveTo || '')"
+                  (valueChange)="patchDraft({ effectiveTo: $event || null })"
+                />
               </div>
             </div>
           </div>
@@ -314,7 +255,15 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
                   Total Split: {{ totalSplit() }}%
                 </span>
                 @if (!isReadOnly()) {
-                  <button appButton variant="outline" size="sm" type="button" (click)="addInstallment()">
+                  <button
+                    appButton
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    [disabled]="totalSplit() >= 100"
+                    [title]="totalSplit() >= 100 ? 'Total installment share is already 100%' : 'Add Installment'"
+                    (click)="addInstallment()"
+                  >
                     <app-icon name="plus" size="xs" />
                     <span>Add Installment</span>
                   </button>
@@ -370,13 +319,47 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
 
                   <!-- Expanded Criteria Editor -->
                   @if (isExpanded) {
+                    @let pickedMilestones = selectedMilestones(row);
+                    @let phase = row.batchPhase ?? 'ONGOING_BATCH';
                     <div class="p-4 border-t border-[#EADCE2] bg-white space-y-4 rounded-b-[10px]">
-                      <div class="rounded-lg border border-[#EADCE2] bg-[#FCF8FA] px-3.5 py-2.5 text-xs text-[#625663]">
-                        <span class="font-semibold text-[#7C0E44]">Calculation Basis:</span>
-                        {{ calculationBasisText(row) }}
+                      <!-- Header Bar: Calculation Basis + Compact Ongoing/After Batch Toggle -->
+                      <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#EADCE2] bg-[#FCF8FA] px-3.5 py-2 text-xs text-[#625663]">
+                        <div>
+                          <span class="font-semibold text-[#7C0E44]">Calculation Basis:</span>
+                          {{ calculationBasisText(row) }}
+                        </div>
+                        <div class="inline-flex items-center rounded-lg border border-[#EADCE2] bg-white p-0.5 gap-0.5 shrink-0" role="group" aria-label="Batch Timing">
+                          <!-- ui-guard-allow: raw-button - compact batch timing toggle -->
+                          <button
+                            type="button"
+                            [disabled]="isReadOnly()"
+                            (click)="onBatchPhaseChange(idx, 'ONGOING_BATCH')"
+                            class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors border-0 cursor-pointer whitespace-nowrap"
+                            [class.bg-[#7C0E44]]="phase === 'ONGOING_BATCH'"
+                            [class.text-white]="phase === 'ONGOING_BATCH'"
+                            [class.bg-transparent]="phase !== 'ONGOING_BATCH'"
+                            [class.text-[#625663]]="phase !== 'ONGOING_BATCH'"
+                          >
+                            Ongoing Batch
+                          </button>
+                          <!-- ui-guard-allow: raw-button - compact batch timing toggle -->
+                          <button
+                            type="button"
+                            [disabled]="isReadOnly()"
+                            (click)="onBatchPhaseChange(idx, 'AFTER_BATCH')"
+                            class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors border-0 cursor-pointer whitespace-nowrap"
+                            [class.bg-[#7C0E44]]="phase === 'AFTER_BATCH'"
+                            [class.text-white]="phase === 'AFTER_BATCH'"
+                            [class.bg-transparent]="phase !== 'AFTER_BATCH'"
+                            [class.text-[#625663]]="phase !== 'AFTER_BATCH'"
+                          >
+                            After Batch
+                          </button>
+                        </div>
                       </div>
 
-                      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                      <!-- Row 1: Installment Label + Share (%) -->
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <app-form-input
                           label="Installment Label"
                           [required]="true"
@@ -390,61 +373,70 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
                           [required]="true"
                           [disabled]="isReadOnly()"
                           [value]="'' + (row.percentage)"
-                          (valueChange)="updateInstallment(idx, { percentage: +$event })"
-                        />
-                        <app-dropdown
-                          label="Milestone / Trigger *"
-                          placeholder="Select milestone / trigger"
-                          [disabled]="isReadOnly()"
-                          [options]="milestoneOptionsFor(row.eligibleTrigger)"
-                          [value]="row.eligibleTrigger || ''"
-                          (valueChange)="updateInstallment(idx, { eligibleTrigger: $event })"
-                        />
-                        <app-form-input
-                          label="Threshold (%)"
-                          type="number"
-                          [disabled]="isReadOnly()"
-                          [value]="'' + (row.thresholdPercent ?? 75)"
-                          (valueChange)="updateInstallment(idx, { thresholdPercent: +$event })"
-                        />
-                        <app-dropdown
-                          label="Attendance Basis"
-                          [disabled]="isReadOnly()"
-                          [options]="attendanceOptions"
-                          [value]="row.attendanceBasis || 'BIOMETRIC'"
-                          (valueChange)="updateInstallment(idx, { attendanceBasis: $any($event) })"
-                        />
-                        <app-form-input
-                          label="Claim Deadline (Days)"
-                          type="number"
-                          [disabled]="isReadOnly()"
-                          [value]="'' + (row.claimDeadlineDays)"
-                          (valueChange)="updateInstallment(idx, { claimDeadlineDays: +$event })"
-                        />
-                        <app-form-input
-                          label="Outcome Requirements"
-                          [disabled]="isReadOnly()"
-                          placeholder="e.g. 70% placement verification"
-                          [value]="'' + (row.outcomeRequirements || '')"
-                          (valueChange)="updateInstallment(idx, { outcomeRequirements: $event })"
-                        />
-                        <app-form-input
-                          label="Exemptions"
-                          [disabled]="isReadOnly()"
-                          placeholder="Optional exemption rule"
-                          [value]="'' + (row.exemptions || '')"
-                          (valueChange)="updateInstallment(idx, { exemptions: $event })"
+                          (valueChange)="onShareChange(idx, +$event)"
                         />
                       </div>
 
-                      <div class="pt-1">
-                        <app-switch
-                          [checked]="row.dependsOnPrevious ?? idx > 0"
-                          [disabled]="isReadOnly() || idx === 0"
-                          label="Requires previous installment completion"
-                          (toggled)="updateInstallment(idx, { dependsOnPrevious: !(row.dependsOnPrevious ?? idx > 0) })"
-                        />
+                      <!-- Row 2: Milestone Multi-Select + Batch Duration + Claim Deadline -->
+                      <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-start">
+                        <div class="md:col-span-6">
+                          <label class="block text-xs sm:text-[12.5px] font-medium leading-[18px] text-[#25212A] mb-1">
+                            Milestone / Trigger <span class="text-rose-600 font-bold">*</span>
+                          </label>
+                          <app-dropdown
+                            placeholder="Select one or more milestones"
+                            [multiple]="true"
+                            [disabled]="isReadOnly()"
+                            [options]="milestoneOptionsForRow(row)"
+                            [values]="pickedMilestones"
+                            (valuesChange)="onMilestonesChange(idx, $event)"
+                          />
+                        </div>
+                        <div class="md:col-span-3">
+                          <app-form-input
+                            label="Batch Duration (Days)"
+                            type="number"
+                            [disabled]="isReadOnly()"
+                            [value]="'' + (row.batchDurationDays ?? 90)"
+                            (valueChange)="onBatchDurationChange(idx, +$event)"
+                          />
+                        </div>
+                        <div class="md:col-span-3">
+                          <app-form-input
+                            label="Claim Deadline (Days)"
+                            type="number"
+                            [required]="true"
+                            [disabled]="isReadOnly()"
+                            [value]="'' + (row.claimDeadlineDays)"
+                            (valueChange)="updateInstallment(idx, { claimDeadlineDays: +$event })"
+                          />
+                        </div>
                       </div>
+
+                      <!-- Row 3: Dynamic Milestone Thresholds (disabled until at least 1 milestone is selected) -->
+                      @if (pickedMilestones.length === 0) {
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                          <app-form-input
+                            label="Threshold (%)"
+                            type="number"
+                            placeholder="Select a milestone first"
+                            [disabled]="true"
+                            [value]="''"
+                          />
+                        </div>
+                      } @else {
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                          @for (ms of pickedMilestones; track ms) {
+                            <app-form-input
+                              [label]="ms + ' Threshold (%)'"
+                              type="number"
+                              [disabled]="isReadOnly()"
+                              [value]="'' + milestoneThresholdValue(row, ms)"
+                              (valueChange)="onMilestoneThresholdChange(idx, ms, +$event)"
+                            />
+                          }
+                        </div>
+                      }
                     </div>
                   }
                 </div>
@@ -962,13 +954,101 @@ export class PaymentPolicyEditorComponent {
   }
 
   addInstallment(): void {
+    const remaining = Math.max(0, 100 - this.totalSplit());
+    if (remaining <= 0) {
+      this.notifications.show({
+        type: 'warning',
+        message: 'Total installment share is already 100%. Reduce an existing share before adding another.'
+      });
+      return;
+    }
     const d = this.draft();
     const seq = d.installmentRules.length + 1;
     this.installmentRulesDirty.set(true);
     this.patchDraft({
-      installmentRules: [...d.installmentRules, createEmptyInstallment(d.policyVersionId, d.schemeId, seq)]
+      installmentRules: [...d.installmentRules, createEmptyInstallment(d.policyVersionId, d.schemeId, seq, remaining)]
     });
     this.expandedInstallmentIndex.set(seq - 1);
+  }
+
+  onShareChange(index: number, rawPct: number): void {
+    const clean = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : 0;
+    const otherTotal = this.draft().installmentRules
+      .filter((_, i) => i !== index)
+      .reduce((sum, r) => sum + (Number(r.percentage) || 0), 0);
+    const maxAllowed = Math.max(0, 100 - otherTotal);
+    const clamped = Math.min(clean, maxAllowed);
+    if (clean > maxAllowed) {
+      this.notifications.show({
+        type: 'warning',
+        message: `Total installment share cannot exceed 100%. Adjusted to ${clamped}%.`
+      });
+    }
+    this.updateInstallment(index, { percentage: clamped });
+  }
+
+  selectedMilestones(row: SchemeInstallmentRule): string[] {
+    if (row.milestoneTriggers && row.milestoneTriggers.length > 0) {
+      return [...row.milestoneTriggers];
+    }
+    const raw = (row.eligibleTrigger ?? '').trim();
+    if (!raw) return [];
+    return raw.split(/\s*\+\s*/).map(s => s.trim()).filter(Boolean);
+  }
+
+  milestoneOptionsForRow(row: SchemeInstallmentRule): DropdownOption[] {
+    const selected = this.selectedMilestones(row);
+    const known = new Set(this.milestoneTriggerOptions.map(o => (typeof o === 'string' ? o : o.value)));
+    const extras: DropdownOption[] = selected
+      .filter(s => !known.has(s))
+      .map(s => ({ value: s, label: s }));
+    return [...extras, ...this.milestoneTriggerOptions];
+  }
+
+  onMilestonesChange(index: number, values: string[]): void {
+    const row = this.draft().installmentRules[index];
+    const clean = values.map(v => v.trim()).filter(Boolean);
+    const nextThresholds: Record<string, number> = {};
+    for (const ms of clean) {
+      nextThresholds[ms] = this.milestoneThresholdValue(row, ms);
+    }
+    this.updateInstallment(index, {
+      milestoneTriggers: clean,
+      milestoneThresholds: nextThresholds,
+      eligibleTrigger: clean.join(' + '),
+      thresholdPercent: clean.length > 0 ? nextThresholds[clean[0]] : undefined
+    });
+  }
+
+  milestoneThresholdValue(row: SchemeInstallmentRule, milestone: string): number {
+    const existing = row.milestoneThresholds?.[milestone];
+    if (typeof existing === 'number' && Number.isFinite(existing)) return existing;
+    return row.thresholdPercent ?? 75;
+  }
+
+  onMilestoneThresholdChange(index: number, milestone: string, value: number): void {
+    const row = this.draft().installmentRules[index];
+    const clean = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+    const nextThresholds = { ...(row.milestoneThresholds ?? {}), [milestone]: clean };
+    const picked = this.selectedMilestones(row);
+    this.updateInstallment(index, {
+      milestoneThresholds: nextThresholds,
+      thresholdPercent: picked[0] === milestone ? clean : row.thresholdPercent ?? clean
+    });
+  }
+
+  onBatchPhaseChange(index: number, phase: 'ONGOING_BATCH' | 'AFTER_BATCH'): void {
+    const row = this.draft().installmentRules[index];
+    const pct = phase === 'AFTER_BATCH' ? 100 : (row.batchCompletionPercent && row.batchCompletionPercent < 100 ? row.batchCompletionPercent : 50);
+    this.updateInstallment(index, {
+      batchPhase: phase,
+      batchCompletionPercent: pct
+    });
+  }
+
+  onBatchDurationChange(index: number, days: number): void {
+    const cleanDays = Number.isFinite(days) && days > 0 ? Math.round(days) : 0;
+    this.updateInstallment(index, { batchDurationDays: cleanDays });
   }
 
   removeInstallment(index: number): void {

@@ -79,10 +79,9 @@ export type { EoiDocumentItem } from './scheme-form.model';
             <button appButton variant="outline" size="sm" (click)="goBack()">Back to Active EOI</button>
           </div>
         } @else {
-        <!-- 3. Main form card: numbered step title + the active step -->
-        <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs p-5 sm:p-7 space-y-6">
-
-          <div class="pb-3.5 border-b border-[#E2E8F0] space-y-1">
+        <!-- 3. Main form card: numbered wizard steps -->
+        <div class="bg-white rounded-xl border border-[#EADCE2] shadow-xs p-5 sm:p-7 space-y-6">
+          <div class="pb-3.5 border-b border-[#EADCE2] space-y-1">
             <div class="flex items-center gap-3">
               <span class="w-7 h-7 rounded-full bg-[#7C0E44] text-white font-bold flex items-center justify-center text-sm shadow-2xs shrink-0">
                 {{ state.currentStep() }}
@@ -120,7 +119,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
         subtitle="Your EOI processing fee has been received and confirmed."
         [rows]="procFeeReceiptRows()"
         [showDownloadReceipt]="true"
-        primaryLabel="Continue to EMD Payment"
+        primaryLabel="Continue to Bid Security Payment"
         footerNote="Verified via Rajasthan Payment Platform (RPP) · Saved to Payment History"
         (downloadReceipt)="state.downloadProcessingFeeReceipt()"
         (closed)="state.closeProcFeeSuccessModal()"
@@ -132,7 +131,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
       <app-payment-success-modal
         [isOpen]="state.showEmdSuccessModal()"
         [title]="state.emdPaid() ? 'Payment Successful' : 'Application Submitted'"
-        [statusBadge]="state.emdPaid() ? 'EMD Paid · Application Submitted' : 'Application Submitted'"
+        [statusBadge]="state.emdPaid() ? 'Bid Security Paid · Application Submitted' : 'Application Submitted'"
         [amount]="state.emdPaid() ? state.formattedEmdFee() : ''"
         subtitle="Your Expression of Interest (EOI) application has been submitted successfully."
         [rows]="emdReceiptRows()"
@@ -175,7 +174,7 @@ export class SchemeFormComponent {
       return `As per RSLDC EOI guidelines, all applicants must pay the non-refundable processing fee of ${this.state.formattedProcessFee()} before submitting their proposal application.`;
     }
     if (step === this.state.stepIndexEmd()) {
-      return 'Pay the refundable Earnest Money Deposit (EMD) to complete your application.';
+      return 'Pay the refundable Bid Security to complete your application.';
     }
     return 'Download your receipts and acknowledgement for the submitted application.';
   }
@@ -200,7 +199,7 @@ export class SchemeFormComponent {
     const rows: PaymentReceiptRow[] = [
       { label: 'EOI Submission Reference No.', value: this.state.eoiApplicationId() || '-', numeric: true, highlight: 'brand' },
       {
-        label: 'EMD Payment Reference No.',
+        label: 'Bid Security Payment Reference No.',
         value: this.state.emdRequired() ? this.state.emdPaymentRef() || '-' : 'Not payable',
         numeric: this.state.emdRequired()
       }

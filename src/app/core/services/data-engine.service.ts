@@ -7,6 +7,7 @@ import { toItems, toPaginated, unwrapData } from '../http/response-adapter';
 import { CrudAction, EndpointDef, getEndpointForDataKey } from '../config/api.config';
 import { PaginatedResponse, QueryOptions } from '../models/common.model';
 import { MASTER_ADAPTERS } from '../models/master-adapters';
+import { withAuditDates } from '../../shared/utils/list-view.util';
 
 export interface ResourceRepositoryOptions<T> {
   idKey?: string;
@@ -51,9 +52,11 @@ export class DataEngineService {
     // The resource's adapter (core/models/master-adapters) turns backend records into screen rows and screen
     // payloads into request bodies, so every caller of the resource sees the same shape.
     const adapter = MASTER_ADAPTERS[dataKey];
+    // Every row keeps the record's Created / Updated time (createdAt / updatedAt) for the list screens'
+    // optional audit columns and date filter, even when the adapter or normalizer maps only the screen fields.
     const normalizer = adapter
-      ? (item: unknown, index?: number) => custom(adapter.fromApi(item, typeof index === 'number' ? index : 0))
-      : custom;
+      ? (item: unknown, index?: number) => withAuditDates(custom(adapter.fromApi(item, typeof index === 'number' ? index : 0)), item)
+      : (item: unknown, index?: number) => withAuditDates(custom(item, index), item);
     const body = (payload: Partial<T>): Partial<T> => (adapter ? (adapter.toApi(payload) as Partial<T>) : payload);
 
     return {

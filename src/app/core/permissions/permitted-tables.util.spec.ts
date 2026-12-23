@@ -10,6 +10,7 @@ import {
   moduleRoute,
   tableAllows,
   tableApiPath,
+  tableDescriptionForUrl,
   tablesByRoute,
   toPermittedTablesState
 } from './permitted-tables.util';
@@ -212,5 +213,22 @@ describe('permitted tables', () => {
     expect(governingRoute('/admin/master/scheme-category?x=1', routes)).toBe('/admin/master/scheme-category');
     expect(governingRoute('/admin/master/scheme/12', routes)).toBe('/admin/master/scheme');
     expect(governingRoute('/tenders', routes)).toBeNull();
+  });
+
+  it('resolves backend description for dedicated, renamed, and module URLs', () => {
+    const state = toPermittedTablesState({
+      tables: [
+        { tableName: 'Roles', description: 'Security roles.', allowedMethods: ['GET'] },
+        { tableName: 'Users', description: 'User accounts and profiles.', allowedMethods: ['GET'] },
+        { tableName: 'Role and Table Permissions', description: 'Role table permissions.', allowedMethods: ['GET'], apiEndpoint: '/api/roles/permissions' }
+      ]
+    });
+    const routeTables = tablesByRoute(TABLE_SCREENS);
+
+    expect(tableDescriptionForUrl(state, '/module/Roles', routeTables)).toBe('Security roles.');
+    expect(tableDescriptionForUrl(state, '/admin/users', routeTables)).toBe('User accounts and profiles.');
+    expect(tableDescriptionForUrl(state, '/admin/master/permission', routeTables)).toBe('Role table permissions.');
+    expect(tableDescriptionForUrl(state, '/unknown', routeTables)).toBe('');
+    expect(tableDescriptionForUrl(null, '/admin/users', routeTables)).toBe('');
   });
 });

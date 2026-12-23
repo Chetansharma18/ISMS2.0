@@ -19,7 +19,7 @@ import { SchemeFormState } from '../scheme-form.state';
         <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <span class="w-5 h-5 rounded-full bg-[#7C0E44] text-white flex items-center justify-center text-xs font-bold shrink-0">1</span>
-            <h2 class="text-sm sm:text-base font-bold text-slate-900">EMD Details</h2>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Bid Security Details</h2>
           </div>
           @if (state.emdPaid()) {
             <div class="flex items-center gap-2">
@@ -41,7 +41,7 @@ import { SchemeFormState } from '../scheme-form.state';
         </div>
 
         @if (!state.emdRequired()) {
-          <p class="p-4 sm:p-5 text-xs text-slate-600">No EMD is payable for this EOI. Submit your application to finish.</p>
+          <p class="p-4 sm:p-5 text-xs text-slate-600">No Bid Security is payable for this EOI. Submit your application to finish.</p>
         } @else if (state.emdPaid()) {
           <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 text-xs">
             <div>
@@ -95,7 +95,7 @@ import { SchemeFormState } from '../scheme-form.state';
               class="mt-0.5 w-4 h-4 border-slate-300 rounded accent-navy"
             />
             <span class="text-xs sm:text-[12.5px] text-slate-700 leading-relaxed">
-              <span class="font-medium text-slate-900 block">Claim MSME / Udyam EMD exemption</span>
+              <span class="font-medium text-slate-900 block">Claim MSME / Udyam Bid Security exemption</span>
               Udyam No. {{ state.emd()?.udyamNumber || '-' }} (from your Organization Registration Form)
             </span>
           </label>

@@ -10,6 +10,7 @@ import {
   buildNavGroups,
   governingRoute,
   tableAllows,
+  tableDescriptionForUrl,
   tableNameFromModuleUrl,
   tablesByRoute,
   toPermittedTablesState
@@ -198,6 +199,11 @@ export class TableAccessService {
   table(tableName: string) {
     const wanted = tableName.toLowerCase();
     return this.tables().find(t => t.tableName.toLowerCase() === wanted);
+  }
+
+  /** Backend description of the permitted table governing `url`, or empty string when none. */
+  descriptionForUrl(url: string): string {
+    return tableDescriptionForUrl(this.state(), url, this.routeTables);
   }
 
   /** The first link of the permission-driven sidebar, or null when the user has none. */

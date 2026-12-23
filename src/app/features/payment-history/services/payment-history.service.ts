@@ -11,6 +11,7 @@ import {
 } from '../../../core/models/payment-transaction.model';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { formatInr } from '../../../shared';
+import { replaceEmdLabel } from '../../../shared/utils/field-label.util';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
@@ -61,7 +62,7 @@ function normalizeStatus(raw: Raw): PaymentTransactionStatus {
 
 function inferCategory(purpose: string, purposeCode: string): PaymentTransaction['category'] {
   const combined = `${purpose} ${purposeCode}`.toLowerCase();
-  if (combined.includes('emd')) return 'EMD Guarantee';
+  if (combined.includes('emd') || combined.includes('bid security')) return 'Bid Security';
   if (combined.includes('psd') || combined.includes('security')) return 'PSD Security';
   if (combined.includes('proc') || combined.includes('processing') || combined.includes('tender')) return 'Processing Fee';
   if (combined.includes('portal')) return 'Portal Fee';
@@ -157,7 +158,7 @@ export function toPaymentTransaction(input: unknown): PaymentTransaction {
     id: prn,
     paymentRef: prn,
     rppTxnId: text(raw['rppTxnId']) || undefined,
-    description: purpose,
+    description: replaceEmdLabel(purpose),
     category: inferCategory(purpose, purposeCode),
     amount,
     amountFormatted: formatInr(amount, { fractionDigits: 2 }),

@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, Output, EventEmitter, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SchemeTender, EoiDocumentItem, EoiRequiredInfoItem } from './tenders.models';
 import { SchemeDetailPdfService } from './scheme-detail-view/scheme-detail-pdf.service';
-import { isSubmissionClosed } from './scheme-detail-view/scheme-detail-view.util';
+import { applyActionOf, isSubmissionClosed } from './scheme-detail-view/scheme-detail-view.util';
 import { SchemeDetailSummaryComponent } from './scheme-detail-view/scheme-detail-summary.component';
 import { SchemeDocumentsPanelComponent } from './scheme-detail-view/scheme-documents-panel.component';
 import { SchemeAnnexuresListComponent } from './scheme-detail-view/scheme-annexures-list.component';
@@ -33,11 +33,23 @@ import { ButtonComponent, IconComponent, PageHeaderComponent, PageShellComponent
         backTitle="Back to Active EOI"
         (back)="onBack()"
       >
+        <button
+          appButton
+          variant="outline"
+          size="sm"
+          type="button"
+          [loading]="printing()"
+          [disabled]="printing()"
+          (click)="generateOfficialPdf()"
+        >
+          <app-icon name="print" size="sm" />
+          <span>Print</span>
+        </button>
         @if (!hideApplyButton) {
-          @if (!isClosed) {
-            <button appButton size="sm" type="button" (click)="onApply()">
-              <span>Apply for EOI</span>
-              <app-icon name="forward" size="sm" />
+          @if (applyAction; as action) {
+            <button appButton size="sm" type="button" [variant]="action.label === 'View Application' ? 'outline' : 'primary'" (click)="onApply()">
+              <span>{{ action.label }}</span>
+              <app-icon [name]="$any(action.icon)" size="sm" />
             </button>
           } @else {
             <span class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-rose-50 border border-rose-300 text-rose-700 text-xs font-semibold select-none">
@@ -65,7 +77,8 @@ import { ButtonComponent, IconComponent, PageHeaderComponent, PageShellComponent
   `
 })
 export class SchemeDetailViewComponent {
-  private pdfService = inject(SchemeDetailPdfService);
+  private readonly pdfService = inject(SchemeDetailPdfService);
+  protected readonly printing = signal(false);
 
   @Input({ required: true }) scheme!: SchemeTender;
   @Input() rfpDocs: EoiDocumentItem[] = [];
@@ -81,6 +94,11 @@ export class SchemeDetailViewComponent {
     return isSubmissionClosed(this.scheme);
   }
 
+  /** Apply / Continue / View, from the applicant's own application to this EOI. */
+  get applyAction(): { label: string; icon: string } | null {
+    return applyActionOf(this.scheme.myApplicationStatus, this.isClosed);
+  }
+
   onBack(): void {
     this.back.emit();
   }
@@ -89,9 +107,14 @@ export class SchemeDetailViewComponent {
     this.apply.emit(this.scheme);
   }
 
-  /** Direct PDF download of the full scheme details (see SchemeDetailPdfService). */
+  /** Downloads the official RSLDC-formatted EOI details PDF (see SchemeDetailPdfService). */
   async generateOfficialPdf(): Promise<void> {
-    await this.pdfService.generateOfficialPdf(this.scheme, this.annexures, this.requiredInfo);
-    this.download.emit('Scheme Details PDF');
+    if (this.printing()) return;
+    this.printing.set(true);
+    try {
+      await this.pdfService.generateOfficialPdf(this.scheme, this.rfpDocs, this.annexures, this.requiredInfo);
+    } finally {
+      this.printing.set(false);
+    }
   }
 }

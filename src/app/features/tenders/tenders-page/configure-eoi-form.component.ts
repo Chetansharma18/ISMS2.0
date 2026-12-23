@@ -132,7 +132,7 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
         <!-- Row 3, Col 1: EOI Publication Date * -->
         <div>
           <label class="block text-slate-700 font-medium mb-1.5" for="eoiPublishedDateInput">
-            EOI Publication Date <span class="text-[#DC2626] font-bold">*</span>
+            Date of Opening (dd/mm/yyyy) <span class="text-[#DC2626] font-bold">*</span>
           </label>
           <input
             id="eoiPublishedDateInput"
@@ -154,7 +154,7 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
         <!-- Row 3, Col 2: Date of Closing (Last Date of Submission) * -->
         <div>
           <label class="block text-slate-700 font-medium mb-1.5" for="eoiSubmissionDateInput">
-            Date of Closing (Last Date of Submission) <span class="text-[#DC2626] font-bold">*</span>
+            Date of Closing (dd/mm/yyyy) <span class="text-[#DC2626] font-bold">*</span>
           </label>
           <input
             id="eoiSubmissionDateInput"
@@ -206,7 +206,7 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
 
         <!-- Row 5, Col 1: EMD Amount (₹), filled from the Scheme Finance -->
         <div>
-          <label class="block text-slate-700 font-medium mb-1.5" for="eoiEmdFeeInput">EMD Amount (₹)</label>
+          <label class="block text-slate-700 font-medium mb-1.5" for="eoiEmdFeeInput">Bid Security Amount (₹)</label>
           <input id="eoiEmdFeeInput" appInput type="text" [value]="data().emdFee || ''" placeholder="From Scheme Finance" disabled class="w-full" />
         </div>
 

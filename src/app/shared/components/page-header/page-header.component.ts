@@ -1,8 +1,11 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, model, signal, computed } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, model, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule, Router, NavigationEnd } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../icon/icon.component';
+import { TableAccessService } from '../../../core/permissions/table-access.service';
 
 export interface BreadcrumbItem {
   label: string;
@@ -58,9 +61,9 @@ export interface BreadcrumbItem {
               }
             </div>
             <span class="page-banner-accent" aria-hidden="true"></span>
-            @if (subtitle) {
+            @if (resolvedSubtitle()) {
               <p class="page-banner-subtitle m-0 font-normal">
-                {{ subtitle }}
+                {{ resolvedSubtitle() }}
               </p>
             }
           </div>
@@ -121,8 +124,24 @@ export interface BreadcrumbItem {
   `
 })
 export class PageHeaderComponent {
+  private readonly router = inject(Router);
+  private readonly tableAccess = inject(TableAccessService, { optional: true });
+  private readonly explicitSubtitle = signal<string | undefined>(undefined);
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(e => e.urlAfterRedirects)
+    ),
+    { initialValue: this.router.url }
+  );
+
   @Input({ required: true }) title = '';
-  @Input() subtitle?: string;
+  @Input() set subtitle(value: string | undefined) {
+    this.explicitSubtitle.set(value);
+  }
+  get subtitle(): string | undefined {
+    return this.explicitSubtitle();
+  }
   @Input() breadcrumbs: BreadcrumbItem[] = [];
   @Input() showBreadcrumbs = false;
   @Input() backUrl?: string;
@@ -143,6 +162,12 @@ export class PageHeaderComponent {
 
   readonly isSearchFocused = signal<boolean>(false);
 
+  readonly resolvedSubtitle = computed(() => {
+    const explicit = this.explicitSubtitle()?.trim();
+    if (explicit) return explicit;
+    return this.tableAccess?.descriptionForUrl(this.currentUrl()) ?? '';
+  });
+
   readonly filteredSuggestions = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     if (!query || !this.suggestions || this.suggestions.length === 0) {
@@ -152,8 +177,6 @@ export class PageHeaderComponent {
       .filter(s => s && s.toLowerCase().includes(query))
       .slice(0, 8);
   });
-
-  constructor(private router: Router) { }
 
   onSearchInput(value: string): void {
     this.searchQuery.set(value);

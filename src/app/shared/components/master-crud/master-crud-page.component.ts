@@ -12,13 +12,15 @@ import {
   DestroyRef,
   signal,
   computed,
+  effect,
+  untracked,
   inject,
   ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Observable, catchError, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
+import { Observable, catchError, combineLatest, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { TableComponent } from '../table/table.component';
@@ -31,12 +33,15 @@ import { InputDirective } from '../form-controls/input/input.directive';
 import { SwitchComponent } from '../switch/switch.component';
 import { PageShellComponent } from '../../templates/page-shell/page-shell.component';
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
+import { ListViewToolsComponent } from '../list-view-tools/list-view-tools.component';
+import { AUDIT_ACTOR_SEARCH, AUDIT_LOG_TABLE, AuditField, DateRange, EMPTY_DATE_RANGE, auditAwareColumns, auditFieldsIn, dateRangeQuery, filterByDateRange, isDateRangeActive, visibleColumns, withAuditColumns } from '../../utils/list-view.util';
 import { DataEngineService, ResourceRepository } from '../../../core/services/data-engine.service';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { HttpService } from '../../../core/http/http.service';
 import { ApiActionName, actionEndpoint, actionOf, actionsOf, recordActionsOf } from '../../../core/http/api-actions';
 import { MasterAddForm, MasterCrudConfig, MasterFieldConfig, MasterFilterConfig, ServerListPage } from './master-crud.types';
 import { masterFieldError } from './master-field-validation.util';
+import { formatExtensionList, isExtensionListField } from '../../utils/field-validation.util';
 import { detailBulletList, fileNameOf, formatDetailValue, humanizeKey, isMasterFieldEdited, recordFileUrls, recordFormValues, snapshotFormValues } from './master-view.util';
 import { FormFileUploadComponent } from '../form-controls/form-file-upload/form-file-upload.component';
 import type { FileDoc } from '../../../features/registration/models/otr-form.model';
@@ -68,6 +73,7 @@ const ADD_FORM = '\u0000add';
     FormsModule,
     PageHeaderComponent,
     TableComponent,
+    ListViewToolsComponent,
     ActionModalComponent,
     ButtonComponent,
     IconComponent,
@@ -158,6 +164,11 @@ const ADD_FORM = '\u0000add';
                 </app-detail-field>
               }
             </div>
+            @if (viewExtraTemplate(); as extra) {
+              <div class="mt-6">
+                <ng-container *ngTemplateOutlet="extra; context: { $implicit: viewItem }" />
+              </div>
+            }
           }
         </app-sub-page>
       } @else if (useScreenForForm() && showModal()) {
@@ -197,6 +208,26 @@ const ADD_FORM = '\u0000add';
               <span>{{ editingId() ? modalPrimaryLabel() : (config.primaryActionLabel || 'Save ' + config.entityLabel) }}</span>
             </button>
           </span>
+          @if (saveAndViewLabel()) {
+            <span
+              pageFooter
+              class="inline-flex"
+              [class.cursor-not-allowed]="!hasFormChanges() || saving()"
+              [attr.title]="!hasFormChanges() ? 'Make changes first' : null"
+            >
+              <button
+                appButton
+                variant="outline"
+                size="md"
+                type="button"
+                [disabled]="!hasFormChanges() || saving()"
+                [loading]="saving() && savingThenView()"
+                (click)="submit(true)"
+              >
+                <span>{{ saveAndViewLabel() }}</span>
+              </button>
+            </span>
+          }
         </app-sub-page>
       } @else {
         <!-- Table List View -->
@@ -231,6 +262,9 @@ const ADD_FORM = '\u0000add';
         @if (!isServer() || serverFilters().length > 0) {
           <app-master-filter-bar
             [(searchQuery)]="searchQuery"
+            [searchFieldOptions]="searchFieldOptions()"
+            [searchField]="searchField()"
+            (searchFieldChange)="onSearchFieldChange($event)"
             [showSearch]="!isServer()"
             [searchPlaceholder]="config.searchPlaceholder || 'Search ' + config.entityLabel.toLowerCase() + '...'"
             [(status)]="statusFilter"
@@ -242,13 +276,22 @@ const ADD_FORM = '\u0000add';
             [filteredCount]="isServer() ? serverTotal() : filteredItems().length"
             [itemUnit]="config.itemUnit"
             (resetFilters)="resetFilters()"
-          />
+          >
+            <!-- Created / Updated date range (client-side lists) and the optional-columns picker -->
+            <app-list-view-tools
+              [columns]="availableColumns()"
+              [(shown)]="shownColumns"
+              [(dateRange)]="dateRange"
+              [showDateFilter]="showDateFilter()"
+              [storageKey]="'master:' + config.dataKey"
+            />
+          </app-master-filter-bar>
         }
 
         <!-- Master Table -->
         <app-table
           [rowClass]="getRowClass"
-          [columns]="tableColumns()"
+          [columns]="displayColumns()"
           [data]="isServer() ? items() : filteredItems()"
           [loading]="loading()"
           [pagination]="true"
@@ -274,8 +317,11 @@ const ADD_FORM = '\u0000add';
             [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
             [disablePrimary]="!hasFormChanges()"
             [primaryTitle]="!hasFormChanges() ? 'Make changes first' : ''"
-            [primaryLoading]="saving()"
+            [primaryLoading]="saving() && !savingThenView()"
+            [extraLabel]="saveAndViewLabel()"
+            [extraLoading]="saving() && savingThenView()"
             (primaryAction)="submit()"
+            (extraAction)="submit(true)"
             (secondaryAction)="closeModal()"
             (close)="closeModal()"
           >
@@ -378,6 +424,11 @@ const ADD_FORM = '\u0000add';
                   </span>
                 </div>
               </div>
+              @if (viewExtraTemplate(); as extra) {
+                <div class="mt-4">
+                  <ng-container *ngTemplateOutlet="extra; context: { $implicit: viewItem }" />
+                </div>
+              }
             }
           </app-action-modal>
         }
@@ -666,6 +717,7 @@ const ADD_FORM = '\u0000add';
                     [attr.maxlength]="field.maxLength || null"
                     [placeholder]="field.placeholder || ''"
                     [(ngModel)]="formData[field.key]"
+                    (blur)="tidyTextField(field)"
                     [disabled]="isLocked(field)"
                     [invalid]="fieldInvalid(field)"
                     [class.is-edited]="isFieldEdited(field)"
@@ -763,6 +815,23 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private repo!: ResourceRepository<T>;
 
   searchQuery = signal<string>('');
+  /** "Search by": the one field the search box looks in; '' = every field in `config.searchFields`. */
+  readonly searchField = signal<string>('');
+  /**
+   * The Search by choices: the screen's search fields, named like their columns, then Created By / Updated By
+   * (SSO ID) for a role that may read the Audit Log, once the rows carry them.
+   */
+  readonly searchFieldOptions = computed(() => {
+    const fields = (this.config?.searchFields ?? []).map(String);
+    const labelOf = (key: string) =>
+      [...(this.config.columns ?? []), ...(this.config.fields ?? [])].find(c => c.key === key)?.label ?? humanizeKey(key);
+    const seen = this.seenAuditDates();
+    const actors = this.canSeeAuditActors()
+      ? AUDIT_ACTOR_SEARCH.filter(a => seen.has(a.value))
+      : [];
+    if (fields.length + actors.length < 2) return [];
+    return [...fields.map(f => ({ value: f, label: labelOf(f) })), ...actors];
+  });
   showModal = signal<boolean>(false);
   editingId = signal<string | null>(null);
 
@@ -779,6 +848,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   readonly statusFilter = signal<'ALL' | 'Active' | 'Inactive'>('ALL');
   readonly filterValues = signal<Record<string, string>>({});
+  /** Created / Updated range (client-side lists), see app-list-view-tools. */
+  readonly dateRange = signal<DateRange>(EMPTY_DATE_RANGE);
+  /** Keys of the optional (`hideable`) columns the user chose to show. */
+  readonly shownColumns = signal<string[]>([]);
 
   // ---- Server-side list (config.serverList) ----
   /** The filters the backend offered; null until the first response that carried them. */
@@ -786,8 +859,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   readonly serverFilters = computed(() => this.serverFilterDefs() ?? []);
   readonly serverPage = signal(1);
   readonly serverTotal = signal(0);
-  /** Filter changes (typing in a text filter) fetch page 1 once the user pauses. */
-  private readonly filterChanges$ = toObservable(this.filterValues);
+  /** Filter or date range changes (typing in a text filter) fetch page 1 once the user pauses. */
+  private readonly filterChanges$ = combineLatest([toObservable(this.filterValues), toObservable(this.dateRange)]);
 
   isServer(): boolean {
     return !!this.config?.serverList;
@@ -801,9 +874,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     if (this.isServer()) this.fetchServerPage(page);
   }
 
-  /** Values to send: non-empty ones only. */
+  /** Values to send: non-empty ones only, plus the date range when the backend filters by date. */
   private serverFilterValues(): Record<string, string> {
-    return Object.fromEntries(Object.entries(this.filterValues()).filter(([, v]) => v !== '' && v != null));
+    const values = Object.fromEntries(Object.entries(this.filterValues()).filter(([, v]) => v !== '' && v != null));
+    return this.isServer() && this.config?.serverDateFilter ? { ...values, ...dateRangeQuery(this.dateRange()) } : values;
   }
 
   private initialUsed = false;
@@ -815,6 +889,12 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.items.set(result.items.map((it: any, i) => ({ ...it, sNo: start + i + 1 })));
     this.serverTotal.set(result.totalCount);
     this.serverPage.set(result.page);
+    this.openPendingView();
+  }
+
+  /** `config.viewExtra`: content shown under the record's details in View. */
+  protected viewExtraTemplate(): TemplateRef<{ $implicit: T }> | null {
+    return this.config?.viewExtra?.() ?? null;
   }
 
   private fetchServerPage(page: number): void {
@@ -882,7 +962,9 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   resetFilters(): void {
     this.statusFilter.set('ALL');
     this.filterValues.set({});
+    this.dateRange.set(EMPTY_DATE_RANGE);
     this.searchQuery.set('');
+    this.searchField.set('');
     if (!this.isServer()) this.load();
   }
 
@@ -923,17 +1005,49 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       });
     }
 
-    // 3. Search query
+    // 3. Search query: in the chosen "Search by" field, or in every search field
     if (q) {
-      list = list.filter((item: any) =>
-        this.config.searchFields.some(f => String(item[f] ?? '').toLowerCase().includes(q))
-      );
+      const field = this.searchField();
+      const chosen = !!field && (this.config.searchFields.includes(field as never) || this.searchFieldOptions().some(o => o.value === field));
+      const fields: string[] = chosen ? [field] : this.config.searchFields;
+      list = list.filter((item: any) => fields.some(f => String(item[f] ?? '').toLowerCase().includes(q)));
     }
 
-    return list;
+    // 4. Created / Updated date range
+    return filterByDateRange(list, this.dateRange());
   });
 
   tableColumns = signal<TableColumn<T>[]>([]);
+  /**
+   * The audit fields (dates, Created By / Updated By) the list has shown so far. Kept when a filter leaves no rows
+   * (a date range on a server-paged list can return an empty page), so the filter, its Clear button and the
+   * ticked columns stay on screen. A reload with new rows adds what they carry.
+   */
+  private readonly seenAuditDates = signal<ReadonlySet<AuditField>>(new Set());
+  private readonly trackAuditDates = effect(() => {
+    const rows = this.items();
+    const seen = untracked(() => this.seenAuditDates());
+    const found = auditFieldsIn(rows).filter(k => !seen.has(k));
+    if (found.length) untracked(() => this.seenAuditDates.set(new Set([...seen, ...found])));
+  });
+  /**
+   * Created By / Updated By: only for a role that may read the Audit Log (the backend sends them only then too).
+   * Follows the permissions as they reload, so a granted or revoked permission shows without a page reload.
+   */
+  readonly canSeeAuditActors = computed(() => this.tableAccess.loaded() && this.tableAccess.can(AUDIT_LOG_TABLE, 'GET'));
+  /** The columns, without an audit column the list has never had a value for. */
+  readonly availableColumns = computed(() =>
+    auditAwareColumns(this.tableColumns(), this.seenAuditDates(), this.canSeeAuditActors())
+  );
+  /** The table's columns without the optional ones the user has not ticked in "Columns". */
+  readonly displayColumns = computed(() => visibleColumns(this.availableColumns(), this.shownColumns()));
+  /** The date range filter: client-side lists whose rows carry a creation date. */
+  readonly showDateFilter = computed(
+    () =>
+      (!this.isServer() || !!this.config?.serverDateFilter) &&
+      this.config?.auditColumns !== false &&
+      (this.seenAuditDates().has('createdAt') || isDateRangeActive(this.dateRange()))
+  );
   customTemplates = signal<Record<string, TemplateRef<unknown>>>({});
 
   ngOnInit(): void {
@@ -958,7 +1072,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       this.serverPage.set(1);
       this.serverTotal.set(0);
       this.filterValues.set({});
+      this.dateRange.set(EMPTY_DATE_RANGE);
+      this.seenAuditDates.set(new Set());
       this.searchQuery.set('');
+      this.searchField.set('');
       this.statusFilter.set('ALL');
       this.initFromConfig();
     }
@@ -998,13 +1115,15 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   private buildColumns(items?: T[]): void {
     const sample = items && items.length > 0 ? (items[0] as Record<string, unknown>) : null;
+    // Created At / Updated At (hidden until ticked in "Columns") unless the screen turned them off.
+    const configured = this.config.auditColumns === false ? [...this.config.columns] : withAuditColumns(this.config.columns);
     const baseCols = sample
-      ? this.config.columns.filter(c => {
+      ? configured.filter(c => {
           if (c.key === 'sNo' || c.key === '$index' || c.key === 'status' || c.key === 'action') return true;
           const topKey = c.key.split('.')[0];
           return Object.prototype.hasOwnProperty.call(sample, c.key) || Object.prototype.hasOwnProperty.call(sample, topKey);
         })
-      : [...this.config.columns];
+      : configured;
     const cols = [...baseCols];
     const actionWidth = this.config.actionColumnWidth || (this.config.hideViewAction ? 'w-36 min-w-[145px]' : 'w-44 min-w-[175px]');
     cols.push({ key: 'action', label: 'Action', align: 'center', type: 'custom', width: actionWidth });
@@ -1031,7 +1150,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       ...this.serverFilterValues()
     };
     const q = this.searchQuery().trim();
-    if (q) params['search'] = q;
+    // The backend's search looks in its own fields; a "Search by" field is matched on the screen over the full list.
+    if (q && !this.searchField()) params['search'] = q;
     if (this.statusFilter() !== 'ALL') params['status'] = this.statusFilter();
 
     const seq = ++this.loadSeq;
@@ -1044,11 +1164,20 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         // Row numbers follow the list order, whatever the normalizer counted before.
         this.items.set(this.config.normalizer ? list.map((it: any, i) => ({ ...it, sNo: i + 1 })) : list);
         this.loading.set(false);
+        this.openPendingView();
       },
       error: () => {
         if (seq === this.loadSeq) this.loading.set(false);
+        this.openPendingView();
       }
     });
+  }
+
+  /** A new "Search by" field: reload, so a field the backend's own search skips is matched over every record. */
+  onSearchFieldChange(field: string): void {
+    if (field === this.searchField()) return;
+    this.searchField.set(field);
+    if (!this.isServer() && this.searchQuery().trim()) this.load();
   }
 
   onSearchChange(val: string): void {
@@ -1482,8 +1611,45 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** The open form is being saved. */
   readonly saving = signal(false);
 
-  submit(): void {
+  /** The Add form's second save button (`config.saveAndViewLabel`), '' when editing or not configured. */
+  protected saveAndViewLabel(): string {
+    return this.editingId() ? '' : this.config?.saveAndViewLabel ?? '';
+  }
+
+  /** The save in progress opens the saved record's View afterwards ("Save & Assign"). */
+  readonly savingThenView = signal(false);
+
+  /** Id of the record to open in View once the list has reloaded (after "Save & Assign"). */
+  private viewAfterLoad: { id: string; fallback: T } | null = null;
+
+  /** Opens the record saved with "Save & Assign": the reloaded row (with its actions), else the saved record. */
+  private openPendingView(): void {
+    const pending = this.viewAfterLoad;
+    if (!pending) return;
+    this.viewAfterLoad = null;
+    const row = this.items().find(it => String(it.id) === pending.id) ?? pending.fallback;
+    this.openViewModal(row);
+  }
+
+  /** After a successful Add with "Save & Assign": remembers the saved record so the reload opens its View. */
+  private rememberForView(thenView: boolean, response: unknown): void {
+    if (!thenView) return;
+    const saved = this.toRow(response, null);
+    const id = saved && (saved as { id?: unknown }).id;
+    this.viewAfterLoad = id !== undefined && id !== null && String(id) !== '' ? { id: String(id), fallback: saved } : null;
+  }
+
+  /** On leaving a text box: "Allowed Extensions" gets its dots (`pdf, jpg` -> `.pdf,.jpg`). */
+  protected tidyTextField(field: MasterFieldConfig): void {
+    if (!isExtensionListField(field.key)) return;
+    const value = this.formData[field.key];
+    if (typeof value === 'string') this.formData[field.key] = formatExtensionList(value);
+  }
+  submit(thenView = false): void {
+    for (const f of this.formFields()) this.tidyTextField(f);
     if (this.saving() || !this.hasFormChanges()) return;
+    this.savingThenView.set(thenView && !this.editingId());
+    thenView = this.savingThenView();
     this.serverErrors.set({});
     this.submitted.set(true);
     const fields = this.formFields();
@@ -1517,8 +1683,9 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
         ? { ...rawEditAction, url: rawEditAction.url.replace('{id}', encodeURIComponent(String(editId))) }
         : rawEditAction;
       backendForm.submit({ ...this.formData }, editAction).pipe(finalize(stopSaving)).subscribe({
-        next: () => {
+        next: res => {
           this.closeModal();
+          this.rememberForView(thenView, res);
           this.load();
           this.cdr.markForCheck();
         },
@@ -1551,8 +1718,10 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       this.repo.create(this.apiBody(payload, null)).pipe(finalize(stopSaving)).subscribe({
         next: (created: T) => {
           this.showModal.set(false);
+          if (thenView && created?.id) this.viewAfterLoad = { id: String(created.id), fallback: created };
           if (this.config.reloadAfterSave) return this.load();
           this.items.update(current => [created, ...current].map((it: any, i) => ({ ...it, sNo: i + 1 })));
+          this.openPendingView();
         },
         error: onError
       });

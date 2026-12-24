@@ -43,6 +43,11 @@ export interface PermittedTablesState {
  */
 export interface TableScreen {
   route: string;
+  /**
+   * Sidebar label of a screen several tables share, used when none of them has a backend `menuCallingName`.
+   * Without it the link would be named after every table ("Ipa & Ipa Sign & Ipa Publish & Ipa Templates").
+   */
+  label?: string;
   icon?: IconName;
   /** The DataEngine / API_ENDPOINTS key the screen loads, so its buttons can follow the table's methods. */
   dataKey?: string;

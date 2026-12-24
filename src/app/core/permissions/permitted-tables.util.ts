@@ -142,12 +142,14 @@ export function tableAllows(state: PermittedTablesState | null, tableName: strin
 
 /**
  * The sidebar groups: one per API category, in the API's order, holding the permitted tables marked
- * `enableInMenu`, labelled with their `menuCallingName`. Tables sharing a screen become one link; tables of an
- * unknown category go to a trailing "Other" group. Empty groups are left out.
+ * `enableInMenu`, labelled with their `menuCallingName`. Tables sharing a screen become one link (also across
+ * categories: the link stays in the group of the first table); tables of an unknown category go to a trailing
+ * "Other" group. Tables `isOption` names (an option on another table's screen) get no link. Empty groups are left out.
  */
 export function buildNavGroups(
   state: PermittedTablesState | null,
-  screens: Readonly<Record<string, TableScreen>>
+  screens: Readonly<Record<string, TableScreen>>,
+  isOption: (tableName: string) => boolean = () => false
 ): PermittedNavGroup[] {
   if (!state) return [];
   // The dedicated screen of a table, also when the backend has renamed it (matched by its apiEndpoint).
@@ -167,27 +169,33 @@ export function buildNavGroups(
     { id: null, label: UNGROUPED_LABEL, standalone: false, items: [] }
   ];
 
+  const allItems = () => groups.flatMap(g => g.items);
+  const extraKeys = new Set<string>();
+
   for (const table of state.tables) {
     if (!table.inMenu) continue; // The backend decides which tables get a sidebar link.
     if (!table.methods.includes('GET')) continue; // A screen needs read access.
+    if (isOption(table.tableName)) continue; // A button or step of another screen, not a screen.
     // Tables without a dedicated screen open the generic module page, so every permitted table is listed.
     const dedicated = screenOf(table);
     const screen = dedicated ?? { route: moduleRoute(table.tableName) };
 
     const groupId = table.categoryId !== null && knownIds.has(table.categoryId) ? table.categoryId : null;
     const group = groups.find(g => g.id === groupId)!;
-    const existing = group.items.find(i => i.route === screen.route && sameQuery(i.query, screen.query));
+    const existing = allItems().find(i => i.route === screen.route && sameQuery(i.query, screen.query));
     if (existing) {
-      // Tables sharing one screen (Block + District) become one link named after all of them.
+      // Tables sharing one screen (Block + District) become one link: the screen's label, else named after all of them.
+      // An extra link of another table (e.g. "EOI Status") keeps its own label.
+      if (extraKeys.has(existing.key)) continue;
       existing.tableNames.push(table.tableName);
       const members = existing.tableNames.map(name => state.tables.find(t => t.tableName === name)!);
-      existing.label = sharedScreenLabel(members);
+      existing.label = sharedScreenLabel(members, screen.label);
       existing.title = [...new Set(members.map(menuLabel))].join(', ');
       continue;
     }
     group.items.push({
       key: `table:${table.tableName}`,
-      label: menuLabel(table),
+      label: table.menuName ? menuLabel(table) : screen.label ?? menuLabel(table),
       title: table.description || menuLabel(table),
       route: screen.route,
       commands: dedicated ? [screen.route] : moduleCommands(table.tableName),
@@ -196,9 +204,11 @@ export function buildNavGroups(
       tableNames: [table.tableName]
     });
     for (const extra of screen.extraLinks ?? []) {
-      if (group.items.some(i => i.route === extra.route)) continue;
+      if (allItems().some(i => i.route === extra.route)) continue;
+      const key = `table:${table.tableName}:${extra.key}`;
+      extraKeys.add(key);
       group.items.push({
-        key: `table:${table.tableName}:${extra.key}`,
+        key,
         label: extra.label,
         title: extra.label,
         route: extra.route,
@@ -248,8 +258,8 @@ export function tableNameFromModuleUrl(url: string): string | null {
  * Label of one link for several tables: their distinct menu names joined with " & " (one name when they share it);
  * when none has a menu name, the combined table names ("Block & District Masters").
  */
-function sharedScreenLabel(tables: readonly PermittedTable[]): string {
-  if (tables.every(t => !t.menuName)) return combinedLabel(tables.map(t => t.tableName));
+function sharedScreenLabel(tables: readonly PermittedTable[], screenLabel?: string): string {
+  if (tables.every(t => !t.menuName)) return screenLabel ?? combinedLabel(tables.map(t => t.tableName));
   return [...new Set(tables.map(menuLabel))].join(' & ');
 }
 

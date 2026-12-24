@@ -14,7 +14,7 @@ import {
   toPermittedTablesState
 } from './permitted-tables.util';
 import type { TableScreen } from './permitted-tables.model';
-import { TABLE_SCREENS } from './table-screens';
+import { TABLE_SCREENS, isScreenOptionTable } from './table-screens';
 
 describe('module links of renamed tables', () => {
   it('opens the table the link was built for, also when its name has a space', () => {
@@ -212,5 +212,79 @@ describe('permitted tables', () => {
     expect(governingRoute('/admin/master/scheme-category?x=1', routes)).toBe('/admin/master/scheme-category');
     expect(governingRoute('/admin/master/scheme/12', routes)).toBe('/admin/master/scheme');
     expect(governingRoute('/tenders', routes)).toBeNull();
+  });
+});
+
+/** Every menu table of the seeded superAdmin role (GET /auth/permissions), by category id. */
+const SUPER_ADMIN_TABLES: Record<number, string[]> = {
+  2: ['BlacklistRevoke', 'Blacklists', 'RolePermissions', 'RoleTwoStepVerifications', 'Roles', 'UserRoles', 'UserTwoStepSecurityPins', 'Users', 'departmentUserManagement'],
+  3: ['Holidays', 'MasterAnnexures', 'MasterBlocks', 'MasterCourses', 'MasterData', 'MasterDistricts', 'MasterSectors', 'MasterStates'],
+  4: ['EoiAppeals', 'EoiApplications', 'EoiNotices', 'EoiResponses', 'EoiResultOrders', 'EoiResultsPublish'],
+  5: ['OtrAuthorizedPersons', 'OtrBankDetails', 'OtrForm', 'OtrMeAuthorizedPerson', 'OtrMeBankDetails', 'OtrMeOrganisation', 'OtrMeRecordLimitation',
+    'OtrMeRegistrationStatus', 'OtrMeSubmit', 'OtrMeUpdateLogs', 'OtrOrganisationDetails', 'OtrUpdateLogs'],
+  6: ['FormManager', 'dynamicFormSubmissions', 'dynamicFormVersions', 'dynamicForms'],
+  7: ['ReportAuditLogsSource', 'ReportDesigner', 'ReportEoiApplicationsSource', 'ReportManage', 'ReportPaymentsSource', 'ReportRuns',
+    'ReportSensitiveData', 'ReportSourceManage', 'Reports'],
+  8: ['EoiSanctionApprove', 'EoiSanctionOrders', 'SanctionOrderTemplates', 'SanctionTargetEdit'],
+  9: ['Ipa', 'IpaPartialBatch', 'IpaPublish', 'IpaSign', 'IpaTemplates', 'Mou', 'MouTemplates'],
+  10: ['Sdc', 'SdcDecide', 'SdcInspect', 'SdcInspectionAssign'],
+  11: ['FinanceApprove', 'FinanceCourses', 'FinanceSchemes'],
+  12: ['PaymentRefunds', 'PaymentTransactions']
+};
+
+describe('sidebar of a role holding every table (superAdmin)', () => {
+  const state = toPermittedTablesState({
+    categories: Object.keys(SUPER_ADMIN_TABLES).map(id => ({ id: +id, category: `Category ${id}` })),
+    tables: Object.entries(SUPER_ADMIN_TABLES).flatMap(([id, names]) =>
+      names.map(tableName => ({ tableName, tableCategoryId: +id, allowedMethods: ['GET', 'POST', 'PUT', 'DELETE'], enableInMenu: true })))
+  });
+  const items = buildNavGroups(state, TABLE_SCREENS, isScreenOptionTable).flatMap(g => g.items);
+
+  it('shows each screen once and no two links with the same label', () => {
+    const links = items.map(i => `${i.route}?${JSON.stringify(i.query ?? {})}`);
+    expect(links.length).toBe(new Set(links).size);
+    expect(items.length).toBe(new Set(items.map(i => i.label)).size);
+  });
+
+  it('gives no link to a table that is an option on another screen', () => {
+    const linked = items.flatMap(i => i.tableNames);
+    for (const option of ['BlacklistRevoke', 'EoiResultsPublish', 'OtrMeSubmit', 'dynamicForms', 'SanctionTargetEdit', 'IpaPartialBatch',
+      'FinanceApprove', 'PaymentRefunds', 'ReportSensitiveData', 'ReportPaymentsSource']) {
+      expect(linked).not.toContain(option);
+    }
+    expect(linked).toContain('ReportSourceManage');
+    expect(isScreenOptionTable('ReportSourceManage')).toBe(false);
+  });
+
+  it('names a shared screen once instead of after every table', () => {
+    const label = (route: string) => items.find(i => i.route === route)?.label;
+    expect(label('/admin/ipa')).toBe('IPA Management');
+    expect(label('/admin/sanction-orders')).toBe('Sanction Order Management');
+    expect(label('/reports')).toBe('Reports');
+    expect(label('/registration')).toBe('Organization Registration Form');
+    expect(items.find(i => i.route === '/admin/ipa')?.tableNames).toEqual(['Ipa', 'IpaPublish', 'IpaSign', 'IpaTemplates']);
+  });
+
+  it('keeps the backend menu name over the screen label', () => {
+    const renamed = toPermittedTablesState({
+      categories: [{ id: 9, category: 'MoU & IPA' }],
+      tables: [
+        { tableName: 'Ipa', tableCategoryId: 9, allowedMethods: ['GET'], enableInMenu: true, menuCallingName: 'IPA Desk' },
+        { tableName: 'IpaSign', tableCategoryId: 9, allowedMethods: ['GET'], enableInMenu: true }
+      ]
+    });
+    expect(buildNavGroups(renamed, TABLE_SCREENS, isScreenOptionTable)[0].items.map(i => i.label)).toEqual(['IPA Desk & Ipa Sign']);
+  });
+
+  it('merges tables of one screen also when their categories differ', () => {
+    const split = toPermittedTablesState({
+      categories: [{ id: 8, category: 'Sanction Orders' }, { id: 4, category: 'EOI Management' }],
+      tables: [
+        { tableName: 'EoiSanctionOrders', tableCategoryId: 8, allowedMethods: ['GET'], enableInMenu: true },
+        { tableName: 'EoiSanctionApprove', tableCategoryId: 4, allowedMethods: ['GET'], enableInMenu: true }
+      ]
+    });
+    const groups = buildNavGroups(split, TABLE_SCREENS, isScreenOptionTable);
+    expect(groups.map(g => g.items.map(i => i.route))).toEqual([['/admin/sanction-orders']]);
   });
 });

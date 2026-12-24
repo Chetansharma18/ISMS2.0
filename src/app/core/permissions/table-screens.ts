@@ -1,5 +1,14 @@
 import type { TableScreen } from './permitted-tables.model';
 
+// Labels of the screens several tables share (used when the backend sends no menuCallingName). They differ from the
+// applicant's own links of EoiApplications ("Sanction Orders", "MoU", "In-Principal Approval (IPA)").
+const SANCTION_ORDERS = 'Sanction Order Management';
+const MOU = 'MoU Management';
+const IPA = 'IPA Management';
+const SDC = 'SDC Approvals';
+const REPORTS = 'Reports';
+const REGISTRATION = 'Organization Registration Form';
+
 /**
  * Backend table name (TableList.TableName) -> the frontend screen that shows it.
  *
@@ -35,20 +44,20 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
     ]
   },
   /** Sanction orders: prepare (EoiSanctionOrders) and e-sign / release (EoiSanctionApprove), one screen. */
-  EoiSanctionOrders: { route: '/admin/sanction-orders', icon: 'document' },
-  EoiSanctionApprove: { route: '/admin/sanction-orders', icon: 'document' },
+  EoiSanctionOrders: { route: '/admin/sanction-orders', label: SANCTION_ORDERS, icon: 'document' },
+  EoiSanctionApprove: { route: '/admin/sanction-orders', label: SANCTION_ORDERS, icon: 'document' },
   /** MoU Management: the agencies' signed MoUs (Mou) and the MoU text (MouTemplates). */
-  Mou: { route: '/admin/mou', icon: 'document' },
-  MouTemplates: { route: '/admin/mou', icon: 'document' },
+  Mou: { route: '/admin/mou', label: MOU, icon: 'document' },
+  MouTemplates: { route: '/admin/mou', label: MOU, icon: 'document' },
   /** In-Principal Approvals: prepare (Ipa), sign (IpaSign), publish (IpaPublish), text (IpaTemplates). */
-  Ipa: { route: '/admin/ipa', icon: 'shield-check' },
-  IpaSign: { route: '/admin/ipa', icon: 'shield-check' },
-  IpaPublish: { route: '/admin/ipa', icon: 'shield-check' },
-  IpaTemplates: { route: '/admin/ipa', icon: 'shield-check' },
+  Ipa: { route: '/admin/ipa', label: IPA, icon: 'shield-check' },
+  IpaSign: { route: '/admin/ipa', label: IPA, icon: 'shield-check' },
+  IpaPublish: { route: '/admin/ipa', label: IPA, icon: 'shield-check' },
+  IpaTemplates: { route: '/admin/ipa', label: IPA, icon: 'shield-check' },
   /** SDC Approvals: the SDCs of each EOI (Sdc), assigning the inspection (SdcInspectionAssign), deciding (SdcDecide). */
-  Sdc: { route: '/sdc', icon: 'building' },
-  SdcInspectionAssign: { route: '/sdc', icon: 'building' },
-  SdcDecide: { route: '/sdc', icon: 'building' },
+  Sdc: { route: '/sdc', label: SDC, icon: 'building' },
+  SdcInspectionAssign: { route: '/sdc', label: SDC, icon: 'building' },
+  SdcDecide: { route: '/sdc', label: SDC, icon: 'building' },
   /** SDC Inspections: the field officer's assigned inspections (SdcInspect). */
   SdcInspect: { route: '/sdc-inspections', icon: 'clipboard-check' },
 
@@ -63,9 +72,9 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   ChatbotManage: { route: '/admin/chatbot', icon: 'chat-bubble' },
 
   // Category: Reports (Dynamic Report). One screen; the backend decides what each user may do there.
-  Reports: { route: '/reports', icon: 'list' },
-  ReportDesigner: { route: '/reports', icon: 'list', alsoGoverns: ['/reports/new'] },
-  ReportManage: { route: '/reports', icon: 'list' },
+  Reports: { route: '/reports', label: REPORTS, icon: 'list' },
+  ReportDesigner: { route: '/reports', label: REPORTS, icon: 'list', alsoGoverns: ['/reports/new'] },
+  ReportManage: { route: '/reports', label: REPORTS, icon: 'list' },
   ReportRuns: { route: '/reports/runs', icon: 'clock' },
   ReportSourceManage: { route: '/reports/data-sources', icon: 'settings' },
   /**
@@ -83,9 +92,9 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   /** Result Orders register: every EOI's Empanelment / Rejection Orders (view; the signing authority e-signs). */
   EoiResultOrders: { route: '/admin/result-orders', icon: 'document' },
   /** Organization Registration Form of the organisation. */
-  OtrRegistrations: { route: '/registration', icon: 'clipboard' },
-  OtrMeOrganisation: { route: '/registration', icon: 'clipboard' },
-  OtrMeRegistrationStatus: { route: '/registration', icon: 'clipboard' },
+  OtrRegistrations: { route: '/registration', label: REGISTRATION, icon: 'clipboard' },
+  OtrMeOrganisation: { route: '/registration', label: REGISTRATION, icon: 'clipboard' },
+  OtrMeRegistrationStatus: { route: '/registration', label: REGISTRATION, icon: 'clipboard' },
   // OtrForm (OTR form builder, /api/otr/form) has no entry: it opens the module page, which edits the steps and fields.
   /** Form Manager (/api/form-manager): dynamic forms and their versions, on the Dynamic Form Builder screen. */
   FormManager: { route: '/admin/dynamic-form-builder', icon: 'list' },
@@ -98,3 +107,46 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   // Category: transactions
   PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' }
 };
+
+/**
+ * Permission tables that are an option on another table's screen (a button, a step, a field), not a screen of their
+ * own: backend table name -> the table whose screen holds the option. They get no sidebar link, so a role holding
+ * them does not see a second link (or a generic module page) for a screen it already has. Access is unchanged: the
+ * screen still checks the option's methods (e.g. PaymentRefunds POST shows the refund button).
+ */
+export const SCREEN_OPTION_TABLES: Readonly<Record<string, string>> = {
+  // Organization Registration Form: the steps, limits, submit and change history of the applicant's own OTR.
+  OtrMeAuthorizedPerson: 'OtrMeOrganisation',
+  OtrMeBankDetails: 'OtrMeOrganisation',
+  OtrMeRecordLimitation: 'OtrMeOrganisation',
+  OtrMeSubmit: 'OtrMeOrganisation',
+  OtrMeUpdateLogs: 'OtrMeOrganisation',
+  // Dynamic Form Builder (Form Manager): the forms, their versions and submissions.
+  dynamicForms: 'FormManager',
+  dynamicFormVersions: 'FormManager',
+  dynamicFormSubmissions: 'FormManager',
+  // Committee review: publishing the signed result orders.
+  EoiResultsPublish: 'EoiResponses',
+  // Sanction orders: the order text and a target other than the grade's.
+  SanctionOrderTemplates: 'EoiSanctionOrders',
+  SanctionTargetEdit: 'EoiSanctionOrders',
+  // IPA draft: removing or shrinking the short last batch.
+  IpaPartialBatch: 'Ipa',
+  // Finance Master: approving drafts (never by their preparer).
+  FinanceApprove: 'FinanceCourses',
+  // Payment history: the refund button.
+  PaymentRefunds: 'PaymentTransactions',
+  // Dynamic Report: sensitive fields unmasked. Each data source ("Report{Code}Source") is matched in isScreenOptionTable.
+  ReportSensitiveData: 'Reports',
+  // Retired by the backend (now PUT on Blacklists); listed for a database that still has the old row.
+  BlacklistRevoke: 'Blacklists'
+};
+
+/** A report data source permission ("ReportPaymentsSource"); "ReportSourceManage" is a screen and does not match. */
+const REPORT_SOURCE_TABLE = /^Report[A-Za-z0-9]+Source$/;
+
+/** True when the backend table is an option on another screen and gets no sidebar link (see SCREEN_OPTION_TABLES). */
+export function isScreenOptionTable(tableName: string): boolean {
+  const wanted = tableName.trim().toLowerCase();
+  return REPORT_SOURCE_TABLE.test(tableName.trim()) || Object.keys(SCREEN_OPTION_TABLES).some(t => t.toLowerCase() === wanted);
+}

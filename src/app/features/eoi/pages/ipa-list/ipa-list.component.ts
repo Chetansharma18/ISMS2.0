@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ApplicantResponse, EoiStateService, Scheme } from '../../services/eoi-state.service';
-import { categoryLabel } from '../sanction-order-list/sanction-order-list.component';
+import { categoryLabel } from '../../utils/category-label.util';
 import { formatDateTime } from '../../../../shared/utils';
 import {
   ButtonComponent,

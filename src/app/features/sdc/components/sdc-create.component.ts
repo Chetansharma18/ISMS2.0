@@ -14,7 +14,7 @@ import {
 } from '../../../shared';
 import { REGEX_PATTERNS } from '../../../shared/utils/validators.util';
 import { SdcService } from '../services/sdc.service';
-import { categoryLabel } from '../../eoi/pages/sanction-order-list/sanction-order-list.component';
+import { categoryLabel } from '../../eoi/utils/category-label.util';
 import { IpaAllocationService } from '../services/ipa-allocation.service';
 import type { ResolvedIpa } from '../models/ipa-allocation.model';
 import type { IpaCourseRow } from '../../eoi/services/eoi-state.models';

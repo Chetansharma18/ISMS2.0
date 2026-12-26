@@ -5,7 +5,7 @@ import {
   TableColumn,
   TableComponent
 } from '../../../../shared';
-import { categoryLabel } from '../../../eoi/pages/sanction-order-list/sanction-order-list.component';
+import { categoryLabel } from '../../../eoi/utils/category-label.util';
 import { BatchCamera, BatchFaculty, BatchHostel, BatchRecord } from '../../models/batch.model';
 import { SdcService } from '../../services/sdc.service';
 import { batchStatusLabel } from '../../utils/batch-approval.util';

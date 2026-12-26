@@ -4,7 +4,7 @@ import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { BatchService } from '../services/batch.service';
 import { SdcService } from '../services/sdc.service';
-import { categoryLabel } from '../../eoi/pages/sanction-order-list/sanction-order-list.component';
+import { categoryLabel } from '../../eoi/utils/category-label.util';
 import { BatchRecord } from '../models/batch.model';
 import { canUploadStudyMaterial } from '../utils/study-material.util';
 import type { SsoProfile } from '../models/sso-profile.model';

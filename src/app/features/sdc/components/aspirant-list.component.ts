@@ -7,7 +7,7 @@ import { SdcService } from '../services/sdc.service';
 import { AspirantRecord, AspirantTrainingStatus, DROP_REASONS } from '../models/aspirant.model';
 import { isBatchApproved } from '../utils/batch-approval.util';
 import type { BatchRecord } from '../models/batch.model';
-import { categoryLabel } from '../../eoi/pages/sanction-order-list/sanction-order-list.component';
+import { categoryLabel } from '../../eoi/utils/category-label.util';
 import { downloadAspirantsCsv } from '../utils/aspirant-csv.util';
 import {
   ButtonComponent,

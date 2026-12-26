@@ -6,7 +6,7 @@ import { SdcService } from '../services/sdc.service';
 import { BatchService } from '../services/batch.service';
 import { maxBatchesFor, sdcTarget } from '../utils/batch-limit.util';
 import { SdcRecord } from '../models/sdc.model';
-import { categoryLabel } from '../../eoi/pages/sanction-order-list/sanction-order-list.component';
+import { categoryLabel } from '../../eoi/utils/category-label.util';
 import type { SsoProfile } from '../models/sso-profile.model';
 import { CenterHeadAssignModalComponent } from './center-head-assign-modal.component';
 import { AuthService } from '../../../core/auth/auth.service';

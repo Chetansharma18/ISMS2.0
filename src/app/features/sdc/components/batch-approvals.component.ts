@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { BatchService } from '../services/batch.service';
 import { BatchRecord } from '../models/batch.model';
 import { SdcService } from '../services/sdc.service';
-import { categoryLabel } from '../../eoi/pages/sanction-order-list/sanction-order-list.component';
+import { categoryLabel } from '../../eoi/utils/category-label.util';
 import {
   batchStatusLabel,
   isBatchApproved,

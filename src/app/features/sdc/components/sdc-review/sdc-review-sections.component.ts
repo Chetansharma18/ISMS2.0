@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { FormPhotosComponent } from '../../../../shared';
 import type { IpaCourseRow } from '../../../eoi/services/eoi-state.models';
-import { categoryLabel } from '../../../eoi/pages/sanction-order-list/sanction-order-list.component';
+import { categoryLabel } from '../../../eoi/utils/category-label.util';
 import type { SdcRecord } from '../../models/sdc.model';
 import { IpaAllocationService } from '../../services/ipa-allocation.service';
 import { IpaAllocationTableComponent } from '../ipa-allocation-table.component';

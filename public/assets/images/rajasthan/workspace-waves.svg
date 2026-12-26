@@ -12,51 +12,51 @@
                     x2="100%"
                     y2="100%">
 
-      <stop offset="0%" stop-color="#FCF0F2"/>
-      <stop offset="50%" stop-color="#F2DACE"/>
-      <stop offset="100%" stop-color="#D49A9A"/>
+      <stop offset="0%" stop-color="#FCF8FA"/>
+      <stop offset="50%" stop-color="#F8EDF1"/>
+      <stop offset="100%" stop-color="#F2DACE"/>
 
     </linearGradient>
 
-    <linearGradient id="workspaceBurgundy"
+    <linearGradient id="workspaceBlush"
                     x1="0%"
                     y1="0%"
                     x2="100%"
                     y2="0%">
 
-      <stop offset="0%" stop-color="#FCF0F2"/>
-      <stop offset="55%" stop-color="#EADCE2"/>
-      <stop offset="100%" stop-color="#AA5E7A"/>
+      <stop offset="0%" stop-color="#FDF6F4"/>
+      <stop offset="55%" stop-color="#F6E7EA"/>
+      <stop offset="100%" stop-color="#F2DACE"/>
 
     </linearGradient>
 
   </defs>
 
   <path
-    d="M0 155
-       C220 95 390 225 650 180
-       C920 130 1180 25 1600 85
+    d="M0 165
+       C220 115 390 225 650 185
+       C920 140 1180 55 1600 105
        L1600 260
        L0 260 Z"
     fill="url(#workspacePeach)"
     opacity="0.42"/>
 
   <path
-    d="M0 200
-       C290 245 460 120 740 160
-       C1060 205 1300 215 1600 105
+    d="M0 205
+       C290 242 460 135 740 170
+       C1060 210 1300 218 1600 128
        L1600 260
        L0 260 Z"
-    fill="url(#workspaceBurgundy)"
-    opacity="0.45"/>
+    fill="url(#workspaceBlush)"
+    opacity="0.35"/>
 
   <path
-    d="M0 232
-       C320 198 510 252 830 218
-       C1120 186 1360 150 1600 175
+    d="M0 236
+       C320 208 510 250 830 222
+       C1120 196 1360 168 1600 188
        L1600 260
        L0 260 Z"
-    fill="#7C0E44"
-    opacity="0.16"/>
+    fill="#F2DACE"
+    opacity="0.25"/>
 
 </svg>

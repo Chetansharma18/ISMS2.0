@@ -1216,9 +1216,7 @@ pre {
 }
 
 .institutional-header {
-  background: var(--color-background);
-  background-image:
-    radial-gradient(ellipse 38% 140% at 48% -10%, rgba(236, 46, 140, 0.14) 0%, rgba(11, 61, 145, 0.10) 45%, transparent 72%);
+  background: var(--color-background, #FFFFFF);
 }
 
 .branding-inner {
@@ -1571,8 +1569,8 @@ pre {
   box-sizing: border-box;
   background: linear-gradient(105deg,
       #FCF0F2 0%,
-      #F8EDF1 55%,
-      #F6E7EA 100%);
+      #F9EAE8 55%,
+      #F2DACE 100%);
   border: 1px solid #EADCE2;
   border-radius: 10px;
   box-shadow: 0 2px 6px rgba(124, 14, 68, 0.05);
@@ -1591,12 +1589,12 @@ pre {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 75%;
+  height: 60%;
   background-image: var(--asset-banner-soft-waves);
   background-repeat: no-repeat;
   background-position: center bottom;
   background-size: 100% 100%;
-  opacity: 0.85;
+  opacity: 0.55;
   border-radius: inherit;
   pointer-events: none;
   z-index: 1;

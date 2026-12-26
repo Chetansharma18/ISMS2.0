@@ -394,12 +394,19 @@ function createEmptyInstallment(policyVersionId: string, schemeId: string, seq: 
                         </div>
                         <div class="md:col-span-3">
                           <app-form-input
-                            label="Batch Duration (Days)"
+                            label="Batch Duration Completion (%)"
                             type="number"
-                            [disabled]="isReadOnly()"
-                            [value]="'' + (row.batchDurationDays ?? 90)"
-                            (valueChange)="onBatchDurationChange(idx, +$event)"
+                            placeholder="e.g. 50"
+                            [required]="true"
+                            [disabled]="isReadOnly() || phase === 'AFTER_BATCH'"
+                            [value]="'' + (phase === 'AFTER_BATCH' ? 100 : (row.batchCompletionPercent ?? 50))"
+                            (valueChange)="onBatchCompletionPercentChange(idx, +$event)"
                           />
+                          <p class="m-0 mt-1 text-[11px] text-[#625663]">
+                            {{ phase === 'AFTER_BATCH'
+                              ? 'Unlocks after batch end date (100%).'
+                              : 'Ready to claim at ' + (row.batchCompletionPercent ?? 50) + '% of batch duration.' }}
+                          </p>
                         </div>
                         <div class="md:col-span-3">
                           <app-form-input
@@ -1046,9 +1053,9 @@ export class PaymentPolicyEditorComponent {
     });
   }
 
-  onBatchDurationChange(index: number, days: number): void {
-    const cleanDays = Number.isFinite(days) && days > 0 ? Math.round(days) : 0;
-    this.updateInstallment(index, { batchDurationDays: cleanDays });
+  onBatchCompletionPercentChange(index: number, pct: number): void {
+    const clean = Number.isFinite(pct) ? Math.max(1, Math.min(100, Math.round(pct))) : 50;
+    this.updateInstallment(index, { batchCompletionPercent: clean });
   }
 
   removeInstallment(index: number): void {

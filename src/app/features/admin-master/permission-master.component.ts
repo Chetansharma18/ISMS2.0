@@ -493,8 +493,21 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       </ng-template>
 
       <ng-template #actionTpl let-row>
-        <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
+        <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap" (click)="$event.stopPropagation()">
           @if (canEdit()) {
+            <button
+              appButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              type="button"
+              [disabled]="saving()"
+              (click)="openEdit(row)"
+              title="Edit Permission"
+              aria-label="Edit Permission"
+            >
+              <app-icon name="edit" size="sm" />
+            </button>
             <div
               class="inline-flex items-center"
               [title]="row.granted === false ? 'Not allowed (Click to give View access)' : row.status ? 'Status: Active (Click to deactivate)' : 'Status: Inactive (Click to activate)'"
@@ -1143,12 +1156,12 @@ export class PermissionMasterComponent implements OnInit {
             const who = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
             return row
               ? {
-                  ...row,
-                  givenAt: utcIso(raw['createdAt']),
-                  changedAt: utcIso(raw['updatedAt']),
-                  givenBy: who(raw['givenBy']),
-                  changedBy: who(raw['changedBy'])
-                }
+                ...row,
+                givenAt: utcIso(raw['createdAt']),
+                changedAt: utcIso(raw['updatedAt']),
+                givenBy: who(raw['givenBy']),
+                changedBy: who(raw['changedBy'])
+              }
               : null;
           })
           .filter((r): r is DetailGrant => !!r)
@@ -1354,6 +1367,7 @@ export class PermissionMasterComponent implements OnInit {
   }
 
   toggleAccess(row: PermissionRow, key: AccessKey, event: Event): void {
+    if (!this.canEdit() || this.saving()) return;
     const checked = (event.target as HTMLInputElement).checked;
     this.update(row, { ...row, [key]: checked });
   }
@@ -1393,10 +1407,10 @@ export class PermissionMasterComponent implements OnInit {
     const call$ = row.granted === false
       ? this.create$(row, { get: true, post: false, put: false })
       : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, {
-          id: row.id,
-          body: { status: !row.status },
-          flags: { skipLoading: true }
-        });
+        id: row.id,
+        body: { status: !row.status },
+        flags: { skipLoading: true }
+      });
     call$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -1432,10 +1446,10 @@ export class PermissionMasterComponent implements OnInit {
     const call$ = row.granted === false
       ? this.create$(row, next)
       : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, {
-          id: row.id,
-          body: toRolePermissionBody(next),
-          flags: { skipLoading: true }
-        });
+        id: row.id,
+        body: toRolePermissionBody(next),
+        flags: { skipLoading: true }
+      });
     call$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

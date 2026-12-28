@@ -78,7 +78,7 @@ import { ChatbotWidgetComponent } from './core/layout/chatbot/chatbot-widget.com
 
             <!-- Drawer Slider Panel -->
             <div
-              class="fixed top-0 bottom-0 left-0 z-50 md:hidden flex flex-col bg-[#5E0832] shadow-2xl transition-transform duration-300 w-64 max-w-[85vw]"
+              class="fixed top-0 bottom-0 left-0 z-50 md:hidden flex flex-col bg-[#520A2E] shadow-2xl transition-transform duration-300 w-64 max-w-[85vw]"
               role="dialog"
               aria-label="Mobile Navigation Menu"
             >

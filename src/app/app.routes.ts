@@ -83,6 +83,20 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'payments/claim-verification',
+    loadComponent: () =>
+      import('./features/scheme-payments/components/claim-verification.component').then(
+        (m) => m.ClaimVerificationComponent
+      )
+  },
+  {
+    path: 'payments/claim-verification/:claimId',
+    loadComponent: () =>
+      import('./features/scheme-payments/components/claim-verification-detail.component').then(
+        (m) => m.ClaimVerificationDetailComponent
+      )
+  },
+  {
     path: 'privacy-policy',
     canActivate: [
       () => {
@@ -417,6 +431,34 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/master/payment-master/new',
+    loadComponent: () =>
+      import('./features/admin-master/payment-policy-editor.component').then(
+        (m) => m.PaymentPolicyEditorComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master/:policyVersionId/edit',
+    loadComponent: () =>
+      import('./features/admin-master/payment-policy-editor.component').then(
+        (m) => m.PaymentPolicyEditorComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master/:policyVersionId',
+    loadComponent: () =>
+      import('./features/admin-master/payment-policy-editor.component').then(
+        (m) => m.PaymentPolicyEditorComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master',
+    loadComponent: () =>
+      import('./features/admin-master/payment-master.component').then(
+        (m) => m.PaymentMasterComponent
+      )
+  },
+  {
     path: 'admin/user-management',
     loadComponent: () =>
       import('./features/user-management/user-management.component').then(
@@ -681,6 +723,20 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/sdc/components/aspirant-mapping.component').then(
             (m) => m.AspirantMappingComponent
+          )
+      },
+      {
+        path: ':batchId/claims/new',
+        loadComponent: () =>
+          import('./features/scheme-payments/components/tp-claim-workflow.component').then(
+            (m) => m.TpClaimWorkflowComponent
+          )
+      },
+      {
+        path: ':batchId/claims/:claimId',
+        loadComponent: () =>
+          import('./features/scheme-payments/components/tp-claim-workflow.component').then(
+            (m) => m.TpClaimWorkflowComponent
           )
       },
       {

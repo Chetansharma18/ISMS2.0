@@ -76,7 +76,7 @@ class PendingUploadError {
   constructor(
     readonly fieldKey: string,
     readonly causeError: unknown
-  ) {}
+  ) { }
 }
 
 interface OtrLocalDraft {

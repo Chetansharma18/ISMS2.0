@@ -39,7 +39,7 @@ interface StatMetric {
         <!-- 4 Column Stats Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           @for (stat of stats; track stat.label) {
-            <div class="p-6 rounded-xl border border-[#EADCE2] bg-white hover:border-[#AA5E7A] transition-all duration-200 shadow-2xs hover:shadow-xs flex flex-col justify-between">
+            <div class="p-6 rounded-xl border border-[#E2E8F0] bg-white hover:border-[#7C0E44] transition-all duration-200 shadow-2xs hover:shadow-xs flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between mb-3">
                   <span class="text-xs font-bold px-2 py-0.5 rounded {{ stat.badge }}">
@@ -98,8 +98,8 @@ export class StatsSectionComponent {
       count: '₹248.5 Cr',
       label: 'Direct Scheme Benefits Disbursed',
       description: 'Aadhaar-linked DBT payouts to training partners and youth stipends.',
-      badge: 'bg-[#F8EDF1] text-[#7C0E44]',
-      iconBg: 'bg-[#F8EDF1]',
+      badge: 'bg-[#FCF0F2] text-[#7C0E44]',
+      iconBg: 'bg-[#FCF0F2]',
       iconColor: 'text-[#7C0E44]'
     }
   ];

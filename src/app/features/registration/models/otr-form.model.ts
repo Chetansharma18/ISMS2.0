@@ -1,4 +1,4 @@
-﻿import { REGEX_PATTERNS } from '../../../shared/utils/validators.util';
+import { REGEX_PATTERNS } from '../../../shared/utils/validators.util';
 
 export interface FileDoc {
   fileName: string;
@@ -181,6 +181,28 @@ export const NSDC_PARTNER_TYPES: string[] = [
   'Loan Funded Partner',
   'Equity Share Partner'
 ];
+
+export const ACCOUNT_TYPES: string[] = ['Savings', 'Current', 'Overdraft', 'Cash Credit'];
+
+export const TRANSFER_MODES: string[] = ['NEFT', 'RTGS', 'IMPS', 'PFMS'];
+
+export const STATES_MASTER: string[] = [
+  'Rajasthan', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+  'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
+  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
+  'Nagaland', 'Odisha', 'Punjab', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
+  'Uttar Pradesh', 'Uttarakhand', 'West Bengal'
+];
+
+export const DISTRICTS_BY_STATE: Record<string, string[]> = {
+  Rajasthan: [
+    'Ajmer', 'Alwar', 'Banswara', 'Baran', 'Barmer', 'Bharatpur', 'Bhilwara',
+    'Bikaner', 'Bundi', 'Chittorgarh', 'Churu', 'Dausa', 'Dholpur', 'Dungarpur',
+    'Hanumangarh', 'Jaipur', 'Jaisalmer', 'Jalore', 'Jhalawar', 'Jhunjhunu',
+    'Jodhpur', 'Karauli', 'Kota', 'Nagaur', 'Pali', 'Pratapgarh', 'Rajsamand',
+    'Sawai Madhopur', 'Sikar', 'Sirohi', 'Sri Ganganagar', 'Tonk', 'Udaipur'
+  ]
+};
 
 /* ==========================================================================
    Statutory Validation Regular Expressions

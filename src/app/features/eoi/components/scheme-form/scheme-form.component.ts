@@ -25,7 +25,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
   selector: 'app-scheme-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SkeletonComponent, 
+  imports: [SkeletonComponent,
     ButtonComponent,
     PageHeaderComponent,
     PaymentSuccessModalComponent,
@@ -46,7 +46,7 @@ export type { EoiDocumentItem } from './scheme-form.model';
       <main class="flex-1 w-full px-4 sm:px-5 lg:px-6 pb-6">
 
         <!-- Sticky Top Bar: Page Header + Scheme Info Strip + Stepper -->
-        <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs -mx-4 sm:-mx-5 lg:-mx-6 px-4 sm:px-5 lg:px-6 pt-3 pb-3 mb-5 border-b border-[#EADCE2] space-y-2.5">
+        <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs -mx-4 sm:-mx-5 lg:-mx-6 px-4 sm:px-5 lg:px-6 pt-3 pb-3 mb-5 border-b border-[#E2E8F0] space-y-2.5">
           <app-page-header
             title="Apply for EOI"
             [showBack]="true"

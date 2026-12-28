@@ -336,9 +336,9 @@ const ADD_FORM = '\u0000add';
         }
 
         @if (!useScreenForView()) {
-          <!-- View Details Modal -->
+          <!-- View Details Modal (wait until detail load completes so it never flashes before switching to full-screen) -->
           <app-action-modal
-            [isOpen]="showViewModal()"
+            [isOpen]="showViewModal() && !viewLoading()"
             [showCloseButton]="true"
             [closeOnBackdrop]="true"
             [showAccentBar]="false"

@@ -57,7 +57,7 @@ export interface MasterItemTarget {
       <!-- Modal Header -->
       <div class="border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-lg bg-[#F8EDF1] text-[#7C0E44] flex items-center justify-center shrink-0">
+          <span class="w-8 h-8 rounded-lg bg-[#FCF0F2] text-[#7C0E44] flex items-center justify-center shrink-0">
             <app-icon name="clipboard-check" size="sm" />
           </span>
           <div class="min-w-0">
@@ -270,7 +270,7 @@ export interface MasterItemTarget {
 
         <!-- Selected Scheme Live Detail Preview Card -->
         @if (selectedSchemePreview(); as s) {
-          <div class="p-2.5 rounded-lg bg-[#FCF8FA] border border-[#EADCE2] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-in fade-in duration-100">
+          <div class="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-in fade-in duration-100">
             <div class="min-w-0">
               <strong class="text-[#7C0E44] font-bold block truncate">{{ s.schemeName }}</strong>
               <div class="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-slate-600">

@@ -99,5 +99,6 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   FinanceSchemes: { route: '/admin/finance', icon: 'clipboard', query: { tab: 'schemes' } },
   FinanceCourses: { route: '/admin/finance', icon: 'clipboard', query: { tab: 'courses' } },
   // Category: transactions
-  PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' }
+  PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' },
+  PaymentPolicies: { route: '/admin/master/payment-master', icon: 'clipboard' }
 };

@@ -1,4 +1,10 @@
 {
+  "core/layout/footer/footer.component.ts": {
+    "raw-button": 4
+  },
+  "core/layout/sidebar/sidebar.component.ts": {
+    "button-style": 1
+  },
   "features/eoi/pages/mou/mou-draft.component.ts": {
     "page-frame": 1
   },
@@ -17,6 +23,15 @@
   "features/eoi/pages/scrutiny-desk/scrutiny-desk.component.ts": {
     "page-frame": 1
   },
+  "features/landing/components/aspirants-registration-section/aspirants-registration-section.component.ts": {
+    "button-style": 1
+  },
+  "features/modules/table-module-page.component.ts": {
+    "raw-button": 4,
+    "raw-table": 1,
+    "raw-font": 11,
+    "button-style": 8
+  },
   "features/profile/profile-page.component.ts": {
     "page-frame": 1
   },
@@ -28,5 +43,15 @@
   },
   "features/tenders/tenders-page.component.ts": {
     "page-frame": 1
+  },
+  "shared/components/loader/loader.component.ts": {
+    "raw-svg": 1
+  },
+  "shared/components/payment-success-modal/payment-success-modal.component.ts": {
+    "raw-button": 1,
+    "raw-overlay": 1
+  },
+  "shared/ui/popup/components/app-popup.component.ts": {
+    "raw-button": 1
   }
 }

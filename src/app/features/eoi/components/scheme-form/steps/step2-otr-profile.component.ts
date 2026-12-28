@@ -18,8 +18,8 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
   template: `
     <div class="space-y-6">
 
-      <div class="flex items-start sm:items-center gap-3 p-3.5 sm:p-4 bg-[#FCF8FA] border border-[#EADCE2] rounded-xl shadow-xs">
-        <div class="w-8.5 h-8.5 rounded-lg flex items-center justify-center shrink-0 bg-[#F8EDF1] text-[#7C0E44]">
+      <div class="flex items-start sm:items-center gap-3 p-3.5 sm:p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl shadow-xs">
+        <div class="w-8.5 h-8.5 rounded-lg flex items-center justify-center shrink-0 bg-[#FCF0F2] text-[#7C0E44]">
           <app-icon name="lock" size="sm" [stroke]="2" />
         </div>
         <div class="min-w-0">
@@ -51,7 +51,7 @@ import { PROFILE_STEP_KEYS, stepDone } from '../eoi-apply.util';
         <p class="text-xs text-slate-500 italic">The Organization Registration Form could not be loaded, so the profile cannot be shown. Reload the page to try again.</p>
       }
 
-      <div class="pt-4 border-t border-[#EADCE2] flex items-center justify-end gap-3">
+      <div class="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-3">
         <button appButton size="lg" (click)="state.saveAndProceedToDocuments()">
           Next &rarr;
         </button>

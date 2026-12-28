@@ -23,7 +23,7 @@ import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
 
       <!-- Restrained contrast overlay for readable government typography -->
       <div
-        class="absolute inset-0 bg-gradient-to-r from-[#1A0410]/75 via-[#1A0410]/50 to-[#1A0410]/25 pointer-events-none"
+        class="absolute inset-0 bg-gradient-to-r from-[#520A2E]/80 via-[#520A2E]/55 to-[#7C0E44]/25 pointer-events-none"
         aria-hidden="true"
       ></div>
 
@@ -36,7 +36,7 @@ import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
               Integrated Scheme Management System
             </h1>
 
-            <div class="w-11 h-[3.5px] bg-[#EA580C] rounded-full my-4" aria-hidden="true"></div>
+            <div class="w-11 h-[3.5px] bg-[#7C0E44] rounded-full my-4" aria-hidden="true"></div>
 
             <p class="hero-desc font-normal text-white/95 leading-[1.65]">
               A unified digital platform for the administration and monitoring of skill development schemes, training operations, assessments, certifications and employment outcomes across Rajasthan.

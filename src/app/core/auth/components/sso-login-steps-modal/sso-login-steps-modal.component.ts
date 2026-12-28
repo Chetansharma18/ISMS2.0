@@ -125,9 +125,9 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
             <p class="mt-3 text-xs font-semibold text-rose-700" role="alert">{{ flow.error() }}</p>
           }
           @if (flow.roles().length > 1) {
-            <p class="mt-3.5 mb-0 flex items-center gap-2 border-t border-[#F0E4EA] pt-3 text-xs text-[#625663]">
+            <p class="mt-3.5 mb-0 flex items-center gap-2 border-t border-[#F0E4EA] pt-3 text-xs whitespace-nowrap text-[#625663]">
               <app-icon name="switch-horizontal" size="xs" class="shrink-0 text-[#7C0E44]" />
-              <span>You can change your active role anytime from the top-right profile menu.</span>
+              <span class="truncate">Switch roles anytime from your profile menu.</span>
             </p>
           }
         </app-modal>
@@ -143,8 +143,8 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
         >
           <div class="flex flex-col gap-4 font-sans">
             <!-- Theme Header Card -->
-            <div class="flex items-center gap-3 rounded-xl border border-[#EADCE2] bg-[#FAF5F7] px-3.5 py-2.5">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-[#EADCE2] text-[#7C0E44]">
+            <div class="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FAF5F7] px-3.5 py-2.5">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-[#E2E8F0] text-[#7C0E44]">
                 <app-icon name="shield-check" size="md" [stroke]="2" />
               </div>
               <div class="min-w-0">
@@ -164,7 +164,7 @@ export function roleSelectionLayout(roleCount: number): RoleSelectionLayout {
                     <label
                       class="flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px] transition-colors"
                       [class.border-[#7C0E44]]="method() === option.id"
-                      [class.bg-[#FCF0F2]]="method() === option.id"
+                      [class.bg-[#FDF2F8]]="method() === option.id"
                       [class.border-slate-200]="method() !== option.id"
                       [class.hover:border-slate-300]="method() !== option.id"
                     >

@@ -227,9 +227,9 @@ export class TenderDetailsPopupComponent {
           ...(item.durationYears ? [{ label: 'Empanelment Duration', value: `${item.durationYears} year${item.durationYears === 1 ? '' : 's'}` }] : []),
           ...(item.myApplication
             ? [{
-                label: 'Your Application',
-                value: `${item.myApplication.applicationNo || '#' + item.myApplication.id} (${humanizeStatus(item.myApplication.status)})`
-              }]
+              label: 'Your Application',
+              value: `${item.myApplication.applicationNo || '#' + item.myApplication.id} (${humanizeStatus(item.myApplication.status)})`
+            }]
             : [])
         ]
       }
@@ -270,10 +270,10 @@ export class TenderDetailsPopupComponent {
   protected hasEligibility(item: PublicTenderItem): boolean {
     return Boolean(
       item.eligibleOrganizations ||
-        item.qualificationCriteria ||
-        item.experienceRequirements ||
-        item.requiredDocuments?.length ||
-        item.termsAndConditions
+      item.qualificationCriteria ||
+      item.experienceRequirements ||
+      item.requiredDocuments?.length ||
+      item.termsAndConditions
     );
   }
 

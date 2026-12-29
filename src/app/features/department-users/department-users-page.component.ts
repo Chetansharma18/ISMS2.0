@@ -380,11 +380,11 @@ const LIST_PAGE_SIZE = 10;
 
     <!-- list cells -->
     <ng-template #userTpl let-row>
-      <div class="min-w-[190px] space-y-0.5">
-        <p class="m-0 font-semibold text-[#25212A]">{{ row.name || '-' }}</p>
-        <span class="inline-flex items-center rounded border border-[#EADCE2] bg-[#FCF8FA] px-1.5 py-0.5 text-[11px] font-medium text-[#7C0E44] tabular-nums">
-          {{ row.ssoId }}
-        </span>
+      <div class="whitespace-nowrap py-0.5 leading-tight">
+        <p class="m-0 text-[13px] font-semibold text-[#25212A]">{{ row.name || '—' }}</p>
+        @if (row.ssoId) {
+          <p class="m-0 mt-0.5 text-[11px] font-medium text-[#625663] tabular-nums">{{ row.ssoId }}</p>
+        }
       </div>
     </ng-template>
     <ng-template #chargeTpl let-row>

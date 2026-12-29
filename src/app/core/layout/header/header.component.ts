@@ -319,32 +319,19 @@ import { ModalService } from '../../../shared/services/modal.service';
     <!-- Sign Out Confirmation Modal (outside <header> stacking context) -->
     <app-action-modal
       [isOpen]="showLogoutConfirmModal()"
+      title="Sign out?"
+      description="You will need to sign in again to access the ISMS 2.0 portal."
       [showCloseButton]="false"
       [closeOnBackdrop]="true"
-      [showAccentBar]="true"
-      accentBarClass="bg-[#7C0E44]"
-      primaryLabel="Sign Out"
+      [showAccentBar]="false"
+      primaryLabel="Sign out"
       primaryVariant="primary"
       secondaryLabel="Cancel"
-      maxWidthClass="max-w-[420px]"
+      maxWidthClass="max-w-[400px]"
       (primaryAction)="confirmLogout()"
       (secondaryAction)="cancelLogout()"
       (close)="cancelLogout()"
-    >
-      <div class="flex flex-col items-center text-center pt-1 pb-2 space-y-3 font-sans">
-        <div class="w-12 h-12 rounded-full bg-[#FCF0F2] border border-[#E2E8F0] flex items-center justify-center text-[#7C0E44]">
-          <app-icon name="logout" size="lg" [stroke]="2" />
-        </div>
-        <div class="space-y-1.5">
-          <h2 class="text-lg font-extrabold text-[#7C0E44] tracking-tight">
-            Sign Out Confirmation
-          </h2>
-          <p class="text-[13px] text-slate-600 leading-relaxed max-w-xs mx-auto">
-            Are you sure you want to sign out of the ISMS 2.0 portal? You will need to sign in again to continue.
-          </p>
-        </div>
-      </div>
-    </app-action-modal>
+    />
   `,
   styles: [`
     :host {

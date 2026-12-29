@@ -2207,3 +2207,39 @@ tr:has(app-icon[data-icon="eye"])>td.app-table-view-cell:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Modal overlay & panel transitions */
+.isms-modal-backdrop {
+  animation: ismsModalFadeIn 160ms ease-out both;
+}
+
+.isms-modal-panel {
+  animation: ismsModalScaleIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ismsModalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ismsModalScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.975) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isms-modal-backdrop,
+  .isms-modal-panel {
+    animation: none !important;
+  }
+}

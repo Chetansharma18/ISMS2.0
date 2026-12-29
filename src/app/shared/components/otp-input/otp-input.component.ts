@@ -13,30 +13,29 @@ import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, boolea
   selector: 'app-otp-input',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex w-full min-w-0 items-center justify-between gap-1 sm:gap-1.5', '(paste)': 'onPaste($event)' },
+  host: { class: 'flex w-full min-w-0 items-center justify-center gap-2 sm:gap-3', '(paste)': 'onPaste($event)' },
   template: `
     @for (digit of digits(); track $index; let i = $index) {
       <input
         #box
-        [type]="masked() ? 'password' : 'text'"
+        [type]="masked() && !revealed() ? 'password' : 'text'"
         inputmode="numeric"
         maxlength="1"
         pattern="[0-9]*"
         [attr.autocomplete]="masked() ? 'off' : 'one-time-code'"
         [attr.aria-label]="(label() ? label() + ' digit ' : 'Digit ') + (i + 1)"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
         [value]="digit"
         [disabled]="disabled()"
         (input)="onInput($event, i)"
         (keydown)="onKeydown($event, i)"
         (focus)="selectAll($event)"
-        class="flex-1 min-w-0 max-w-12 h-12 sm:h-13 text-center text-xl font-bold text-navy bg-white border rounded-xl outline-none transition-all shadow-2xs select-none focus:border-navy focus:ring-2 focus:ring-navy/15 disabled:opacity-50"
-        [class.border-rose-400]="invalid()"
-        [class.border-navy]="digit !== '' && !invalid()"
-        [class.border-slate-300]="digit === '' && !invalid()"
+        class="w-11 h-12 sm:w-[50px] sm:h-[50px] min-w-0 text-center text-lg sm:text-xl font-semibold text-[#20242C] bg-white border rounded-[10px] outline-none focus:outline-none focus-visible:outline-none transition-all select-none selection:bg-transparent focus:border-[#7B1049] focus:ring-2 focus:ring-[#7B1049]/20 disabled:opacity-50 disabled:bg-[#F8F9FA]"
+        [class.border-[#B42318]]="invalid()"
+        [class.bg-[#FEF3F2]/40]="invalid()"
+        [class.border-[#98A2B3]]="digit !== '' && !invalid()"
+        [class.border-[#E2E4E8]]="digit === '' && !invalid()"
       />
-      @if (i < length() - 1) {
-        <span class="w-1.5 sm:w-2.5 h-0.5 bg-slate-300 shrink-0"></span>
-      }
     }
   `
 })
@@ -47,8 +46,10 @@ export class OtpInputComponent {
   readonly disabled = input(false);
   /** Focus the first box when the field appears. */
   readonly autofocus = input(true);
-  /** Hide the digits (a PIN): each box shows a dot. */
+  /** Hide the digits (a PIN): each box shows a dot unless `revealed` is true. */
   readonly masked = input(false, { transform: booleanAttribute });
+  /** Temporarily reveal masked digits (e.g. via a single "Show PIN" toggle below the group). */
+  readonly revealed = input(false);
   /** Name read out for the boxes, e.g. "New PIN" gives "New PIN digit 1" (two fields on one form stay distinct). */
   readonly label = input('');
 

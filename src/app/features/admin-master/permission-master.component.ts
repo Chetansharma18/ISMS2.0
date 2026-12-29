@@ -514,6 +514,7 @@ const emptyForm = (roleId = ''): PermissionForm => ({
               (click)="$event.stopPropagation()"
             >
               <app-switch
+                color="status"
                 [checked]="row.granted !== false && row.status"
                 [label]="row.granted === false ? 'Not allowed' : row.status ? 'Active' : 'Inactive'"
                 [disabled]="isRowSaving(row)"

@@ -62,9 +62,9 @@ describe('audit columns', () => {
   it('say under the header what the cells hold', () => {
     const optional = withAuditColumns(cols).filter(c => c.hideable);
     expect(optional.map(c => [c.label, c.subLabel])).toEqual([
-      ['Created At', 'DD/MM/YYYY, hh:mm AM/PM'],
+      ['Created At', 'DD/MM/YYYY'],
       ['Created By', 'SSO ID'],
-      ['Updated At', 'DD/MM/YYYY, hh:mm AM/PM'],
+      ['Updated At', 'DD/MM/YYYY'],
       ['Updated By', 'SSO ID']
     ]);
   });

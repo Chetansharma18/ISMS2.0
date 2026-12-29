@@ -246,15 +246,28 @@ export class AuthService {
     const goHome = () => {
       // e.g. "Forgot PIN" opens the profile to set a new PIN.
       if (redirectTo) {
-        this.router.navigateByUrl(redirectTo);
+        this.openAfterSignIn(redirectTo);
         return;
       }
       // The backend menu decides the first screen. With no menu item (all tables hidden or none permitted) the user
       // lands on the profile; the old role default screens are never used with real sign-in.
-      this.router.navigateByUrl(this.tableAccess.firstPermittedRoute() ?? NO_MENU_LANDING);
+      this.openAfterSignIn(this.tableAccess.firstPermittedRoute() ?? NO_MENU_LANDING);
     };
+    // The sign-in modal is closed by now: cover the landing page until the first screen has opened.
+    this.openingPortal.set(true);
     this.tableAccess.clear();
     this.tableAccess.load().subscribe({ next: goHome, error: goHome });
+  }
+
+  /**
+   * True from a finished sign-in until the first screen has opened: the app shows the full-screen "Signing in..."
+   * loader instead of the landing page while the permissions load and the screen's code downloads.
+   */
+  readonly openingPortal = signal(false);
+
+  /** Navigates and ends the "Signing in..." cover once the screen is there (or the navigation failed). */
+  private openAfterSignIn(url: string): void {
+    void this.router.navigateByUrl(url).finally(() => this.openingPortal.set(false));
   }
 
   /**
@@ -358,14 +371,19 @@ export class AuthService {
     }
   }
 
+  /**
+   * True from Logout until the landing page has opened: the app shows the full-screen "Signing out..." loader instead
+   * of the old screen without its header and sidebar while the server session ends.
+   */
+  readonly signingOut = signal(false);
+
   logout(): void {
+    this.signingOut.set(true);
     this.clearLocalSession();
 
     // End the server session, then redirect to the portal landing page.
-    this.authApi.logout().subscribe({
-      next: () => this.router.navigate(['/']),
-      error: () => this.router.navigate(['/'])
-    });
+    const goToLanding = () => void this.router.navigate(['/']).finally(() => this.signingOut.set(false));
+    this.authApi.logout().subscribe({ next: goToLanding, error: goToLanding });
   }
 
   /**

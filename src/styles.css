@@ -2019,6 +2019,11 @@ app-loader.loader-inverse {
   overflow: hidden;
 }
 
+.app-loader--inline .linear-flow {
+  width: 100%;
+  min-width: 72px;
+}
+
 .linear-flow span {
   position: absolute;
   inset-block: 0;

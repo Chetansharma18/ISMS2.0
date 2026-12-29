@@ -42,6 +42,7 @@ import {
 } from 'rxjs';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
+import { ApiReadCacheService } from '../../core/http/api-read-cache.service';
 import type { RoleTablePermission } from '../../core/models/admin-masters.model';
 import { toRoleTablePermission } from '../../core/models/role.normalizer';
 import { TableAccessService } from '../../core/permissions/table-access.service';
@@ -326,9 +327,8 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       <!-- The backend sends rows only once a filter is chosen -->
       @if (!hasActiveFilter() && !loading()) {
         <app-empty-state
-          icon="shield-check"
-          title="Choose a filter"
-          description="Pick a role, a feature or a status, or search, to see and change permissions."
+          title="Select a filter to view permissions"
+          description="Choose a role, feature, or status, or enter a search term above to view and manage permissions."
         />
       } @else {
         <!-- Select rows of this page and switch them Active / Inactive in one go -->
@@ -716,6 +716,7 @@ export class PermissionMasterComponent implements OnInit {
 
   private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
+  private readonly apiCache = inject(ApiReadCacheService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -1608,6 +1609,7 @@ export class PermissionMasterComponent implements OnInit {
    * buttons follow at once when the changed role is the one in use.
    */
   private syncOwnPermissions(): void {
+    this.apiCache.clear();
     this.tableAccess.refresh();
   }
 }

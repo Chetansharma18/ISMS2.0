@@ -211,7 +211,7 @@ let nextDropdownId = 0;
                 @if (rowPrefix(row); as prefix) {
                   <span class="w-8 shrink-0 py-2 pr-2.5 border-r border-border/40 tabular-nums flex items-center">{{ prefix }}</span>
                 }
-                <span class="truncate" [class.py-2]="!!rowPrefix(row)">{{ rowLabel(row) }}</span>
+                <span class="whitespace-normal break-words leading-snug" [class.py-2]="!!rowPrefix(row)">{{ rowLabel(row) }}</span>
                 @if (row.kind === 'all') {
                   <span class="text-[11px] text-slate-500 font-normal shrink-0">({{ selectedEnabledCount() }}/{{ enabledItems().length }})</span>
                 }
@@ -470,7 +470,7 @@ export class DropdownComponent implements OnDestroy {
           this.overlayRef = this.overlayService.attachConnectedOverlay(
             this.trigger().nativeElement,
             this.dropdownPanel()!.nativeElement,
-            { preferredMaxHeight: 280, gap: 4 },
+            { preferredMaxHeight: 280, gap: 4, matchWidth: false, minWidth: this.isSearchable() ? 300 : 240 },
             () => this.close()
           );
         }

@@ -10,7 +10,6 @@ import {
   FormFileUploadComponent,
   FormInputComponent,
   IconComponent,
-  LoaderComponent,
   StepperComponent,
   StepperStep,
   SubPageComponent
@@ -61,7 +60,6 @@ const UC_OPTIONS: DropdownOption[] = [
     DropdownComponent,
     FormFileUploadComponent,
     IconComponent,
-    LoaderComponent,
     SettlementBreakdownComponent
   ],
   template: `
@@ -653,11 +651,8 @@ const UC_OPTIONS: DropdownOption[] = [
                     size="sm"
                     type="button"
                     (click)="submitClaim()"
-                    [disabled]="isSubmitting()"
+                    [loading]="isSubmitting()"
                   >
-                    @if (isSubmitting()) {
-                      <app-loader variant="minimal-orbit" scope="inline" />
-                    }
                     <span>{{ isQueryMode() ? 'Resubmit Query Response' : 'Submit Claim' }}</span>
                   </button>
                 }

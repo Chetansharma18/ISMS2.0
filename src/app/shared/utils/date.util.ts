@@ -2,8 +2,14 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 
 function toDate(date: string | Date | null | undefined): Date | null {
   if (!date) return null;
-  const d = typeof date === 'string' ? new Date(date) : date;
-  return isNaN(d.getTime()) ? null : d;
+  if (typeof date === 'string') {
+    const raw = date.trim();
+    const hasTime = raw.includes('T');
+    const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(raw);
+    const d = new Date(hasTime && !hasZone ? `${raw}Z` : raw);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  return isNaN(date.getTime()) ? null : date;
 }
 
 /** dd/mm/yyyy (e.g. 05/03/2026). Matches toLocaleDateString('en-GB'). */

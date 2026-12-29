@@ -144,10 +144,15 @@ export function formatDetailValue(value: unknown): string {
   }
   if (typeof value === 'object') return objectDisplayName(value as Record<string, unknown>) || '-';
   if (typeof value === 'string' && ISO_DATE.test(value.trim())) {
-    const date = new Date(value);
+    const raw = value.trim();
+    const hasTime = raw.includes('T');
+    // Backend UTC datetimes sometimes omit the trailing 'Z'; treat naive ISO timestamps as UTC so IST renders accurately.
+    const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(raw);
+    const normalized = hasTime && !hasZone ? `${raw}Z` : raw;
+    const date = new Date(normalized);
     if (!Number.isNaN(date.getTime())) {
-      const hasTime = value.includes('T');
       return date.toLocaleString('en-GB', {
+        timeZone: 'Asia/Kolkata',
         day: '2-digit',
         month: 'short',
         year: 'numeric',
@@ -182,11 +187,21 @@ export function isMasterFieldEdited(field: MasterFieldConfig, current: unknown, 
 
 const SCHEME_LIST_KEY = /^(schemes|applicableSchemes)$/i;
 
+/** True when an object item in a detail array is an inactive or zero-access permission record. */
+function isInactivePermissionEntry(item: unknown): boolean {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+  const obj = item as Record<string, unknown>;
+  if ('isActive' in obj && obj['isActive'] === false) return true;
+  if ('status' in obj && obj['status'] === false) return true;
+  if ('canView' in obj && !obj['canView'] && !obj['canAdd'] && !obj['canEdit']) return true;
+  return false;
+}
+
 /** Extracts bullet items for array fields or scheme-list strings in View Details; null when plain text applies. */
 export function detailBulletList(key: string, value: unknown): string[] | null {
   if (!Array.isArray(value) && !SCHEME_LIST_KEY.test(key)) return null;
   const rawItems = Array.isArray(value)
-    ? value.map(listItemText)
+    ? value.filter(v => !isInactivePermissionEntry(v)).map(listItemText)
     : typeof value === 'string'
       ? value.split(',').map(s => s.trim())
       : [];

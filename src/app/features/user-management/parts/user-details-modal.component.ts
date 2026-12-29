@@ -30,8 +30,8 @@ import { roleTypeLabel } from '../user-management.util';
           <app-detail-field label="District" [value]="u.districtName" />
           <app-detail-field label="Block Name" [value]="u.blockName || 'All Blocks'" />
           <app-detail-field label="Status">
-            <span class="mt-0.5 inline-flex items-center w-fit px-2.5 py-0.5 rounded-full text-xs font-medium"
-              [ngClass]="u.schemeStatus === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'">
+            <span class="mt-0.5 inline-flex items-center justify-center w-fit px-3 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap"
+              [ngClass]="u.schemeStatus === 'Active' ? 'bg-[#16A34A] text-white border-[#15803D]' : 'bg-[#DC2626] text-white border-[#B91C1C]'">
               {{ u.schemeStatus }}
             </span>
           </app-detail-field>

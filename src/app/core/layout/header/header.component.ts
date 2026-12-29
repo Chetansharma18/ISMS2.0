@@ -307,7 +307,7 @@ import { ModalService } from '../../../shared/services/modal.service';
                 (click)="onLoginClick()"
                 aria-label="Login with SSO"
               >
-                <app-icon name="shield-check" size="sm" [stroke]="2" />
+                <app-icon name="shield-check" size="lg" [stroke]="2" />
                 <span>Login with SSO</span>
               </button>
             }

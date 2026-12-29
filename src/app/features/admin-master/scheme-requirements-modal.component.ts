@@ -567,7 +567,7 @@ import { NotificationService } from '../../core/services/notification.service';
                   <div>
                     <span class="font-bold text-slate-900 block">{{ snap.eoiRefNo }}</span>
                     <span class="text-[11px] text-slate-500">
-                      Snapshotted on {{ snap.publishedAt | date:'medium' }}
+                      Snapshotted on {{ snap.publishedAt | date:'dd/MM/yyyy, hh:mm a' }}
                     </span>
                   </div>
                   <div class="text-right">

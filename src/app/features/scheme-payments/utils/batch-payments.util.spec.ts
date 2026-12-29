@@ -37,8 +37,8 @@ describe('TP batch payment milestone actions', () => {
 
   it('displays dates separately from eligibility and handles missing source dates', () => {
     expect(milestoneTiming(eligible)).toBe('Eligible now');
-    expect(milestoneTiming({ ...eligible, milestoneStatus: 'LOCKED', eligibleFrom: '2026-12-20' })).toContain('20 Dec 2026');
-    expect(formatPaymentDate('2026-12-31T23:59:59Z')).toContain('1 Jan 2027');
+    expect(milestoneTiming({ ...eligible, milestoneStatus: 'LOCKED', eligibleFrom: '2026-12-20' })).toContain('20/12/2026');
+    expect(formatPaymentDate('2026-12-31T23:59:59Z')).toContain('01/01/2027');
     expect(formatPaymentDate(null)).toBe('Date missing');
   });
 });

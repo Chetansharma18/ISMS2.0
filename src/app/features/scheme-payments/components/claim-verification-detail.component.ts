@@ -222,7 +222,7 @@ const BASE_OPTIONS: DropdownOption[] = [
                   @if ((claim()!.revisions?.length ?? 0) > 0) {
                     @for (rev of claim()!.revisions!; track rev.revisionNo) {
                       <div class="rounded-lg border border-[#EADCE2] bg-[#FCF8FA] p-2.5 text-xs flex justify-between gap-2">
-                        <span>Revision #{{ rev.revisionNo }} ({{ rev.savedAt | date:'short' }})</span>
+                        <span>Revision #{{ rev.revisionNo }} ({{ rev.savedAt | date:'dd/MM/yyyy, hh:mm a' }})</span>
                         <span class="text-[#625663]">{{ rev.documents.length }} doc(s)</span>
                       </div>
                     }
@@ -265,7 +265,7 @@ const BASE_OPTIONS: DropdownOption[] = [
                           <p class="text-[11px] text-[#625663] truncate">
                             {{ doc.fileName }} &bull;
                             <span [class.text-rose-700]="doc.isLinkExpired">
-                              {{ doc.isLinkExpired ? 'Link Expired' : 'Link valid until ' + (doc.linkExpiresAt | date:'mediumDate') }}
+                              {{ doc.isLinkExpired ? 'Link Expired' : 'Link valid until ' + (doc.linkExpiresAt | date:'dd/MM/yyyy') }}
                             </span>
                           </p>
                         </div>

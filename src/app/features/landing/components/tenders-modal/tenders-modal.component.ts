@@ -26,7 +26,7 @@ export { type PublicTenderItem };
   template: `
     <app-popup
       [open]="true"
-      title="All Published Tenders / EOI"
+      title="Latest EOI"
       description="Rajasthan Skill and Livelihoods Development Corporation (RSLDC)"
       mode="view"
       size="xl"
@@ -45,8 +45,8 @@ export { type PublicTenderItem };
               type="text"
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event)"
-              placeholder="Search by tender title or reference number..."
-              aria-label="Search tenders by title or reference number"
+              placeholder="Search by EOI title or reference number..."
+              aria-label="Search EOIs by title or reference number"
               class="w-full"
             />
           </div>
@@ -54,7 +54,7 @@ export { type PublicTenderItem };
           <div class="flex items-center gap-2 shrink-0">
             <select
               appInput
-              aria-label="Filter by tender status"
+              aria-label="Filter by EOI status"
               [ngModel]="statusFilter()"
               (ngModelChange)="statusFilter.set($event)"
               class="w-36"
@@ -73,7 +73,7 @@ export { type PublicTenderItem };
         <!-- Tender Cards -->
         @if (filteredTenders().length === 0) {
           <div class="py-10 text-center text-sm text-[#64748B]">
-            No published tenders or EOIs match your search criteria.
+            No published EOIs match your search criteria.
           </div>
         } @else {
           <div class="space-y-2.5">

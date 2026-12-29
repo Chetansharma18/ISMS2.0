@@ -122,6 +122,8 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
                 <th class="border border-slate-900 p-1.5 w-28">File Status</th>
                 @if (isEmpanelment()) {
                   <th class="border border-slate-900 p-1.5 w-24">Category as per marks</th>
+                } @else {
+                  <th class="border border-slate-900 p-1.5 w-56">Reason for Rejection</th>
                 }
               </tr>
             </thead>
@@ -137,13 +139,15 @@ import { errorText } from '../../components/scheme-form/eoi-apply.util';
                   </td>
                   @if (isEmpanelment()) {
                     <td class="border border-slate-900 p-1.5 text-center">{{ row.grade || '-' }}</td>
+                  } @else {
+                    <td class="border border-slate-900 p-1.5">{{ row.remarks || '-' }}</td>
                   }
                 </tr>
               }
             </tbody>
           </table>
           <p class="mt-1 font-sans text-[11px] text-slate-500 print:hidden">
-            The list{{ isEmpanelment() ? ' and the grades come' : ' comes' }} from the committee's decisions. Change a decision on the Scrutiny Desk or with the evaluation Excel, then generate a new draft.
+            The list{{ isEmpanelment() ? ' and the grades come' : ' and rejection reasons come' }} from the committee's decisions. Change a decision on the Scrutiny Desk or with the evaluation Excel, then generate a new draft.
           </p>
         </div>
 

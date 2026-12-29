@@ -13,8 +13,8 @@ const EXACT_FIELD_LABELS: Record<string, string> = {
   micr: 'MICR Code',
   emdAmount: 'Bid Security Amount (₹)',
   emdamount: 'Bid Security Amount (₹)',
-  processFees: 'Processing Fee (₹)',
-  processingFee: 'Processing Fee (₹)',
+  processFees: 'Processing Fee',
+  processingFee: 'Processing Fee',
   otrBankDetail: 'Organization Registration Form Bank Details',
   dynamicFormId: 'Dynamic Form ID',
   dynamicFormAnswers: 'Submitted Form Details',
@@ -80,17 +80,21 @@ export function replaceEmdLabel(text: string): string {
     .replace(/\bEMD\b/g, 'Bid Security');
 }
 
-/** Formats an ISO timestamp or Date in consistent IST format: `30 Nov 2026, 04:27 PM IST`. */
+/** Formats an ISO timestamp or Date in consistent IST format: `30/11/2026, 04:27 PM IST` (or `30/11/2026` for date-only strings). */
 export function formatIstDateTime(value: string | number | Date | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'string') {
+    const isoDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+    if (isoDay) return `${isoDay[3]}/${isoDay[2]}/${isoDay[1]}`;
+  }
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
 
   try {
-    const formatted = new Intl.DateTimeFormat('en-IN', {
+    const formatted = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Asia/Kolkata',
       day: '2-digit',
-      month: 'short',
+      month: '2-digit',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
@@ -98,7 +102,7 @@ export function formatIstDateTime(value: string | number | Date | null | undefin
     }).format(date);
     return `${formatted.replace(/\bam\b/i, 'AM').replace(/\bpm\b/i, 'PM')} IST`;
   } catch {
-    return date.toLocaleString('en-IN');
+    return date.toLocaleString('en-GB');
   }
 }
 

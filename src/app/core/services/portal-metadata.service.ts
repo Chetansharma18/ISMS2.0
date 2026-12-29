@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, of, take } from 'rxjs';
 import { PORTAL_CONFIG } from '../config/app.config';
+import { formatDateIst } from '../../shared/utils/date.util';
 
 export type MetadataLoadState = 'loading' | 'ready' | 'unavailable';
 
@@ -11,12 +12,6 @@ export interface PortalMetadataResponse {
 }
 
 const INDIAN_NUMBER_FORMATTER = new Intl.NumberFormat('en-IN');
-const INDIAN_DATE_FORMATTER = new Intl.DateTimeFormat('en-IN', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Asia/Kolkata'
-});
 
 export function formatIndianVisitorCount(raw: number | string | null | undefined): string | null {
   if (raw === null || raw === undefined || raw === '') return null;
@@ -29,7 +24,7 @@ export function formatPortalUpdatedDate(raw: string | null | undefined): string 
   if (!raw || !raw.trim()) return null;
   const parsed = new Date(raw.trim());
   if (Number.isNaN(parsed.getTime())) return null;
-  return INDIAN_DATE_FORMATTER.format(parsed);
+  return formatDateIst(raw.trim(), false);
 }
 
 @Injectable({

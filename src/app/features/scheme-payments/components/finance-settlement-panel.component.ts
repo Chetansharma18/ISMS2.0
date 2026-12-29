@@ -174,7 +174,7 @@ const RECONCILE_OUTCOME_OPTIONS: DropdownOption[] = [
                   <p class="text-[#625663]">
                     Claim <span class="font-semibold text-[#25212A]">{{ claim.claimNumber }}</span> &bull;
                     {{ claim.tpName }} &bull; Batch {{ claim.batchCode }} &bull;
-                    {{ claim.settlement.paymentMode }} ({{ claim.settlement.settledAt | date:'mediumDate' }})
+                    {{ claim.settlement.paymentMode }} ({{ claim.settlement.settledAt | date:'dd/MM/yyyy' }})
                   </p>
                 </div>
 

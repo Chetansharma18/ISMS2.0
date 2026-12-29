@@ -11,6 +11,7 @@ import {
 } from '../../../core/models/payment-transaction.model';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { formatInr } from '../../../shared';
+import { formatDateTime } from '../../../shared/utils/date.util';
 import { replaceEmdLabel } from '../../../shared/utils/field-label.util';
 
 const PAGE_SIZE = 100;
@@ -100,14 +101,7 @@ function parseTimestamp(iso: unknown, rppCompact?: unknown): { formatted: string
 }
 
 function formatDisplayDate(d: Date): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true
-  }).format(d);
+  return formatDateTime(d);
 }
 
 function escapeHtml(value: string): string {

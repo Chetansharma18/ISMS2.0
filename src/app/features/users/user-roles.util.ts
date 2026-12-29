@@ -1,3 +1,5 @@
+import { formatDate } from '../../shared/utils/date.util';
+
 /** One role a user holds (from GET /api/roles/users). */
 export interface AssignedRole {
   id: number;
@@ -84,6 +86,5 @@ export function formatRoleDuration(role: AssignedRole): string {
   const from = new Date(role.validFrom);
   const to = new Date(role.validTo);
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return '';
-  const fmt = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-  return `${fmt.format(from)} – ${fmt.format(to)}`;
+  return `${formatDate(from)} – ${formatDate(to)}`;
 }

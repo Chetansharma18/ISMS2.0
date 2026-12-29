@@ -53,7 +53,7 @@ import { SchemePaymentFoundationService } from '../services/scheme-payment-found
             <span class="font-semibold text-[#25212A]">
               {{ claim().settlement.paymentMode || '-' }}
               @if (claim().settlement.settledAt) {
-                &bull; {{ claim().settlement.settledAt | date:'mediumDate' }}
+                &bull; {{ claim().settlement.settledAt | date:'dd/MM/yyyy' }}
               }
             </span>
           </div>

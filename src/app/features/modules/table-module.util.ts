@@ -1,6 +1,6 @@
 import type { TableColumn } from '../../shared/components/table/table.types';
 import { humanizeTableName } from '../../core/permissions/permitted-tables.util';
-import { formatDateTime } from '../../shared/utils/date.util';
+import { formatDate, formatDateTime } from '../../shared/utils/date.util';
 import { ApiActions, listActionsOf, recordActionsOf } from '../../core/http/api-actions';
 import type { MasterFilterConfig } from '../../shared/components/master-crud/master-crud.types';
 
@@ -128,7 +128,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
 export function moduleCellText(value: unknown): string {
   if (value === null || value === undefined || value === '') return '';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (typeof value === 'string' && ISO_DATE.test(value) && value.includes('T')) return formatDateTime(value);
+  if (typeof value === 'string' && ISO_DATE.test(value)) return value.includes('T') ? formatDateTime(value) : formatDate(value);
   if (Array.isArray(value)) {
     if (value.length === 0) return '0 items';
     if (value.every(v => !isObject(v))) return value.map(String).join(', ');

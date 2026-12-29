@@ -420,10 +420,7 @@ export function findRowViewControl(cell: HTMLElement): HTMLElement | null {
               } @empty {
                 <tr class="bg-white">
                   <td [attr.colspan]="columns.length" class="py-12 text-center text-text-secondary bg-white">
-                    <div class="max-w-sm mx-auto text-center space-y-2">
-                      <div class="flex justify-center text-text-muted/60">
-                        <app-icon name="document" size="auto" [stroke]="1.5" class="w-9 h-9" />
-                      </div>
+                    <div class="max-w-sm mx-auto text-center">
                       <p class="text-[14px] font-medium text-text-primary">{{ emptyMessage }}</p>
                     </div>
                   </td>
@@ -876,6 +873,9 @@ export class TableComponent {
     if (val.includes('return')) {
       return 'returned';
     }
+    if (val.includes('reject') || val.includes('cancel') || val.includes('inactive')) {
+      return 'danger';
+    }
     if (val.includes('open') || val.includes('active') || val.includes('approve') || val.includes('accept') || val.includes('resolve')) {
       return 'success';
     }
@@ -884,9 +884,6 @@ export class TableComponent {
     }
     if (val.includes('pending') || val.includes('progress') || val.includes('process') || val.includes('enquir')) {
       return 'warning';
-    }
-    if (val.includes('reject') || val.includes('cancel') || val.includes('inactive')) {
-      return 'danger';
     }
     if (val.includes('close') || val.includes('archive')) {
       return 'neutral';

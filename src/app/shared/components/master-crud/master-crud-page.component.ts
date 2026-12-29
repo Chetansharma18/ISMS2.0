@@ -117,51 +117,104 @@ const ADD_FORM = '\u0000add';
             <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
           } @else {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+              <!-- 1. Compact scalar / tag / URL fields first so 3-column rows fill evenly -->
               @for (col of viewableColumns(); track col.key) {
-                @if (isTagArray(col.key, viewItem)) {
-                  <app-detail-field [label]="col.label">
-                    <div class="flex flex-wrap gap-1.5 mt-0.5">
-                      @for (tag of viewItem[col.key]; track tag) {
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-normal bg-sky-50 text-brand border border-sky-200">
-                          {{ tag }}
-                        </span>
-                      }
-                    </div>
-                  </app-detail-field>
-                } @else if (bulletItems(col.key, viewItem); as bullets) {
-                  <app-detail-field [label]="col.label">
-                    <ul class="pl-4 list-disc space-y-1 text-sm font-normal text-slate-800 leading-relaxed">
-                      @for (entry of bullets; track $index) {
-                        <li>{{ entry }}</li>
-                      }
-                    </ul>
-                  </app-detail-field>
-                } @else if (isUrlValue(col, viewItem)) {
-                  <app-detail-field [label]="col.label">
-                    <a
-                      [href]="resolveUrlValue(col, viewItem)"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="text-sm font-normal text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
-                    >
-                      {{ formatViewValue(col, viewItem) }}
-                    </a>
-                  </app-detail-field>
-                } @else {
-                  <!-- A long text (a description) takes the full row -->
-                  <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" [span]="isLongText(col, viewItem) ? 3 : 1" />
+                @if (!bulletItems(col.key, viewItem) && !isLongText(col, viewItem)) {
+                  @if (isTagArray(col.key, viewItem)) {
+                    <app-detail-field [label]="col.label">
+                      <div class="flex flex-wrap gap-1.5 mt-0.5">
+                        @for (tag of viewItem[col.key]; track tag) {
+                          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-normal bg-[#FCF8FA] text-[#7C0E44] border border-[#EADCE2]">
+                            {{ tag }}
+                          </span>
+                        }
+                      </div>
+                    </app-detail-field>
+                  } @else if (isUrlValue(col, viewItem)) {
+                    <app-detail-field [label]="col.label">
+                      <a
+                        [href]="resolveUrlValue(col, viewItem)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-sm font-normal text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
+                      >
+                        {{ formatViewValue(col, viewItem) }}
+                      </a>
+                    </app-detail-field>
+                  } @else {
+                    <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" [span]="1" />
+                  }
                 }
               }
 
+              <!-- 2. Status sits alongside the compact top fields before full-width sections -->
               @if (config.hasStatus) {
                 <app-detail-field label="Status">
                   <span
-                    class="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full text-xs font-medium border select-none mt-0.5"
-                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
+                    class="inline-flex items-center justify-center w-fit px-3 py-0.5 rounded-full text-xs font-semibold border select-none mt-0.5"
+                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-[#DC2626] text-white border-[#B91C1C]' : 'bg-[#16A34A] text-white border-[#15803D]'"
                   >
                     {{ viewItem.status === 'Inactive' ? 'Inactive' : 'Active' }}
                   </span>
                 </app-detail-field>
+              }
+
+              <!-- 3. Full-width long text fields (e.g. Description) -->
+              @for (col of viewableColumns(); track col.key) {
+                @if (!bulletItems(col.key, viewItem) && isLongText(col, viewItem)) {
+                  @if (isUrlValue(col, viewItem)) {
+                    <app-detail-field [label]="col.label" [span]="3">
+                      <a
+                        [href]="resolveUrlValue(col, viewItem)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-sm font-normal text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
+                      >
+                        {{ formatViewValue(col, viewItem) }}
+                      </a>
+                    </app-detail-field>
+                  } @else {
+                    <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" [span]="3" />
+                  }
+                }
+              }
+
+              <!-- 4. Full-width collapsible list fields (e.g. Permissions) -->
+              @for (col of viewableColumns(); track col.key) {
+                @if (bulletItems(col.key, viewItem); as bullets) {
+                  @let isOpen = isBulletListOpen(col.key);
+                  <app-detail-field [label]="col.label" [span]="3">
+                    <div class="mt-1 rounded-[10px] border border-[#EADCE2] bg-white overflow-hidden">
+                      <!-- ui-guard-allow: raw-button - collapsible detail list header -->
+                      <button
+                        type="button"
+                        (click)="toggleBulletList(col.key)"
+                        class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 bg-[#FCF8FA] hover:bg-[#F8EDF1] text-left transition-colors border-0 cursor-pointer"
+                        [attr.aria-expanded]="isOpen"
+                      >
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs font-semibold text-[#7C0E44]">
+                            {{ isOpen ? 'Hide ' + col.label : 'View ' + col.label }}
+                          </span>
+                          <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#7C0E44] tabular-nums">
+                            {{ bullets.length }}
+                          </span>
+                        </div>
+                        <app-icon [name]="isOpen ? 'chevron-up' : 'chevron-down'" size="sm" class="text-[#7C0E44] shrink-0" />
+                      </button>
+                      @if (isOpen) {
+                        <div class="p-3.5 border-t border-[#EADCE2] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          @for (entry of bullets; track $index) {
+                            <div class="flex items-center gap-2 rounded-md border border-[#EADCE2] bg-[#FCF8FA] px-2.5 py-1.5 text-xs text-[#25212A]">
+                              <span class="w-1.5 h-1.5 rounded-full bg-[#7C0E44] shrink-0"></span>
+                              <span class="truncate" [title]="entry">{{ entry }}</span>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </app-detail-field>
+                }
               }
             </div>
             @if (viewExtraTemplate(); as extra) {
@@ -417,8 +470,8 @@ const ADD_FORM = '\u0000add';
                 <div class="py-1.5 flex items-center justify-between gap-4 text-xs last:pb-0">
                   <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Status</span>
                   <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border select-none"
-                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-slate-50 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
+                    class="inline-flex items-center justify-center px-3 py-0.5 rounded-full text-xs font-semibold border select-none"
+                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-[#DC2626] text-white border-[#B91C1C]' : 'bg-[#16A34A] text-white border-[#15803D]'"
                   >
                     {{ viewItem.status === 'Inactive' ? 'Inactive' : 'Active' }}
                   </span>
@@ -449,12 +502,11 @@ const ADD_FORM = '\u0000add';
       <!-- Status badge cell template -->
       <ng-template #statusTemplate let-item>
         <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border select-none"
+          class="inline-flex items-center justify-center px-3 py-0.5 rounded-full text-xs font-semibold border select-none whitespace-nowrap"
           [ngClass]="item.status === 'Inactive'
-            ? 'bg-slate-100 text-slate-600 border-slate-300'
-            : 'bg-emerald-50 text-emerald-700 border-emerald-300'"
+            ? 'bg-[#DC2626] text-white border-[#B91C1C]'
+            : 'bg-[#16A34A] text-white border-[#15803D]'"
         >
-          <span class="w-1.5 h-1.5 rounded-full" [ngClass]="item.status === 'Inactive' ? 'bg-slate-400' : 'bg-emerald-500'"></span>
           {{ item.status || 'Active' }}
         </span>
       </ng-template>
@@ -1821,6 +1873,21 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return this.isTagsColumn(key) && Array.isArray(item[key]);
   }
 
+  private readonly openBulletLists = signal<ReadonlySet<string>>(new Set());
+
+  isBulletListOpen(key: string): boolean {
+    return this.openBulletLists().has(key);
+  }
+
+  toggleBulletList(key: string): void {
+    this.openBulletLists.update(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
   bulletItems(key: string, item: Record<string, unknown>): string[] | null {
     return detailBulletList(key, this.viewDetail()?.[key] ?? item[key]);
   }
@@ -1977,6 +2044,6 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   getRowClass = (item: { status?: string }): string => {
     const isInactive = item.status === 'Inactive';
-    return isInactive ? 'opacity-50 !bg-slate-100/70 transition-colors' : 'bg-white transition-colors';
+    return isInactive ? '!bg-slate-50/80 transition-colors' : 'bg-white transition-colors';
   };
 }

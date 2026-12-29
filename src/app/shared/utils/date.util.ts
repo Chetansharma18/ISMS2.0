@@ -8,7 +8,10 @@ function toDate(date: string | Date | null | undefined): Date | null {
     if (isoDay) return new Date(Number(isoDay[1]), Number(isoDay[2]) - 1, Number(isoDay[3]));
     const dmy = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(trimmed);
     if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
-    const d = new Date(trimmed);
+    // A date-time without a zone (the backend sends UTC as "2026-03-05T08:30:00") is UTC, not local time.
+    const hasTime = trimmed.includes('T');
+    const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(trimmed);
+    const d = new Date(hasTime && !hasZone ? `${trimmed}Z` : trimmed);
     return isNaN(d.getTime()) ? null : d;
   }
   return isNaN(date.getTime()) ? null : date;

@@ -46,11 +46,11 @@ const NO_ROLE = '__none__';
       >
         <div class="flex flex-wrap gap-1.5">
           @for (role of user.roles; track role.name) {
-            <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FDF2F8] px-2.5 py-0.5 text-xs font-semibold text-[#7C0E44]">
+            <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-[#FCF0F2] px-2.5 py-0.5 text-xs font-medium text-[#7C0E44] whitespace-nowrap">
               {{ roleLabel(role.name) }}
             </span>
           } @empty {
-            <span class="text-xs text-slate-500">This user has no role yet.</span>
+            <span class="text-xs italic text-[#89818A]">No roles assigned</span>
           }
         </div>
 
@@ -68,6 +68,7 @@ const NO_ROLE = '__none__';
     } @else {
       <app-list-page
         title="Users"
+        subtitle="View registered portal users, their SSO profile details, designations, and assigned roles."
         [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Users' }]"
         searchPlaceholder="Search name, SSO ID, email, mobile or role..."
         [filterState]="filterState"
@@ -83,27 +84,29 @@ const NO_ROLE = '__none__';
     }
 
     <ng-template #nameTpl let-row>
-      <div class="min-w-[180px]">
-        <p class="font-semibold text-slate-800">{{ row.name || '-' }}</p>
-        <p class="text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
+      <div class="whitespace-nowrap py-0.5 leading-tight">
+        <p class="m-0 text-[13px] font-semibold text-[#25212A]">{{ row.name || '—' }}</p>
+        @if (row.ssoId) {
+          <p class="m-0 mt-0.5 text-[11px] font-medium text-[#625663] tabular-nums">{{ row.ssoId }}</p>
+        }
       </div>
     </ng-template>
 
     <ng-template #rolesTpl let-row>
-      <div class="flex flex-wrap gap-1">
+      <div class="flex min-w-[200px] flex-wrap items-center gap-1.5 py-0.5">
         @for (role of row.roles; track role.name) {
-          <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FDF2F8] px-2 py-0.5 text-[11px] font-semibold text-[#7C0E44]">
+          <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-[#FCF0F2] px-2.5 py-0.5 text-[11px] font-medium text-[#7C0E44] whitespace-nowrap">
             {{ roleLabel(role.name) }}
           </span>
         } @empty {
-          <span class="text-xs text-slate-400">No role</span>
+          <span class="text-xs italic text-[#89818A]">No roles assigned</span>
         }
       </div>
     </ng-template>
 
     <ng-template #actionTpl let-row>
-      <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); open(row)">
-        <app-icon name="eye" size="sm" />
+      <button appButton variant="outline" size="xs" type="button" (click)="$event.stopPropagation(); open(row)">
+        <app-icon name="eye" size="xs" />
         <span>View</span>
       </button>
     </ng-template>

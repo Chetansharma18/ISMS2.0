@@ -60,7 +60,6 @@ export interface BreadcrumbItem {
                 </span>
               }
             </div>
-            <span class="page-banner-accent" aria-hidden="true"></span>
             @if (resolvedSubtitle()) {
               <p class="page-banner-subtitle m-0 font-normal">
                 {{ resolvedSubtitle() }}

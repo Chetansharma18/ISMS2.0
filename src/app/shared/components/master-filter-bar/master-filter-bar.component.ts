@@ -129,7 +129,10 @@ export interface StatusFilterOption {
                 />
               </div>
             } @else if (filter.type === 'text') {
-              <div class="flex flex-col gap-1 w-full sm:flex-[1_1_190px] sm:max-w-[260px]">
+              <div
+                class="flex flex-col gap-1 w-full"
+                [ngClass]="filter.key === 'search' ? 'sm:flex-[2_1_260px]' : 'sm:flex-[1_1_190px] sm:max-w-[260px]'"
+              >
                 <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">{{ filter.label }}</label>
                 <div class="relative w-full">
                   <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#89818A]">
@@ -152,6 +155,7 @@ export interface StatusFilterOption {
                 <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">{{ filter.label }}</label>
                 <app-dropdown
                   class="w-full"
+                  [overlay]="true"
                   [size]="inputSize()"
                   [options]="resolveDropdownFilterOptions(filter)"
                   [value]="resolvedFilterValues()[filter.key] || ''"

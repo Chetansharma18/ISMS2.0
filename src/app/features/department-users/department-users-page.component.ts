@@ -112,7 +112,11 @@ const LIST_PAGE_SIZE = 10;
   template: `
     <app-page-shell>
       @if (viewingId() === null) {
-      <app-page-header title="Department Users" [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]">
+      <app-page-header
+        title="Department Users"
+        subtitle="Onboard departmental officers via SSO ID, assign system roles, and manage their scheme and district mappings."
+        [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]"
+      >
         @if (canAdd()) {
           <button appButton size="sm" type="button" (click)="openAdd()">
             <app-icon name="plus" size="sm" />
@@ -376,16 +380,18 @@ const LIST_PAGE_SIZE = 10;
 
     <!-- list cells -->
     <ng-template #userTpl let-row>
-      <div class="min-w-[180px]">
-        <p class="font-semibold text-slate-800">{{ row.name || '-' }}</p>
-        <p class="text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
+      <div class="whitespace-nowrap py-0.5 leading-tight">
+        <p class="m-0 text-[13px] font-semibold text-[#25212A]">{{ row.name || '—' }}</p>
+        @if (row.ssoId) {
+          <p class="m-0 mt-0.5 text-[11px] font-medium text-[#625663] tabular-nums">{{ row.ssoId }}</p>
+        }
       </div>
     </ng-template>
     <ng-template #chargeTpl let-row>
-      <div class="min-w-[180px] text-xs text-slate-700">
-        <p>{{ row.activeOicCount }} active of {{ row.oicCount }} map{{ row.oicCount === 1 ? '' : 's' }}</p>
+      <div class="min-w-[180px] text-xs space-y-0.5">
+        <p class="m-0 font-medium text-[#25212A]">{{ row.activeOicCount }} active of {{ row.oicCount }} map{{ row.oicCount === 1 ? '' : 's' }}</p>
         @if (row.schemes.length || row.districts.length) {
-          <p class="text-slate-500">{{ names(row.schemes.concat(row.districts)) }}</p>
+          <p class="m-0 text-[#625663]">{{ names(row.schemes.concat(row.districts)) }}</p>
         }
       </div>
     </ng-template>
@@ -394,8 +400,8 @@ const LIST_PAGE_SIZE = 10;
     </ng-template>
     <ng-template #actionTpl let-row>
       <div class="flex items-center justify-center whitespace-nowrap">
-        <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); openUser(row.id)">
-          <app-icon name="edit" size="sm" />
+        <button appButton variant="outline" size="xs" type="button" (click)="$event.stopPropagation(); openUser(row.id)">
+          <app-icon name="edit" size="xs" />
           <span>Scheme & District Map</span>
         </button>
       </div>

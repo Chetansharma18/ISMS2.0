@@ -1113,11 +1113,45 @@ interface FormStepSummary {
         <app-loader variant="content" text="Loading permissions" />
       }
     </ng-template>
+
+    <!-- Roles table cell templates -->
+    <ng-template #roleNameTpl let-item>
+      <span class="font-semibold text-[#25212A] whitespace-nowrap">{{ item.name || item.roleTypeName || '—' }}</span>
+    </ng-template>
+
+    <ng-template #roleTypeTpl let-item>
+      @let rType = (item.roleType || '').toString().trim();
+      <span class="text-[13px] text-[#25212A] whitespace-nowrap">{{ rType || '—' }}</span>
+    </ng-template>
+
+    <ng-template #roleDescTpl let-item>
+      @let desc = (item.description || '').toString().trim();
+      <span
+        class="block text-[13px] leading-relaxed min-w-[260px] max-w-[520px]"
+        [class]="desc && desc !== '-' ? 'text-[#625663]' : 'text-[#89818A]'"
+      >
+        {{ desc && desc !== '-' ? desc : '—' }}
+      </span>
+    </ng-template>
+
+    <ng-template #roleUserCountTpl let-item>
+      @let count = +(item.userCount ?? 0);
+      <span
+        class="text-[13px] font-medium tabular-nums"
+        [class]="count > 0 ? 'text-[#25212A]' : 'text-[#89818A]'"
+      >
+        {{ count }}
+      </span>
+    </ng-template>
   `
 })
 export class TableModulePageComponent {
   /** The Roles screen's permissions panel (config.viewExtra). */
   private readonly rolePermissionsTpl = viewChild<TemplateRef<{ $implicit: ModuleItem }>>('rolePermissions');
+  private readonly roleNameTpl = viewChild<TemplateRef<unknown>>('roleNameTpl');
+  private readonly roleTypeTpl = viewChild<TemplateRef<unknown>>('roleTypeTpl');
+  private readonly roleDescTpl = viewChild<TemplateRef<unknown>>('roleDescTpl');
+  private readonly roleUserCountTpl = viewChild<TemplateRef<unknown>>('roleUserCountTpl');
   private readonly route = inject(ActivatedRoute);
   private readonly tableAccess = inject(TableAccessService);
   private readonly tableMetadata = inject(TableMetadataService);
@@ -2073,8 +2107,33 @@ export class TableModulePageComponent {
       normalizer: normalize,
       toApiPayload: (payload, current) => toModuleBody(shape, payload as Record<string, unknown>, current),
       deleteConfirmText: () => `Are you sure you want to delete this ${entity.toLowerCase()}?`,
+      ...this.roleUiConfig(tableName, shape),
       ...this.rolePermissionsConfig(tableName)
     };
+  }
+
+  /**
+   * Roles table UI polish: crisp single-line role names, plain-text Role Type and
+   * centered tabular-nums User Count, and readable description wrapping.
+   */
+  private roleUiConfig(tableName: string, shape: ModuleShape): Partial<MasterCrudConfig<ModuleItem>> {
+    if (tableName.toLowerCase() !== 'roles') return {};
+    const columns = shape.columns.map(col => {
+      if (col.key === 'userCount') return { ...col, align: 'center' as const, width: 'w-28' };
+      if (col.key === 'roleType') return { ...col, align: 'center' as const, width: 'w-32' };
+      if (col.key === 'name' || col.key === 'roleTypeName') return { ...col, cellClass: 'whitespace-nowrap' };
+      return col;
+    });
+    const customTemplates: Record<string, TemplateRef<unknown>> = {};
+    const nameTpl = this.roleNameTpl();
+    const typeTpl = this.roleTypeTpl();
+    const descTpl = this.roleDescTpl();
+    const countTpl = this.roleUserCountTpl();
+    if (nameTpl) customTemplates['name'] = nameTpl;
+    if (typeTpl) customTemplates['roleType'] = typeTpl;
+    if (descTpl) customTemplates['description'] = descTpl;
+    if (countTpl) customTemplates['userCount'] = countTpl;
+    return { columns, customTemplates };
   }
 
   /**

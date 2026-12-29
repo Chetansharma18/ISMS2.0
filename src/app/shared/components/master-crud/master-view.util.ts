@@ -175,11 +175,21 @@ export function isMasterFieldEdited(field: MasterFieldConfig, current: unknown, 
 
 const SCHEME_LIST_KEY = /^(schemes|applicableSchemes)$/i;
 
+/** True when an object item in a detail array is an inactive or zero-access permission record. */
+function isInactivePermissionEntry(item: unknown): boolean {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+  const obj = item as Record<string, unknown>;
+  if ('isActive' in obj && obj['isActive'] === false) return true;
+  if ('status' in obj && obj['status'] === false) return true;
+  if ('canView' in obj && !obj['canView'] && !obj['canAdd'] && !obj['canEdit']) return true;
+  return false;
+}
+
 /** Extracts bullet items for array fields or scheme-list strings in View Details; null when plain text applies. */
 export function detailBulletList(key: string, value: unknown): string[] | null {
   if (!Array.isArray(value) && !SCHEME_LIST_KEY.test(key)) return null;
   const rawItems = Array.isArray(value)
-    ? value.map(listItemText)
+    ? value.filter(v => !isInactivePermissionEntry(v)).map(listItemText)
     : typeof value === 'string'
       ? value.split(',').map(s => s.trim())
       : [];

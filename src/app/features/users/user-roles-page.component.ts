@@ -117,39 +117,38 @@ const MAX_LOOKUP_PAGES = 50;
     </app-page-shell>
 
     <ng-template #userTpl let-row>
-      <div class="min-w-[180px]">
-        <p class="font-semibold text-slate-800">{{ row.name || '-' }}</p>
-        <p class="text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
+      <div class="whitespace-nowrap py-0.5 leading-tight">
+        <p class="m-0 text-[13px] font-semibold text-[#25212A]">{{ row.name || '—' }}</p>
+        @if (row.ssoId) {
+          <p class="m-0 mt-0.5 text-[11px] font-medium text-[#625663] tabular-nums">{{ row.ssoId }}</p>
+        }
       </div>
     </ng-template>
 
     <!-- All roles of the user in one cell; each chip has its own revoke (x) -->
     <ng-template #roleTpl let-row>
-      <div class="flex min-w-[200px] flex-wrap items-center gap-1.5 py-0.5">
+      <div class="flex min-w-[220px] flex-wrap items-center gap-1.5 py-0.5">
         @for (role of row.roles; track role.id) {
           <span
-            class="inline-flex items-center gap-0.5 rounded-full border py-0.5 pl-2.5 text-[11px] font-semibold"
+            class="inline-flex items-center gap-1 rounded-full border py-0.5 pl-2.5 text-[11px] font-medium transition-colors"
             [class.border-[#EADCE2]]="role.isActive"
             [class.bg-[#FCF0F2]]="role.isActive"
             [class.text-[#7C0E44]]="role.isActive"
-            [class.border-slate-200]="!role.isActive"
-            [class.bg-slate-100]="!role.isActive"
-            [class.text-slate-500]="!role.isActive"
+            [class.border-[#E2E8F0]]="!role.isActive"
+            [class.bg-[#F8FAFC]]="!role.isActive"
+            [class.text-[#64748B]]="!role.isActive"
             [class.pr-2.5]="!canRevoke()"
-            [class.pr-0.5]="canRevoke()"
+            [class.pr-1]="canRevoke()"
             [title]="roleTooltip(role)"
           >
-            {{ roleLabel(role.name) }}{{ role.isActive ? '' : ' (inactive)' }}
+            <span>{{ roleLabel(role.name) }}{{ role.isActive ? '' : ' (inactive)' }}</span>
             @if (roleDuration(role); as duration) {
               <span class="text-[10px] font-normal opacity-75">({{ duration }})</span>
             }
             @if (canRevoke()) {
               <button
-                appButton
-                variant="ghost"
-                size="xs"
-                iconOnly
                 type="button"
+                class="inline-flex h-4 w-4 items-center justify-center rounded-full text-current/70 transition-colors hover:bg-[#7C0E44]/10 hover:text-[#7C0E44] disabled:opacity-40"
                 [disabled]="busy()"
                 [attr.aria-label]="'Revoke ' + roleLabel(role.name) + ' from ' + (row.name || row.ssoId)"
                 [title]="'Revoke ' + roleLabel(role.name)"
@@ -160,7 +159,7 @@ const MAX_LOOKUP_PAGES = 50;
             }
           </span>
         } @empty {
-          <span class="text-xs text-slate-400">No role</span>
+          <span class="text-xs italic text-[#89818A]">No roles assigned</span>
         }
       </div>
     </ng-template>
@@ -168,9 +167,9 @@ const MAX_LOOKUP_PAGES = 50;
     <ng-template #actionTpl let-row>
       <div class="flex items-center justify-center whitespace-nowrap">
         @if (canAssign()) {
-          <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); openAssign(row)">
-            <app-icon name="plus" size="sm" />
-            <span>Add role</span>
+          <button appButton variant="outline" size="xs" type="button" (click)="$event.stopPropagation(); openAssign(row)">
+            <app-icon name="plus" size="xs" />
+            <span>Add Role</span>
           </button>
         }
       </div>
@@ -312,10 +311,10 @@ export class UserRolesPageComponent {
 
   readonly columns = computed<TableColumn<UserRoleListRow>[]>(() => [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
-    { key: 'user', label: 'User / SSO ID', type: 'custom' },
-    { key: 'email', label: 'Email', cellClass: 'whitespace-nowrap text-slate-700', format: (_v, row) => row.email || '-' },
+    { key: 'user', label: 'User / SSO ID', type: 'custom', width: 'w-52' },
+    { key: 'email', label: 'Email', cellClass: 'whitespace-nowrap text-[#625663]', format: (_v, row) => row.email || '—' },
     { key: 'role', label: 'Roles', type: 'custom' },
-    ...(this.canAssign() ? [{ key: 'action', label: 'Action', type: 'custom' as const, align: 'center' as const, width: 'min-w-[120px]' }] : [])
+    ...(this.canAssign() ? [{ key: 'action', label: 'Action', type: 'custom' as const, align: 'center' as const, width: 'min-w-[130px]' }] : [])
   ]);
 
   constructor() {

@@ -85,24 +85,33 @@ const DEFAULT_PREVIEW_FIELDS: readonly BlacklistFormField[] = [
       </div>
 
       @if (loadError()) {
-        <p beforeTable class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700" role="alert">
-          {{ loadError() }}
-        </p>
+        <div beforeTable class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#F9C5C5] bg-[#FCE8E8] px-4 py-2.5 text-xs text-[#C62828]" role="alert">
+          <div class="flex items-center gap-2 min-w-0">
+            <app-icon name="info" size="sm" class="shrink-0" />
+            <span>{{ loadError() }}</span>
+          </div>
+          <button appButton variant="outline" size="xs" type="button" [disabled]="loading()" (click)="loadRecords()">
+            Retry
+          </button>
+        </div>
       }
 
       <ng-template #orgTpl let-row>
-        <div class="min-w-0">
-          <span class="block text-[13px] font-semibold text-slate-900 truncate">{{ row.organisationName || '-' }}</span>
-          <span class="block text-[11px] text-slate-500 tabular-nums">
-            PAN: {{ row.pan }} &middot; SSO: {{ row.ssoid }}
-          </span>
+        <div class="min-w-0 space-y-0.5">
+          <span class="block text-[13px] font-semibold text-[#25212A] truncate">{{ row.organisationName || '-' }}</span>
+          <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-[#625663] tabular-nums">
+            <span class="inline-flex items-center rounded border border-[#EADCE2] bg-[#FCF8FA] px-1.5 py-0.5 font-medium text-[#7C0E44]">
+              PAN: {{ row.pan }}
+            </span>
+            <span>SSO: {{ row.ssoid }}</span>
+          </div>
         </div>
       </ng-template>
 
       <ng-template #blockedTpl let-row>
-        <div class="text-xs">
-          <span class="block font-medium text-slate-800">{{ row.blockedByName || row.blockedBySsoId }}</span>
-          <span class="block text-[11px] text-slate-500 tabular-nums">{{ formatTime(row.blockedAt) }}</span>
+        <div class="text-xs space-y-0.5">
+          <span class="block font-medium text-[#25212A]">{{ row.blockedByName || row.blockedBySsoId }}</span>
+          <span class="block text-[11px] text-[#625663] tabular-nums">{{ formatTime(row.blockedAt) }}</span>
         </div>
       </ng-template>
 
@@ -583,6 +592,12 @@ export class BlacklistPageComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
+        const status = (err as { status?: number } | null)?.status;
+        if (status === 404) {
+          this.records.set([]);
+          this.loadError.set('');
+          return;
+        }
         this.loadError.set(errorText(err, 'Could not load blacklist records.'));
       }
     });

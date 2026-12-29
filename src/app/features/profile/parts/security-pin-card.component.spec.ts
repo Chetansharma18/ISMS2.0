@@ -66,8 +66,11 @@ describe('SecurityPinCardComponent', () => {
   it('syncs true PIN status from backend on init', () => {
     setup(true);
     expect(getPinStatusSpy).toHaveBeenCalledTimes(1);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Security PIN Configured');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Reset PIN');
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Security PIN');
+    expect(text).toContain('Manage your 4-digit PIN used for two-step verification.');
+    expect(text).toContain('Reset security PIN');
+    expect(text).not.toContain('Verify identity');
   });
 
   it('validates sequential, repeating and matching rules live and blocks invalid reset without calling setPin', () => {
@@ -76,6 +79,7 @@ describe('SecurityPinCardComponent', () => {
     fixture.detectChanges();
 
     (component as any).onCurrentPinChange('2584');
+    (component as any).proceedToNewPin();
     (component as any).onPinChange('1234');
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('sequential digits');
@@ -87,7 +91,7 @@ describe('SecurityPinCardComponent', () => {
     (component as any).onPinChange('4812');
     (component as any).onConfirmChange('4813');
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('do not match');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('PINs do not match.');
 
     (component as any).save();
     expect(setPinSpy).not.toHaveBeenCalled();

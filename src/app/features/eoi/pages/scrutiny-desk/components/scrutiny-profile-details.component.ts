@@ -20,9 +20,9 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
           <h2 class="text-base font-bold text-slate-900 mb-3">Financial Parameters</h2>
 
           <div class="rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs">
-            <div class="grid grid-cols-2 divide-x divide-slate-200">
+            <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
               <!-- EMD Fee -->
-              <div class="pr-3">
+              <div class="pb-3 sm:pb-0 sm:pr-3">
                 <span class="text-xs font-semibold text-slate-800 leading-tight block">Bid Security</span>
                 <div class="flex items-baseline gap-1.5 mt-1.5 flex-wrap">
                   <span class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
@@ -34,7 +34,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
               </div>
 
               <!-- Processing Fee -->
-              <div class="pl-4">
+              <div class="pt-3 sm:pt-0 sm:pl-4">
                 <span class="text-xs font-semibold text-slate-800 leading-tight block">Processing Fee</span>
                 <div class="flex items-baseline gap-1.5 mt-1.5 flex-wrap">
                   <span class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
@@ -58,7 +58,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
           </div>
 
           <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs text-xs space-y-2.5">
-            <div class="grid grid-cols-2 gap-2 pb-2 border-b border-slate-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pb-2 border-b border-slate-100">
               <div>
                 <span class="text-[11px] text-slate-400 block font-normal">Legal Entity Name</span>
                 <span class="font-semibold text-slate-800 block text-xs mt-0.5">{{ applicant()?.organisation?.legalName }}</span>
@@ -69,7 +69,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 pb-2 border-b border-slate-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pb-2 border-b border-slate-100">
               <div>
                 <span class="text-[11px] text-slate-400 block font-normal">Date &amp; State of Reg</span>
                 <span class="font-medium text-slate-800 block text-xs mt-0.5">{{ applicant()?.organisation?.dateOfRegistration }} ({{ applicant()?.organisation?.stateOfRegistration }})</span>
@@ -80,7 +80,7 @@ import type { ApplicantResponse } from '../../../services/eoi-state.service';
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 pb-2 border-b border-slate-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pb-2 border-b border-slate-100">
               <div>
                 <span class="text-[11px] text-slate-400 block font-normal">Official Email</span>
                 <span class="font-medium text-slate-800 block text-xs mt-0.5 truncate" [title]="applicant()?.organisation?.email">{{ applicant()?.organisation?.email }}</span>

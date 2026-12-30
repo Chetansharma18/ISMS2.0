@@ -143,6 +143,10 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
    * A function, so a screen can hand over a template it declares in its own view.
    */
   viewExtra?: () => import('@angular/core').TemplateRef<{ $implicit: T }> | null | undefined;
+  /**
+   * Extra header action buttons rendered to the left of Edit in the in-screen View header. Context `$implicit`: the record.
+   */
+  viewHeaderActions?: () => import('@angular/core').TemplateRef<{ $implicit: T }> | null | undefined;
   /** Primary submit button label when editing (defaults to 'Update'). */
   editPrimaryActionLabel?: string;
   /** Secondary button label when editing (defaults to 'Discard'). */

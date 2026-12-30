@@ -482,12 +482,10 @@ export const routes: Routes = [
       )
   },
   {
-    // Which user holds which role (backend UserRoles); assign and revoke roles.
+    // Merged into /admin/users so Users & User Roles share one screen and one sidebar link.
     path: 'admin/user-roles',
-    loadComponent: () =>
-      import('./features/users/user-roles-page.component').then(
-        (m) => m.UserRolesPageComponent
-      )
+    redirectTo: 'admin/users',
+    pathMatch: 'full'
   },
   {
     // A permitted backend table that has no dedicated screen yet (linked from the permission-driven sidebar).

@@ -143,15 +143,19 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
                 <h2 class="text-lg sm:text-[19px] font-bold text-[#1E3A5F] leading-tight">
                   @if (eoiCurrentStep() === 1) {
                     {{ editingSchemeRefNo() ? 'Edit Expression of Interest' : 'Expression of Interest Details' }}
-                  } @else {
+                  } @else if (eoiCurrentStep() === 2) {
                     Uploading Details
+                  } @else {
+                    Preview EOI
                   }
                 </h2>
                 <p class="text-xs text-slate-500 mt-0.5">
                   @if (eoiCurrentStep() === 1) {
                     {{ editingSchemeRefNo() ? 'Update scheme parameters and EOI details' : 'Enter the required scheme parameters and EOI details' }}
-                  } @else {
+                  } @else if (eoiCurrentStep() === 2) {
                     Configure required supporting documents and annexures for proposal upload
+                  } @else {
+                    Review all Publish Details and Uploading Details before submitting
                   }
                 </p>
               </div>
@@ -196,6 +200,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
               (removeDocument)="removeEoiDocument($event)"
               (addAnnexure)="addEoiAnnexure()"
               (removeAnnexure)="removeEoiAnnexure($event)"
+              (editStep)="goToEoiStep($event)"
             ></app-configure-eoi-form>
 
             <!-- Card Footer / Actions -->
@@ -213,6 +218,29 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
                     <app-icon name="chevron-right" />
                   </button>
                 </div>
+              } @else if (eoiCurrentStep() === 2) {
+                <div class="flex items-center justify-between w-full gap-3">
+                  <button
+                    appButton
+                    variant="outline"
+                    size="md"
+                    type="button"
+                    (click)="prevEoiStep()"
+                  >
+                    <app-icon name="chevron-left" />
+                    <span>Back to Publish Details</span>
+                  </button>
+                  <button
+                    appButton
+                    variant="primary"
+                    size="md"
+                    type="button"
+                    (click)="nextEoiStep()"
+                  >
+                    <span>Next: Preview</span>
+                    <app-icon name="chevron-right" />
+                  </button>
+                </div>
               } @else {
                 <div class="flex items-center justify-between w-full gap-3">
                   <button
@@ -224,7 +252,7 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
                     (click)="prevEoiStep()"
                   >
                     <app-icon name="chevron-left" />
-                    <span>Back to Publish Details</span>
+                    <span>Back to Uploading Details</span>
                   </button>
                   <button
                     appButton
@@ -503,15 +531,15 @@ export class TendersPageComponent {
   /** Stepper configuration for Configure / Edit EOI form wizard. */
   readonly eoiWizardSteps: StepperStep[] = [
     { label: 'Publish Details' },
-    { label: 'Uploading Details' }
+    { label: 'Uploading Details' },
+    { label: 'Preview' }
   ];
   readonly eoiCurrentStep = signal<number>(1);
 
   readonly completedEoiSteps = computed<number[]>(() => {
     const res: number[] = [];
-    if (this.eoiCurrentStep() >= 2) {
-      res.push(1);
-    }
+    if (this.eoiCurrentStep() >= 2) res.push(1);
+    if (this.eoiCurrentStep() >= 3) res.push(2);
     return res;
   });
 
@@ -1181,17 +1209,17 @@ export class TendersPageComponent {
   }
 
   nextEoiStep(): void {
-    this.eoiCurrentStep.set(2);
+    this.eoiCurrentStep.update(step => Math.min(3, step + 1));
     scrollPageToTop();
   }
 
   prevEoiStep(): void {
-    this.eoiCurrentStep.set(1);
+    this.eoiCurrentStep.update(step => Math.max(1, step - 1));
     scrollPageToTop();
   }
 
   goToEoiStep(step: number): void {
-    if (step >= 1 && step <= 2) {
+    if (step >= 1 && step <= 3) {
       this.eoiCurrentStep.set(step);
       scrollPageToTop();
     }

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActionModalComponent,
@@ -1215,7 +1216,18 @@ export class PermissionMasterComponent implements OnInit {
     if (this.roleId()) this.loadPage(1);
   }
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly filterChanges$ = new Subject<Record<string, string>>();
+  private pendingRoleQuery: { roleId: string; roleName: string } | null = null;
+
   constructor() {
+    const qp = this.route.snapshot.queryParamMap;
+    const roleId = qp.get('roleId')?.trim() ?? '';
+    const roleName = (qp.get('roleName') ?? qp.get('role') ?? '').trim();
+    if (roleId || roleName) {
+      this.pendingRoleQuery = { roleId, roleName };
+      if (roleId) this.filterValues.set({ roleId });
+    }
     this.loadPage(1);
     // A changed filter value reads page 1 again once the user pauses typing.
     this.filterChanges$
@@ -1227,8 +1239,6 @@ export class PermissionMasterComponent implements OnInit {
       )
       .subscribe(() => this.loadPage(1));
   }
-
-  private readonly filterChanges$ = new Subject<Record<string, string>>();
 
   /** The filter bar changed (a value picked, typed or reset). */
   setFilters(values: Record<string, string>): void {
@@ -1524,6 +1534,17 @@ export class PermissionMasterComponent implements OnInit {
     });
   }
 
+  private resolveRoleQueryParam(query: { roleId: string; roleName: string }): string {
+    const choices = this.roleChoices();
+    if (query.roleId && choices.some(c => c.value === query.roleId)) return query.roleId;
+    if (query.roleName) {
+      const target = query.roleName.toLowerCase();
+      const byName = choices.find(c => c.label.trim().toLowerCase() === target);
+      if (byName) return byName.value;
+    }
+    return query.roleId;
+  }
+
   /** The filter values to send: the non-empty ones of the filters the backend offers (`{}` before they are known). */
   private queryFilters(values: Record<string, string>): Record<string, string> {
     const known = new Set(this.serverFilters().map(f => f.key));
@@ -1573,6 +1594,15 @@ export class PermissionMasterComponent implements OnInit {
             this.roleChoices.set(filterChoices(res, 'roleId'));
             this.tableChoices.set(filterChoices(res, 'tableName'));
             this.processChoices.set(filterChoices(res, 'processId'));
+            if (!this.roleId() && this.pendingRoleQuery) {
+              const matchedRoleId = this.resolveRoleQueryParam(this.pendingRoleQuery);
+              this.pendingRoleQuery = null;
+              if (matchedRoleId) {
+                this.filterValues.update(v => ({ ...v, roleId: matchedRoleId }));
+                this.loadPage(1);
+                return;
+              }
+            }
           }
           this.processHelp.set(processHelpOf(res));
           const info = pageInfo(res, page, LIST_PAGE_SIZE);

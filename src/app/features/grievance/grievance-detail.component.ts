@@ -146,7 +146,7 @@ interface StepConfig {
           </div>
         }
         <div>
-          <label class="block mb-1 font-semibold text-slate-700" for="gv-comment">Comment{{ config()?.needsComment ? '*' : '' }}</label>
+          <label class="block mb-1 font-semibold text-slate-700" for="gv-comment">Comment@if (config()?.needsComment) {<span class="text-rose-600 font-bold ml-0.5">*</span>}</label>
           <textarea appInput id="gv-comment" rows="4" class="w-full" [attr.maxlength]="options()?.maxComment ?? null" [(ngModel)]="comment"></textarea>
           <p class="mt-1 text-[11px] text-slate-500">{{ config()?.hint }}</p>
         </div>

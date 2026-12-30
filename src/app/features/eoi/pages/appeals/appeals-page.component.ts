@@ -268,7 +268,7 @@ type ActionKind = 'accept' | 'reject' | 'window' | 'redecide';
             }
             <div>
               <label class="block mb-1 font-semibold text-slate-700" for="appeal-redecide-remark">
-                Remark{{ redecideForm.decision === 'Rejected' ? '*' : '' }}
+                Remark@if (redecideForm.decision === 'Rejected') {<span class="text-rose-600 font-bold ml-0.5">*</span>}
               </label>
               <textarea appInput id="appeal-redecide-remark" rows="3" class="w-full" [(ngModel)]="redecideForm.remark"></textarea>
             </div>
@@ -278,7 +278,7 @@ type ActionKind = 'accept' | 'reject' | 'window' | 'redecide';
           }
           @default {
             <div>
-              <label class="block mb-1 font-semibold text-slate-700" for="appeal-remark">Remark{{ action() === 'reject' ? '*' : '' }}</label>
+              <label class="block mb-1 font-semibold text-slate-700" for="appeal-remark">Remark@if (action() === 'reject') {<span class="text-rose-600 font-bold ml-0.5">*</span>}</label>
               <textarea appInput id="appeal-remark" rows="4" class="w-full" [(ngModel)]="remark"></textarea>
             </div>
           }

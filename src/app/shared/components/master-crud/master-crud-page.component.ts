@@ -20,6 +20,8 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { setQueryParam, watchQueryParam } from '../../utils/query-param-sync.util';
 import { Observable, catchError, combineLatest, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
@@ -98,6 +100,9 @@ const ADD_FORM = '\u0000add';
           [backLabel]="'Back to ' + config.title"
           (back)="closeViewModal()"
         >
+          @if (!viewLoading() && viewHeaderActionsTemplate(); as headerActions) {
+            <ng-container headerActions *ngTemplateOutlet="headerActions; context: { $implicit: viewItem }" />
+          }
           @if (!viewLoading() && canEditItem(viewItem)) {
             <button
               headerActions
@@ -357,37 +362,6 @@ const ADD_FORM = '\u0000add';
         >
         </app-table>
 
-        @if (!useScreenForForm()) {
-          <!-- Add / Edit Modal -->
-          <app-action-modal
-            [isOpen]="showModal()"
-            [showCloseButton]="true"
-            [closeOnBackdrop]="false"
-            [reverseButtons]="true"
-            [showAccentBar]="false"
-            [primaryLabel]="modalPrimaryLabel()"
-            [secondaryLabel]="modalSecondaryLabel()"
-            [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
-            [disablePrimary]="!hasFormChanges()"
-            [primaryTitle]="!hasFormChanges() ? 'Make changes first' : ''"
-            [primaryLoading]="saving() && !savingThenView()"
-            [extraLabel]="saveAndViewLabel()"
-            [extraLoading]="saving() && savingThenView()"
-            (primaryAction)="submit()"
-            (extraAction)="submit(true)"
-            (secondaryAction)="closeModal()"
-            (close)="closeModal()"
-          >
-            <h2 class="text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
-              {{ formTitle() }}
-            </h2>
-
-            <div class="mt-4 font-sans text-[13px] space-y-4">
-              <ng-container *ngTemplateOutlet="formFieldsTemplate" />
-            </div>
-          </app-action-modal>
-        }
-
         @if (!useScreenForView()) {
           <!-- View Details Modal (wait until detail load completes so it never flashes before switching to full-screen) -->
           <app-action-modal
@@ -485,6 +459,37 @@ const ADD_FORM = '\u0000add';
             }
           </app-action-modal>
         }
+      }
+
+      @if (!useScreenForForm()) {
+        <!-- Add / Edit Modal (kept outside View/List branches so Edit from in-screen Details opens on top of Details) -->
+        <app-action-modal
+          [isOpen]="showModal()"
+          [showCloseButton]="true"
+          [closeOnBackdrop]="false"
+          [reverseButtons]="true"
+          [showAccentBar]="false"
+          [primaryLabel]="modalPrimaryLabel()"
+          [secondaryLabel]="modalSecondaryLabel()"
+          [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
+          [disablePrimary]="!hasFormChanges()"
+          [primaryTitle]="!hasFormChanges() ? 'Make changes first' : ''"
+          [primaryLoading]="saving() && !savingThenView()"
+          [extraLabel]="saveAndViewLabel()"
+          [extraLoading]="saving() && savingThenView()"
+          (primaryAction)="submit()"
+          (extraAction)="submit(true)"
+          (secondaryAction)="closeModal()"
+          (close)="closeModal()"
+        >
+          <h2 class="text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+            {{ formTitle() }}
+          </h2>
+
+          <div class="mt-4 font-sans text-[13px] space-y-4">
+            <ng-container *ngTemplateOutlet="formFieldsTemplate" />
+          </div>
+        </app-action-modal>
       }
 
       <!-- Reusable templates at root level of page-shell so @ViewChild(..., { static: true }) always resolves -->
@@ -605,7 +610,7 @@ const ADD_FORM = '\u0000add';
               <!-- File upload and boolean rows draw their own inline labels -->
               @if (field.type !== 'file' && field.type !== 'boolean') {
                 <label class="block font-medium mb-1" [class.text-slate-700]="!isFieldEdited(field)" [class.text-[#2459B3]]="isFieldEdited(field)">
-                  {{ field.label }}{{ field.required ? '*' : '' }}
+                  {{ field.label }}@if (field.required) {<span class="text-rose-600 font-bold ml-0.5">*</span>}
                 </label>
               }
 
@@ -613,7 +618,7 @@ const ADD_FORM = '\u0000add';
                 @case ('boolean') {
                   <div class="flex items-center justify-between gap-3 rounded-lg border border-[#E2E4E8] bg-[#F8F9FA]/70 px-3.5 py-2.5">
                     <span class="text-[13px] font-medium" [class.text-[#25212A]]="!isFieldEdited(field)" [class.text-[#2459B3]]="isFieldEdited(field)">
-                      {{ field.label }}{{ field.required ? '*' : '' }}
+                      {{ field.label }}@if (field.required) {<span class="text-rose-600 font-bold ml-0.5">*</span>}
                     </span>
                     <div class="flex items-center gap-2.5 shrink-0">
                       <span
@@ -877,6 +882,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private dataEngine = inject(DataEngineService);
   private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router, { optional: true });
+  private route = inject(ActivatedRoute, { optional: true });
   private repo!: ResourceRepository<T>;
 
   searchQuery = signal<string>('');
@@ -960,6 +967,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** `config.viewExtra`: content shown under the record's details in View. */
   protected viewExtraTemplate(): TemplateRef<{ $implicit: T }> | null {
     return this.config?.viewExtra?.() ?? null;
+  }
+
+  /** `config.viewHeaderActions`: extra action buttons shown to the left of Edit in the in-screen View header. */
+  protected viewHeaderActionsTemplate(): TemplateRef<{ $implicit: T }> | null {
+    return this.config?.viewHeaderActions?.() ?? null;
   }
 
   private fetchServerPage(page: number): void {
@@ -1155,6 +1167,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     });
     this.buildColumns();
     this.rebuildTemplates();
+    watchQueryParam(this.route, 'view', this.destroyRef, viewId => this.syncViewFromQuery(viewId));
+    watchQueryParam(this.route, 'form', this.destroyRef, formParam => this.syncFormFromQuery(formParam));
     this.load();
   }
 
@@ -1589,6 +1603,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     }
     this.syncAllMultiselectValues();
     this.showModal.set(true);
+    if (this.useScreenForForm()) setQueryParam(this.router, this.route, 'form', 'add');
   }
 
   /** The record being edited (from the row or from View, whose record carries the "view" response's fields). */
@@ -1631,8 +1646,9 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   private showEditForm(item: T, form: MasterAddForm | null): void {
-    // From View: View stays open (its Edit button showing the loader) until the form is ready.
-    if (this.showViewModal()) this.closeViewModal();
+    // From View modal (or when Edit itself opens as a full screen): close View first.
+    // From an in-screen View (e.g. Role Details): keep View open so the Edit popup opens on top of it.
+    if (this.showViewModal() && (!this.useScreenForView() || this.useScreenForForm())) this.closeViewModal();
     this.editingId.set(item.id);
     this.selectedEditItem = item;
     this.submitted.set(false);
@@ -1650,6 +1666,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       this.syncAllMultiselectValues();
       this.initialEditValues = snapshotFormValues(this.formData);
       this.showModal.set(true);
+      if (this.useScreenForForm()) setQueryParam(this.router, this.route, 'form', `edit:${item.id}`);
       return;
     }
     this.formData = { ...this.config.createDefaults(), ...item };
@@ -1666,11 +1683,21 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.syncAllMultiselectValues();
     this.initialEditValues = snapshotFormValues(this.formData);
     this.showModal.set(true);
+    if (this.useScreenForForm()) setQueryParam(this.router, this.route, 'form', `edit:${item.id}`);
   }
 
-  closeModal(): void {
+  closeModal(updateUrl = true): void {
     this.initialEditValues = {};
     this.showModal.set(false);
+    if (updateUrl && this.route?.snapshot.queryParamMap.has('form')) {
+      setQueryParam(this.router, this.route, 'form', null);
+    }
+  }
+
+  private syncFormFromQuery(formParam: string | null): void {
+    if (!formParam && this.showModal() && this.useScreenForForm()) {
+      this.closeModal(false);
+    }
   }
 
   /** The open form is being saved. */
@@ -1687,13 +1714,30 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** Id of the record to open in View once the list has reloaded (after "Save & Assign"). */
   private viewAfterLoad: { id: string; fallback: T } | null = null;
 
-  /** Opens the record saved with "Save & Assign": the reloaded row (with its actions), else the saved record. */
+  /** Opens the record saved with "Save & Assign" (or restored from `?view=id`): the reloaded row, else fallback. */
   private openPendingView(): void {
     const pending = this.viewAfterLoad;
     if (!pending) return;
     this.viewAfterLoad = null;
     const row = this.items().find(it => String(it.id) === pending.id) ?? pending.fallback;
-    this.openViewModal(row);
+    this.openViewModal(row, false);
+  }
+
+  private syncViewFromQuery(viewId: string | null): void {
+    if (!viewId) {
+      this.viewAfterLoad = null;
+      if (this.showViewModal() && this.useScreenForView()) {
+        this.closeViewModal(false);
+      }
+      return;
+    }
+    if (this.showViewModal() && String(this.selectedViewItem()?.id) === viewId) return;
+    const row = this.items().find(it => String(it.id) === viewId);
+    if (row) {
+      this.openViewModal(row, false);
+      return;
+    }
+    this.viewAfterLoad = { id: viewId, fallback: { id: viewId } as T };
   }
 
   /** After a successful Add with "Save & Assign": remembers the saved record so the reload opens its View. */
@@ -1771,18 +1815,23 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       const viaAction = this.callAction(currentItem, 'edit', body)?.pipe(map(res => this.toRow(res, currentItem)));
       (viaAction ?? this.repo.update(editId, body)).pipe(finalize(stopSaving)).subscribe({
         next: (updated: T) => {
-          this.showModal.set(false);
+          this.closeModal();
+          const wasViewing = this.showViewModal() && this.selectedViewItem()?.id === editId;
+          if (wasViewing) {
+            this.viewAfterLoad = { id: editId, fallback: { ...currentItem, ...updated } as T };
+          }
           if (this.config.reloadAfterSave) return this.load();
           // Keep the row's place and number; fields the response leaves out keep their current value.
           const keep = currentItem ? { sNo: (currentItem as any).sNo } : {};
           this.items.update(current => current.map(it => (it.id === editId ? { ...it, ...updated, ...keep } : it)));
+          if (wasViewing) this.openPendingView();
         },
         error: onError
       });
     } else {
       this.repo.create(this.apiBody(payload, null)).pipe(finalize(stopSaving)).subscribe({
         next: (created: T) => {
-          this.showModal.set(false);
+          this.closeModal();
           if (thenView && created?.id) this.viewAfterLoad = { id: String(created.id), fallback: created };
           if (this.config.reloadAfterSave) return this.load();
           this.items.update(current => [created, ...current].map((it: any, i) => ({ ...it, sNo: i + 1 })));
@@ -1933,14 +1982,44 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return String(val);
   }
 
-  openViewModal(item: T): void {
+  private syncViewQueryParam(id: string | null): void {
+    setQueryParam(this.router, this.route, 'view', id);
+  }
+
+  openViewModal(item: T, updateUrl = true): void {
     this.selectedViewItem.set(item);
     this.viewDetail.set(null);
     this.showViewModal.set(true);
 
+    if (updateUrl && this.useScreenForView() && item?.id) {
+      this.syncViewQueryParam(String(item.id));
+    }
+
     // The record's own "view" action loads the full record (fields the list leaves out) and the buttons View offers.
     const viewAction = actionOf(item, 'view');
     if (!viewAction || !this.http) {
+      if (Object.keys(item as object).length <= 1 && this.repo?.getById && item?.id) {
+        this.viewLoading.set(true);
+        const request = ++this.viewRequest;
+        this.repo
+          .getById(item.id)
+          .pipe(
+            takeUntilDestroyed(this.destroyRef),
+            finalize(() => {
+              if (request === this.viewRequest) this.viewLoading.set(false);
+            })
+          )
+          .subscribe({
+            next: full => {
+              if (this.selectedViewItem() !== item) return;
+              this.selectedViewItem.set(full);
+              if (updateUrl && this.useScreenForView() && full?.id) {
+                this.syncViewQueryParam(String(full.id));
+              }
+            }
+          });
+        return;
+      }
       this.viewLoading.set(false);
       return;
     }
@@ -1968,6 +2047,9 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
             : ({ ...item, ...detail, actions: recordActionsOf(detail, null) ?? undefined } as T);
           this.viewDetail.set(detail);
           this.selectedViewItem.set({ ...item, ...row, sNo: (item as any).sNo } as T);
+          if (updateUrl && this.useScreenForView() && item?.id) {
+            this.syncViewQueryParam(String(item.id));
+          }
         }
       });
   }
@@ -1976,12 +2058,15 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   readonly viewLoading = signal(false);
   private viewRequest = 0;
 
-  closeViewModal(): void {
+  closeViewModal(updateUrl = true): void {
     this.showViewModal.set(false);
     this.selectedViewItem.set(null);
     this.viewDetail.set(null);
     this.viewLoading.set(false);
     this.viewRequest++;
+    if (updateUrl && this.route?.snapshot.queryParamMap.has('view')) {
+      this.syncViewQueryParam(null);
+    }
   }
 
   /**

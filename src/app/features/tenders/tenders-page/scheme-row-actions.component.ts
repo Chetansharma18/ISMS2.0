@@ -96,6 +96,7 @@ import { isEditDisabled } from './tenders-page.util';
           (click)="$event.stopPropagation();"
         >
           <app-switch
+            color="status"
             [checked]="item().isActive !== false"
             [disabled]="!!item().isFrozen"
             [label]="item().isActive === false ? 'Inactive' : 'Active'"

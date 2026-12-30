@@ -60,7 +60,7 @@ export function auditDate(value: unknown): Date | null {
 }
 
 /** The format the audit date columns show, named under their header. */
-export const AUDIT_DATE_FORMAT = 'DD/MM/YYYY, hh:mm AM/PM';
+export const AUDIT_DATE_FORMAT = 'DD/MM/YYYY';
 
 /** "05/03/2026, 02:07 PM" (AUDIT_DATE_FORMAT) in the user's time zone, or "-". */
 export function auditDateText(value: unknown): string {

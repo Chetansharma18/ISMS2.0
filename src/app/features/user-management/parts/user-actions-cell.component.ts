@@ -52,6 +52,7 @@ import { ButtonComponent, IconComponent, SwitchComponent } from '../../../shared
           (click)="$event.stopPropagation();"
         >
           <app-switch
+            color="status"
             [checked]="item.schemeStatus === 'Active'"
             [label]="item.schemeStatus === 'Active' ? 'Active' : 'Inactive'"
             (toggled)="toggleStatus.emit(item)"

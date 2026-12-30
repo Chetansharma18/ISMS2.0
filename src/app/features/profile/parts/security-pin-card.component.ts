@@ -33,31 +33,28 @@ interface PinRuleStatus {
   imports: [ButtonComponent, IconComponent, ModalComponent, OtpInputComponent],
   host: { class: 'block', '[attr.title]': 'null' },
   template: `
-    <!-- Compact Profile Settings Section -->
-    <div class="w-full rounded-[12px] border border-[#E2E4E8] bg-white p-4 sm:p-6 font-sans">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div class="min-w-0">
-          <h2 class="text-[16px] sm:text-[18px] font-semibold leading-6 tracking-[-0.01em] text-[#20242C]">
-            Security PIN
-          </h2>
-          <p class="mt-1 text-[13.5px] leading-5 text-[#667085]">
-            Manage your {{ pinLength }}-digit PIN used for two-step verification.
-          </p>
-        </div>
-
+    <!-- Compact Profile Settings Card (Right Side) -->
+    <section class="w-full rounded-[12px] border border-[#E2E4E8] bg-white p-4 sm:p-6 font-sans">
+      <h2 class="text-base sm:text-[17px] font-bold tracking-tight text-[#7C0E44]">
+        Security PIN
+      </h2>
+      <p class="mt-1 text-[13px] leading-5 text-[#625663]">
+        Used for two-step verification during sign-in.
+      </p>
+      <div class="mt-4 pt-3.5 border-t border-[#EEF0F2]">
         <button
           #triggerBtn
           appButton
           size="sm"
           type="button"
-          class="shrink-0 w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
+          class="w-full min-h-[44px] sm:min-h-[40px]"
           [variant]="status() === false ? 'primary' : 'outline'"
           (click)="open()"
         >
           {{ status() === false ? 'Set security PIN' : 'Reset security PIN' }}
         </button>
       </div>
-    </div>
+    </section>
 
     <!-- Centered Security PIN Reset / Setup Modal -->
     @if (editing()) {
@@ -77,7 +74,7 @@ interface PinRuleStatus {
               <div class="flex items-center gap-2 shrink-0">
                 <span
                   class="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold transition-colors"
-                  [class.bg-[#7B1049]]="step() === 1"
+                  [class.bg-[#7C0E44]]="step() === 1"
                   [class.text-white]="step() === 1 || step() === 2"
                   [class.bg-[#21834D]]="step() === 2"
                 >
@@ -87,7 +84,7 @@ interface PinRuleStatus {
                     1
                   }
                 </span>
-                <span [class.text-[#20242C]]="step() === 1" [class.text-[#667085]]="step() !== 1">
+                <span [class.text-[#25212A]]="step() === 1" [class.text-[#625663]]="step() !== 1">
                   Verify identity
                 </span>
               </div>
@@ -97,14 +94,14 @@ interface PinRuleStatus {
               <div class="flex items-center gap-2 shrink-0">
                 <span
                   class="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold transition-colors"
-                  [class.bg-[#7B1049]]="step() === 2"
+                  [class.bg-[#7C0E44]]="step() === 2"
                   [class.text-white]="step() === 2"
                   [class.bg-[#F2F4F7]]="step() !== 2"
-                  [class.text-[#667085]]="step() !== 2"
+                  [class.text-[#625663]]="step() !== 2"
                 >
                   2
                 </span>
-                <span [class.text-[#20242C]]="step() === 2" [class.text-[#667085]]="step() !== 2">
+                <span [class.text-[#25212A]]="step() === 2" [class.text-[#625663]]="step() !== 2">
                   Create new PIN
                 </span>
               </div>

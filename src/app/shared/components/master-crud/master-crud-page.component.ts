@@ -564,6 +564,7 @@ const ADD_FORM = '\u0000add';
               (click)="$event.stopPropagation()"
             >
               <app-switch
+                color="status"
                 [checked]="item.status !== 'Inactive'"
                 [label]="item.status === 'Inactive' ? 'Inactive' : 'Active'"
                 [disabled]="isStatusSaving(item)"
@@ -601,8 +602,8 @@ const ADD_FORM = '\u0000add';
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           @for (field of formFields(); track field.key) {
             <div [ngClass]="colSpanClass(field)" class="relative">
-              <!-- The file upload draws its own label -->
-              @if (field.type !== 'file') {
+              <!-- File upload and boolean rows draw their own inline labels -->
+              @if (field.type !== 'file' && field.type !== 'boolean') {
                 <label class="block font-medium mb-1" [class.text-slate-700]="!isFieldEdited(field)" [class.text-[#2459B3]]="isFieldEdited(field)">
                   {{ field.label }}{{ field.required ? '*' : '' }}
                 </label>
@@ -610,14 +611,26 @@ const ADD_FORM = '\u0000add';
 
               @switch (field.type) {
                 @case ('boolean') {
-                  <div class="flex items-center gap-2 h-9">
-                    <app-switch
-                      [checked]="!!formData[field.key]"
-                      [disabled]="isLocked(field)"
-                      [label]="field.label"
-                      (toggled)="formData[field.key] = $event"
-                    />
-                    <span class="text-slate-600">{{ booleanLabel(field) }}</span>
+                  <div class="flex items-center justify-between gap-3 rounded-lg border border-[#E2E4E8] bg-[#F8F9FA]/70 px-3.5 py-2.5">
+                    <span class="text-[13px] font-medium" [class.text-[#25212A]]="!isFieldEdited(field)" [class.text-[#2459B3]]="isFieldEdited(field)">
+                      {{ field.label }}{{ field.required ? '*' : '' }}
+                    </span>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                      <span
+                        class="text-xs font-semibold min-w-[24px] text-right"
+                        [class.text-[#16803D]]="!!formData[field.key]"
+                        [class.text-[#DC2626]]="!formData[field.key]"
+                      >
+                        {{ booleanLabel(field) }}
+                      </span>
+                      <app-switch
+                        color="status"
+                        [checked]="!!formData[field.key]"
+                        [disabled]="isLocked(field)"
+                        [label]="field.label"
+                        (toggled)="formData[field.key] = $event"
+                      />
+                    </div>
                   </div>
                 }
                 @case ('date') {

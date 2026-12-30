@@ -68,7 +68,7 @@ describe('SecurityPinCardComponent', () => {
     expect(getPinStatusSpy).toHaveBeenCalledTimes(1);
     const text = (fixture.nativeElement as HTMLElement).textContent;
     expect(text).toContain('Security PIN');
-    expect(text).toContain('Manage your 4-digit PIN used for two-step verification.');
+    expect(text).toContain('Used for two-step verification during sign-in.');
     expect(text).toContain('Reset security PIN');
     expect(text).not.toContain('Verify identity');
   });

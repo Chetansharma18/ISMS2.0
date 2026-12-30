@@ -412,6 +412,7 @@ const LIST_PAGE_SIZE = 10;
     <ng-template #oicLocationTpl let-o>{{ location(o) }}</ng-template>
     <ng-template #oicStatusTpl let-o>
       <app-switch
+        color="status"
         [checked]="o.isActive"
         [label]="o.isActive ? 'Active' : 'Inactive'"
         [disabled]="!canEdit() || busy()"

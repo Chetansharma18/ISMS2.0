@@ -72,11 +72,11 @@ let nextId = 0;
         <!-- Header -->
         @if (title()) {
           <div class="px-5 sm:px-6 pt-5 pb-4 bg-white border-b border-[#EAECF0] shrink-0 rounded-t-[13px]">
-            <h2 [id]="titleId" class="text-[#20242C] text-[18px] sm:text-[19px] font-semibold leading-6 tracking-[-0.01em]">
+            <h2 [id]="titleId" class="text-[#7C0E44] text-[18px] sm:text-[19px] font-bold leading-6 tracking-tight">
               {{ title() }}
             </h2>
             @if (subtitle()) {
-              <p [id]="subtitleId" class="mt-1 text-[#667085] font-normal leading-5 text-[13.5px]">
+              <p [id]="subtitleId" class="mt-1 text-[#625663] font-normal leading-5 text-[13px]">
                 {{ subtitle() }}
               </p>
             }

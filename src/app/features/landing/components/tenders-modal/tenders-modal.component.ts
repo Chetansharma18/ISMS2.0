@@ -26,7 +26,7 @@ export { type PublicTenderItem };
   template: `
     <app-popup
       [open]="true"
-      title="All Published Tenders / EOI"
+      title="Latest EOI"
       description="Rajasthan Skill and Livelihoods Development Corporation (RSLDC)"
       mode="view"
       size="xl"
@@ -45,8 +45,8 @@ export { type PublicTenderItem };
               type="text"
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event)"
-              placeholder="Search by tender title or reference number..."
-              aria-label="Search tenders by title or reference number"
+              placeholder="Search by EOI title or reference number..."
+              aria-label="Search EOIs by title or reference number"
               class="w-full"
             />
           </div>
@@ -54,7 +54,7 @@ export { type PublicTenderItem };
           <div class="flex items-center gap-2 shrink-0">
             <select
               appInput
-              aria-label="Filter by tender status"
+              aria-label="Filter by EOI status"
               [ngModel]="statusFilter()"
               (ngModelChange)="statusFilter.set($event)"
               class="w-36"
@@ -73,7 +73,7 @@ export { type PublicTenderItem };
         <!-- Tender Cards -->
         @if (filteredTenders().length === 0) {
           <div class="py-10 text-center text-sm text-[#64748B]">
-            No published tenders or EOIs match your search criteria.
+            No published EOIs match your search criteria.
           </div>
         } @else {
           <div class="space-y-2.5">
@@ -86,19 +86,19 @@ export { type PublicTenderItem };
                 tabindex="0"
                 role="button"
                 [attr.aria-label]="'View details for ' + item.title"
-                class="group bg-white border border-[#E5E7EB] rounded-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#7C0E44]/50 hover:bg-[#FAF2F5] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C0E44]"
+                class="group bg-white border border-[#E5E7EB] rounded-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#7C0E44]/50 hover:bg-[#F8FAFC] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C0E44]"
               >
                 <div class="flex-1 min-w-0 space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs text-[#64748B] font-medium tabular-nums">{{ item.date }}</span>
                     <span class="text-slate-300">&bull;</span>
                     <span class="text-xs text-[#64748B] tabular-nums break-all">{{ item.refNo || item.id }}</span>
-                    <span class="text-[11px] font-semibold text-[#7C0E44] bg-[#F8EDF1] px-2 py-0.5 rounded border border-[#EADCE2]">
+                    <span class="text-[11px] font-semibold text-[#7C0E44] bg-[#FCF0F2] px-2 py-0.5 rounded border border-[#E2E8F0]">
                       {{ item.category }}
                     </span>
                   </div>
 
-                  <h4 class="text-[14px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors break-words">
+                  <h4 class="text-[14px] font-semibold text-[#1F2937] leading-snug group-hover:text-[#7C0E44] transition-colors m-0 break-words">
                     {{ item.title }}
                   </h4>
                 </div>

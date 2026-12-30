@@ -59,6 +59,8 @@ export interface EoiApplyFee {
   rppTxnId?: string | null;
   paymentMode?: string | null;
   bankReference?: string | null;
+  receiptNo?: string | null;
+  transactionStatus?: string | null;
 }
 
 export type EoiPaymentFee = EoiApplyFee;

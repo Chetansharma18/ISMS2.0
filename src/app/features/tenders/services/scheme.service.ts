@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { EMPTY, Observable, concatMap, defaultIfEmpty, from, last, map, of, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, catchError, concatMap, defaultIfEmpty, from, last, map, of, switchMap, tap } from 'rxjs';
 import { API_ENDPOINTS, EndpointDef } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { toPaginated } from '../../../core/http/response-adapter';
@@ -117,7 +117,7 @@ export class SchemeService {
   createEoi(form: EoiFormData, saveAsDraft: boolean): Observable<EoiDetail> {
     const body = formToRequest(form, this.options(), saveAsDraft);
     return this.http.call<EoiDetail>(API_ENDPOINTS.EOI_CONFIG.ADD, { body, flags: QUIET }).pipe(
-      switchMap(created => this.syncAttachments(created, form, null)),
+      switchMap(created => this.syncAttachments(created, form, null).pipe(catchError(() => of(created)))),
       tap(saved => this.upsert(saved))
     );
   }
@@ -169,7 +169,22 @@ export class SchemeService {
       .pipe(
         tap(c => {
           const count = (c.approver ? 1 : 0) + (c.members?.length ?? 0);
-          this.schemes.update(list => list.map(s => (s.id === String(id) ? { ...s, committeeCount: count } : s)));
+          this.schemes.update(list =>
+            list.map(s =>
+              s.id === String(id)
+                ? {
+                    ...s,
+                    committeeCount: count,
+                    ...(count > 0
+                      ? {
+                          isEditable: false,
+                          editDisabledReason: 'A committee has already been created for this EOI, so it can no longer be edited.'
+                        }
+                      : {})
+                  }
+                : s
+            )
+          );
         })
       );
   }

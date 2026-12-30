@@ -3,7 +3,7 @@ import { createPersistedStore } from '../../../core/services/persisted-store';
 import { EoiStateService } from '../../eoi/services/eoi-state.service';
 import type { IpaCourseRow } from '../../eoi/services/eoi-state.models';
 import type { AllocationStatus, IpaAllocation, IpaAllocationCourse, ResolvedIpa } from '../models/ipa-allocation.model';
-import { TpIpaService } from './tp-ipa.service';
+import { TpIpaService } from '../../ipa/tp-ipa.service';
 import { BatchService } from './batch.service';
 import { SdcService } from './sdc.service';
 
@@ -99,6 +99,13 @@ export class IpaAllocationService {
       sectors,
       courses
     };
+  }
+
+  getSanctionReference(ipaId: string): string | undefined {
+    const ipa = this.resolveIpa(ipaId);
+    if (!ipa?.appId || !this.eoi.isSchemeSanctionReleased(ipa.schemeId)) return undefined;
+    const order = this.eoi.getSchemeSanctionOrder(ipa.schemeId);
+    return order?.tableRows.some(row => row.appId === ipa.appId) ? order.dispatchRef?.trim() : undefined;
   }
 
   /** Course rows of the IPA for one district (and, when given, one sector of it). */

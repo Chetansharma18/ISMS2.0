@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Route, Router } from '@angular/router';
 import { map } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { isPublicPath, isSignedInPath } from './open-routes.util';
 import { TableAccessService } from './table-access.service';
@@ -27,6 +28,22 @@ export const tableAccessGuard: CanActivateFn = (_route, state) => {
   return access.ensureLoaded().pipe(
     map(ok => {
       if (ok && access.canOpenUrl(url)) return true;
+      const user = auth.currentUser();
+      const isSuperAdmin =
+        user?.role === 'super_admin' ||
+        /super\s*admin/i.test(user?.subLabel ?? '');
+      const cleanPath = url.split('?')[0].toLowerCase();
+      if (
+        ok &&
+        !environment.production &&
+        isSuperAdmin &&
+        (cleanPath.startsWith('/admin/master/payment-master') ||
+          /^\/batches\/[^/]+\/claims\//i.test(cleanPath) ||
+          cleanPath.startsWith('/payments/claim-verification') ||
+          cleanPath === '/payment-history')
+      ) {
+        return true;
+      }
       const fallback = access.firstPermittedRoute() ?? '/profile';
       return router.parseUrl(fallback);
     })

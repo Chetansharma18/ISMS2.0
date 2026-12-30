@@ -19,10 +19,13 @@
      font-serif is left as it is: it is used only by the printed letters (sanction order, IPA, MoU). */
   --font-mono: var(--font-sans);
 
-  /* Centralized Design System Palette - Light Burgundy, Dusty Rose, Soft Peach, White */
+  /* Centralized Design System Palette - Maroon Burgundy, Dusty Rose, Soft Peach, Crisp White */
   --color-primary: #7C0E44;
-  --color-primary-dark: #5E0832;
-  --color-primary-light: #F8EDF1;
+  --color-primary-dark: #520A2E;
+  --color-primary-light: #FCF0F2;
+  --color-accent: #AA5E7A;
+  --color-accent-dark: #7C0E44;
+  --color-accent-soft: #F8EDF1;
   --color-secondary: #AA5E7A;
   --color-muted-rose: #D49A9A;
   --color-light-peach: #F2DACE;
@@ -30,8 +33,8 @@
   --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
   --color-surface-soft: #FCF8FA;
-  --color-surface-blush: #F8EDF1;
-  --color-surface-rose: #F6E7EA;
+  --color-surface-blush: #FCF0F2;
+  --color-surface-rose: #F8EDF1;
 
   --color-border: #EADCE2;
   --color-field-border: #E5D6DE;
@@ -42,19 +45,19 @@
 
   /* Theme-aligned aliases */
   --color-gov-blue: #7C0E44;
-  --color-gov-blue-dark: #5E0832;
+  --color-gov-blue-dark: #520A2E;
   --color-header-blue: #7C0E44;
-  --color-table-header: #F6E7EC;
+  --color-table-header: #7C0E44;
   --color-sso-blue: #7C0E44;
 
   /* Aliases kept for existing markup: text-brand / text-brand-dark / border-theme */
   --color-brand: #7C0E44;
-  --color-brand-dark: #5E0832;
+  --color-brand-dark: #520A2E;
   --color-theme: #EADCE2;
 
-  /* Deep burgundy used for headers, primary CTAs and document chrome */
+  /* Deep burgundy aliases used for headers, navigation and document chrome */
   --color-navy: #7C0E44;
-  --color-navy-dark: #5E0832;
+  --color-navy-dark: #520A2E;
 
   /* Dusty rose accent */
   --color-ocean: #AA5E7A;
@@ -81,8 +84,11 @@
 :root {
   /* Brand */
   --color-primary: #7C0E44;
-  --color-primary-dark: #5E0832;
-  --color-primary-light: #F8EDF1;
+  --color-primary-dark: #520A2E;
+  --color-primary-light: #FCF0F2;
+  --color-accent: #AA5E7A;
+  --color-accent-dark: #7C0E44;
+  --color-accent-soft: #F8EDF1;
   --color-secondary: #AA5E7A;
   --color-muted-rose: #D49A9A;
   --color-light-peach: #F2DACE;
@@ -91,13 +97,13 @@
   --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
   --color-surface-soft: #FCF8FA;
-  --color-surface-blush: #F8EDF1;
-  --color-surface-rose: #F6E7EA;
+  --color-surface-blush: #FCF0F2;
+  --color-surface-rose: #F8EDF1;
 
   /* Text */
   --color-text-primary: #25212A;
   --color-text-secondary: #625663;
-  --color-text-muted: #89818A;
+  --color-text-muted: #7C6E7D;
 
   /* Border */
   --color-border: #EADCE2;
@@ -108,7 +114,6 @@
   --asset-banner-waves: url('/assets/images/rajasthan/page-banner-waves.svg');
   --asset-sidebar-fort: url('/sidebar-fort-transparent.png?v=3');
   --asset-banner-soft-waves: url('/assets/images/rajasthan/page-banner-soft-waves.svg');
-  --banner-image-opacity: 0.50;
 
   /* Typography System (Strict Inter Font & Enterprise Scale) */
   --font-family-base: var(--font-sans);
@@ -369,7 +374,7 @@ textarea::placeholder {
    Sidebar Navigation Overrides
    Guarantees pure white / crisp readable text & icons for
    inactive navigation items on the burgundy gradient background,
-   and light peach (#F2DACE) with burgundy (#7C0E44) for active item.
+   and light peach (#FCE7F3) with burgundy (#7C0E44) for active item.
    --------------------------------------------------------- */
 app-sidebar aside nav a {
   color: rgba(255, 255, 255, 0.95) !important;
@@ -385,17 +390,13 @@ app-sidebar aside nav a span {
   color: inherit !important;
 }
 
-app-sidebar aside nav a.active-link,
-app-sidebar aside nav a[class*="bg-[#F2DACE]"],
-app-sidebar aside nav a[class*="text-[#7C0E44]"] {
-  background-color: #F2DACE !important;
+app-sidebar aside nav a.active-link {
+  background: #F2DACE !important;
   color: #7C0E44 !important;
 }
 
 app-sidebar aside nav a.active-link app-icon,
-app-sidebar aside nav a.active-link span,
-app-sidebar aside nav a[class*="bg-[#F2DACE]"] app-icon,
-app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
+app-sidebar aside nav a.active-link span {
   color: #7C0E44 !important;
 }
 
@@ -403,8 +404,8 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
 .lang-toggle-group {
   display: inline-flex;
   align-items: center;
-  background-color: #FCF8FA;
-  border: 1px solid #EADCE2;
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
   border-radius: 8px;
   padding: 2px;
   gap: 2px;
@@ -431,7 +432,7 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
   background-color: #FFFFFF !important;
   color: #7C0E44 !important;
   font-weight: 600 !important;
-  box-shadow: 0 1px 2px rgba(124, 14, 68, 0.08) !important;
+  box-shadow: 0 1px 2px rgba(11, 61, 145, 0.08) !important;
 }
 
 /* ---------------------------------------------------------
@@ -457,16 +458,19 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
       color var(--transition-fast);
   }
 
-  /* Primary action: deep burgundy, white text. */
+  /* Primary action: Burgundy (#7C0E44) with white text. */
   .btn-primary {
     color: #FFFFFF !important;
+    background: #7C0E44;
     background-color: #7C0E44;
     border-color: #7C0E44;
+    box-shadow: 0 2px 6px rgba(124, 14, 68, 0.22);
   }
 
   .btn-primary:hover {
-    background-color: #5E0832;
-    border-color: #5E0832;
+    background: #520A2E;
+    background-color: #520A2E;
+    border-color: #520A2E;
   }
 
   .btn-secondary {
@@ -476,11 +480,11 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
   }
 
   .btn-secondary:hover {
-    background-color: #8C4B64;
-    border-color: #8C4B64;
+    background-color: #7C0E44;
+    border-color: #7C0E44;
   }
 
-  /* Secondary action next to a primary one: white with a dusty rose border (Back, View, Cancel, Close). */
+  /* Outline action: white background, dusty rose border, burgundy text. */
   .btn-outline {
     color: #7C0E44;
     background-color: #FFFFFF;
@@ -489,9 +493,9 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
   }
 
   .btn-outline:hover {
-    background-color: #F8EDF1;
+    background-color: #FCF0F2;
     border-color: #7C0E44;
-    color: #5E0832;
+    color: #520A2E;
   }
 
   .btn-reset {
@@ -501,8 +505,8 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
   }
 
   .btn-reset:hover {
-    background-color: #F8EDF1;
-    border-color: #AA5E7A;
+    background-color: #FCF0F2;
+    border-color: #7C0E44;
   }
 
   .btn-sm {
@@ -602,7 +606,7 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
     padding: 14px var(--space-3);
     white-space: nowrap;
     text-align: center;
-    box-shadow: 0 2px 6px rgba(124, 14, 68, 0.14);
+    box-shadow: 0 2px 6px rgba(11, 61, 145, 0.14);
     transition:
       background-color var(--transition-fast),
       border-color var(--transition-fast),
@@ -612,7 +616,7 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
 
   .btn-tile:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(94, 8, 50, 0.24);
+    box-shadow: 0 6px 14px rgba(7, 43, 115, 0.24);
   }
 
   .btn-tile:active {
@@ -665,7 +669,7 @@ app-sidebar aside nav a[class*="bg-[#F2DACE]"] span {
 
   .form-control:focus {
     border-color: #AA5E7A;
-    box-shadow: 0 0 0 2px rgba(170, 94, 122, 0.2);
+    box-shadow: 0 0 0 2px rgba(170, 94, 122, 0.18);
     outline: none !important;
   }
 
@@ -786,7 +790,7 @@ select:disabled,
 
 .form-select:focus,
 select:focus {
-  border-color: #AA5E7A !important;
+  border-color: #7C0E44 !important;
   box-shadow: 0 0 0 2px rgba(170, 94, 122, 0.2) !important;
 }
 
@@ -795,7 +799,7 @@ select:focus {
    --------------------------------------------------------- */
 .card {
   background-color: var(--color-surface, #FFFFFF);
-  border: 1px solid var(--color-border, #EADCE2);
+  border: 1px solid var(--color-border, #E2E8F0);
   border-radius: 10px;
   box-shadow: 0 1px 3px rgba(37, 33, 42, 0.05);
   overflow: hidden;
@@ -805,7 +809,7 @@ select:focus {
   padding: var(--space-4);
   background-color: #F8E9EE;
   color: #7C0E44;
-  border-bottom: 1px solid var(--color-border, #EADCE2);
+  border-bottom: 1px solid var(--color-border, #E2E8F0);
   font-weight: 600;
 }
 
@@ -829,9 +833,9 @@ table.table {
 table.table th {
   height: 48px;
   padding: 0 var(--space-3);
-  background-color: #F6E7EC;
+  background-color: #FCF0F2;
   color: #7C0E44;
-  border-bottom: 1px solid var(--color-border, #EADCE2);
+  border-bottom: 1px solid var(--color-border, #E2E8F0);
   font-size: 13.5px;
   font-weight: 600;
   text-align: left;
@@ -843,7 +847,7 @@ app-table td {
   height: 48px;
   padding: 0 var(--space-3);
   color: #25212A;
-  border-bottom: 1px solid var(--color-border, #EADCE2);
+  border-bottom: 1px solid var(--color-border, #E2E8F0);
   font-size: 13px !important;
   font-weight: 400 !important;
   /* Uniform normal font inside all table data cells matching Active Schemes / Tender Status */
@@ -878,7 +882,7 @@ table tbody td a:not(.btn):not([class*="btn"]):hover {
 
 .table tbody tr:hover,
 table.table tbody tr:hover {
-  background-color: #FAF2F5;
+  background-color: #F8FAFC;
 }
 
 /* ---------------------------------------------------------
@@ -1212,7 +1216,7 @@ pre {
 }
 
 .institutional-header {
-  background: var(--color-background);
+  background: var(--color-background, #FFFFFF);
 }
 
 .branding-inner {
@@ -1284,7 +1288,7 @@ pre {
 }
 
 .application-name span {
-  color: var(--color-accent-orange, #E26D24);
+  color: var(--color-accent, #7C0E44);
 }
 
 .application-subtitle {
@@ -1444,12 +1448,12 @@ pre {
   background-image: var(--asset-workspace-waves);
   background-repeat: no-repeat;
   background-position: center bottom;
-  background-size: 100% 200px;
+  background-size: 100% 150px;
 }
 
 @media (max-width: 768px) {
   .main-workspace {
-    background-size: 100% 120px;
+    background-size: 100% 100px;
   }
 }
 
@@ -1459,22 +1463,18 @@ pre {
 .sidebar-navigation {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 calc(100% - 115px),
-    rgba(0, 0, 0, 0.45) calc(100% - 90px),
-    transparent calc(100% - 68px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 calc(100% - 115px),
-    rgba(0, 0, 0, 0.45) calc(100% - 90px),
-    transparent calc(100% - 68px),
-    transparent 100%
-  );
+  -webkit-mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 calc(100% - 115px),
+      rgba(0, 0, 0, 0.45) calc(100% - 90px),
+      transparent calc(100% - 68px),
+      transparent 100%);
+  mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 calc(100% - 115px),
+      rgba(0, 0, 0, 0.45) calc(100% - 90px),
+      transparent calc(100% - 68px),
+      transparent 100%);
 }
 
 .sidebar-navigation::-webkit-scrollbar {
@@ -1504,8 +1504,8 @@ pre {
   background-image: var(--asset-sidebar-fort);
   background-repeat: no-repeat;
   background-position: center bottom;
-  background-size: 100% auto;
-  opacity: 0.65;
+  background-size: contain;
+  opacity: 0.6;
   pointer-events: none;
   user-select: none;
   overflow: hidden;
@@ -1518,43 +1518,36 @@ pre {
   }
 
   .sidebar-navigation {
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      #000 0%,
-      #000 calc(100% - 102px),
-      rgba(0, 0, 0, 0.45) calc(100% - 78px),
-      transparent calc(100% - 58px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      #000 0%,
-      #000 calc(100% - 102px),
-      rgba(0, 0, 0, 0.45) calc(100% - 78px),
-      transparent calc(100% - 58px),
-      transparent 100%
-    );
+    -webkit-mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 102px),
+        rgba(0, 0, 0, 0.45) calc(100% - 78px),
+        transparent calc(100% - 58px),
+        transparent 100%);
+    mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 102px),
+        rgba(0, 0, 0, 0.45) calc(100% - 78px),
+        transparent calc(100% - 58px),
+        transparent 100%);
   }
 }
 
-@media (max-height: 600px), (max-width: 768px) {
+@media (max-height: 600px),
+(max-width: 768px) {
   .sidebar-decoration {
     display: none;
   }
 
   .sidebar-navigation {
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      #000 0%,
-      #000 calc(100% - 36px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      #000 0%,
-      #000 calc(100% - 36px),
-      transparent 100%
-    );
+    -webkit-mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 36px),
+        transparent 100%);
+    mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 36px),
+        transparent 100%);
   }
 }
 
@@ -1564,33 +1557,39 @@ pre {
 .page-title-banner {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   width: 100%;
   min-width: 0;
-  min-height: 84px;
+  min-height: 88px;
   padding: 14px 26px;
   box-sizing: border-box;
   background: linear-gradient(105deg,
-      #FCF8FA 0%,
-      #FCF0F2 42%,
-      #F8E7EA 72%,
+      #FCF0F2 0%,
+      #F9EAE8 55%,
       #F2DACE 100%);
   border: 1px solid #EADCE2;
-  border-radius: 12px;
-  box-shadow: 0 2px 4px rgba(124, 14, 68, 0.025);
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(124, 14, 68, 0.05);
 }
 
-/* Subtle decorative waves */
+/* Fort panorama image removed from all page headers */
+.page-title-banner--panorama::before {
+  content: none;
+  display: none;
+}
+
+/* Subtle decorative accent line along bottom-right */
 .page-title-banner--panorama::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 55%;
+  height: 60%;
   background-image: var(--asset-banner-soft-waves);
   background-repeat: no-repeat;
   background-position: center bottom;
@@ -1627,12 +1626,12 @@ pre {
   height: 3px;
   margin-top: 8px;
   border-radius: 3px;
-  background: #E66B22;
+  background: #7C0E44;
 }
 
 .page-banner-subtitle {
   margin-top: 5px;
-  color: #625663;
+  color: #475569;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -1665,8 +1664,8 @@ pre {
   }
 
   .page-title-banner--panorama::before {
-    width: 55%;
-    opacity: 0.45;
+    width: 68%;
+    opacity: 0.85;
   }
 }
 
@@ -1681,8 +1680,8 @@ pre {
   }
 
   .page-title-banner--panorama::before {
-    width: 50%;
-    opacity: 0.35;
+    width: 60%;
+    opacity: 0.72;
   }
 }
 
@@ -1699,12 +1698,12 @@ pre {
   }
 
   .page-title-banner--panorama::before {
-    width: 45%;
-    opacity: 0.20;
+    width: 52%;
+    opacity: 0.45;
   }
 
   .page-title-banner--panorama::after {
-    height: 45%;
+    height: 60%;
   }
 
   .page-banner-accent {
@@ -1731,7 +1730,7 @@ pre {
   }
 
   .page-title-banner--panorama::after {
-    opacity: 0.35;
+    opacity: 0.75;
   }
 
   .page-banner-actions .btn:not(.btn-icon) {
@@ -1758,7 +1757,7 @@ app-loader.loader-inverse {
   --loader-primary: #FFFFFF;
   --loader-secondary: rgba(255, 255, 255, 0.78);
   --loader-muted: rgba(255, 255, 255, 0.55);
-  --loader-accent: var(--color-light-peach, #F2DACE);
+  --loader-accent: var(--color-light-peach, #FCE7F3);
   --loader-track: rgba(255, 255, 255, 0.25);
 }
 
@@ -1892,9 +1891,12 @@ app-loader.loader-inverse {
 }
 
 @keyframes ismsSignatureFlow {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scaleY(0.28);
   }
+
   45% {
     transform: scaleY(1.55);
   }
@@ -1954,10 +1956,13 @@ app-loader.loader-inverse {
 }
 
 @keyframes ismsMorphingBlocks {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(0.55);
     opacity: 0.45;
   }
+
   50% {
     transform: scale(1);
     opacity: 1;
@@ -1991,10 +1996,13 @@ app-loader.loader-inverse {
 }
 
 @keyframes ismsSoftPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(0.6);
     opacity: 0.4;
   }
+
   50% {
     transform: scale(1.15);
     opacity: 1;
@@ -2009,6 +2017,11 @@ app-loader.loader-inverse {
   border-radius: 999px;
   background: var(--loader-track);
   overflow: hidden;
+}
+
+.app-loader--inline .linear-flow {
+  width: 100%;
+  min-width: 72px;
 }
 
 .linear-flow span {
@@ -2030,6 +2043,7 @@ app-loader.loader-inverse {
   0% {
     transform: translateX(-110%);
   }
+
   100% {
     transform: translateX(280%);
   }
@@ -2080,6 +2094,7 @@ app-loader.loader-inverse {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .signature-flow span,
   .infinity-ribbon,
   .morphing-blocks span,
@@ -2156,18 +2171,23 @@ app-loader.loader-inverse {
   z-index: 2;
   background-color: inherit;
 }
+
 th.app-pin {
   z-index: 3;
 }
+
 .app-pin-edge-left {
   box-shadow: inset -1px 0 0 #EADCE2;
 }
+
 .app-pin-edge-right {
   box-shadow: inset 1px 0 0 #EADCE2;
 }
+
 .app-pin-edge-left.app-pin-shadow {
   box-shadow: inset -1px 0 0 #EADCE2, 6px 0 8px -6px rgba(37, 33, 42, 0.28);
 }
+
 .app-pin-edge-right.app-pin-shadow {
   box-shadow: inset 1px 0 0 #EADCE2, -6px 0 8px -6px rgba(37, 33, 42, 0.28);
 }
@@ -2178,11 +2198,48 @@ td.app-cell-oneline .flex-wrap {
   flex-wrap: nowrap;
 }
 
-tr:has(app-icon[data-icon="eye"]) > td.app-table-view-cell {
+tr:has(app-icon[data-icon="eye"])>td.app-table-view-cell {
   cursor: pointer;
   color: var(--color-navy);
 }
-tr:has(app-icon[data-icon="eye"]) > td.app-table-view-cell:hover {
+
+tr:has(app-icon[data-icon="eye"])>td.app-table-view-cell:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* Modal overlay & panel transitions */
+.isms-modal-backdrop {
+  animation: ismsModalFadeIn 160ms ease-out both;
+}
+
+.isms-modal-panel {
+  animation: ismsModalScaleIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ismsModalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ismsModalScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.975) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isms-modal-backdrop,
+  .isms-modal-panel {
+    animation: none !important;
+  }
 }

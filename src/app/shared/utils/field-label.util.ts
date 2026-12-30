@@ -11,10 +11,10 @@ const EXACT_FIELD_LABELS: Record<string, string> = {
   ifsc: 'IFSC Code',
   micrCode: 'MICR Code',
   micr: 'MICR Code',
-  emdAmount: 'EMD Amount (₹)',
-  emdamount: 'EMD Amount (₹)',
-  processFees: 'Processing Fee (₹)',
-  processingFee: 'Processing Fee (₹)',
+  emdAmount: 'Bid Security Amount (₹)',
+  emdamount: 'Bid Security Amount (₹)',
+  processFees: 'Processing Fee',
+  processingFee: 'Processing Fee',
   otrBankDetail: 'Organization Registration Form Bank Details',
   dynamicFormId: 'Dynamic Form ID',
   dynamicFormAnswers: 'Submitted Form Details',
@@ -33,7 +33,7 @@ const EXACT_FIELD_LABELS: Record<string, string> = {
   otp: 'OTP'
 };
 
-const ACRONYMS = new Set(['id', 'sso', 'ifsc', 'micr', 'emd', 'otr', 'eoi', 'gst', 'gstin', 'pan', 'tan', 'cin', 'otp', 'pdf', 'mb', 'url', 'api', 'ist', 'sdc', 'tp', 'pia', 'oic', 'rsldc']);
+const ACRONYMS = new Set(['id', 'sso', 'ifsc', 'micr', 'otr', 'eoi', 'gst', 'gstin', 'pan', 'tan', 'cin', 'otp', 'pdf', 'mb', 'url', 'api', 'ist', 'sdc', 'tp', 'pia', 'oic', 'rsldc']);
 
 /** Converts a technical camelCase / snake_case / PascalCase field key into a clean human-readable label. */
 export function humanizeFieldLabel(raw: string): string {
@@ -60,6 +60,9 @@ export function humanizeFieldLabel(raw: string): string {
     .split(' ')
     .map(word => {
       const lower = word.toLowerCase();
+      if (lower === 'emd') {
+        return 'Bid Security';
+      }
       if (ACRONYMS.has(lower)) {
         return lower.toUpperCase();
       }
@@ -68,17 +71,30 @@ export function humanizeFieldLabel(raw: string): string {
     .join(' ');
 }
 
-/** Formats an ISO timestamp or Date in consistent IST format: `30 Nov 2026, 04:27 PM IST`. */
+/** Replaces user-facing "Earnest Money Deposit (EMD)" / "Earnest Money Deposit" / "EMD" labels with "Bid Security". */
+export function replaceEmdLabel(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/Earnest Money Deposit\s*\(EMD\)/gi, 'Bid Security')
+    .replace(/Earnest Money Deposit/gi, 'Bid Security')
+    .replace(/\bEMD\b/g, 'Bid Security');
+}
+
+/** Formats an ISO timestamp or Date in consistent IST format: `30/11/2026, 04:27 PM IST` (or `30/11/2026` for date-only strings). */
 export function formatIstDateTime(value: string | number | Date | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'string') {
+    const isoDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+    if (isoDay) return `${isoDay[3]}/${isoDay[2]}/${isoDay[1]}`;
+  }
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
 
   try {
-    const formatted = new Intl.DateTimeFormat('en-IN', {
+    const formatted = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Asia/Kolkata',
       day: '2-digit',
-      month: 'short',
+      month: '2-digit',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
@@ -86,7 +102,7 @@ export function formatIstDateTime(value: string | number | Date | null | undefin
     }).format(date);
     return `${formatted.replace(/\bam\b/i, 'AM').replace(/\bpm\b/i, 'PM')} IST`;
   } catch {
-    return date.toLocaleString('en-IN');
+    return date.toLocaleString('en-GB');
   }
 }
 

@@ -28,9 +28,8 @@ export class ResultOrdersService {
   private readonly http = inject(HttpService);
   private readonly orderApi = inject(OrderApi);
 
-  /** Both orders of a round with their versions and counts. Round 2+ also lists the appeals the round decides. */
-  overview(eoiId: number, round = 1): Observable<OrdersOverviewDto> {
-    return this.http.call<OrdersOverviewDto>(API_ENDPOINTS.EOI_RESPONSES.ORDERS, { id: eoiId, params: round > 1 ? { round } : undefined, flags: QUIET });
+  overview(eoiId: number): Observable<OrdersOverviewDto> {
+    return this.http.call<OrdersOverviewDto>(API_ENDPOINTS.EOI_RESPONSES.ORDERS, { id: eoiId, flags: QUIET });
   }
 
   /** Checks the filled Excel row by row; nothing is saved yet. */

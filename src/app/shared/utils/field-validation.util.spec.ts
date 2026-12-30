@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   compileValidationRegex,
+  formatExtensionList,
   localTodayIso,
   normalizeAllowedExtensions,
   normalizeDateIso,
@@ -102,5 +103,14 @@ describe('field-validation.util', () => {
     expect(validateFormFieldInput(dateField, today, bounds)).toBeUndefined();
     expect(normalizeDateIso('2024-02-29')).toBe('2024-02-29');
     expect(normalizeDateIso('2025-02-29')).toBeNull();
+  });
+});
+
+describe('formatExtensionList', () => {
+  it('adds the dot, lower-cases, drops duplicates and accepts any separator', () => {
+    expect(formatExtensionList('pdf')).toBe('.pdf');
+    expect(formatExtensionList('pdf, JPG;.png  .pdf ..docx')).toBe('.pdf,.jpg,.png,.docx');
+    expect(formatExtensionList('  ')).toBe('');
+    expect(formatExtensionList(null)).toBe('');
   });
 });

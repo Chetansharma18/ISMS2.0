@@ -144,3 +144,13 @@ describe('department user util', () => {
     expect(upsertOic(list, { ...list[0], id: 99 }).map(o => o.id)).toEqual([99, 7]);
   });
 });
+
+describe('department user row: audit actors', () => {
+  it('keeps the Created By / Updated By SSO IDs the backend sends to Audit Log readers', () => {
+    const row = toDepartmentUserRow({ id: 5, ssoid: 'X', createdBySsoId: 'ADMIN', lastModifiedBySsoId: 'PRIYA.MATHUR' }, 0);
+    expect(row.createdBySsoId).toBe('ADMIN');
+    expect(row.lastModifiedBySsoId).toBe('PRIYA.MATHUR');
+    const plain = toDepartmentUserRow({ id: 6, ssoid: 'Y' }, 0);
+    expect('createdBySsoId' in plain).toBe(false);
+  });
+});

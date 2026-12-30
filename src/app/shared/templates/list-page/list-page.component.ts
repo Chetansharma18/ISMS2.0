@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, TemplateRef, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, TemplateRef, computed, inject, input, model, output, signal } from '@angular/core';
+import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { BreadcrumbItem, PageHeaderComponent } from '../../components/page-header/page-header.component';
 import { TableComponent } from '../../components/table/table.component';
 import { TableColumn } from '../../components/table/table.types';
@@ -7,6 +8,18 @@ import { MasterFilterBarComponent, StatusFilterOption } from '../../components/m
 import { FilterTab } from '../../components/filter-tabs/filter-tabs.component';
 import { MasterFilterConfig } from '../../components/master-crud/master-crud.types';
 import { FilterSnapshot, FilterState } from '../../services/filter-engine.service';
+import { ListViewToolsComponent } from '../../components/list-view-tools/list-view-tools.component';
+import {
+  AUDIT_ACTOR_SEARCH,
+  AUDIT_LOG_TABLE,
+  DateRange,
+  EMPTY_DATE_RANGE,
+  filterByDateRange,
+  rowsHaveDate,
+  visibleColumns,
+  withAuditColumns,
+  withAvailableAuditColumns
+} from '../../utils/list-view.util';
 
 /**
  * A complete list screen: page header, a filter bar with search, a table with pagination, and an empty message.
@@ -22,6 +35,10 @@ import { FilterSnapshot, FilterState } from '../../services/filter-engine.servic
  *   />
  *   <ng-template #actionTemplate let-row><button appButton size="sm">View</button></ng-template>
  *
+ * Rows that carry `createdAt` / `updatedAt` get Created At / Updated At columns (hidden until ticked in the
+ * filter bar's "Columns") and a Created / Updated date range filter. `[auditColumns]="false"` turns them off;
+ * `columnsKey` remembers the ticked columns per screen.
+ *
  * Content projected into the page (`beforeTable`, `afterTable`, `headerActions`) lands in the
  * matching place, so the usual extras do not need their own layout.
  */
@@ -29,7 +46,7 @@ import { FilterSnapshot, FilterState } from '../../services/filter-engine.servic
   selector: 'app-list-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageShellComponent, PageHeaderComponent, TableComponent, MasterFilterBarComponent],
+  imports: [PageShellComponent, PageHeaderComponent, TableComponent, MasterFilterBarComponent, ListViewToolsComponent],
   host: {
     '[attr.title]': 'null'
   },
@@ -45,11 +62,13 @@ import { FilterSnapshot, FilterState } from '../../services/filter-engine.servic
 
         <ng-content select="[beforeTable]" />
 
-        @if (searchable() || showStatusFilter() || filters().length > 0 || tabs().length > 0) {
+        @if (searchable() || showStatusFilter() || filters().length > 0 || tabs().length > 0 || hasViewTools()) {
           <app-master-filter-bar
             [state]="filterState()"
             [showSearch]="searchable()"
             [(searchQuery)]="searchQuery"
+            [searchFieldOptions]="searchByOptions()"
+            [(searchField)]="searchField"
             [searchPlaceholder]="searchPlaceholder()"
             [showStatusFilter]="showStatusFilter()"
             [(status)]="status"
@@ -61,18 +80,28 @@ import { FilterSnapshot, FilterState } from '../../services/filter-engine.servic
             [filters]="filters()"
             [(filterValues)]="filterValues"
             [totalCount]="data().length"
-            [filteredCount]="data().length"
+            [filteredCount]="rows().length"
             [itemUnit]="itemUnit()"
             [showCount]="false"
             (filterChange)="filterChange.emit($event)"
-            (resetFilters)="resetFilters.emit()"
-          />
+            (resetFilters)="onReset()"
+          >
+            @if (hasViewTools()) {
+              <app-list-view-tools
+                [columns]="availableColumns()"
+                [(shown)]="shownColumns"
+                [(dateRange)]="dateRange"
+                [showDateFilter]="hasDates()"
+                [storageKey]="columnsKey() || title()"
+              />
+            }
+          </app-master-filter-bar>
         }
       </div>
 
       <app-table
-        [columns]="columns()"
-        [data]="data()"
+        [columns]="shownTableColumns()"
+        [data]="rows()"
         [loading]="loading()"
         [pagination]="pagination()"
         [pageSize]="pageSize()"
@@ -94,6 +123,13 @@ export class ListPageComponent {
   readonly searchable = input(true);
   readonly searchPlaceholder = input('Search...');
   readonly searchQuery = model('');
+  /**
+   * "Search by": the fields the screen's search can be limited to (`{ value: row key, label }`). The screen does
+   * the search itself and reads the choice from `searchField` ('' = all fields). Created By / Updated By (SSO ID)
+   * are added for roles that may read the Audit Log, once the rows carry them.
+   */
+  readonly searchFields = input<readonly { value: string; label: string }[]>([]);
+  readonly searchField = model('');
   readonly filterState = input<FilterState<any> | null>(null);
   readonly showStatusFilter = input(false);
   readonly status = model('ALL');
@@ -118,7 +154,43 @@ export class ListPageComponent {
   readonly rowClass = input<((row: any, index: number) => string) | undefined>(undefined);
   readonly customTemplates = input<Record<string, TemplateRef<any>>>({});
 
+  /** Created At / Updated At columns and the date range filter, when the rows carry those dates. */
+  readonly auditColumns = input(true);
+  /** Remembers the columns ticked in "Columns" under this key (defaults to the title). */
+  readonly columnsKey = input('');
+
   readonly rowClicked = output<unknown>();
+
+  private readonly tableAccess = inject(TableAccessService);
+  /** Created By / Updated By: only for a role that may read the Audit Log. */
+  protected readonly canSeeAuditActors = computed(() => this.tableAccess.loaded() && this.tableAccess.can(AUDIT_LOG_TABLE, 'GET'));
+  protected readonly dateRange = signal<DateRange>(EMPTY_DATE_RANGE);
+  protected readonly shownColumns = signal<string[]>([]);
+  protected readonly searchByOptions = computed(() => {
+    const own = this.searchFields();
+    const data = this.data();
+    const actors = this.auditColumns() && this.canSeeAuditActors()
+      ? AUDIT_ACTOR_SEARCH.filter(a => data.some(r => !!r && typeof r === 'object' && !!(r as Record<string, unknown>)[a.value]))
+      : [];
+    const all = [...own, ...actors];
+    // One choice is no choice: Search by shows from two on.
+    return all.length >= 2 ? all : [];
+  });
+  protected readonly hasDates = computed(() => this.auditColumns() && rowsHaveDate(this.data(), 'createdAt'));
+  protected readonly availableColumns = computed(() =>
+    this.auditColumns()
+      ? withAvailableAuditColumns(withAuditColumns(this.columns()), this.data(), this.canSeeAuditActors())
+      : this.columns()
+  );
+  protected readonly hasViewTools = computed(() => this.hasDates() || this.availableColumns().some(c => c.hideable));
+  protected readonly shownTableColumns = computed(() => visibleColumns(this.availableColumns(), this.shownColumns()));
+  /** The rows in the chosen date range. */
+  protected readonly rows = computed(() => (this.hasDates() ? filterByDateRange(this.data(), this.dateRange()) : this.data()));
+
+  protected onReset(): void {
+    this.dateRange.set(EMPTY_DATE_RANGE);
+    this.resetFilters.emit();
+  }
 
   protected rowClick(row: unknown): void {
     this.rowClicked.emit(row);

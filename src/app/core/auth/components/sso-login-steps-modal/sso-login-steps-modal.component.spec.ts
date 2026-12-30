@@ -93,7 +93,7 @@ describe('SsoLoginStepsModalComponent (select-role layout)', () => {
     return { fixture, flow, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('renders 4 roles as burgundy sharp icon tiles in a horizontal 2x2 grid', () => {
+  it('renders 4 roles as lightweight white selectable cards in a horizontal 2x2 grid', () => {
     const { el, flow } = mount(makeRoles(4));
     const dialog = el.querySelector('[role="dialog"]') as HTMLElement;
     const grid = el.querySelector('[role="group"][aria-label="Your roles"]') as HTMLElement;
@@ -104,9 +104,7 @@ describe('SsoLoginStepsModalComponent (select-role layout)', () => {
     expect(grid.className).toContain('grid-cols-2');
     expect(buttons).toHaveLength(4);
     expect(
-      buttons.every(
-        b => b.className.includes('btn-primary') && b.className.includes('btn-square') && b.className.includes('btn-tile')
-      )
+      buttons.every(b => b.className.includes('bg-white') && b.className.includes('border-[#E2E4E8]'))
     ).toBe(true);
     expect(buttons.every(b => b.querySelector('app-icon svg') !== null)).toBe(true);
     expect(buttons.map(b => b.getAttribute('title'))).toEqual(['Super Admin', 'Admin', 'TP', 'User']);

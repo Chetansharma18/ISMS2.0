@@ -78,8 +78,10 @@ export interface DepartmentUserRow {
   role: RefItem | null;
   createdAt: string;
   updatedAt: string;
+  /** Who added / last changed the record, as an SSO ID: sent only to roles that may read the Audit Log. */
+  createdBySsoId?: string;
+  lastModifiedBySsoId?: string;
 }
-
 /** Section 2: one OIC mapping. */
 export interface OicDetail {
   id: number;
@@ -267,10 +269,11 @@ export function toDepartmentUserRow(raw: unknown, index: number): DepartmentUser
     status: toStatus(r['status'], userId, isActive),
     role: toRef(r['role']),
     createdAt: text(r['createdAt']),
-    updatedAt: text(r['updatedAt'])
+    updatedAt: text(r['updatedAt']),
+    ...(text(r['createdBySsoId']) ? { createdBySsoId: text(r['createdBySsoId']) } : {}),
+    ...(text(r['lastModifiedBySsoId']) ? { lastModifiedBySsoId: text(r['lastModifiedBySsoId']) } : {})
   };
 }
-
 export function toOicDetail(raw: unknown): OicDetail {
   const r = body(raw);
   return {

@@ -183,8 +183,12 @@ export const API_ENDPOINTS = {
     CLARIFICATION_UPLOAD: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/clarification/documents`),
     /** Body `{ comment }`: sends the requested documents back to the committee. */
     CLARIFICATION_SUBMIT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/clarification/submit`),
-    /** Multipart `reason`, `files[]`, `titles[]`: appeal against the latest published result round (within 7 days of it). */
+    /** Multipart `reason`, `files[]`, `titles[]`: appeal against the published result (within 7 days). */
     APPEAL_SUBMIT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/appeal`),
+    /** Multipart `title`, `file`: a document the committee asked for in the appeal response window. */
+    APPEAL_UPLOAD: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/appeal/documents`),
+    /** Body `{ text }`: my response to the committee in the appeal response window. */
+    APPEAL_RESPONSE: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/appeal/response`),
     /** id = "<applicationId>/<documentId>": one of my appeal documents. */
     APPEAL_DOCUMENT: endpoint('GET', (id: string | number) => {
       const [applicationId, documentId] = String(id).split('/').map(encodeURIComponent);
@@ -300,14 +304,13 @@ export const API_ENDPOINTS = {
     APPROVE: endpoint('POST', (id: string | number) => `/eoi/responses/applications/${encodeURIComponent(String(id))}/approve`),
     /** Approver: `{ remark, remarkMasterId, version }`. */
     REJECT: endpoint('POST', (id: string | number) => `/eoi/responses/applications/${encodeURIComponent(String(id))}/reject`),
-    /** Committee: the appeals of an EOI `?round=&status=&search=&page=&pageSize=` (EoiAppealDto page). */
+    /** Committee: the appeals of an EOI `?status=&search=&page=&pageSize=` (EoiAppealDto page). */
     APPEALS: endpoint('GET', (eoiId: string | number) => `/eoi/responses/notices/${encodeURIComponent(String(eoiId))}/appeals`),
     /** id = `${eoiId}/${appealId}` */
     APPEAL: endpoint('GET', (id: string | number) => committeeAppealPath(id)),
-    /**
-     * Approver records the decision of an accepted appeal (heard offline): `{ decision: 'Approved' | 'Rejected', grade, remark }`;
-     * grade may be empty for a rejected applicant approved on appeal. id = `${eoiId}/${appealId}`.
-     */
+    /** Approver: `{ start, end, documents[], comment }` sets (or extends once) the response window; id = `${eoiId}/${appealId}`. */
+    APPEAL_WINDOW: endpoint('POST', (id: string | number) => `${committeeAppealPath(id)}/window`),
+    /** Approver: `{ decision: 'Approved' | 'Rejected', grade, remark }`; id = `${eoiId}/${appealId}`. */
     APPEAL_REDECIDE: endpoint('POST', (id: string | number) => `${committeeAppealPath(id)}/redecide`),
     /** id = `${eoiId}/${appealId}/${documentId}` */
     APPEAL_DOCUMENT: endpoint('GET', (id: string | number) => {
@@ -358,11 +361,9 @@ export const API_ENDPOINTS = {
     HISTORY: endpoint('GET', '/sanction-orders/history'),
     OPTIONS: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/options`),
     SIGNERS: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/signers`),
-    /** `?key=`: an applicant of the EOI with a published result by Application ID or SSO ID (empanelled or not). */
-    LOOKUP: endpoint('GET', (id: string | number) => `/candidates/lookup`),
     /** `?applicationId=` */
     LINE_FORM: endpoint('GET', (id: string | number) => `${byId('/sanction-orders')(id)}/lines/form`),
-    /** `{ applicationId, districtId, sectorIds, target, grade }` (grade: null keeps it, '' clears it) */
+    /** `{ applicationId, districtId, sectorIds, target }` */
     ADD_LINE: endpoint('POST', (id: string | number) => `${byId('/sanction-orders')(id)}/lines`),
     /** id = `${orderId}/${lineId}` */
     UPDATE_LINE: endpoint('PUT', (id: string | number) => sanctionChild(id, 'lines')),
@@ -741,6 +742,15 @@ export const API_ENDPOINTS = {
   DOC_MASTERS: master('/master/doc-masters'),
   /** Annexure Master (`{ id, annexureName, applicableSchemes: [{ id, schemeName }], allowedExtensions, ... }`). */
   ANNEXURE_MASTERS: master('/master/annexures'),
+  /** Blacklist Master (`/api/master/blacklists`): PAN lookup, block, detail with held apps, revoke, dynamic form. */
+  BLACKLISTS: {
+    LIST: endpoint('GET', '/master/blacklists'),
+    GET: endpoint('GET', byId('/master/blacklists')),
+    SEARCH: endpoint('GET', '/master/blacklists/search'),
+    CREATE: endpoint('POST', '/master/blacklists'),
+    REVOKE: endpoint('POST', (id: string | number) => `/master/blacklists/${encodeURIComponent(String(id))}/revoke`),
+    FORM: endpoint('GET', '/master/blacklists/form')
+  },
   /** Distinct departments of the designations (string[]). */
   DESIGNATION_DEPARTMENTS: { LIST: endpoint('GET', '/master/designations/departments') },
   EOI_CATEGORIES: master('/master/eoi-categories'),

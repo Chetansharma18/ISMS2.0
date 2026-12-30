@@ -6,6 +6,7 @@ import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { itemsOf } from '../../orders/order-api';
 import { OPERATOR_LABEL, PERIOD_LABEL, ReportOption, ReportPrompt } from '../reports.models';
+import { replaceEmdLabel } from '../../../shared/utils/field-label.util';
 import { opValueShape, parsePeriod } from '../reports.util';
 
 /**
@@ -24,7 +25,7 @@ import { opValueShape, parsePeriod } from '../reports.util';
         @for (p of shown(); track p.field) {
           <div class="col-span-12 sm:col-span-6 lg:col-span-3">
             <label class="block mb-1 text-xs font-semibold text-slate-700" [attr.for]="'rp-' + p.field">
-              {{ p.label }} <span class="font-normal text-slate-500">({{ opLabel(p.op) }})</span>@if (p.required) {<span class="text-rose-600">*</span>}
+              {{ displayLabel(p.label) }} <span class="font-normal text-slate-500">({{ opLabel(p.op) }})</span>@if (p.required) {<span class="text-rose-600">*</span>}
             </label>
 
             @if (p.type === 'Date' || p.type === 'DateTime') {
@@ -105,6 +106,10 @@ export class ReportPromptsComponent {
         for (const p of prompts) this.loadLookup(p);
       });
     });
+  }
+
+  displayLabel(label: string): string {
+    return replaceEmdLabel(label);
   }
 
   opLabel(op: string): string {

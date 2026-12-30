@@ -117,7 +117,7 @@ import { ModalService } from '../../../shared/services/modal.service';
                 </a>
               }
 
-              <div class="w-px h-5 sm:h-6 bg-[#EADCE2] shrink-0"></div>
+              <div class="w-px h-5 sm:h-6 bg-[#E2E8F0] shrink-0"></div>
 
               <div class="relative z-[100]" id="user-menu-container" (appClickOutside)="closeDropdown()">
                 <button
@@ -158,11 +158,11 @@ import { ModalService } from '../../../shared/services/modal.service';
                 <!-- Dropdown Menu -->
                 @if (dropdownOpen()) {
                   <div
-                    class="absolute right-0 top-full mt-2 w-56 sm:w-64 bg-white border border-[#EADCE2] rounded-xl shadow-xl z-[100] overflow-hidden py-1 animate-in fade-in zoom-in-95 duration-150 font-sans"
+                    class="absolute right-0 top-full mt-2 w-56 sm:w-64 bg-white border border-[#E2E8F0] rounded-xl shadow-xl z-[100] overflow-hidden py-1 animate-in fade-in zoom-in-95 duration-150 font-sans"
                     role="menu"
                   >
                     <!-- 1. User Info Header -->
-                    <div class="px-3.5 py-2.5 border-b border-[#EADCE2] bg-[#FCF8FA]">
+                    <div class="px-3.5 py-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC]">
                       <div class="flex items-center gap-2.5">
                         <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs uppercase shrink-0 shadow-xs text-white"
                           [ngClass]="avatarBgClass()">
@@ -208,7 +208,7 @@ import { ModalService } from '../../../shared/services/modal.service';
                       </a>
 
                       @if (canSwitchRole()) {
-                        <div class="my-1 border-t border-[#EADCE2]"></div>
+                        <div class="my-1 border-t border-[#E2E8F0]"></div>
 
                         <div class="px-3 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                           <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#7C0E44]" />
@@ -236,7 +236,7 @@ import { ModalService } from '../../../shared/services/modal.service';
                       }
 
                       @if (sessionSwitchRoles().length > 1) {
-                        <div class="my-1 border-t border-[#EADCE2]"></div>
+                        <div class="my-1 border-t border-[#E2E8F0]"></div>
 
                         <div class="px-3 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                           <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#7C0E44]" />
@@ -262,7 +262,7 @@ import { ModalService } from '../../../shared/services/modal.service';
                         }
                       }
 
-                      <div class="my-1 border-t border-[#EADCE2]"></div>
+                      <div class="my-1 border-t border-[#E2E8F0]"></div>
 
                       @if (canGoBackToSso()) {
                         <button
@@ -307,7 +307,7 @@ import { ModalService } from '../../../shared/services/modal.service';
                 (click)="onLoginClick()"
                 aria-label="Login with SSO"
               >
-                <app-icon name="shield-check" size="sm" [stroke]="2" />
+                <app-icon name="shield-check" size="lg" [stroke]="2" />
                 <span>Login with SSO</span>
               </button>
             }
@@ -319,32 +319,19 @@ import { ModalService } from '../../../shared/services/modal.service';
     <!-- Sign Out Confirmation Modal (outside <header> stacking context) -->
     <app-action-modal
       [isOpen]="showLogoutConfirmModal()"
+      title="Sign out?"
+      description="You will need to sign in again to access the ISMS 2.0 portal."
       [showCloseButton]="false"
       [closeOnBackdrop]="true"
-      [showAccentBar]="true"
-      accentBarClass="bg-[#7C0E44]"
-      primaryLabel="Sign Out"
+      [showAccentBar]="false"
+      primaryLabel="Sign out"
       primaryVariant="primary"
       secondaryLabel="Cancel"
-      maxWidthClass="max-w-[420px]"
+      maxWidthClass="max-w-[400px]"
       (primaryAction)="confirmLogout()"
       (secondaryAction)="cancelLogout()"
       (close)="cancelLogout()"
-    >
-      <div class="flex flex-col items-center text-center pt-1 pb-2 space-y-3 font-sans">
-        <div class="w-12 h-12 rounded-full bg-[#F8EDF1] border border-[#EADCE2] flex items-center justify-center text-[#7C0E44]">
-          <app-icon name="logout" size="lg" [stroke]="2" />
-        </div>
-        <div class="space-y-1.5">
-          <h2 class="text-lg font-extrabold text-[#7C0E44] tracking-tight">
-            Sign Out Confirmation
-          </h2>
-          <p class="text-[13px] text-slate-600 leading-relaxed max-w-xs mx-auto">
-            Are you sure you want to sign out of the ISMS 2.0 portal? You will need to sign in again to continue.
-          </p>
-        </div>
-      </div>
-    </app-action-modal>
+    />
   `,
   styles: [`
     :host {

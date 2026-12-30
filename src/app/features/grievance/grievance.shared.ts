@@ -16,26 +16,13 @@ export interface AdminGrievance extends AdminGrievanceItem {
 
 export type GrievanceStatus = GrievanceItem['status'];
 
-export const GRIEVANCE_STATUS_BADGE: Record<string, BadgeVariant> = {
+export const GRIEVANCE_STATUS_BADGE: Record<GrievanceStatus, BadgeVariant> = {
   'Open': 'info',
-  'open': 'info',
   'In progress': 'warning',
-  'In Progress': 'warning',
   'Resolved': 'success',
-  'resolved': 'success',
-  'closed': 'neutral',
-  'Closed': 'neutral'
+  'closed': 'neutral'
 };
 
 export function grievanceStatusVariant(status: GrievanceStatus | string | undefined): BadgeVariant {
-  if (!status) return 'neutral';
-  return GRIEVANCE_STATUS_BADGE[status] ?? 'neutral';
+  return GRIEVANCE_STATUS_BADGE[status as GrievanceStatus] ?? 'neutral';
 }
-
-export const DEFAULT_GRIEVANCE_SCHEMES: readonly string[] = [
-  'Mukhya Mantri Kaushalya Vikas Yojana (MMKVY)',
-  'Vishwakarma Yuva Udyami Protsahan Yojana',
-  'Mukhyamantri Yuva Swarojgar Yojana (2026)',
-  'Mukhyamantri Yuva Sambal Yojana',
-  'Mukhya Mantri Yuva Kaushal Yojana'
-];

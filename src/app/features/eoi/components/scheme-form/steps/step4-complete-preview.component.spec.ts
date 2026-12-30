@@ -15,7 +15,7 @@ const doc = (id: number, name: string, category: string | null, uploaded: boolea
   allowedExtensions: ['.pdf'], maxFileSizeMb: 5
 });
 
-function application(uploadedAll: boolean): EoiApplication {
+function application(uploadedAll: boolean, overrides: Partial<EoiApplication> = {}): EoiApplication {
   return {
     id: 3, applicationNo: 'APP-2026-000003', status: 'Draft', isEditable: true,
     notice: {
@@ -35,7 +35,8 @@ function application(uploadedAll: boolean): EoiApplication {
     emd: { amount: 100000, required: true, done: false, prn: null, paidAt: null, mode: 'None', exemptionEligible: false, udyamNumber: null },
     documents: [doc(1, 'Income Proof', null, true), doc(6, 'Annexure-1: Covering Letter', 'Annexure', uploadedAll)],
     missingForSubmit: [], declarationAccepted: false, createdAt: '2026-11-24T10:00:00Z', updatedAt: null, submittedAt: null,
-    dynamicAnswers: null, customFields: []
+    dynamicAnswers: null, customFields: [],
+    ...overrides
   };
 }
 
@@ -43,13 +44,16 @@ describe('Step4CompletePreviewComponent', () => {
   let fixture: ComponentFixture<Step4CompletePreviewComponent>;
   let state: SchemeFormState;
 
-  function setup(uploadedAll: boolean): void {
+  function setup(uploadedAll: boolean, overrides: Partial<EoiApplication> = {}, queryParams: Record<string, string> = { eoiId: '1' }): void {
+    const app = application(uploadedAll, overrides);
+    const queryMap = new Map<string, string>(Object.entries(queryParams));
+
     TestBed.configureTestingModule({
       imports: [Step4CompletePreviewComponent],
       providers: [
         SchemeFormState,
-        { provide: ActivatedRoute, useValue: { queryParams: of({ eoiId: '1' }), snapshot: { queryParamMap: new Map() } } },
-        { provide: EoiApplyService, useValue: { start: () => of(application(uploadedAll)) } },
+        { provide: ActivatedRoute, useValue: { queryParams: of(queryParams), snapshot: { queryParamMap: queryMap } } },
+        { provide: EoiApplyService, useValue: { start: () => of(app) } },
         { provide: OtrRegistrationService, useValue: { load: () => throwError(() => new Error('no OTR form')) } }
       ]
     });
@@ -73,7 +77,7 @@ describe('Step4CompletePreviewComponent', () => {
     setup(false);
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(state.wizardSteps().map(s => s.label)).toEqual([
-      'Registration Profile', 'EOI Form', 'Upload Documents', 'Preview', 'Processing Fee', 'EMD Payment', 'Submission Receipt'
+      'Registration Profile', 'EOI Form', 'Upload Documents', 'Preview', 'Processing Fee', 'Bid Security Payment', 'Submission Receipt'
     ]);
     expect(state.stepIndexDocuments()).toBe(3);
     expect(text).toContain('The EOI Form has not been filled in yet.');
@@ -90,5 +94,11 @@ describe('Step4CompletePreviewComponent', () => {
     state.declarationAgreed.set(true);
     fixture.detectChanges();
     expect(proceed().disabled).toBe(false);
+  });
+
+  it('routes a submitted application directly to the receipts step even if ?edit=1 is passed', () => {
+    setup(true, { status: 'UnderReview', isEditable: false }, { eoiId: '1', edit: '1' });
+    expect(state.submitted()).toBe(true);
+    expect(state.currentStep()).toBe(state.stepIndexReceipts());
   });
 });

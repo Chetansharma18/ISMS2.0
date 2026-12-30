@@ -16,12 +16,12 @@ import { ModalService } from '../../services/modal.service';
 export type ActionModalSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
 
 const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
-  xs: 'max-w-[360px]',
-  sm: 'max-w-[400px]',
-  md: 'max-w-[560px]',
-  lg: 'max-w-[720px]',
-  xl: 'max-w-[960px]',
-  '2xl': 'max-w-[1200px]',
+  xs: 'max-w-[380px]',
+  sm: 'max-w-[420px]',
+  md: 'max-w-[480px]',
+  lg: 'max-w-[600px]',
+  xl: 'max-w-[920px]',
+  '2xl': 'max-w-[1160px]',
   full: 'max-w-full'
 };
 
@@ -36,30 +36,25 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
   template: `
     @if (isOpen) {
       <div
-        class="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
-        style="background: rgba(10,20,40,0.45); backdrop-filter: blur(3px);"
+        class="isms-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        style="background: rgba(15, 23, 42, 0.42); backdrop-filter: blur(2px);"
         (click)="onBackdropClick($event)"
       >
         <div
-          class="w-full bg-white rounded-xl border border-[#EADCE2] relative font-sans my-auto flex flex-col"
+          class="isms-modal-panel w-full bg-white rounded-[14px] border border-[#E2E4E8] relative font-sans my-auto flex flex-col"
           [class.overflow-visible]="!scrollable"
           [class.overflow-hidden]="scrollable"
-          [class.max-h-[82vh]]="scrollable"
+          [class.max-h-[90dvh]]="scrollable"
           [ngClass]="resolvedMaxWidthClass"
-          style="box-shadow: 0 20px 60px rgba(0,0,0,0.18);"
+          style="box-shadow: 0 20px 48px -12px rgba(16, 24, 40, 0.18), 0 4px 12px -2px rgba(16, 24, 40, 0.06);"
           role="dialog"
           aria-modal="true"
           [attr.aria-labelledby]="title ? titleId : null"
           (click)="$event.stopPropagation()"
         >
-          <!-- Top Accent Bar -->
-          @if (showAccentBar) {
-            <div class="h-1 w-full shrink-0 rounded-t-[11px]" [ngClass]="accentBarClass"></div>
-          }
-
           <!-- Modal Body -->
           <div
-            class="px-4 sm:px-7 pt-5 sm:pt-6 pb-5 sm:pb-7 flex flex-col"
+            class="px-5 sm:px-6 pt-5 sm:pt-6 pb-5 sm:pb-6 flex flex-col"
             [class.overflow-y-auto]="scrollable"
             [class.overflow-visible]="!scrollable"
             [class.flex-1]="scrollable"
@@ -75,14 +70,14 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
 
             <!-- Title -->
             @if (title) {
-              <h2 [id]="titleId" class="text-[#7C0E44]" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+              <h2 [id]="titleId" class="text-[#20242C] text-[18px] sm:text-[19px] font-semibold leading-6 tracking-[-0.01em]">
                 {{ title }}
               </h2>
             }
 
             <!-- Description -->
             @if (description) {
-              <p class="mt-2 text-[#625663] font-normal leading-relaxed" style="font-size: 13.5px;">
+              <p class="mt-2 text-[#667085] font-normal leading-5 text-[13.5px]">
                 {{ description }}
               </p>
             }
@@ -96,22 +91,22 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
             @if (primaryLabel || cancelLabel) {
               <div class="mt-auto shrink-0">
                 @if (showFooterDivider) {
-                  <div class="mt-6 mb-5 border-t border-[#EADCE2]"></div>
+                  <div class="mt-5 mb-4 border-t border-[#EAECF0]"></div>
                 }
 
-                <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3" [class.mt-5]="!showFooterDivider" [class.sm:flex-row-reverse]="!cancelLabel">
+                <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5" [class.mt-5]="!showFooterDivider">
                   @if (cancelLabel) {
                     <button
                       type="button"
                       (click)="secondaryLabel ? onSecondaryAction() : onClose()"
-                      class="w-full sm:flex-1 py-2.5 px-4 rounded-lg border border-[#AA5E7A] text-[#7C0E44] text-sm font-medium hover:bg-[#F8EDF1] transition-colors cursor-pointer"
+                      class="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 rounded-lg border border-[#D0D5DD] bg-white text-[#344054] text-sm font-medium hover:bg-[#F9FAFB] transition-colors cursor-pointer"
                     >
                       {{ cancelLabel }}
                     </button>
                   }
                   @if (extraLabel) {
                     <span
-                      class="inline-flex w-full sm:flex-1"
+                      class="inline-flex w-full sm:w-auto"
                       [class.cursor-not-allowed]="disablePrimary || primaryLoading || extraLoading"
                       [attr.title]="disablePrimary && !primaryLoading && primaryTitle ? primaryTitle : null"
                     >
@@ -120,7 +115,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                         (click)="extraAction.emit()"
                         [disabled]="disablePrimary || primaryLoading || extraLoading"
                         [attr.aria-busy]="extraLoading ? 'true' : null"
-                        class="w-full py-2.5 px-4 rounded-lg border border-[#7C0E44] text-[#7C0E44] text-sm font-semibold hover:bg-[#F8EDF1] transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
+                        class="w-full min-h-[44px] sm:min-h-[40px] px-4 rounded-lg border border-[#7B1049] text-[#7B1049] text-sm font-semibold hover:bg-[#FBF3F7] transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
                       >
                         @if (extraLoading) {
                           <span class="app-loader app-loader--inline" aria-hidden="true">
@@ -133,9 +128,7 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                   }
                   @if (primaryLabel) {
                     <span
-                      class="inline-flex w-full"
-                      [class.sm:flex-1]="cancelLabel"
-                      [class.sm:w-auto]="!cancelLabel"
+                      class="inline-flex w-full sm:w-auto"
                       [class.cursor-not-allowed]="disablePrimary || primaryLoading"
                       [attr.title]="disablePrimary && !primaryLoading && primaryTitle ? primaryTitle : null"
                     >
@@ -144,9 +137,8 @@ const ACTION_MODAL_WIDTHS: Record<ActionModalSize, string> = {
                         (click)="onPrimaryAction()"
                         [disabled]="disablePrimary || primaryLoading"
                         [attr.aria-busy]="primaryLoading ? 'true' : null"
-                        class="w-full py-2.5 px-5 rounded-lg text-white! text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
+                        class="w-full min-h-[44px] sm:min-h-[40px] px-5 rounded-lg text-white! text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2"
                         [ngClass]="primaryVariantClass"
-                        [class.sm:min-w-[130px]]="!cancelLabel"
                       >
                         @if (primaryLoading) {
                           <span class="app-loader app-loader--inline loader-inverse" aria-hidden="true">

@@ -1,6 +1,7 @@
 import type { BadgeVariant } from '../../../shared/components/table/table.types';
 import { formatDateTime } from '../../../shared/utils/date.util';
 import { formatInr } from '../../../shared/utils/formatters.util';
+import { toDisplayDay } from '../services/eoi-config.util';
 import type { EoiAppeal, EoiStatusApplication } from './eoi-status.model';
 
 /** The backend sends UTC times without a zone. */
@@ -17,7 +18,10 @@ export interface StatusBadge {
 const APPEAL_STATUS: Record<string, string> = {
   Submitted: 'Appeal submitted',
   Rejected: 'Appeal rejected',
-  Accepted: 'Appeal accepted: hearing at the department',
+  Accepted: 'Appeal accepted',
+  AwaitingResponse: 'Appeal: response requested',
+  Lapsed: 'Appeal lapsed',
+  ResponseSubmitted: 'Appeal under review',
   Redecided: 'Appeal under review',
   Closed: 'Appeal closed'
 };
@@ -145,20 +149,20 @@ export function statusTimeline(app: EoiStatusApplication): TimelineStep[] {
 
   const appeal = app.appeal?.appeal;
   if (appeal) {
-    const closed = appeal.status === 'Closed' || appeal.status === 'Rejected';
+    const closed = appeal.status === 'Closed' || appeal.status === 'Rejected' || appeal.status === 'Lapsed';
     steps.push({
       key: 'appeal',
-      title: appeal.round > 1 ? `Round ${appeal.round}: ${appealStatusLabel(appeal)}` : appealStatusLabel(appeal),
-      detail: appeal.redecidedRemark ?? appeal.authorityRemark ?? '',
+      title: appealStatusLabel(appeal),
+      detail: appeal.status === 'AwaitingResponse'
+        ? `Respond by ${toDisplayDay(appeal.windowEnd ?? '') || appeal.windowEnd || '-'}.`
+        : appeal.authorityRemark ?? appeal.redecidedRemark ?? '',
       when: statusTime(appeal.submittedAt),
-      state: closed ? 'done' : 'current'
+      state: appeal.status === 'AwaitingResponse' ? 'alert' : closed ? 'done' : 'current'
     });
-  }
-  if (app.appeal?.canAppeal) {
-    const round = app.appeal.round ?? 1;
+  } else if (app.appeal?.canAppeal) {
     steps.push({
-      key: appeal ? `appeal-r${round}` : 'appeal',
-      title: round > 1 ? `Appeal against the round ${round} result (optional)` : 'Appeal (optional)',
+      key: 'appeal',
+      title: 'Appeal (optional)',
       detail: `You may appeal against the result until ${statusTime(app.appeal.appealDeadline)}.`,
       when: '',
       state: 'todo'

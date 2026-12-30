@@ -66,7 +66,7 @@ export class TenderStep5EmdComponent {
     const app = this.app();
     return [
       { id: 1, receipt: 'Submission Acknowledgment', reference: app.appRef, amount: '-', date: app.appliedDate, kind: 'acknowledgment' },
-      { id: 2, receipt: 'EMD Receipt', reference: app.emdTransactionRef || '-', amount: app.emdAmount, date: app.appliedDate, kind: 'emd' },
+      { id: 2, receipt: 'Bid Security Receipt', reference: app.emdTransactionRef || '-', amount: app.emdAmount, date: app.appliedDate, kind: 'emd' },
       { id: 3, receipt: 'Processing Fee Receipt', reference: app.transactionRef || '-', amount: app.processingFee, date: app.appliedDate, kind: 'processingFee' }
     ];
   });

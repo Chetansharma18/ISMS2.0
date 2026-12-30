@@ -131,6 +131,11 @@ export interface RoleTablePermission {
   enableInMenu: boolean;
   /** Sidebar label; null means the table name is shown. */
   menuCallingName: string | null;
+  /**
+   * False: the role has no row for this feature yet (GET /roles/permissions?roleId= lists every feature, id 0).
+   * Ticking an access right on it creates the row. Undefined / true: a saved row.
+   */
+  granted?: boolean;
 }
 
 export interface SchemeCategoryMasterItem {

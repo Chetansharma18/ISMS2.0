@@ -26,7 +26,7 @@ function humanizeStatus(status: string): string {
   template: `
     <app-popup
       [open]="!!tender()"
-      title="Tender / EOI Details"
+      title="Latest EOI"
       [description]="tender()?.issuingAuthority || 'Rajasthan Skill & Livelihoods Development Corporation (RSLDC)'"
       mode="view"
       size="lg"
@@ -48,7 +48,7 @@ function humanizeStatus(status: string): string {
                   @if (item.status === 'Upcoming') {
                     Application Not Yet Open @if (item.startDate) { (Opens on {{ item.startDate }}) }
                   } @else if (item.status === 'Cancelled') {
-                    This tender / EOI notice has been cancelled or withdrawn.
+                    This EOI notice has been cancelled or withdrawn.
                   } @else {
                     Applications Closed — public notice details remain available for reference.
                   }
@@ -138,7 +138,7 @@ function humanizeStatus(status: string): string {
           @if (item.documents?.length) {
             <section class="space-y-3">
               <h3 class="pb-2 border-b border-[#E5E7EB] text-[16px] font-semibold text-[#7C0E44]">
-                Tender Documents
+                EOI Documents
               </h3>
               <div class="divide-y divide-slate-100 border border-[#E5E7EB] rounded-lg">
                 @for (doc of item.documents!; track doc.fileName) {
@@ -212,24 +212,24 @@ export class TenderDetailsPopupComponent {
 
     const sections: DetailViewSection[] = [
       {
-        title: 'Tender Information',
+        title: 'EOI Information',
         items: [
-          { label: 'Tender Title', value: item.title || 'Not Available' },
-          { label: 'Tender Reference Number', value: item.refNo || item.id || 'Not Available' },
+          { label: 'EOI Title', value: item.title || 'Not Available' },
+          { label: 'EOI Reference Number', value: item.refNo || item.id || 'Not Available' },
           ...(item.eoiRefNo && item.eoiRefNo !== (item.refNo || item.id)
-            ? [{ label: 'EOI Reference Number', value: item.eoiRefNo }]
+            ? [{ label: 'Alternate EOI Reference Number', value: item.eoiRefNo }]
             : []),
           { label: 'Scheme Name', value: item.schemeName || item.category || 'Not Available' },
           ...(item.schemeCategory ? [{ label: 'Scheme Category', value: item.schemeCategory }] : []),
           { label: 'Issuing Authority', value: item.issuingAuthority || 'RSLDC' },
-          { label: 'Tender Type', value: item.tenderType || 'Expression of Interest (EOI)' },
+          { label: 'EOI Type', value: item.tenderType || 'Expression of Interest (EOI)' },
           { label: 'Status', value: item.status, type: 'status' },
           ...(item.durationYears ? [{ label: 'Empanelment Duration', value: `${item.durationYears} year${item.durationYears === 1 ? '' : 's'}` }] : []),
           ...(item.myApplication
             ? [{
-                label: 'Your Application',
-                value: `${item.myApplication.applicationNo || '#' + item.myApplication.id} (${humanizeStatus(item.myApplication.status)})`
-              }]
+              label: 'Your Application',
+              value: `${item.myApplication.applicationNo || '#' + item.myApplication.id} (${humanizeStatus(item.myApplication.status)})`
+            }]
             : [])
         ]
       }
@@ -246,12 +246,12 @@ export class TenderDetailsPopupComponent {
     sections.push({ title: 'Important Dates', items: dateItems });
 
     const financialItems = [
-      ...(item.isFeeExempted ? [{ label: 'EMD & Processing Fee', value: 'Exempted' }] : []),
+      ...(item.isFeeExempted ? [{ label: 'Bid Security & Processing Fee', value: 'Exempted' }] : []),
       ...(item.estimatedBudget !== undefined && item.estimatedBudget !== null
         ? [{ label: 'Estimated Budget', value: formatCurrencyInr(item.estimatedBudget) }]
         : []),
       ...(item.emdAmount !== undefined && item.emdAmount !== null
-        ? [{ label: 'EMD Amount', value: formatCurrencyInr(item.emdAmount) }]
+        ? [{ label: 'Bid Security Amount', value: formatCurrencyInr(item.emdAmount) }]
         : []),
       ...(item.processingFee !== undefined && item.processingFee !== null
         ? [{ label: 'Processing Fee', value: formatCurrencyInr(item.processingFee) }]
@@ -270,10 +270,10 @@ export class TenderDetailsPopupComponent {
   protected hasEligibility(item: PublicTenderItem): boolean {
     return Boolean(
       item.eligibleOrganizations ||
-        item.qualificationCriteria ||
-        item.experienceRequirements ||
-        item.requiredDocuments?.length ||
-        item.termsAndConditions
+      item.qualificationCriteria ||
+      item.experienceRequirements ||
+      item.requiredDocuments?.length ||
+      item.termsAndConditions
     );
   }
 

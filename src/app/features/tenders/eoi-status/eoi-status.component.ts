@@ -17,11 +17,9 @@ import {
 import type { StatusFilterOption } from '../../../shared/components/master-filter-bar/master-filter-bar.component';
 import type { MasterFilterConfig } from '../../../shared/components/master-crud/master-crud.types';
 import { NotificationService } from '../../../core/services/notification.service';
-import { MemoryStoreService } from '../../../core/services/memory-store.service';
-import { isBeforeClosingDate } from '../tender-status/tender-status.util';
 import { OtrReviewComponent } from '../../registration/parts/otr-review.component';
 import { OtrFormDef, OtrRecords } from '../../registration/models/otr-api.model';
-import { documentsFrom, formSteps, initialStepValues, stepFields } from '../../registration/otr-form.util';
+import { documentBase, documentsFrom, formSteps, initialStepValues, stepFields, stepOfField } from '../../registration/otr-form.util';
 import { OtrRegistrationService } from '../../registration/services/otr-registration.service';
 import type { EoiApplyDocument } from '../../eoi/components/scheme-form/eoi-apply.model';
 import { answerText, errorText, formatBytes } from '../../eoi/components/scheme-form/eoi-apply.util';
@@ -61,8 +59,6 @@ const DETAIL_TABS: FilterTab<DetailTab>[] = [
 ];
 
 const MAX_APPEAL_FILES = 5;
-const MAX_EOI_EDITS = 3;
-const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
 
 /**
  * EOI Status: the training partner's EOI applications on the backend, with each one's real-time status:
@@ -136,31 +132,6 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
             <app-icon name="back" />
             <span>Back to EOI Status</span>
           </button>
-          <div class="flex items-center gap-2.5 flex-wrap">
-            @if (app.status !== 'Draft' && !app.decision) {
-              @if (canEditSubmitted(app)) {
-                <span class="text-xs font-medium text-slate-600 bg-white px-2.5 py-1 rounded-md border border-[#EADCE2]">
-                  {{ remainingEdits(app) }} of {{ maxEoiEdits }} edits left (till {{ day(app.notice.closingDate) }})
-                </span>
-                <button appButton variant="primary" size="sm" type="button" (click)="editSubmittedApplication(app)">
-                  <app-icon name="edit" size="sm" />
-                  <span>Edit Application</span>
-                </button>
-              } @else if (!isBeforeDeadline(app)) {
-                <span class="inline-flex items-center px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-                  Editing closed (deadline passed)
-                </span>
-              } @else if (remainingEdits(app) === 0) {
-                <span class="inline-flex items-center px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
-                  All {{ maxEoiEdits }} edits used
-                </span>
-              }
-            }
-            <button appButton variant="ghost" size="sm" type="button" [disabled]="busy()" (click)="refresh()" title="Refresh the status">
-              <app-icon name="refresh" size="sm" />
-              <span>Refresh</span>
-            </button>
-          </div>
         </div>
 
         <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
@@ -289,10 +260,8 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
               @if (info.appeal; as appeal) {
                 <section class="bg-white rounded-xl border border-slate-200 shadow-2xs p-5 space-y-3" aria-labelledby="appeal-heading">
                   <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <h2 id="appeal-heading" class="text-base font-bold text-slate-900">
-                      {{ appeal.round > 1 ? 'Appeal against the round ' + appeal.round + ' result' : 'Appeal' }}
-                    </h2>
-                    <app-status-badge [variant]="appeal.status === 'Rejected' ? 'danger' : appeal.status === 'Closed' ? 'success' : 'submitted'">
+                    <h2 id="appeal-heading" class="text-base font-bold text-slate-900">Appeal</h2>
+                    <app-status-badge [variant]="appeal.status === 'Rejected' || appeal.status === 'Lapsed' ? 'danger' : appeal.status === 'Closed' ? 'success' : 'submitted'">
                       {{ appealLabel(appeal) }}
                     </app-status-badge>
                   </div>
@@ -300,12 +269,6 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                   <p class="text-xs text-slate-700 whitespace-pre-line"><span class="font-semibold">Your reason:</span> {{ appeal.reason }}</p>
                   @if (appeal.authorityRemark) {
                     <p class="text-xs text-slate-700 whitespace-pre-line"><span class="font-semibold">Appeal Authority:</span> {{ appeal.authorityRemark }}</p>
-                  }
-                  @if (appeal.status === 'Accepted') {
-                    <p class="rounded-lg border border-sky-200 bg-sky-50/60 p-3 text-xs text-sky-900">
-                      Your appeal is accepted. The committee will hear it at the department; bring the corrected documents as you are told.
-                      You will see the result here once the revised order is published.
-                    </p>
                   }
                   @if (appeal.status === 'Closed' && appeal.redecidedStatus) {
                     <p class="text-xs text-slate-700">
@@ -323,14 +286,30 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                       }
                     </div>
                   }
+                  @if (appeal.canRespond) {
+                    <div class="rounded-lg border border-amber-200 bg-amber-50/60 p-3 space-y-2">
+                      <p class="text-xs text-amber-900">
+                        The committee asked for your response by {{ day(appeal.windowEnd) }}{{ appeal.windowComment ? ': ' + appeal.windowComment : '.' }}
+                      </p>
+                      @for (doc of appeal.requestedDocuments; track doc) {
+                        <div class="flex items-center justify-between gap-3 text-xs">
+                          <span class="font-medium text-slate-800">{{ doc }}</span>
+                          <input #appealFile type="file" class="hidden" (change)="uploadAppealDocument(doc, $event)" />
+                          <button appButton variant="outline" size="sm" type="button" [disabled]="busy()" (click)="appealFile.click()">Upload</button>
+                        </div>
+                      }
+                      <textarea appInput rows="3" class="w-full" placeholder="Your response to the committee" aria-label="Your response to the committee"
+                                [value]="appealResponse()" (input)="appealResponse.set($any($event.target).value)"></textarea>
+                      <div class="flex justify-end">
+                        <button appButton size="sm" type="button" [disabled]="busy() || !appealResponse().trim()" (click)="sendAppealResponse()">Send Response</button>
+                      </div>
+                    </div>
+                  }
                 </section>
-              }
-              @if (info.canAppeal) {
+              } @else if (info.canAppeal) {
                 <section class="bg-white rounded-xl border border-slate-200 shadow-2xs p-5 space-y-3" aria-labelledby="new-appeal-heading">
                   <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <h2 id="new-appeal-heading" class="text-base font-bold text-slate-900">
-                    {{ (info.round ?? 1) > 1 ? 'Appeal against the round ' + info.round + ' result' : 'Appeal against the result' }}
-                  </h2>
+                    <h2 id="new-appeal-heading" class="text-base font-bold text-slate-900">Appeal against the result</h2>
                     <span class="text-xs text-slate-500 tabular-nums">Open until {{ time(info.appealDeadline) }}</span>
                   </div>
                   <textarea appInput rows="3" class="w-full" placeholder="Why should the result be reconsidered?" aria-label="Reason for the appeal"
@@ -411,7 +390,7 @@ const EOI_EDIT_COUNTS_KEY = 'isms_eoi_edit_counts';
                       @if (app.processFee.prn) { <dd class="mt-1 text-[11px] text-slate-500 tabular-nums">PRN {{ app.processFee.prn }}</dd> }
                     </div>
                     <div class="rounded-lg border border-slate-200 p-4">
-                      <dt class="text-[11.5px] text-slate-500">EMD</dt>
+                      <dt class="text-[11.5px] text-slate-500">Bid Security</dt>
                       <dd class="mt-1 text-[13px] font-semibold text-slate-900 tabular-nums">{{ fee(app.emd) }}</dd>
                       @if (app.emd.prn) { <dd class="mt-1 text-[11px] text-slate-500 tabular-nums">PRN {{ app.emd.prn }}</dd> }
                     </div>
@@ -431,7 +410,6 @@ export class EoiStatusComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
-  private readonly storage = inject(MemoryStoreService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly applications = signal<EoiStatusApplication[]>([]);
@@ -456,12 +434,11 @@ export class EoiStatusComponent implements OnInit {
   readonly otrFormFailed = signal(false);
   readonly clarComment = signal('');
   readonly appealReason = signal('');
+  readonly appealResponse = signal('');
   readonly appealFilesList = signal<File[]>([]);
 
   protected readonly detailTabs = DETAIL_TABS;
   protected readonly maxAppealFiles = MAX_APPEAL_FILES;
-  protected readonly maxEoiEdits = MAX_EOI_EDITS;
-  private readonly editCounts = signal<Record<string, number>>(this.readEditCounts());
 
   readonly rows = computed(() => this.applications().map(toStatusRow));
   readonly statusFilterOptions = computed<StatusFilterOption[]>(() => {
@@ -572,58 +549,6 @@ export class EoiStatusComponent implements OnInit {
     void this.router.navigate(['/scheme-form'], { queryParams: { eoiId: row.eoiId, refNo: row.refNo } });
   }
 
-  isBeforeDeadline(app: EoiStatusApplication): boolean {
-    const raw = (app.notice?.closingDate ?? '').trim();
-    if (!raw) return true;
-    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
-    if (iso) {
-      const closing = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 23, 59, 59);
-      return Date.now() <= closing.getTime();
-    }
-    return isBeforeClosingDate(raw);
-  }
-
-  usedEdits(app: EoiStatusApplication): number {
-    const serverCount = (app as unknown as { editCount?: number }).editCount ?? 0;
-    const localCount = this.editCounts()[String(app.id)] ?? 0;
-    return Math.max(serverCount, localCount);
-  }
-
-  remainingEdits(app: EoiStatusApplication): number {
-    return Math.max(0, MAX_EOI_EDITS - this.usedEdits(app));
-  }
-
-  canEditSubmitted(app: EoiStatusApplication): boolean {
-    return app.status !== 'Draft' && !app.decision && this.isBeforeDeadline(app) && this.remainingEdits(app) > 0;
-  }
-
-  editSubmittedApplication(app: EoiStatusApplication): void {
-    if (!this.canEditSubmitted(app)) return;
-    const nextUsed = this.usedEdits(app) + 1;
-    const updated = { ...this.editCounts(), [String(app.id)]: nextUsed };
-    this.editCounts.set(updated);
-    this.storage.setItem(EOI_EDIT_COUNTS_KEY, updated);
-    const left = Math.max(0, MAX_EOI_EDITS - nextUsed);
-    this.notifications.info(`Editing application (edit ${nextUsed} of ${MAX_EOI_EDITS}${left > 0 ? `, ${left} remaining` : ', last edit'}).`);
-    void this.router.navigate(['/scheme-form'], {
-      queryParams: {
-        eoiId: app.notice.id,
-        refNo: app.notice.refNo,
-        edit: '1',
-        returnUrl: `/eoi-status?applicationId=${app.id}`
-      }
-    });
-  }
-
-  private readEditCounts(): Record<string, number> {
-    return this.storage.getItem<Record<string, number>>(EOI_EDIT_COUNTS_KEY) ?? {};
-  }
-
-  refresh(): void {
-    const app = this.selected();
-    if (app) this.loadDetail(app.id);
-  }
-
   protected time = statusTime;
   protected fee = feeLine;
   protected appealLabel = appealStatusLabel;
@@ -673,6 +598,16 @@ export class EoiStatusComponent implements OnInit {
   viewOtrDocument(fieldKey: string): void {
     const form = this.otrForm();
     const field = form ? formSteps(form).flatMap(stepFields).find(f => f.key === fieldKey) : undefined;
+    const step = form ? stepOfField(form, fieldKey) : undefined;
+    const app = this.selected();
+    if (app && step) {
+      const record = (app.profile as OtrRecords | undefined)?.[step.key];
+      const replacedDocId = Number(record?.[`${documentBase(fieldKey)}DocumentId`]);
+      if (Number.isInteger(replacedDocId) && replacedDocId > 0) {
+        this.openBlob(this.api.document(app.id, replacedDocId));
+        return;
+      }
+    }
     if (!field?.documentType) return;
     const doc = this.profileDocuments()[field.key];
     this.otrApi
@@ -723,6 +658,22 @@ export class EoiStatusComponent implements OnInit {
       this.appealReason.set('');
       this.appealFilesList.set([]);
     }, 'Your appeal has been submitted.');
+  }
+
+  uploadAppealDocument(title: string, event: Event): void {
+    const file = this.pickFile(event);
+    const app = this.selected();
+    if (!file || !app) return;
+    this.act(this.api.uploadAppealDocument(app.id, title, file), info => this.setAppeal(info), `${title} uploaded.`);
+  }
+
+  sendAppealResponse(): void {
+    const app = this.selected();
+    if (!app) return;
+    this.act(this.api.submitAppealResponse(app.id, this.appealResponse().trim()), info => {
+      this.setAppeal(info);
+      this.appealResponse.set('');
+    }, 'Your response has been sent to the committee.');
   }
 
   // ---- helpers ----------------------------------------------------------------------------------

@@ -9,9 +9,8 @@ export interface EoiAppeal {
   eoiId: number;
   refNo: string;
   schemeName: string;
-  /** The published result round appealed against (1 = main results, 2+ = a supplementary order). */
   round: number;
-  /** Submitted | Rejected | Accepted | Redecided | Closed */
+  /** Submitted | Rejected | Accepted | AwaitingResponse | Lapsed | ResponseSubmitted | Redecided | Closed */
   status: string;
   resultAtAppeal: string;
   gradeAtAppeal: string | null;
@@ -21,6 +20,13 @@ export interface EoiAppeal {
   authorityRemark: string | null;
   authorityBy: string | null;
   authorityAt: string | null;
+  windowStart: string | null;
+  windowEnd: string | null;
+  requestedDocuments: string[];
+  windowComment: string | null;
+  windowExtended: boolean;
+  responseText: string | null;
+  responseSubmittedAt: string | null;
   redecidedStatus: string | null;
   redecidedGrade: string | null;
   redecidedRemark: string | null;
@@ -30,10 +36,9 @@ export interface EoiAppeal {
   closedAt: string | null;
   documents: EoiAppealDocument[];
   /** Buttons, decided by the backend for the signed-in user. */
+  canSetWindow: boolean;
   canRedecide: boolean;
   canAuthorityDecide: boolean;
-  /** Approving may leave the grade empty (a rejected applicant approved on appeal; the grade is given in the sanction order). */
-  gradeOptional?: boolean;
 }
 
 export interface EoiAppealDocument {
@@ -89,11 +94,14 @@ export const APPEAL_STATUSES: readonly { value: string; label: string }[] = [
   { value: 'Submitted', label: 'Submitted' },
   { value: 'Accepted', label: 'Accepted' },
   { value: 'Rejected', label: 'Rejected' },
+  { value: 'AwaitingResponse', label: 'Awaiting Response' },
+  { value: 'ResponseSubmitted', label: 'Response Submitted' },
+  { value: 'Lapsed', label: 'Lapsed' },
   { value: 'Redecided', label: 'Re-decided' },
   { value: 'Closed', label: 'Closed' }
 ];
 
-/** "Redecided" -> "Re-decided"; an unknown status is split into words. */
+/** "AwaitingResponse" -> "Awaiting Response". */
 export function appealStatusLabel(status: string | null | undefined): string {
   const value = (status ?? '').trim();
   return APPEAL_STATUSES.find(s => s.value.toLowerCase() === value.toLowerCase())?.label ?? value.replace(/([a-z])([A-Z])/g, '$1 $2');
@@ -103,13 +111,31 @@ export function appealStatusLabel(status: string | null | undefined): string {
 export const APPEAL_STATUS_BADGE: Record<string, BadgeVariant> = {
   Submitted: 'submitted',
   Accepted: 'info',
+  'Awaiting Response': 'warning',
+  'Response Submitted': 'info',
   'Re-decided': 'info',
   Rejected: 'danger',
+  Lapsed: 'neutral',
   Closed: 'success'
 };
 
 export function toAppealRows(items: readonly EoiAppeal[], offset = 0): AppealRow[] {
   return items.map((a, i) => ({ ...a, sNo: offset + i + 1, statusLabel: appealStatusLabel(a.status) }));
+}
+
+/** `yyyy-MM-dd` in India time, `days` from today (for the response window's default dates). */
+export function istDate(days = 0, now: Date = new Date()): string {
+  const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000 + days * 24 * 60 * 60 * 1000);
+  return ist.toISOString().slice(0, 10);
+}
+
+/** The window's own checks before it is sent (the backend checks them again): both dates, start <= end, at most 15 days. */
+export function windowError(start: string, end: string): string | null {
+  if (!start || !end) return 'Choose the start and end dates.';
+  if (start > end) return 'The end date must be on or after the start date.';
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1;
+  if (days > 15) return 'The response window can be at most 15 days.';
+  return null;
 }
 
 /** "12345" bytes -> "12.1 KB". */

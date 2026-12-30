@@ -6,7 +6,7 @@ import { Observable, catchError, forkJoin, of, switchMap } from 'rxjs';
 import { OtrFormService } from '../../../registration/services/otr-form.service';
 import { OtrRegistrationService } from '../../../registration/services/otr-registration.service';
 import { OtrDocument, OtrFormDef, OtrRecords, OtrStepValues } from '../../../registration/models/otr-api.model';
-import { documentsFrom, formSteps, initialStepValues, stepFields } from '../../../registration/otr-form.util';
+import { documentBase, documentsFrom, formSteps, initialStepValues, stepFields, stepOfField } from '../../../registration/otr-form.util';
 import { Step1OrgDetails, OfficerInCharge, Step3AuthorizedPerson, Step4BankDetails } from '../../../registration/models/otr-form.model';
 import { MemoryStoreService } from '../../../../core/services/memory-store.service';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -186,7 +186,7 @@ export class SchemeFormState {
     { label: 'Upload Documents' },
     { label: 'Preview' },
     { label: 'Processing Fee' },
-    { label: 'EMD Payment' },
+    { label: 'Bid Security Payment' },
     { label: 'Submission Receipt' }
   ]);
 
@@ -270,7 +270,9 @@ export class SchemeFormState {
           this.customFieldAnswers.set(initialAnswers(app.customFields ?? [], app.dynamicAnswers));
           this.proposal.set(proposalForm(app.proposalDetails));
           this.proposalErrors.set({});
-          this.declarationAgreed.set(app.declarationAccepted || this.storage.getSessionItem<boolean>(DECLARATION_KEY(app.id)) === true);
+          this.declarationAgreed.set(
+            app.declarationAccepted || this.storage.getSessionItem<boolean>(DECLARATION_KEY(app.id)) === true
+          );
           this.syncProfileModels();
           this.loading.set(false);
           this.currentStep.set(this.resumeStep(app));
@@ -283,11 +285,9 @@ export class SchemeFormState {
       });
   }
 
-  /** Where a reopened application continues: receipts once submitted (or Step 2 when explicitly editing before deadline), the EMD step once the fee is paid. */
+  /** Where a reopened application continues: receipts once submitted, or Bid Security once fee is paid. */
   private resumeStep(app: EoiApplication): number {
-    if (app.status !== 'Draft') {
-      return this.route.snapshot.queryParamMap.get('edit') === '1' ? 2 : this.stepIndexReceipts();
-    }
+    if (app.status !== 'Draft') return this.stepIndexReceipts();
     if (app.processFee.done && app.processFee.required && pendingBeforeFees(app).length === 0) return this.stepIndexEmd();
     return 1;
   }
@@ -545,12 +545,25 @@ export class SchemeFormState {
   viewProfileDocument(fieldKey: string): void {
     const form = this.otrForm();
     const field = form ? formSteps(form).flatMap(stepFields).find(f => f.key === fieldKey) : undefined;
+    const step = form ? stepOfField(form, fieldKey) : undefined;
+    const app = this.application();
+    if (app && step) {
+      const record = this.profileRecords()[step.key];
+      const replacedDocId = Number(record?.[`${documentBase(fieldKey)}DocumentId`]);
+      if (Number.isInteger(replacedDocId) && replacedDocId > 0) {
+        this.viewProposalFile(replacedDocId);
+        return;
+      }
+    }
     if (!field?.documentType) return;
     const doc = form ? documentsFrom(form, this.profileRecords())[field.key] : undefined;
     this.otrApi
       .openDocumentInNewTab(field.documentType, doc?.fileName)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => undefined });
+      .subscribe({
+        error: (error: unknown) =>
+          this.notifications?.error(errorText(error, 'The document file could not be opened.'))
+      });
   }
 
   isDocBusy(doc: EoiApplyDocument): boolean {
@@ -672,7 +685,7 @@ export class SchemeFormState {
         },
         error: (error: unknown) => {
           this.isPaymentProcessing.set(false);
-          this.emdError.set(errorText(error, 'The EMD could not be updated.'));
+          this.emdError.set(errorText(error, 'The Bid Security could not be updated.'));
         }
       });
     } else {
@@ -682,12 +695,12 @@ export class SchemeFormState {
 
   /** Records the EMD payment made on RPP, then submits the application. */
   confirmEmd(prn: string | null = null): void {
-    this.runEmdThenSubmit(app => this.api.setEmd(app.id, 'payment', prn), 'The EMD payment could not be confirmed.', () => this.confirmEmd(prn));
+    this.runEmdThenSubmit(app => this.api.setEmd(app.id, 'payment', prn), 'The Bid Security payment could not be confirmed.', () => this.confirmEmd(prn));
   }
 
   /** Claims the MSME / Udyam exemption (the backend checks the Udyam number in the profile), then submits. */
   claimExemptionAndSubmit(): void {
-    this.runEmdThenSubmit(app => this.api.setEmd(app.id, 'exemption'), 'The EMD exemption could not be applied.');
+    this.runEmdThenSubmit(app => this.api.setEmd(app.id, 'exemption'), 'The Bid Security exemption could not be applied.');
   }
 
   /** POST .../submit with the declaration; the backend checks that the application is complete. */
@@ -814,8 +827,17 @@ export class SchemeFormState {
       fullName: this.editableStep1.fullName || text(orgRec['fullName']) || text(orgRec['organisationName']) || text(orgRec['organizationName']),
       registrationNumber: this.editableStep1.registrationNumber || text(orgRec['registrationNumber']) || this.application()?.otrReferenceNo || '',
       companyPan: this.editableStep1.companyPan || text(orgRec['companyPan']) || text(orgRec['pan']),
-      gstin: this.editableStep1.gstin || text(orgRec['gstin'])
+      gstin: this.editableStep1.gstin || text(orgRec['gstin']),
+      registeredAddress: this.editableStep1.registeredAddress || text(orgRec['registeredAddress']) || text(orgRec['officeAddress']) || text(orgRec['address']),
+      registeredDistrict: this.editableStep1.registeredDistrict || text(orgRec['registeredDistrict']) || text(orgRec['officeDistrict']) || text(orgRec['district']),
+      registeredState: this.editableStep1.registeredState || text(orgRec['registeredState']) || text(orgRec['officeState']) || text(orgRec['stateOfLegalReg']) || text(orgRec['state']),
+      registeredPincode: this.editableStep1.registeredPincode || text(orgRec['registeredPincode']) || text(orgRec['officePincode']) || text(orgRec['pincode'])
     };
+    const companyAddress = [org.registeredAddress, org.registeredDistrict, org.registeredState, org.registeredPincode]
+      .map(s => (s || '').trim())
+      .filter(Boolean)
+      .join(', ');
+    const companyState = (org.registeredState || org.stateOfLegalReg || '').trim().toUpperCase();
     const signatory: Step3AuthorizedPerson = {
       ...this.editableStep3,
       name: this.editableStep3.name || text(authRec['name']) || text(authRec['fullName']),
@@ -823,27 +845,37 @@ export class SchemeFormState {
       mobileNo: this.editableStep3.mobileNo || text(authRec['mobileNo']) || text(authRec['mobile']),
       emailId: this.editableStep3.emailId || text(authRec['emailId']) || text(authRec['email'])
     };
+    const appId = this.application()?.id;
     return {
       applicationNo: this.eoiApplicationId(),
       schemeTitle: this.schemeTitle(),
       schemeName: this.schemeName(),
       schemeRefNo: this.schemeRefNo(),
+      eoiCategory: this.schemeEoiCategory(),
+      companyAddress,
+      companyState,
       submissionTimestamp: this.submissionTimestamp(),
       processFeeRequired: this.procFeeRequired(),
+      procReceiptNo: pf?.receiptNo || (pf?.prn ? pf.prn : appId ? `PROCESS-${appId}` : '-'),
       procFeeDate: this.procFeeDate(),
+      procPaidAtIso: pf?.paidAt ?? null,
       procFeePrn: pf?.prn ?? '-',
-      procFeeTxnId: pf?.rppTxnId ?? '-',
+      procFeeTxnId: pf?.rppTxnId ?? pf?.prn ?? '-',
       procPaymentModeLabel: paymentModeText(pf),
+      procTransactionStatus: pf?.transactionStatus || (pf?.done ? 'SUCCESS' : 'PENDING'),
       numericProcessFee: this.numericProcessFee(),
       formattedProcessFee: this.formattedProcessFee(),
       processFeeInWords: this.processFeeInWords(),
       emdRequired: this.emdRequired(),
       emdExempted: this.emdExempted(),
       udyamNumber: emd?.udyamNumber ?? '',
+      emdReceiptNo: emd?.receiptNo || (emd?.prn ? emd.prn : appId ? `BID-SECURITY-${appId}` : '-'),
       emdPrn: emd?.prn ?? '-',
-      emdTxnId: emd?.rppTxnId ?? '-',
+      emdTxnId: emd?.rppTxnId ?? emd?.prn ?? '-',
       emdPaidDate: this.emdPaidDate(),
+      emdPaidAtIso: emd?.paidAt ?? null,
       emdPaymentModeLabel: paymentModeText(emd),
+      emdTransactionStatus: emd?.transactionStatus || (this.emdExempted() ? 'EXEMPTED' : emd?.done ? 'SUCCESS' : 'PENDING'),
       numericEmdFee: this.numericEmdFee(),
       formattedEmdFee: this.formattedEmdFee(),
       emdFeeInWords: this.emdFeeInWords(),
@@ -885,9 +917,12 @@ export class SchemeFormState {
 
   goToTenderStatus(): void {
     this.showEmdSuccessModal.set(false);
-    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    if (returnUrl) void this.router.navigateByUrl(returnUrl);
-    else {
+    const rawReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (rawReturnUrl) {
+      // Normalize any legacy `/eoi-status` returnUrl to the actual `/tender-status` route so it never falls through to landing.
+      const normalized = rawReturnUrl.replace(/^\/eoi-status(?=[/?#]|$)/, '/tender-status');
+      void this.router.navigateByUrl(normalized);
+    } else {
       const id = this.application()?.id;
       void this.router.navigate(['/tender-status'], id ? { queryParams: { applicationId: id } } : {});
     }

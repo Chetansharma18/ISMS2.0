@@ -1,8 +1,11 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, model, signal, computed } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, model, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule, Router, NavigationEnd } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../icon/icon.component';
+import { TableAccessService } from '../../../core/permissions/table-access.service';
 
 export interface BreadcrumbItem {
   label: string;
@@ -38,7 +41,7 @@ export interface BreadcrumbItem {
             <button
               type="button"
               (click)="onBackClick()"
-              class="w-8 h-8 rounded-full border border-[#EADCE2] bg-white/90 hover:bg-white flex items-center justify-center text-[#7C0E44] shadow-2xs transition-all cursor-pointer shrink-0"
+              class="w-8 h-8 rounded-full border border-[#E2E8F0] bg-white/90 hover:bg-white flex items-center justify-center text-[#7C0E44] shadow-2xs transition-all cursor-pointer shrink-0"
               [title]="backTitle"
               [attr.aria-label]="backTitle"
             >
@@ -57,10 +60,9 @@ export interface BreadcrumbItem {
                 </span>
               }
             </div>
-            <span class="page-banner-accent" aria-hidden="true"></span>
-            @if (subtitle) {
+            @if (resolvedSubtitle()) {
               <p class="page-banner-subtitle m-0 font-normal">
-                {{ subtitle }}
+                {{ resolvedSubtitle() }}
               </p>
             }
           </div>
@@ -83,7 +85,7 @@ export interface BreadcrumbItem {
               (focus)="isSearchFocused.set(true)"
               (blur)="onBlur()"
               [placeholder]="searchPlaceholder"
-              class="w-full pl-9 pr-7 py-2 text-[13px] bg-white border border-[#E5D6DE] rounded-md placeholder:text-slate-400 focus:outline-none focus:border-[#AA5E7A] focus:ring-1 focus:ring-[#AA5E7A] transition-colors font-normal shadow-2xs text-[#25212A]"
+              class="w-full pl-9 pr-7 py-2 text-[13px] bg-white border border-[#CBD5E1] rounded-md placeholder:text-slate-400 focus:outline-none focus:border-[#7C0E44] focus:ring-1 focus:ring-[#7C0E44] transition-colors font-normal shadow-2xs text-[#0F172A]"
             />
             @if (searchQuery()) {
               <button
@@ -100,7 +102,7 @@ export interface BreadcrumbItem {
             <!-- Autocomplete suggestions dropdown (Bug 5: text is fully visible, not truncated) -->
             @if (isSearchFocused() && filteredSuggestions().length > 0) {
               <div
-                class="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EADCE2] rounded-md shadow-lg z-50 max-h-60 overflow-y-auto divide-y divide-slate-100"
+                class="absolute left-0 right-0 top-full mt-1 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-50 max-h-60 overflow-y-auto divide-y divide-slate-100"
               >
                 @for (item of filteredSuggestions(); track item) {
                   <button
@@ -121,8 +123,24 @@ export interface BreadcrumbItem {
   `
 })
 export class PageHeaderComponent {
+  private readonly router = inject(Router);
+  private readonly tableAccess = inject(TableAccessService, { optional: true });
+  private readonly explicitSubtitle = signal<string | undefined>(undefined);
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(e => e.urlAfterRedirects)
+    ),
+    { initialValue: this.router.url }
+  );
+
   @Input({ required: true }) title = '';
-  @Input() subtitle?: string;
+  @Input() set subtitle(value: string | undefined) {
+    this.explicitSubtitle.set(value);
+  }
+  get subtitle(): string | undefined {
+    return this.explicitSubtitle();
+  }
   @Input() breadcrumbs: BreadcrumbItem[] = [];
   @Input() showBreadcrumbs = false;
   @Input() backUrl?: string;
@@ -143,6 +161,12 @@ export class PageHeaderComponent {
 
   readonly isSearchFocused = signal<boolean>(false);
 
+  readonly resolvedSubtitle = computed(() => {
+    const explicit = this.explicitSubtitle()?.trim();
+    if (explicit) return explicit;
+    return this.tableAccess?.descriptionForUrl(this.currentUrl()) ?? '';
+  });
+
   readonly filteredSuggestions = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     if (!query || !this.suggestions || this.suggestions.length === 0) {
@@ -152,8 +176,6 @@ export class PageHeaderComponent {
       .filter(s => s && s.toLowerCase().includes(query))
       .slice(0, 8);
   });
-
-  constructor(private router: Router) { }
 
   onSearchInput(value: string): void {
     this.searchQuery.set(value);

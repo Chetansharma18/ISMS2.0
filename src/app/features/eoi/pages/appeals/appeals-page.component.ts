@@ -32,18 +32,19 @@ import {
   EoiAppealDocument,
   appealStatusLabel,
   fileSize,
-  toAppealRows
+  istDate,
+  toAppealRows,
+  windowError
 } from './appeals.util';
 
-type ActionKind = 'accept' | 'reject' | 'redecide';
+type ActionKind = 'accept' | 'reject' | 'window' | 'redecide';
 
 /**
  * EOI appeals, the department's side, on the backend's appeal endpoints:
  * - `/admin/appeals`: the Appeal Authority's list of every appeal (accept / reject);
- * - `/admin/appeals?eoiId=7`: the committee's appeals of one EOI. An accepted appeal is heard offline (documents and
- *   hearing at the department); the approver then records the committee's decision here or on the supplementary draft.
- * Each appeal says which of its buttons the signed-in user may use (canAuthorityDecide, canRedecide), so nothing about
- * roles is decided here.
+ * - `/admin/appeals?eoiId=7`: the committee's appeals of one EOI (the approver sets the response window and re-decides).
+ * Each appeal says which of its buttons the signed-in user may use (canAuthorityDecide, canSetWindow, canRedecide), so
+ * nothing about roles is decided here.
  */
 @Component({
   selector: 'app-appeals-page',
@@ -76,10 +77,13 @@ type ActionKind = 'accept' | 'reject' | 'redecide';
             <button appButton size="sm" variant="outline" type="button" [disabled]="busy()" (click)="openAction('reject')">Reject</button>
             <button appButton size="sm" type="button" [disabled]="busy()" (click)="openAction('accept')">Accept</button>
           }
-          @if (appeal.canRedecide) {
-            <button appButton size="sm" type="button" [disabled]="busy()" (click)="openAction('redecide')">
-              {{ appeal.status === 'Redecided' ? 'Change Decision' : 'Record Decision' }}
+          @if (appeal.canSetWindow) {
+            <button appButton size="sm" variant="outline" type="button" [disabled]="busy()" (click)="openAction('window')">
+              {{ appeal.windowStart ? 'Extend Response Window' : 'Set Response Window' }}
             </button>
+          }
+          @if (appeal.canRedecide) {
+            <button appButton size="sm" type="button" [disabled]="busy()" (click)="openAction('redecide')">Re-decide</button>
           }
         </div>
 
@@ -92,7 +96,6 @@ type ActionKind = 'accept' | 'reject' | 'redecide';
                 <app-status-badge [variant]="badge(appeal.status)">{{ label(appeal.status) }}</app-status-badge>
               </app-detail-field>
               <app-detail-field label="EOI Reference No." [value]="appeal.refNo" />
-              <app-detail-field label="Against" [value]="appeal.round > 1 ? 'Round ' + appeal.round + ' supplementary order' : 'Main results (round 1)'" />
               <app-detail-field label="Scheme" [value]="appeal.schemeName" />
               <app-detail-field label="Application No." [value]="appeal.applicationNo" />
               <app-detail-field label="Organisation" [value]="appeal.organisationName || '-'" />
@@ -114,13 +117,32 @@ type ActionKind = 'accept' | 'reject' | 'redecide';
               </div>
             }
 
+            @if (appeal.windowStart) {
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5 pt-5 border-t border-slate-100">
+                <app-detail-field
+                  label="Response Window"
+                  [value]="(appeal.windowStart | date: 'dd/MM/yyyy') + ' to ' + (appeal.windowEnd | date: 'dd/MM/yyyy') + (appeal.windowExtended ? ' (extended)' : '')"
+                />
+                <app-detail-field label="Documents Requested" [value]="appeal.requestedDocuments.join(', ') || '-'" [span]="2" />
+                @if (appeal.windowComment) {
+                  <app-detail-field label="Committee Comment" [value]="appeal.windowComment" [span]="3" />
+                }
+                @if (appeal.responseSubmittedAt) {
+                  <app-detail-field label="Applicant's Response" [span]="3">
+                    <p class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{{ appeal.responseText || '-' }}</p>
+                    <p class="mt-1 text-xs text-slate-500">Sent on {{ appeal.responseSubmittedAt | date: 'dd/MM/yyyy hh:mm a' }}</p>
+                  </app-detail-field>
+                }
+              </div>
+            }
+
             @if (appeal.redecidedAt) {
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5 pt-5 border-t border-slate-100">
-                <app-detail-field label="Committee Decision" [value]="(appeal.redecidedStatus || '-') + (appeal.redecidedGrade ? ' (Grade ' + appeal.redecidedGrade + ')' : '')" />
+                <app-detail-field label="Re-decision" [value]="(appeal.redecidedStatus || '-') + (appeal.redecidedGrade ? ' (Grade ' + appeal.redecidedGrade + ')' : '')" />
                 <app-detail-field label="Outcome" [value]="appeal.outcome || '-'" />
-                <app-detail-field label="Decided On" [value]="(appeal.redecidedAt | date: 'dd/MM/yyyy hh:mm a') || '-'" />
+                <app-detail-field label="Re-decided On" [value]="(appeal.redecidedAt | date: 'dd/MM/yyyy hh:mm a') || '-'" />
                 @if (appeal.redecidedRemark) {
-                  <app-detail-field label="Decision Remark" [value]="appeal.redecidedRemark" [span]="3" />
+                  <app-detail-field label="Re-decision Remark" [value]="appeal.redecidedRemark" [span]="3" />
                 }
               </div>
             }
@@ -166,16 +188,7 @@ type ActionKind = 'accept' | 'reject' | 'redecide';
         [emptyMessage]="loadError() || 'No appeals found.'"
         [customTemplates]="{ status: statusTpl, submittedAt: dateTpl, action: actionTpl }"
         (resetFilters)="resetFilters()"
-      >
-        @if (scope().kind === 'committee') {
-          <div headerActions>
-            <button appButton size="sm" type="button" (click)="openSupplementary()">
-              <app-icon name="file" size="sm" />
-              <span>Supplementary Orders</span>
-            </button>
-          </div>
-        }
-      </app-list-page>
+      />
     }
 
     <ng-template #statusTpl let-row>
@@ -190,7 +203,7 @@ type ActionKind = 'accept' | 'reject' | 'redecide';
       </button>
     </ng-template>
 
-    <!-- Accept / reject / record the decision -->
+    <!-- Accept / reject / response window / re-decide -->
     <app-action-modal
       [isOpen]="action() !== null"
       [title]="actionTitle()"
@@ -209,6 +222,30 @@ type ActionKind = 'accept' | 'reject' | 'redecide';
     >
       <div class="mt-4 space-y-4 text-left text-[13px]">
         @switch (action()) {
+          @case ('window') {
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block mb-1 font-semibold text-slate-700" for="appeal-start">Start date*</label>
+                <input appInput id="appeal-start" type="date" class="w-full" [disabled]="!!selected()?.windowStart" [(ngModel)]="windowForm.start" />
+              </div>
+              <div>
+                <label class="block mb-1 font-semibold text-slate-700" for="appeal-end">End date*</label>
+                <input appInput id="appeal-end" type="date" class="w-full" [(ngModel)]="windowForm.end" />
+              </div>
+            </div>
+            @if (!selected()?.windowStart) {
+              <div>
+                <label class="block mb-1 font-semibold text-slate-700" for="appeal-docs">Documents to ask for</label>
+                <textarea appInput id="appeal-docs" rows="3" class="w-full" placeholder="One document per line" [(ngModel)]="windowForm.documents"></textarea>
+              </div>
+              <div>
+                <label class="block mb-1 font-semibold text-slate-700" for="appeal-comment">Comment to the applicant</label>
+                <textarea appInput id="appeal-comment" rows="3" class="w-full" [(ngModel)]="windowForm.comment"></textarea>
+              </div>
+            } @else {
+              <p class="text-xs text-slate-500">The window can be extended once; only its end date changes.</p>
+            }
+          }
           @case ('redecide') {
             <div>
               <label class="block mb-1 font-semibold text-slate-700" for="appeal-decision">Decision*</label>
@@ -221,9 +258,7 @@ type ActionKind = 'accept' | 'reject' | 'redecide';
             </div>
             @if (redecideForm.decision === 'Approved') {
               <div>
-                <label class="block mb-1 font-semibold text-slate-700" for="appeal-grade">
-                  Grade{{ selected()?.gradeOptional ? ' (optional: can be given in the sanction order)' : '*' }}
-                </label>
+                <label class="block mb-1 font-semibold text-slate-700" for="appeal-grade">Grade</label>
                 @if (gradeOptions().length > 0) {
                   <app-dropdown inputId="appeal-grade" [options]="gradeOptions()" [(value)]="redecideForm.grade" placeholder="Select grade" />
                 } @else {
@@ -238,8 +273,7 @@ type ActionKind = 'accept' | 'reject' | 'redecide';
               <textarea appInput id="appeal-redecide-remark" rows="3" class="w-full" [(ngModel)]="redecideForm.remark"></textarea>
             </div>
             <p class="text-xs text-slate-500">
-              The hearing is held offline; record the committee's decision here. A changed result reaches the applicant only
-              when its supplementary result order is published.
+              A changed result reaches the applicant only when its supplementary result order is published.
             </p>
           }
           @default {
@@ -285,6 +319,7 @@ export class AppealsPageComponent {
   readonly busy = signal(false);
   readonly actionError = signal('');
   remark = '';
+  windowForm = { start: '', end: '', documents: '', comment: '' };
   redecideForm: { decision: string; grade: string; remark: string } = { decision: '', grade: '', remark: '' };
   readonly decisionOptions = [
     { value: 'Approved', label: 'Approve' },
@@ -306,7 +341,6 @@ export class AppealsPageComponent {
     { key: 'refNo', label: 'EOI Reference No.', cellClass: 'whitespace-nowrap tabular-nums' },
     { key: 'schemeName', label: 'Scheme', cellClass: 'min-w-[160px]' },
     { key: 'resultAtAppeal', label: 'Result Appealed', align: 'center' },
-    { key: 'round', label: 'Round', type: 'number', align: 'center', width: 'w-16' },
     { key: 'submittedAt', label: 'Submitted On', type: 'custom', align: 'center' },
     { key: 'status', label: 'Status', type: 'custom', align: 'center' },
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'w-px whitespace-nowrap' }
@@ -373,12 +407,6 @@ export class AppealsPageComponent {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { appealId: row.id }, queryParamsHandling: 'merge' });
   }
 
-  /** The supplementary result orders of this EOI (record decisions, draft, e-sign, publish). */
-  openSupplementary(): void {
-    const scope = this.scope();
-    if (scope.kind === 'committee') void this.router.navigate(['/admin/supplementary-orders', scope.eoiId]);
-  }
-
   closeDetail(): void {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { appealId: null }, queryParamsHandling: 'merge' });
   }
@@ -420,6 +448,14 @@ export class AppealsPageComponent {
     if (!appeal) return;
     this.actionError.set('');
     this.remark = '';
+    if (kind === 'window') {
+      this.windowForm = {
+        start: appeal.windowStart ?? istDate(0),
+        end: appeal.windowEnd ?? istDate(6),
+        documents: '',
+        comment: ''
+      };
+    }
     if (kind === 'redecide') {
       this.redecideForm = { decision: '', grade: appeal.gradeAtAppeal ?? '', remark: '' };
       if (this.grades().length === 0) this.loadGrades();
@@ -438,8 +474,10 @@ export class AppealsPageComponent {
         return 'Accept Appeal';
       case 'reject':
         return 'Reject Appeal';
+      case 'window':
+        return this.selected()?.windowStart ? 'Extend Response Window' : 'Set Response Window';
       case 'redecide':
-        return 'Record the Committee\'s Decision';
+        return 'Re-decide Application';
       default:
         return '';
     }
@@ -448,11 +486,13 @@ export class AppealsPageComponent {
   readonly actionDescription = computed(() => {
     switch (this.action()) {
       case 'accept':
-        return 'The appeal is then heard offline; the committee approver records its decision.';
+        return 'The committee approver then gives the applicant a window to respond.';
       case 'reject':
         return 'The published result stands. A remark is required.';
+      case 'window':
+        return 'The applicant can upload the asked documents and respond until the end date (at most 15 days).';
       case 'redecide':
-        return 'The decision taken by the committee after the offline hearing.';
+        return 'Decide the application again after the applicant\'s response.';
       default:
         return '';
     }
@@ -464,6 +504,8 @@ export class AppealsPageComponent {
         return 'Accept';
       case 'reject':
         return 'Reject';
+      case 'window':
+        return 'Save Window';
       case 'redecide':
         return 'Save Decision';
       default:
@@ -487,11 +529,17 @@ export class AppealsPageComponent {
         if (!this.remark.trim()) return this.actionError.set('Enter the reason for rejecting the appeal.');
         call$ = this.service.reject(appeal.id, this.remark);
         break;
+      case 'window': {
+        const error = windowError(this.windowForm.start, this.windowForm.end);
+        if (error) return this.actionError.set(error);
+        const documents = this.windowForm.documents.split('\n').map(d => d.trim()).filter(Boolean);
+        call$ = this.service.setWindow(eoiId, appeal.id, { ...this.windowForm, documents });
+        break;
+      }
       case 'redecide': {
         const decision = this.redecideForm.decision;
         if (decision !== 'Approved' && decision !== 'Rejected') return this.actionError.set('Choose the decision.');
         if (decision === 'Rejected' && !this.redecideForm.remark.trim()) return this.actionError.set('Enter the reason for rejecting.');
-        if (decision === 'Approved' && !appeal.gradeOptional && !this.redecideForm.grade) return this.actionError.set('Choose the grade.');
         call$ = this.service.redecide(eoiId, appeal.id, { decision, grade: this.redecideForm.grade, remark: this.redecideForm.remark });
         break;
       }

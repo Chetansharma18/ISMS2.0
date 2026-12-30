@@ -129,9 +129,14 @@ export class SchemeRowActionsComponent {
     return !!item.canCreateCommittee;
   }
 
-  /** Edit follows the backend's isEditable (scheduled or closed, not open); a closed EOI needs a corrigendum. */
+  /** Edit follows the backend's isEditable (scheduled or closed, not open) and is permanently disabled once a committee is created. */
   protected editTooltip(item: SchemeTender): string {
-    if (isEditDisabled(item)) return item.editDisabledReason || 'This EOI cannot be edited now.';
+    if (isEditDisabled(item)) {
+      if (this.committeeCount(item) > 0) {
+        return item.editDisabledReason || 'A committee has already been created for this EOI, so it can no longer be edited.';
+      }
+      return item.editDisabledReason || 'This EOI cannot be edited now.';
+    }
     return item.requiresCorrigendum ? 'Edit (a corrigendum is required: the EOI has closed)' : 'Edit';
   }
 

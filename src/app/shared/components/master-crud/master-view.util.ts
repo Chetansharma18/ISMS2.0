@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from '../../utils/date.util';
 import type { MasterFieldConfig } from './master-crud.types';
 
 /** A record's flag as a switch value: true / "Active" / "Yes" / "true" are on. */
@@ -134,7 +135,7 @@ function listItemText(item: unknown): string {
   return item === null || item === undefined ? '' : String(item).trim();
 }
 
-/** One value of a record as View shows it: '-' when empty, Yes / No, dates as "27 Nov 2026, 10:41 am". */
+/** One value of a record as View shows it: '-' when empty, Yes / No, dates as "27/11/2026, 10:41 AM". */
 export function formatDetailValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return '-';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
@@ -144,16 +145,8 @@ export function formatDetailValue(value: unknown): string {
   }
   if (typeof value === 'object') return objectDisplayName(value as Record<string, unknown>) || '-';
   if (typeof value === 'string' && ISO_DATE.test(value.trim())) {
-    const date = new Date(value);
-    if (!Number.isNaN(date.getTime())) {
-      const hasTime = value.includes('T');
-      return date.toLocaleString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        ...(hasTime ? { hour: '2-digit', minute: '2-digit', hour12: true } : {})
-      });
-    }
+    const hasTime = value.includes('T');
+    return hasTime ? formatDateTime(value) : formatDate(value);
   }
   return String(value);
 }
@@ -182,11 +175,21 @@ export function isMasterFieldEdited(field: MasterFieldConfig, current: unknown, 
 
 const SCHEME_LIST_KEY = /^(schemes|applicableSchemes)$/i;
 
+/** True when an object item in a detail array is an inactive or zero-access permission record. */
+function isInactivePermissionEntry(item: unknown): boolean {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+  const obj = item as Record<string, unknown>;
+  if ('isActive' in obj && obj['isActive'] === false) return true;
+  if ('status' in obj && obj['status'] === false) return true;
+  if ('canView' in obj && !obj['canView'] && !obj['canAdd'] && !obj['canEdit']) return true;
+  return false;
+}
+
 /** Extracts bullet items for array fields or scheme-list strings in View Details; null when plain text applies. */
 export function detailBulletList(key: string, value: unknown): string[] | null {
   if (!Array.isArray(value) && !SCHEME_LIST_KEY.test(key)) return null;
   const rawItems = Array.isArray(value)
-    ? value.map(listItemText)
+    ? value.filter(v => !isInactivePermissionEntry(v)).map(listItemText)
     : typeof value === 'string'
       ? value.split(',').map(s => s.trim())
       : [];

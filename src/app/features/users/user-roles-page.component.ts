@@ -7,6 +7,7 @@ import {
   DropdownComponent,
   EmptyStateComponent,
   IconComponent,
+  InputDirective,
   MasterFilterBarComponent,
   ModalComponent,
   PageHeaderComponent,
@@ -26,6 +27,7 @@ import { FilterChoice, filterChoices, pageInfo, pagedItems } from '../admin-mast
 import {
   AssignedRole,
   UserRoleListRow,
+  formatRoleDuration,
   isInactiveRoleLabel,
   replaceUserRow,
   rolesWithout,
@@ -58,6 +60,7 @@ const MAX_LOOKUP_PAGES = 50;
     DropdownComponent,
     EmptyStateComponent,
     IconComponent,
+    InputDirective,
     MasterFilterBarComponent,
     ModalComponent,
     PageHeaderComponent,
@@ -114,36 +117,38 @@ const MAX_LOOKUP_PAGES = 50;
     </app-page-shell>
 
     <ng-template #userTpl let-row>
-      <div class="min-w-[180px]">
-        <p class="font-semibold text-slate-800">{{ row.name || '-' }}</p>
-        <p class="text-xs text-slate-500 tabular-nums">{{ row.ssoId }}</p>
+      <div class="whitespace-nowrap py-0.5 leading-tight">
+        <p class="m-0 text-[13px] font-semibold text-[#25212A]">{{ row.name || '—' }}</p>
+        @if (row.ssoId) {
+          <p class="m-0 mt-0.5 text-[11px] font-medium text-[#625663] tabular-nums">{{ row.ssoId }}</p>
+        }
       </div>
     </ng-template>
 
     <!-- All roles of the user in one cell; each chip has its own revoke (x) -->
     <ng-template #roleTpl let-row>
-      <div class="flex min-w-[200px] flex-wrap items-center gap-1.5 py-0.5">
+      <div class="flex min-w-[220px] flex-wrap items-center gap-1.5 py-0.5">
         @for (role of row.roles; track role.id) {
           <span
-            class="inline-flex items-center gap-0.5 rounded-full border py-0.5 pl-2.5 text-[11px] font-semibold"
+            class="inline-flex items-center gap-1 rounded-full border py-0.5 pl-2.5 text-[11px] font-medium transition-colors"
             [class.border-[#EADCE2]]="role.isActive"
             [class.bg-[#FCF0F2]]="role.isActive"
             [class.text-[#7C0E44]]="role.isActive"
-            [class.border-slate-200]="!role.isActive"
-            [class.bg-slate-100]="!role.isActive"
-            [class.text-slate-500]="!role.isActive"
+            [class.border-[#E2E8F0]]="!role.isActive"
+            [class.bg-[#F8FAFC]]="!role.isActive"
+            [class.text-[#64748B]]="!role.isActive"
             [class.pr-2.5]="!canRevoke()"
-            [class.pr-0.5]="canRevoke()"
-            [title]="role.isActive ? roleLabel(role.name) : roleLabel(role.name) + ' (role is inactive)'"
+            [class.pr-1]="canRevoke()"
+            [title]="roleTooltip(role)"
           >
-            {{ roleLabel(role.name) }}{{ role.isActive ? '' : ' (inactive)' }}
+            <span>{{ roleLabel(role.name) }}{{ role.isActive ? '' : ' (inactive)' }}</span>
+            @if (roleDuration(role); as duration) {
+              <span class="text-[10px] font-normal opacity-75">({{ duration }})</span>
+            }
             @if (canRevoke()) {
               <button
-                appButton
-                variant="ghost"
-                size="xs"
-                iconOnly
                 type="button"
+                class="inline-flex h-4 w-4 items-center justify-center rounded-full text-current/70 transition-colors hover:bg-[#7C0E44]/10 hover:text-[#7C0E44] disabled:opacity-40"
                 [disabled]="busy()"
                 [attr.aria-label]="'Revoke ' + roleLabel(role.name) + ' from ' + (row.name || row.ssoId)"
                 [title]="'Revoke ' + roleLabel(role.name)"
@@ -154,7 +159,7 @@ const MAX_LOOKUP_PAGES = 50;
             }
           </span>
         } @empty {
-          <span class="text-xs text-slate-400">No role</span>
+          <span class="text-xs italic text-[#89818A]">No roles assigned</span>
         }
       </div>
     </ng-template>
@@ -162,9 +167,9 @@ const MAX_LOOKUP_PAGES = 50;
     <ng-template #actionTpl let-row>
       <div class="flex items-center justify-center whitespace-nowrap">
         @if (canAssign()) {
-          <button appButton variant="ghost" size="sm" type="button" (click)="$event.stopPropagation(); openAssign(row)">
-            <app-icon name="plus" size="sm" />
-            <span>Add role</span>
+          <button appButton variant="outline" size="xs" type="button" (click)="$event.stopPropagation(); openAssign(row)">
+            <app-icon name="plus" size="xs" />
+            <span>Add Role</span>
           </button>
         }
       </div>
@@ -234,6 +239,38 @@ const MAX_LOOKUP_PAGES = 50;
               <p class="mt-1 text-xs text-slate-500">This user already has every active role.</p>
             }
           </div>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label class="block mb-1 font-medium text-slate-700" for="assign-from">From*</label>
+              <input
+                appInput
+                id="assign-from"
+                type="date"
+                [min]="todayDate()"
+                [value]="assignFrom()"
+                (input)="assignFrom.set($any($event.target).value)"
+                [invalid]="assignSubmitted() && !!assignFromError()"
+              />
+              @if (assignSubmitted() && assignFromError(); as err) {
+                <p class="mt-1 text-xs font-medium text-rose-700">{{ err }}</p>
+              }
+            </div>
+            <div>
+              <label class="block mb-1 font-medium text-slate-700" for="assign-to">To*</label>
+              <input
+                appInput
+                id="assign-to"
+                type="date"
+                [min]="assignFrom() || todayDate()"
+                [value]="assignTo()"
+                (input)="assignTo.set($any($event.target).value)"
+                [invalid]="assignSubmitted() && !!assignToError()"
+              />
+              @if (assignSubmitted() && assignToError(); as err) {
+                <p class="mt-1 text-xs font-medium text-rose-700">{{ err }}</p>
+              }
+            </div>
+          </div>
         </div>
         <ng-container modalFooter>
           <button appButton variant="outline" type="button" [disabled]="busy()" (click)="closeAssign()">Cancel</button>
@@ -274,10 +311,10 @@ export class UserRolesPageComponent {
 
   readonly columns = computed<TableColumn<UserRoleListRow>[]>(() => [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
-    { key: 'user', label: 'User / SSO ID', type: 'custom' },
-    { key: 'email', label: 'Email', cellClass: 'whitespace-nowrap text-slate-700', format: (_v, row) => row.email || '-' },
+    { key: 'user', label: 'User / SSO ID', type: 'custom', width: 'w-52' },
+    { key: 'email', label: 'Email', cellClass: 'whitespace-nowrap text-[#625663]', format: (_v, row) => row.email || '—' },
     { key: 'role', label: 'Roles', type: 'custom' },
-    ...(this.canAssign() ? [{ key: 'action', label: 'Action', type: 'custom' as const, align: 'center' as const, width: 'min-w-[120px]' }] : [])
+    ...(this.canAssign() ? [{ key: 'action', label: 'Action', type: 'custom' as const, align: 'center' as const, width: 'min-w-[130px]' }] : [])
   ]);
 
   constructor() {
@@ -349,6 +386,16 @@ export class UserRolesPageComponent {
     return humanizeRoleName(name);
   }
 
+  protected roleDuration(role: AssignedRole): string {
+    return formatRoleDuration(role);
+  }
+
+  protected roleTooltip(role: AssignedRole): string {
+    const base = role.isActive ? this.roleLabel(role.name) : `${this.roleLabel(role.name)} (role is inactive)`;
+    const duration = this.roleDuration(role);
+    return duration ? `${base} • ${duration}` : base;
+  }
+
   protected roleList(user: UserRoleListRow): string {
     return user.roles.map(r => humanizeRoleName(r.name)).join(', ');
   }
@@ -368,6 +415,8 @@ export class UserRolesPageComponent {
   readonly assignSubmitted = signal(false);
   readonly assignUserId = signal('');
   readonly assignRoleId = signal('');
+  readonly assignFrom = signal('');
+  readonly assignTo = signal('');
   /** The user the dialog was opened for from a row ("Add role"); the user dropdown is then fixed. */
   readonly assignFixedUser = signal<UserRoleListRow | null>(null);
   /** Users for the dialog's dropdown (with their roles): every page of GET /api/roles/users, read on first open. */
@@ -400,10 +449,33 @@ export class UserRolesPageComponent {
       .map(r => ({ value: r.value, label: humanizeRoleName(r.label) }));
   });
 
+  protected todayDate(): string {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  protected assignFromError(): string | null {
+    const from = this.assignFrom();
+    if (!from) return 'Select a start date.';
+    if (from < this.todayDate()) return 'Start date cannot be in the past.';
+    return null;
+  }
+
+  protected assignToError(): string | null {
+    const to = this.assignTo();
+    if (!to) return 'Select an end date.';
+    if (to < this.todayDate()) return 'End date cannot be in the past.';
+    if (this.assignFrom() && to < this.assignFrom()) return 'End date must be on or after start date.';
+    return null;
+  }
+
   openAssign(row?: UserRoleListRow): void {
     this.assignFixedUser.set(row ?? null);
     this.assignUserId.set(row ? String(row.userId) : '');
     this.assignRoleId.set('');
+    this.assignFrom.set('');
+    this.assignTo.set('');
     this.assignSubmitted.set(false);
     this.assignOpen.set(true);
     if (!row) this.loadLookupUsers();
@@ -419,16 +491,20 @@ export class UserRolesPageComponent {
     this.assignOpen.set(false);
   }
 
-  /** POST /api/roles/users `{ userId, roleId }`; the answer is the user's saved row. */
+  /** POST /api/roles/users `{ userId, roleId, validFrom, validTo }`; the answer is the user's saved row. */
   submitAssign(): void {
     this.assignSubmitted.set(true);
     const user = this.assignUser();
     const roleId = Number(this.assignRoleId());
-    if (!user || !roleId) return;
+    if (!user || !roleId || this.assignFromError() || this.assignToError()) return;
+    const validFrom = new Date(`${this.assignFrom()}T00:00:00`).toISOString();
+    const validTo = new Date(`${this.assignTo()}T23:59:59.999`).toISOString();
     const roleName = this.roleChoices().find(r => r.value === String(roleId))?.label ?? 'Role';
     this.busy.set(true);
     this.http
-      .call<unknown>(API_ENDPOINTS.USER_ROLE_ASSIGNMENTS.ASSIGN, { body: { userId: user.userId, roleId } })
+      .call<unknown>(API_ENDPOINTS.USER_ROLE_ASSIGNMENTS.ASSIGN, {
+        body: { userId: user.userId, roleId, validFrom, validTo }
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: res => {

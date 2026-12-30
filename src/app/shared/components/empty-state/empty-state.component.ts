@@ -1,19 +1,14 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { IconComponent } from '../icon/icon.component';
 import { IconName } from '../icon/icons';
 
 @Component({
   selector: 'app-empty-state',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, IconComponent],
+  imports: [CommonModule],
   template: `
     <div class="flex flex-col items-center justify-center p-8 sm:p-12 text-center max-w-md mx-auto font-sans">
-      <div class="w-12 h-12 rounded-full bg-primary-light flex items-center justify-center text-brand mb-3">
-        <app-icon [name]="icon" size="xl" [stroke]="1.5" />
-      </div>
-
       <h3 class="text-[16px] leading-[24px] font-semibold text-[#25212A]">
         {{ title }}
       </h3>

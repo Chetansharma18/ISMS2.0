@@ -464,7 +464,7 @@ export class ScrutinyDeskComponent {
     if (!app) return [];
     return [
       { label: 'Processing Fee', summary: feeSummary(app.processFee) },
-      { label: 'EMD', summary: feeSummary(app.emd) }
+      { label: 'Bid Security', summary: feeSummary(app.emd) }
     ];
   });
 

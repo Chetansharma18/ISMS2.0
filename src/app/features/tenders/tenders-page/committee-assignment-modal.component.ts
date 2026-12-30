@@ -71,10 +71,10 @@ export interface CommitteeSavePayload {
       @if (scheme(); as s) {
         <div class="mt-2 font-sans text-[13px] space-y-4 pb-1">
           <!-- Scheme Info Banner -->
-          <div class="bg-[#FAF5F7] border border-[#EADCE2] rounded-lg px-3.5 py-2.5 space-y-1">
+          <div class="bg-[#FAF5F7] border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 space-y-1">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[13.5px] font-bold text-[#7C0E44] leading-snug">{{ s.schemeName }}</span>
-              <span class="tabular-nums text-[11px] px-2 py-0.5 rounded bg-white text-[#7C0E44] font-semibold border border-[#EADCE2] shrink-0">
+              <span class="tabular-nums text-[11px] px-2 py-0.5 rounded bg-white text-[#7C0E44] font-semibold border border-[#E2E8F0] shrink-0">
                 {{ s.refNo }}
               </span>
             </div>
@@ -88,8 +88,7 @@ export interface CommitteeSavePayload {
           <!-- Office order constituting the committee (proof, required) -->
           <div class="space-y-1.5">
             <label class="block text-slate-700 font-semibold text-[12.5px]">
-              Office Order of the Committee
-              @if (!hasOfficeOrder()) { <span class="text-rose-600">*</span> }
+              Office Order of the Committee <span class="text-[#DC2626] font-bold">*</span>
             </label>
             @if (hasOfficeOrder()) {
               <p class="text-xs text-slate-600">
@@ -151,7 +150,7 @@ export interface CommitteeSavePayload {
                   @if (selectedApprover()) {
                     <span class="font-medium text-slate-800 text-[13px] truncate">{{ nameOf(selectedApprover()) }}</span>
                     @if (getAdmin(selectedApprover()); as adm) {
-                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2] shrink-0">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FCF0F2] text-[#7C0E44] border border-[#E2E8F0] shrink-0">
                         {{ adm.role }}
                       </span>
                     }
@@ -242,14 +241,14 @@ export interface CommitteeSavePayload {
                             <span class="font-medium truncate" [class.text-[#7C0E44]]="selectedApprover() === adm.ssoId" [class.text-slate-800]="selectedApprover() !== adm.ssoId">
                               {{ adm.name }}
                             </span>
-                            <span class="text-[11px] tabular-nums" [class.text-[#AA5E7A]]="selectedApprover() === adm.ssoId" [class.text-slate-400]="selectedApprover() !== adm.ssoId">
+                            <span class="text-[11px] tabular-nums" [class.text-[#7C0E44]]="selectedApprover() === adm.ssoId" [class.text-slate-400]="selectedApprover() !== adm.ssoId">
                               {{ adm.ssoId }}
                             </span>
                           </div>
                         </div>
                         <span
                           class="px-2 py-0.5 rounded text-[10.5px] font-medium shrink-0 ml-2 border"
-                          [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#F8EDF1] text-[#7C0E44] border-[#EADCE2]' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                          [ngClass]="selectedApprover() === adm.ssoId ? 'bg-[#FCF0F2] text-[#7C0E44] border-[#E2E8F0]' : 'bg-slate-100 text-slate-600 border-slate-200'"
                         >
                           {{ adm.role }}
                         </span>
@@ -364,14 +363,14 @@ export interface CommitteeSavePayload {
                             <span class="font-medium truncate" [class.text-[#7C0E44]]="isMemberSelected(adm.ssoId)" [class.text-slate-800]="!isMemberSelected(adm.ssoId)">
                               {{ adm.name }}
                             </span>
-                            <span class="text-[11px] tabular-nums" [class.text-[#AA5E7A]]="isMemberSelected(adm.ssoId)" [class.text-slate-400]="!isMemberSelected(adm.ssoId)">
+                            <span class="text-[11px] tabular-nums" [class.text-[#7C0E44]]="isMemberSelected(adm.ssoId)" [class.text-slate-400]="!isMemberSelected(adm.ssoId)">
                               {{ adm.ssoId }}
                             </span>
                           </div>
                         </div>
                         <span
                           class="px-2 py-0.5 rounded text-[10.5px] font-medium shrink-0 ml-2 border"
-                          [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#F8EDF1] text-[#7C0E44] border-[#EADCE2]' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                          [ngClass]="isMemberSelected(adm.ssoId) ? 'bg-[#FCF0F2] text-[#7C0E44] border-[#E2E8F0]' : 'bg-slate-100 text-slate-600 border-slate-200'"
                         >
                           {{ adm.role }}
                         </span>
@@ -411,11 +410,11 @@ export interface CommitteeSavePayload {
                 <span class="block text-slate-500 font-semibold text-[11px] uppercase tracking-wider mb-1.5">
                   Assigned Approver
                 </span>
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FAF5F7] border border-[#EADCE2] text-xs">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FAF5F7] border border-[#E2E8F0] text-xs">
                   <app-icon name="shield-check" size="sm" [stroke]="2.2" class="text-[#7C0E44] shrink-0" />
                   <span class="font-semibold text-[#7C0E44]">{{ nameOf(selectedApprover()) }}</span>
                   @if (getAdmin(selectedApprover()); as adm) {
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-white text-[#7C0E44] border border-[#EADCE2]">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-white text-[#7C0E44] border border-[#E2E8F0]">
                       {{ adm.role }}
                     </span>
                   }
@@ -455,7 +454,7 @@ export interface CommitteeSavePayload {
               } @else {
                 <div class="flex flex-wrap gap-1.5 bg-slate-50/70 border border-slate-200 p-2.5 rounded-lg max-h-28 overflow-y-auto thin-scroll">
                   @for (ssoId of selectedAdminIds(); track ssoId) {
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2]">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FCF0F2] text-[#7C0E44] border border-[#E2E8F0]">
                       <span>{{ nameOf(ssoId) }}</span>
                       <button
                         appButton

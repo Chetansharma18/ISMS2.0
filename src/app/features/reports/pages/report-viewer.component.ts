@@ -25,6 +25,7 @@ import { OrderApi, itemsOf, unwrap } from '../../orders/order-api';
 import { ReportPromptsComponent } from '../parts/report-prompts.component';
 import { ReportResultComponent } from '../parts/report-result.component';
 import { FORMAT_LABEL, REPORT_TYPE_LABEL, ReportCrumb, ReportDetail, ReportMeta, ReportResult, ReportView } from '../reports.models';
+import { replaceEmdLabel } from '../../../shared/utils/field-label.util';
 import { drillKeys, exportFileName, promptsParam, queryParams } from '../reports.util';
 
 interface RoleOption {
@@ -156,8 +157,8 @@ interface RoleOption {
       <ul class="mt-4 max-h-[50vh] overflow-y-auto space-y-2 text-left text-[13px]">
         @for (c of result()?.columns ?? []; track c.key) {
           <li class="flex items-center gap-3">
-            <app-switch color="navy" [checked]="!hidden().has(c.key)" [label]="c.label" (toggled)="toggleColumn(c.key, $event)" />
-            <span class="text-slate-700">{{ c.label }}</span>
+            <app-switch color="navy" [checked]="!hidden().has(c.key)" [label]="displayLabel(c.label)" (toggled)="toggleColumn(c.key, $event)" />
+            <span class="text-slate-700">{{ displayLabel(c.label) }}</span>
           </li>
         }
       </ul>
@@ -300,6 +301,7 @@ interface RoleOption {
   `
 })
 export class ReportViewerComponent {
+  readonly displayLabel = replaceEmdLabel;
   private readonly api = inject(OrderApi);
   private readonly http = inject(HttpService);
   private readonly notifications = inject(NotificationService);

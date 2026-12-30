@@ -37,7 +37,7 @@ export interface PaymentReceiptRow {
         style="background: rgba(10, 20, 40, 0.52); backdrop-filter: blur(4px);"
       >
         <div
-          class="w-full max-w-[460px] bg-white rounded-2xl border border-[#EADCE2] overflow-hidden relative my-auto shadow-2xl"
+          class="w-full max-w-[460px] bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden relative my-auto shadow-2xl"
           role="dialog"
           aria-modal="true"
           [attr.aria-labelledby]="titleId"

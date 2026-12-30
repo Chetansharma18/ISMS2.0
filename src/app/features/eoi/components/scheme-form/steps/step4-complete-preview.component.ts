@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent, IconComponent, SectionCardComponent, TableColumn, TableComponent } from '../../../../../shared';
+import { ButtonComponent, IconComponent, TableColumn, TableComponent } from '../../../../../shared';
 import { OtrReviewComponent } from '../../../../registration/parts/otr-review.component';
 import { ProposalDetailsViewComponent } from '../../proposal-details-view/proposal-details-view.component';
 import { SchemeFormState } from '../scheme-form.state';
@@ -16,7 +16,7 @@ import { otrPersonName } from '../proposal-details.util';
   selector: 'app-step4-complete-preview',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, IconComponent, SectionCardComponent, TableComponent, OtrReviewComponent, ProposalDetailsViewComponent],
+  imports: [FormsModule, ButtonComponent, IconComponent, TableComponent, OtrReviewComponent, ProposalDetailsViewComponent],
   host: { class: 'block' },
   template: `
     <div class="space-y-6">
@@ -30,19 +30,44 @@ import { otrPersonName } from '../proposal-details.util';
         </div>
       }
 
+      <div class="flex items-center justify-end">
+        <button appButton variant="outline" size="sm" type="button" (click)="allCollapsed() ? expandAll() : collapseAll()">
+          <app-icon [name]="allCollapsed() ? 'chevron-down' : 'chevron-up'" size="sm" />
+          <span>{{ allCollapsed() ? 'Expand All Sections' : 'Collapse All Sections' }}</span>
+        </button>
+      </div>
+
       <!-- 1. Registration profile (from the OTR) -->
-      <section class="space-y-3">
-        <h2 class="text-sm sm:text-base font-bold text-slate-900">Registration Profile</h2>
-        @if (state.otrForm(); as form) {
-          <app-otr-review
-            [form]="form"
-            [values]="state.profileValues()"
-            [documents]="state.profileDocuments()"
-            [readOnly]="true"
-            (viewDocument)="state.viewProfileDocument($event)"
-          />
-        } @else {
-          <p class="text-xs text-slate-500 italic">The Organization Registration Form could not be loaded, so the profile cannot be shown.</p>
+      <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+        <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Registration Profile</h2>
+          <button
+            appButton
+            variant="ghost"
+            size="sm"
+            type="button"
+            [attr.aria-expanded]="!isCollapsed('profile')"
+            (click)="toggleSection('profile')"
+          >
+            <app-icon [name]="isCollapsed('profile') ? 'chevron-down' : 'chevron-up'" size="sm" />
+            <span>{{ isCollapsed('profile') ? 'Show' : 'Hide' }}</span>
+          </button>
+        </div>
+        @if (!isCollapsed('profile')) {
+          <div class="p-4 sm:p-5">
+            @if (state.otrForm(); as form) {
+              <app-otr-review
+                [form]="form"
+                [values]="state.profileValues()"
+                [documents]="state.profileDocuments()"
+                [readOnly]="true"
+                [collapsible]="true"
+                (viewDocument)="state.viewProfileDocument($event)"
+              />
+            } @else {
+              <p class="text-xs text-slate-500 italic">The Organization Registration Form could not be loaded, so the profile cannot be shown.</p>
+            }
+          </div>
         }
       </section>
 
@@ -50,70 +75,121 @@ import { otrPersonName } from '../proposal-details.util';
       <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
         <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
           <h2 class="text-sm sm:text-base font-bold text-slate-900">EOI Form</h2>
-          <button appButton variant="outline" size="sm" type="button" (click)="state.goToStep(state.stepIndexCustomFields())">
-            <app-icon name="edit" size="sm" />
-            <span>Edit</span>
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button appButton variant="outline" size="sm" type="button" (click)="state.goToStep(state.stepIndexCustomFields())">
+              <app-icon name="edit" size="sm" />
+              <span>Edit</span>
+            </button>
+            <button
+              appButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              [attr.aria-expanded]="!isCollapsed('eoiForm')"
+              (click)="toggleSection('eoiForm')"
+            >
+              <app-icon [name]="isCollapsed('eoiForm') ? 'chevron-down' : 'chevron-up'" size="sm" />
+              <span>{{ isCollapsed('eoiForm') ? 'Show' : 'Hide' }}</span>
+            </button>
+          </div>
         </div>
-        <div class="p-4 sm:p-5">
-          <app-proposal-details-view [details]="state.application()?.proposalDetails" [otrPersonName]="otrPersonName()"
-            (openProof)="state.viewProposalFile($event)" />
-        </div>
+        @if (!isCollapsed('eoiForm')) {
+          <div class="p-4 sm:p-5">
+            <app-proposal-details-view [details]="state.application()?.proposalDetails" [otrPersonName]="otrPersonName()"
+              (openProof)="state.viewProposalFile($event)" />
+          </div>
+        }
       </section>
 
       @if (state.hasCustomFields()) {
-        <app-section-card title="Details Required by this EOI">
-          <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
-            @for (field of state.schemeCustomFields(); track field.key) {
-              <div class="min-w-0" [class.md:col-span-2]="field.type === 'textarea'">
-                <dt class="text-[11.5px] font-medium text-slate-500">
-                  {{ field.label }}@if (field.mandatory) { <span class="text-red-600"> *</span> }
-                </dt>
-                <dd class="mt-0.5 text-[13px] font-medium text-slate-900 break-words">{{ answer(field) }}</dd>
-              </div>
-            }
-          </dl>
-        </app-section-card>
+        <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+          <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Details Required by this EOI</h2>
+            <button
+              appButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              [attr.aria-expanded]="!isCollapsed('customFields')"
+              (click)="toggleSection('customFields')"
+            >
+              <app-icon [name]="isCollapsed('customFields') ? 'chevron-down' : 'chevron-up'" size="sm" />
+              <span>{{ isCollapsed('customFields') ? 'Show' : 'Hide' }}</span>
+            </button>
+          </div>
+          @if (!isCollapsed('customFields')) {
+            <div class="p-4 sm:p-5">
+              <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
+                @for (field of state.schemeCustomFields(); track field.key) {
+                  <div class="min-w-0" [class.md:col-span-2]="field.type === 'textarea'">
+                    <dt class="text-[11.5px] font-medium text-slate-500">
+                      {{ field.label }}@if (field.mandatory) { <span class="text-red-600"> *</span> }
+                    </dt>
+                    <dd class="mt-0.5 text-[13px] font-medium text-slate-900 break-words">{{ answer(field) }}</dd>
+                  </div>
+                }
+              </dl>
+            </div>
+          }
+        </section>
       }
 
       <!-- 3. Documents and annexures -->
       <section class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
         <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
           <h2 class="text-sm sm:text-base font-bold text-slate-900">Documents ({{ uploadedCount() }} / {{ totalCount() }} Uploaded)</h2>
-          <button appButton variant="outline" size="sm" type="button" (click)="state.goToStep(state.stepIndexDocuments())">
-            <app-icon name="edit" size="sm" />
-            <span>Edit</span>
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button appButton variant="outline" size="sm" type="button" (click)="state.goToStep(state.stepIndexDocuments())">
+              <app-icon name="edit" size="sm" />
+              <span>Edit</span>
+            </button>
+            <button
+              appButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              [attr.aria-expanded]="!isCollapsed('documents')"
+              (click)="toggleSection('documents')"
+            >
+              <app-icon [name]="isCollapsed('documents') ? 'chevron-down' : 'chevron-up'" size="sm" />
+              <span>{{ isCollapsed('documents') ? 'Show' : 'Hide' }}</span>
+            </button>
+          </div>
         </div>
-        <div class="p-4 sm:p-5 space-y-5">
-          @if (state.applyDocuments().supporting.length > 0) {
-            <div class="space-y-2">
-              <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Supporting Documents</h3>
-              <app-table
-                [columns]="documentColumns"
-                [data]="state.applyDocuments().supporting"
-                [customTemplates]="{ name: nameTemplate, file: fileTemplate, comment: commentTemplate, status: statusTemplate, action: actionTemplate }"
-              />
-            </div>
-          }
-          @if (state.applyDocuments().annexures.length > 0) {
-            <div class="space-y-2">
-              <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Prescribed Annexures</h3>
-              <app-table
-                [columns]="annexureColumns"
-                [data]="state.applyDocuments().annexures"
-                [customTemplates]="{ name: nameTemplate, file: fileTemplate, comment: commentTemplate, status: statusTemplate, action: actionTemplate }"
-              />
-            </div>
-          }
-          @if (totalCount() === 0) {
-            <p class="text-xs text-slate-500 italic">No documents are required for this EOI.</p>
-          }
-        </div>
+        @if (!isCollapsed('documents')) {
+          <div class="p-4 sm:p-5 space-y-5">
+            @if (state.applyDocuments().supporting.length > 0) {
+              <div class="space-y-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Supporting Documents</h3>
+                <app-table
+                  [columns]="documentColumns()"
+                  [data]="state.applyDocuments().supporting"
+                  [customTemplates]="{ name: nameTemplate, file: fileTemplate, comment: commentTemplate, status: statusTemplate, action: actionTemplate }"
+                />
+              </div>
+            }
+            @if (state.applyDocuments().annexures.length > 0) {
+              <div class="space-y-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Prescribed Annexures</h3>
+                <app-table
+                  [columns]="annexureColumns()"
+                  [data]="state.applyDocuments().annexures"
+                  [customTemplates]="{ name: nameTemplate, file: fileTemplate, comment: commentTemplate, status: statusTemplate, action: actionTemplate }"
+                />
+              </div>
+            }
+            @if (totalCount() === 0) {
+              <p class="text-xs text-slate-500 italic">No documents are required for this EOI.</p>
+            }
+          </div>
+        }
       </section>
 
       <ng-template #nameTemplate let-doc>
         <span class="text-[12.5px] font-medium text-slate-900 leading-snug block">{{ doc.name }}@if (doc.isMandatory) { <span class="text-red-600 font-bold"> *</span> }</span>
+        @if (errorOf(doc); as message) {
+          <p class="text-[11px] text-rose-600 mt-1" role="alert">{{ message }}</p>
+        }
       </ng-template>
       <ng-template #fileTemplate let-doc>
         @if (doc.file; as file) {
@@ -141,13 +217,15 @@ import { otrPersonName } from '../proposal-details.util';
         }
       </ng-template>
       <ng-template #actionTemplate let-doc>
-        @if (doc.file) {
-          <button appButton variant="ghost" size="sm" iconOnly (click)="state.viewApplyDocument(doc)" title="View Document" aria-label="View Document">
-            <app-icon name="eye" size="sm" />
-          </button>
-        } @else {
-          <span class="text-[12px] text-slate-400">-</span>
-        }
+        <div class="flex items-center justify-center gap-1.5 flex-nowrap whitespace-nowrap">
+          @if (doc.file) {
+            <button appButton variant="ghost" size="sm" iconOnly type="button" (click)="state.viewApplyDocument(doc)" title="View Document" aria-label="View Document">
+              <app-icon name="eye" size="sm" />
+            </button>
+          } @else {
+            <span class="text-[12px] text-slate-400">-</span>
+          }
+        </div>
       </ng-template>
 
       <!-- Declaration (sent with Submit Application) -->
@@ -162,7 +240,7 @@ import { otrPersonName } from '../proposal-details.util';
           <div class="leading-relaxed">
             <span class="font-bold text-slate-900 block mb-0.5">Statutory Self-Declaration &amp; Undertaking:</span>
             <span class="text-slate-700">
-              I/We hereby declare that all information furnished and documents submitted are true, authentic, and correct to the best of my knowledge and belief. I understand that any deliberate misrepresentation shall lead to immediate disqualification of the EOI application and forfeiture of the Earnest Money Deposit (EMD).
+              I/We hereby declare that all information furnished and documents submitted are true, authentic, and correct to the best of my knowledge and belief. I understand that any deliberate misrepresentation shall lead to immediate disqualification of the EOI application and forfeiture of the Bid Security.
             </span>
           </div>
         </label>
@@ -182,23 +260,52 @@ import { otrPersonName } from '../proposal-details.util';
 export class Step4CompletePreviewComponent {
   protected readonly state = inject(SchemeFormState);
 
-  protected readonly documentColumns: TableColumn<EoiApplyDocument>[] = [
+  private readonly sectionKeys = computed(() =>
+    this.state.hasCustomFields()
+      ? ['profile', 'eoiForm', 'customFields', 'documents']
+      : ['profile', 'eoiForm', 'documents']
+  );
+  private readonly collapsed = signal<ReadonlySet<string>>(new Set());
+  protected readonly allCollapsed = computed(() => this.sectionKeys().every(k => this.collapsed().has(k)));
+
+  protected isCollapsed(key: string): boolean {
+    return this.collapsed().has(key);
+  }
+
+  protected toggleSection(key: string): void {
+    this.collapsed.update(curr => {
+      const next = new Set(curr);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  protected collapseAll(): void {
+    this.collapsed.set(new Set(this.sectionKeys()));
+  }
+
+  protected expandAll(): void {
+    this.collapsed.set(new Set());
+  }
+
+  protected readonly documentColumns = computed<TableColumn<EoiApplyDocument>[]>(() => [
     { key: '$index', label: '#', align: 'center', width: 'w-12' },
     { key: 'name', label: 'Supporting Document', type: 'custom', width: 'min-w-[240px]' },
     { key: 'file', label: 'File', type: 'custom', width: 'min-w-[200px]' },
     { key: 'comment', label: 'Comment', type: 'custom', width: 'min-w-[140px]' },
     { key: 'status', label: 'Status', type: 'custom', align: 'center', width: 'w-28 whitespace-nowrap' },
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'w-20 whitespace-nowrap' }
-  ];
+  ]);
 
-  protected readonly annexureColumns: TableColumn<EoiApplyDocument>[] = [
+  protected readonly annexureColumns = computed<TableColumn<EoiApplyDocument>[]>(() => [
     { key: '$index', label: '#', align: 'center', width: 'w-12' },
     { key: 'name', label: 'Annexure Name', type: 'custom', width: 'min-w-[240px]' },
     { key: 'file', label: 'File', type: 'custom', width: 'min-w-[200px]' },
     { key: 'comment', label: 'Comment', type: 'custom', width: 'min-w-[140px]' },
     { key: 'status', label: 'Status', type: 'custom', align: 'center', width: 'w-28 whitespace-nowrap' },
     { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'w-20 whitespace-nowrap' }
-  ];
+  ]);
 
   protected readonly totalCount = computed(() => this.state.application()?.documents.length ?? 0);
   protected readonly uploadedCount = computed(() => (this.state.application()?.documents ?? []).filter(d => !!d.file).length);
@@ -210,6 +317,10 @@ export class Step4CompletePreviewComponent {
 
   protected answer(field: EoiCustomField): string {
     return answerText(field, this.state.customFieldAnswers()[field.key]);
+  }
+
+  protected errorOf(doc: EoiApplyDocument): string {
+    return doc.requiredDocumentId === null ? '' : this.state.docErrors()[doc.requiredDocumentId] ?? '';
   }
 
   protected size(bytes: number): string {

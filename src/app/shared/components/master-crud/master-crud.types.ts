@@ -120,6 +120,11 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
   itemUnit: string;
   /** Table column definitions (status/action columns are handled automatically) */
   columns: TableColumn<T>[];
+  /**
+   * Adds the Created At / Updated At columns (hidden until the user ticks them in the filter bar's "Columns")
+   * and the date range filter. Defaults to true; false for records without those dates.
+   */
+  auditColumns?: boolean;
   /** Keys of columns whose values are string[] and should render as pill tags */
   tagsColumns?: string[];
   /** Optional custom cell templates keyed by column key */
@@ -208,6 +213,11 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
    * change fetches through this. The filter definitions are asked for only while the page has none.
    */
   serverList?: (query: ServerListQuery) => import('rxjs').Observable<ServerListPage<T>>;
+  /**
+   * With `serverList`: the backend filters by date (createdFrom / createdTo / updatedFrom / updatedTo, see
+   * AuditDateQuery), so the date range filter is shown and its values go with every page request.
+   */
+  serverDateFilter?: boolean;
   /** Rows per page with `serverList` (defaults to 10). */
   serverPageSize?: number;
   /** The first page (with its filters) when the screen already loaded it: shown without fetching it again. */

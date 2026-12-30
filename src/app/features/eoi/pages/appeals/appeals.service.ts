@@ -20,9 +20,8 @@ const QUIET = { skipErrorToast: false, skipCache: true } as const;
 /**
  * The department's side of EOI appeals, on the backend's own endpoints:
  * - Appeal Authority (EoiAppeals permission): GET /eoi/appeals, accept / reject;
- * - committee of an EOI: GET /eoi/responses/notices/{eoiId}/appeals; after the offline hearing the approver records
- *   the decision (re-decide).
- * Which buttons may be used comes with each appeal (canAuthorityDecide, canRedecide).
+ * - committee of an EOI: GET /eoi/responses/notices/{eoiId}/appeals, response window, re-decide.
+ * Which buttons may be used comes with each appeal (canAuthorityDecide, canSetWindow, canRedecide).
  */
 @Injectable({ providedIn: 'root' })
 export class AppealsService {
@@ -71,7 +70,17 @@ export class AppealsService {
     return this.http.call<unknown>(API_ENDPOINTS.EOI_APPEALS.REJECT, { id: appealId, body: { remark: remark.trim() } }).pipe(map(toAppeal));
   }
 
-  /** Committee approver: record the decision of an accepted appeal (heard offline). An empty grade is sent as none. */
+  /** Committee approver: set (or extend once) the applicant's response window. */
+  setWindow(eoiId: number, appealId: number, body: { start: string; end: string; documents: string[]; comment: string }): Observable<EoiAppeal | null> {
+    return this.http
+      .call<unknown>(API_ENDPOINTS.EOI_RESPONSES.APPEAL_WINDOW, {
+        id: `${eoiId}/${appealId}`,
+        body: { start: body.start, end: body.end, documents: body.documents, comment: body.comment.trim() || null }
+      })
+      .pipe(map(toAppeal));
+  }
+
+  /** Committee approver: re-decide the appealed application. */
   redecide(eoiId: number, appealId: number, body: { decision: 'Approved' | 'Rejected'; grade: string; remark: string }): Observable<EoiAppeal | null> {
     return this.http
       .call<unknown>(API_ENDPOINTS.EOI_RESPONSES.APPEAL_REDECIDE, {

@@ -5,6 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { API_ENDPOINTS } from '../config/api.config';
 import { HttpService } from '../http/http.service';
 import { toItems } from '../http/response-adapter';
+import { formatDate } from '../../shared/utils/date.util';
 
 function formatRelativeTime(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) return '';
@@ -18,7 +19,7 @@ function formatRelativeTime(value: unknown): string {
   if (diffHr < 24) return `${diffHr}h ago`;
   const diffDay = Math.floor(diffHr / 24);
   if (diffDay < 7) return `${diffDay}d ago`;
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatDate(date);
 }
 
 export function toPortalNotification(raw: unknown): PortalNotification {

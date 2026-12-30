@@ -10,7 +10,6 @@ import { InputDirective } from '../form-controls/input/input.directive';
 import { ModalComponent } from '../modal/modal.component';
 import { TableComponent } from '../table/table.component';
 import { TableColumn } from '../table/table.types';
-import { DropdownComponent, DropdownOption } from '../dropdown/dropdown.component';
 
 /** One line of the financial turnover grid; the last line is the computed 3-year average. */
 interface TurnoverRow {
@@ -25,7 +24,7 @@ interface TurnoverRow {
   selector: 'app-profile-preview-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, ModalComponent, TableComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, ModalComponent, TableComponent],
   template: `
     @if (isOpen) {
       <app-modal
@@ -194,14 +193,19 @@ interface TurnoverRow {
                   <p class="text-[11px] text-slate-600 mb-2">
                     Choose which registered Officer In-Charge will serve as the primary operational contact for this scheme proposal.
                   </p>
-                  <app-dropdown
+                  <select
+                    appInput
                     size="sm"
-                    [options]="oicDropdownOptions()"
-                    [value]="selectedOicId()"
-                    (valueChange)="selectedOicId.set($event)"
+                    [ngModel]="selectedOicId()"
+                    (ngModelChange)="selectedOicId.set($event)"
                     class="w-full sm:w-auto min-w-[280px]"
-                    placeholder="Select Designated OIC"
-                  />
+                  >
+                    @for (oic of step2(); track oic.id) {
+                      <option [value]="oic.id">
+                        {{ oic.name }} ({{ oic.designation || 'OIC' }}) - {{ oic.mobileNo }}
+                      </option>
+                    }
+                  </select>
                 </div>
 
                 <!-- OIC Cards list -->
@@ -247,6 +251,10 @@ interface TurnoverRow {
                   <span class="text-slate-800">{{ step4().branchName || '-' }}</span>
                 </div>
                 <div>
+                  <span class="text-slate-400 block text-[10.5px]">Account Type</span>
+                  <span class="text-slate-800">{{ step4().accountType || '-' }}</span>
+                </div>
+                <div>
                   <span class="text-slate-400 block text-[10.5px]">Account Holder Name</span>
                   <span class="font-medium text-slate-800">{{ step4().accountHolderName || '-' }}</span>
                 </div>
@@ -257,6 +265,10 @@ interface TurnoverRow {
                 <div>
                   <span class="text-slate-400 block text-[10.5px]">IFSC Code</span>
                   <span class="tabular-nums text-slate-800">{{ step4().ifscCode || '-' }}</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[10.5px]">Transfer Mode</span>
+                  <span class="text-slate-800">{{ step4().transferMode || '-' }}</span>
                 </div>
                 <div>
                   <span class="text-slate-400 block text-[10.5px]">Cancelled Cheque Doc</span>
@@ -281,6 +293,16 @@ interface TurnoverRow {
               </button>
 
               <div class="flex items-center gap-2.5 justify-end">
+                <button
+                  appButton
+                  variant="outline"
+                  type="button"
+                  (click)="onClose()"
+                  class="flex-1 sm:flex-none"
+                >
+                  Cancel
+                </button>
+
                 <button
                   appButton
                   type="button"
@@ -311,13 +333,6 @@ export class ProfilePreviewModalComponent implements OnInit {
   readonly step4 = computed(() => this.otrFormService.step4());
 
   selectedOicId = signal<string>('');
-
-  readonly oicDropdownOptions = computed<DropdownOption[]>(() =>
-    this.step2().map(oic => ({
-      value: oic.id,
-      label: `${oic.name} (${oic.designation || 'OIC'}) - ${oic.mobileNo}`
-    }))
-  );
 
   readonly avgTotalTurnover = computed(() => {
     const rows = this.step1().financialYears;

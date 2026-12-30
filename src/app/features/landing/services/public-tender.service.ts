@@ -3,9 +3,13 @@ import { catchError, map, of, timeout } from 'rxjs';
 
 /** The landing page gives up on the tenders after this and offers "Try Again" (the API's own limit is longer). */
 export const PUBLIC_LOAD_TIMEOUT_MS = 15_000;
+
+/** Shared smooth auto-scroll speed (px/sec) for Latest News ticker and Latest EOI list. */
+export const LANDING_SCROLL_SPEED_PX_PER_SEC = 35;
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { toPaginated } from '../../../core/http/response-adapter';
+import { formatDate } from '../../../shared/utils/date.util';
 import type { EoiOpenNotice } from '../../tenders/services/eoi-config.model';
 
 export type PublicTenderStatus = 'Open' | 'Upcoming' | 'Closed' | 'Cancelled';
@@ -97,13 +101,16 @@ export function mapNoticeToPublicTender(notice: EoiOpenNotice): PublicTenderItem
   const mine = n['myApplication'] && typeof n['myApplication'] === 'object' ? (n['myApplication'] as Record<string, unknown>) : null;
   const exempt = n['isFeeExempted'] === true;
 
+  const rawPublished = text(n['publishedDate']) || text(n['dateOfOpening']);
+  const rawClosing = text(n['closingDate']) || text(n['dateOfClosing']);
+
   return {
     id: ref,
     eoiId: typeof notice.id === 'number' ? notice.id : undefined,
     refNo: ref,
     eoiRefNo: ref,
-    date: text(n['publishedDate']) || text(n['dateOfOpening']),
-    closingDate: text(n['closingDate']) || text(n['dateOfClosing']) || undefined,
+    date: rawPublished ? formatDate(rawPublished) : '',
+    closingDate: rawClosing ? formatDate(rawClosing) : undefined,
     category: text(eoiCategory['name']) || text(eoiCategory['code']) || text(n['schemeCategory']) || 'EOI',
     schemeName,
     schemeCategory: text(n['schemeCategory']) || text(n['schemeCategoryName']) || undefined,
@@ -147,7 +154,7 @@ export class PublicTenderService {
         timeout({ first: PUBLIC_LOAD_TIMEOUT_MS }),
         map(res => toPaginated<EoiOpenNotice>(res).items.map(mapNoticeToPublicTender)),
         catchError(() => {
-          this.error.set('Unable to load tenders.');
+          this.error.set('Unable to load EOIs.');
           return of(null);
         })
       )

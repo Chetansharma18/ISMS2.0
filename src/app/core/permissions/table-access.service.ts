@@ -10,11 +10,12 @@ import {
   buildNavGroups,
   governingRoute,
   tableAllows,
+  tableDescriptionForUrl,
   tableNameFromModuleUrl,
   tablesByRoute,
   toPermittedTablesState
 } from './permitted-tables.util';
-import { TABLE_SCREENS, isScreenOptionTable } from './table-screens';
+import { TABLE_SCREENS } from './table-screens';
 import { FORBIDDEN_RELOAD_GAP_MS, isPermissionsCacheStale, permissionsVersionChanged } from './permissions-cache.util';
 import { isPublicPath, isSignedInPath } from './open-routes.util';
 import { TableMetadataService } from './table-metadata.service';
@@ -69,7 +70,7 @@ export class TableAccessService {
   readonly tables = computed(() => this.state()?.tables ?? []);
   readonly categories = computed(() => this.state()?.categories ?? []);
   /** Sidebar groups built from the API response. */
-  readonly navGroups = computed<PermittedNavGroup[]>(() => buildNavGroups(this.state(), TABLE_SCREENS, isScreenOptionTable));
+  readonly navGroups = computed<PermittedNavGroup[]>(() => buildNavGroups(this.state(), TABLE_SCREENS));
 
   private readonly routeTables = tablesByRoute(TABLE_SCREENS);
 
@@ -198,6 +199,11 @@ export class TableAccessService {
   table(tableName: string) {
     const wanted = tableName.toLowerCase();
     return this.tables().find(t => t.tableName.toLowerCase() === wanted);
+  }
+
+  /** Backend description of the permitted table governing `url`, or empty string when none. */
+  descriptionForUrl(url: string): string {
+    return tableDescriptionForUrl(this.state(), url, this.routeTables);
   }
 
   /** The first link of the permission-driven sidebar, or null when the user has none. */

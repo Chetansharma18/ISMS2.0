@@ -81,7 +81,9 @@ export const TABLE_BASE_PATHS: Readonly<Record<string, string>> = {
   MasterDocs: '/master/doc-masters',
   MasterRemarks: '/master/remarks',
   MasterGradings: '/master/gradings',
-  MasterAnnexures: '/master/annexures'
+  MasterAnnexures: '/master/annexures',
+  Blacklists: '/master/blacklists',
+  BlacklistRevoke: '/master/blacklists/revoke'
 };
 
 /** The configured base path of a table name (case-insensitive), or null. */

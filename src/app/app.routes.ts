@@ -83,6 +83,20 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'payments/claim-verification',
+    loadComponent: () =>
+      import('./features/scheme-payments/components/claim-verification.component').then(
+        (m) => m.ClaimVerificationComponent
+      )
+  },
+  {
+    path: 'payments/claim-verification/:claimId',
+    loadComponent: () =>
+      import('./features/scheme-payments/components/claim-verification-detail.component').then(
+        (m) => m.ClaimVerificationDetailComponent
+      )
+  },
+  {
     path: 'privacy-policy',
     canActivate: [
       () => {
@@ -173,9 +187,17 @@ export const routes: Routes = [
         (m) => m.DepartmentEoiViewComponent
       )
   },
-  // The empanelment orders of every round live in the Result Orders register (backend /api/eoi/result-orders).
-  { path: 'admin/empanelment-order', redirectTo: 'admin/result-orders', pathMatch: 'full' },
-  { path: 'admin/empanelment-orders', redirectTo: 'admin/result-orders', pathMatch: 'full' },
+  {
+    path: 'admin/empanelment-order',
+    loadComponent: () =>
+      import('./features/eoi/pages/empanelment-orders/empanelment-orders.component').then(
+        (m) => m.EmpanelmentOrdersPageComponent
+      )
+  },
+  {
+    path: 'admin/empanelment-orders',
+    redirectTo: 'admin/empanelment-order'
+  },
   {
     // Sanction orders on /api/sanction-orders (list, eligibility, open).
     path: 'admin/sanction-orders',
@@ -250,14 +272,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/eoi/pages/appeals/appeals-page.component').then(
         (m) => m.AppealsPageComponent
-      )
-  },
-  {
-    // Supplementary result orders (round 2, 3 ...) of one EOI: record the appeal decisions, draft, e-sign, publish.
-    path: 'admin/supplementary-orders/:eoiId',
-    loadComponent: () =>
-      import('./features/eoi/pages/supplementary-orders/supplementary-orders-page.component').then(
-        (m) => m.SupplementaryOrdersPageComponent
       )
   },
   {
@@ -414,6 +428,34 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/admin-master/grading-master.component').then(
         (m) => m.GradingMasterComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master/new',
+    loadComponent: () =>
+      import('./features/admin-master/payment-policy-editor.component').then(
+        (m) => m.PaymentPolicyEditorComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master/:policyVersionId/edit',
+    loadComponent: () =>
+      import('./features/admin-master/payment-policy-editor.component').then(
+        (m) => m.PaymentPolicyEditorComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master/:policyVersionId',
+    loadComponent: () =>
+      import('./features/admin-master/payment-policy-editor.component').then(
+        (m) => m.PaymentPolicyEditorComponent
+      )
+  },
+  {
+    path: 'admin/master/payment-master',
+    loadComponent: () =>
+      import('./features/admin-master/payment-master.component').then(
+        (m) => m.PaymentMasterComponent
       )
   },
   {
@@ -684,6 +726,20 @@ export const routes: Routes = [
           )
       },
       {
+        path: ':batchId/claims/new',
+        loadComponent: () =>
+          import('./features/scheme-payments/components/tp-claim-workflow.component').then(
+            (m) => m.TpClaimWorkflowComponent
+          )
+      },
+      {
+        path: ':batchId/claims/:claimId',
+        loadComponent: () =>
+          import('./features/scheme-payments/components/tp-claim-workflow.component').then(
+            (m) => m.TpClaimWorkflowComponent
+          )
+      },
+      {
         path: 'map-aspirant',
         loadComponent: () =>
           import('./features/sdc/components/aspirant-mapping.component').then(
@@ -775,6 +831,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/admin-master/holiday-master.component').then(
         (m) => m.HolidayMasterComponent
+      )
+  },
+  {
+    path: 'admin/blacklists',
+    loadComponent: () =>
+      import('./features/blacklist/blacklist-page.component').then(
+        (m) => m.BlacklistPageComponent
       )
   },
   {

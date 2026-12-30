@@ -689,7 +689,7 @@ export function referenceNumber(records: OtrRecords): string | null {
 
 // ---------------------------------------------------------------- documents
 
-function documentBase(fieldKey: string): string {
+export function documentBase(fieldKey: string): string {
   return fieldKey.endsWith('Doc') ? fieldKey.slice(0, -3) : fieldKey;
 }
 
@@ -776,7 +776,7 @@ export function formatFileSize(bytes: number): string {
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '';
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  return match ? `${match[3]}-${match[2]}-${match[1]}` : value;
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
 }
 
 export function toFileDoc(doc: OtrDocument | undefined): FileDoc | null {

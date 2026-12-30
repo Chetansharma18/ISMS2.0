@@ -1,4 +1,3 @@
-import type { EoiAppeal } from '../../pages/appeals/appeals.util';
 import type { BadgeVariant } from '../../../../shared/components/table/table.types';
 import { formatDateTime } from '../../../../shared/utils/date.util';
 
@@ -126,12 +125,6 @@ export interface OrdersOverviewDto {
   rejected: number;
   undecided: number;
   orders: OrderDto[];
-  /** After the results are published: the round the next supplementary order is for. */
-  nextSupplementaryRound?: number | null;
-  /** After the results are published: the next supplementary order can be drafted after this time. */
-  draftableFrom?: string | null;
-  /** Round 2+: the appeals the round decides (accepted, decided, or carried by its orders). */
-  appeals?: EoiAppeal[] | null;
 }
 
 /** GET /results: can the orders be e-signed and released, and what is missing. */

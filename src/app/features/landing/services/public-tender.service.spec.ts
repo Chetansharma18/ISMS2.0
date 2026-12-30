@@ -22,8 +22,8 @@ const NOTICE = {
 describe('public tenders', () => {
   it('reads the fields the notices API sends', () => {
     const item = mapNoticeToPublicTender(NOTICE);
-    expect(item.closingDate).toBe('2025-03-31');
-    expect(item.date).toBe('2025-01-15');
+    expect(item.closingDate).toBe('31/03/2025');
+    expect(item.date).toBe('15/01/2025');
     expect(item.category).toBe('samarth');
     expect(item.emdAmount).toBe(75000);
     expect(item.processingFee).toBe(15000);

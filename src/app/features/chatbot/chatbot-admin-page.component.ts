@@ -260,7 +260,7 @@ const EMPTY_FORM: FaqForm = {
           <label class="block mb-1 font-semibold text-slate-700" for="cf-url">Link (a screen like /grievance, or https://...)</label>
           <input appInput id="cf-url" class="w-full" maxlength="300" [(ngModel)]="form.linkUrl" />
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label class="block mb-1 font-semibold text-slate-700" for="cf-len">Link label (English)</label>
             <input appInput id="cf-len" class="w-full" maxlength="100" [(ngModel)]="form.linkLabelEn" />

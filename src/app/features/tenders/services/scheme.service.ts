@@ -1,9 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { EMPTY, Observable, catchError, concatMap, defaultIfEmpty, from, last, map, of, switchMap, tap } from 'rxjs';
-import { API_ENDPOINTS, EndpointDef } from '../../../core/config/api.config';
+import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { toPaginated } from '../../../core/http/response-adapter';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
+import { toModuleFilters } from '../../modules/table-module.util';
+import type { MasterFilterConfig } from '../../../shared/components/master-crud/master-crud.types';
 import type { CommitteeAdmin, EoiAttachment, EoiFormData, SchemeTenderItem } from '../tenders.models';
 import {
   EoiCommittee,
@@ -25,7 +27,6 @@ import {
 
 /** Backend table that guards /api/eoi/configurations. */
 const CONFIG_TABLE = 'EoiNotices';
-const PAGE_SIZE = 100;
 const QUIET = { skipErrorToast: true };
 
 /**
@@ -54,25 +55,63 @@ export class SchemeService {
     return this.tableAccess.can(CONFIG_TABLE, 'GET');
   }
 
-  loadSchemes(): Observable<SchemeTenderItem[]> {
+  /** The list, paged on the backend: the total and the page held in `schemes`. */
+  readonly total = signal(0);
+  readonly page = signal(1);
+  /** The backend's filters (availableFilters), read with the first page; null until then. */
+  readonly listFilters = signal<MasterFilterConfig[] | null>(null);
+  private listSeq = 0;
+
+  /**
+   * One page of the EOI list: administrators `GET /eoi/configurations`, applicants `GET /eoi/notices`. The backend
+   * searches, filters, sorts and pages; the status, NEW flag and row actions come with each row. `params` from
+   * `eoiListParams`. A slower earlier answer is dropped.
+   */
+  loadPage(params: Record<string, string | number | boolean>): Observable<SchemeTenderItem[]> {
+    const seq = ++this.listSeq;
+    const admin = this.isAdmin();
     this.loading.set(true);
     this.error.set(null);
-    const source$ = this.isAdmin()
-      ? this.allPages<EoiListItem>(API_ENDPOINTS.EOI_CONFIG.LIST).pipe(map(rows => rows.map(listItemToScheme)))
-      : this.allPages<EoiOpenNotice>(API_ENDPOINTS.EOI_APPLY.NOTICES).pipe(map(rows => rows.map(noticeToScheme)));
-    return source$.pipe(
-      map(list => list.map((s, i) => ({ ...s, sNo: i + 1 }))),
-      tap({
-        next: list => {
-          this.schemes.set(list);
-          this.loading.set(false);
-        },
-        error: (err: unknown) => {
+    const endpoint = admin ? API_ENDPOINTS.EOI_CONFIG.LIST : API_ENDPOINTS.EOI_APPLY.NOTICES;
+    return this.http.call<unknown>(endpoint, { params, flags: { skipCache: true } }).pipe(
+      map(res => {
+        if (seq !== this.listSeq) return this.schemes();
+        const list = admin
+          ? toPaginated<EoiListItem>(res).items.map(listItemToScheme)
+          : toPaginated<EoiOpenNotice>(res).items.map(noticeToScheme);
+        const result = toPaginated<unknown>(res);
+        if (params['filter'] === true) this.listFilters.set(toModuleFilters(res) ?? []);
+        this.schemes.set(list);
+        this.total.set(result.total);
+        this.page.set(result.page);
+        this.loading.set(false);
+        return list;
+      }),
+      catchError((err: unknown) => {
+        if (seq === this.listSeq) {
           this.error.set((err as { message?: string })?.message || 'Failed to load schemes');
           this.loading.set(false);
         }
+        return of(this.schemes());
       })
     );
+  }
+
+  /** The EOI with this reference number (a deep link to a row that is not on the page shown). */
+  findByRefNo(refNo: string): Observable<SchemeTenderItem | null> {
+    const admin = this.isAdmin();
+    const endpoint = admin ? API_ENDPOINTS.EOI_CONFIG.LIST : API_ENDPOINTS.EOI_APPLY.NOTICES;
+    return this.http
+      .call<unknown>(endpoint, { params: { search: refNo, page: 1, pageSize: 20 }, flags: QUIET })
+      .pipe(
+        map(res => {
+          const rows = admin
+            ? toPaginated<EoiListItem>(res).items.map(listItemToScheme)
+            : toPaginated<EoiOpenNotice>(res).items.map(noticeToScheme);
+          return rows.find(s => s.refNo === refNo) ?? null;
+        }),
+        catchError(() => of(null))
+      );
   }
 
   loadOptions(): Observable<EoiFormOptions> {
@@ -190,17 +229,6 @@ export class SchemeService {
   }
 
   // ---------------------------------------------------------------- internals
-
-  /** Every page of a paged list (the backend returns at most 100 rows a page). */
-  private allPages<T>(endpoint: EndpointDef, page = 1, acc: T[] = []): Observable<T[]> {
-    return this.http.call<unknown>(endpoint, { params: { page, pageSize: PAGE_SIZE } }).pipe(
-      switchMap(res => {
-        const result = toPaginated<T>(res);
-        const rows = [...acc, ...result.items];
-        return result.items.length === PAGE_SIZE && rows.length < result.total ? this.allPages(endpoint, page + 1, rows) : of(rows);
-      })
-    );
-  }
 
   private syncAttachments(saved: EoiDetail, form: EoiFormData, existing: EoiDetail | null): Observable<EoiDetail> {
     const { removed, added } = attachmentChanges(form, existing);

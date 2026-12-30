@@ -55,7 +55,7 @@ import { RESULT_ORDER_STATUS, ResultOrderRow, resultOrderStatus } from './result
     <ng-template #signedTpl let-row>
       @if (row.signedAt) {
         <span class="block">{{ row.signedBy || '-' }}</span>
-        <span class="block text-[11px] text-slate-500 whitespace-nowrap">{{ row.signedAt + 'Z' | date: 'dd/MM/yyyy, hh:mm a' }}</span>
+        <span class="block text-[11px] text-slate-500 whitespace-nowrap">{{ row.signedAt | date: 'dd/MM/yyyy, hh:mm a' : '+0530' }}</span>
       } @else {
         <span class="block text-slate-500">Not signed</span>
         @if (row.signerName) { <span class="block text-[11px] text-slate-500">Signer: {{ row.signerName }}</span> }

@@ -10,9 +10,11 @@ describe('applicant-submissions.util', () => {
   it('maps a backend row, treating the submission time as UTC', () => {
     expect(toSubmissionRow(row('UnderReview'))).toEqual({
       id: 2, applicationNo: 'APP-2026-000002', anonymousLabel: 'Applicant 01', applicantName: 'Applicant 01',
-      submissionDate: '21 Nov 2026, 09:15 AM', status: 'UnderReview', statusLabel: 'Pending', statusTone: 'pending',
+      submissionDate: '21/11/2026, 09:15 AM', status: 'UnderReview', statusLabel: 'Pending', statusTone: 'pending',
       grade: '', reviewed: false
     });
+    // The backend now sends India time with its offset: the same instant shows the same.
+    expect(toSubmissionRow(row('UnderReview', '2026-11-21T09:15:00+05:30')).submissionDate).toBe('21/11/2026, 09:15 AM');
   });
 
   it('shows the organisation name when the backend has it', () => {

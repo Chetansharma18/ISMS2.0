@@ -17,8 +17,7 @@ import {
   StatusBadgeComponent,
   SubPageComponent,
   TableColumn,
-  TableComponent
-} from '../../shared';
+  TableComponent, DateInputComponent } from '../../shared';
 import { FinanceSettlementPanelComponent } from '../scheme-payments/components/finance-settlement-panel.component';
 import { SchemePaymentFoundationService } from '../scheme-payments/services/scheme-payment-foundation.service';
 import { PaymentHistoryService } from './services/payment-history.service';
@@ -51,7 +50,7 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
   selector: 'app-payment-history',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [DateInputComponent, 
     CommonModule,
     FormsModule,
     ListPageComponent,
@@ -442,11 +441,11 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
               <label class="block font-semibold text-slate-700 mb-1">From Date *</label>
-              <input appInput size="sm" type="date" [(ngModel)]="reportFromDate" class="w-full text-xs" />
+              <app-date-input size="sm" [(ngModel)]="reportFromDate" class="w-full text-xs" />
             </div>
             <div>
               <label class="block font-semibold text-slate-700 mb-1">To Date *</label>
-              <input appInput size="sm" type="date" [(ngModel)]="reportToDate" class="w-full text-xs" />
+              <app-date-input size="sm" [(ngModel)]="reportToDate" class="w-full text-xs" />
             </div>
             <div class="flex items-center gap-2">
               <button

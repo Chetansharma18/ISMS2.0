@@ -1776,6 +1776,21 @@ app-loader.loader-inverse {
   background: #FFFFFF;
 }
 
+/* Full-screen loader over the current page (backdrop="soft"): the page stays visible, dimmed and slightly blurred,
+   while the work finishes (e.g. saving an EOI). The message sits on its own card so it reads over any page. */
+.app-loading-overlay--soft {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.app-loading-overlay--soft .app-loading-content {
+  padding: 1.25rem 1.75rem;
+  border-radius: 0.75rem;
+  background: #FFFFFF;
+  box-shadow: 0 10px 30px -10px rgba(37, 33, 42, 0.35);
+}
+
 .app-loader {
   display: grid;
   place-items: center;
@@ -2190,6 +2205,22 @@ th.app-pin {
 
 .app-pin-edge-right.app-pin-shadow {
   box-shadow: inset 1px 0 0 #EADCE2, -6px 0 8px -6px rgba(37, 33, 42, 0.28);
+}
+
+/* app-table: a muted row (an inactive record), set by a screen's rowClass returning 'app-row-muted'. The cells keep a
+   solid background, because the pinned columns take the row's background and must hide the columns scrolling under
+   them; only the content is faded. Never dim a row with opacity or a see-through background. */
+tr.app-row-muted,
+tr.app-row-muted:hover {
+  background-color: #F3F4F6;
+}
+
+tr.app-row-muted > td {
+  color: #94A3B8;
+}
+
+tr.app-row-muted > td > * {
+  opacity: 0.55;
 }
 
 /* app-table: a column of short values stays on one line, including a value with a badge laid out in a wrapping flex

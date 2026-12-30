@@ -18,6 +18,8 @@ export * from './empty-state/empty-state.component';
 export * from './table/table.component';
 export * from './table/table.types';
 export * from './form-controls/input/input.directive';
+export * from './form-controls/date-input/date-input.component';
+export * from './form-controls/date-input/date-input.util';
 export * from './form-controls/form-input/form-input.component';
 export * from './form-controls/form-select/form-select.component';
 export * from './form-controls/form-textarea/form-textarea.component';

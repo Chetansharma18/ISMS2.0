@@ -1209,7 +1209,8 @@ export class PermissionMasterComponent implements OnInit {
   /** Rows are tracked by `roleId/tableName`: every feature a role has no row for has id 0. */
   protected readonly trackRow = (row: PermissionRow): string => row.key;
   protected readonly rowClass = (row: PermissionRow): string =>
-    row.granted === false ? '!bg-slate-50/70' : row.status ? 'bg-white' : 'opacity-60 !bg-slate-100/70';
+    // Solid backgrounds: the pinned columns take the row's background and must hide what scrolls under them.
+    row.granted === false ? '!bg-slate-50' : row.status ? 'bg-white' : 'app-row-muted';
 
   // Embedded on a role: read again once the `roleId` input is known (the constructor's read is then ignored).
   ngOnInit(): void {

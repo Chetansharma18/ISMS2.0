@@ -36,6 +36,7 @@ import {
   ActionModalComponent,
   ButtonComponent,
   IconComponent,
+  LoaderComponent,
   PageHeaderComponent,
   TableColumn,
   MasterFilterBarComponent,
@@ -95,7 +96,8 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
     SchemeRowActionsComponent,
     SchemesHeaderComponent,
     MasterFilterBarComponent,
-    SkeletonComponent
+    SkeletonComponent,
+    LoaderComponent
   ],
   template: `
     <div class="w-full min-h-full text-slate-800 font-sans" style="background-color: #ffffff;">
@@ -260,10 +262,13 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
                     size="md"
                     type="button"
                     [disabled]="isSubmitting()"
+                    [loading]="isSubmitting()"
                     (click)="submitNewEoi()"
                   >
-                    <span>{{ editingSchemeRefNo() ? 'Update EOI' : 'Submit EOI' }}</span>
-                    <app-icon name="chevron-right" />
+                    <span>{{ isSubmitting() ? (editingSchemeRefNo() ? 'Updating...' : 'Submitting...') : (editingSchemeRefNo() ? 'Update EOI' : 'Submit EOI') }}</span>
+                    @if (!isSubmitting()) {
+                      <app-icon name="chevron-right" />
+                    }
                   </button>
                 </div>
               }
@@ -465,6 +470,11 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
         (submitted)="submitCorrigendumAndSave($event)"
         (close)="closeCorrigendumModal()"
       ></app-corrigendum-modal>
+
+      <!-- Saving the EOI (and uploading its documents): covers the screen so nothing is clicked twice -->
+      @if (isSubmitting()) {
+        <app-loader scope="fullscreen" backdrop="soft" variant="infinity-flow" [showMessage]="true" [message]="submittingMessage()" />
+      }
 
       <!-- MODAL: CONFIRM SUBMIT EOI -->
       <app-action-modal
@@ -962,11 +972,12 @@ export class TendersPageComponent {
   getRowClass = (item: SchemeTender): string => {
     const isInactive = item.isActive === false;
     if (isInactive) {
-      return 'opacity-50 !bg-slate-100/70 transition-colors';
+      // Kit style: faded content on a solid background, so the pinned Action column hides what scrolls under it.
+      return 'app-row-muted';
     }
     return this.draftFor(item.refNo)
-      ? '!bg-amber-50 hover:!bg-amber-100/70 transition-colors'
-      : 'bg-white hover:bg-slate-50/80 transition-colors';
+      ? '!bg-amber-50 hover:!bg-amber-100 transition-colors'
+      : 'bg-white hover:bg-slate-50 transition-colors';
   };
 
   /** Pending (unfinished) application the signed-in applicant has for the given scheme, if any. */
@@ -1525,8 +1536,14 @@ export class TendersPageComponent {
     this.showConfirmSubmitEoiModal.set(false);
   }
 
+  /** The full-screen loader's message while the EOI is saved. */
+  readonly submittingMessage = signal('Saving EOI...');
+
   private saveToBackend(saveAsDraft: boolean, corrigendum: CorrigendumSubmission | null): void {
     if (this.isSubmitting()) return;
+    this.submittingMessage.set(
+      saveAsDraft ? 'Saving EOI as draft...' : this.editingDetail ? 'Updating EOI...' : 'Publishing EOI and uploading its documents...'
+    );
     this.isSubmitting.set(true);
     this.fileError.set('');
     const editing = this.editingDetail;

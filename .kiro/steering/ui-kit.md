@@ -32,6 +32,7 @@ It creates the component from the kit, registers the lazy route in `app.routes.t
 | Button, link that looks like a button | `<button appButton variant="primary\|outline\|secondary\|danger\|ghost" size="sm\|md\|lg" iconOnly>` |
 | Icon | `<app-icon name="eye" size="sm" />` (filled: `solid`). Icons are Lucide: find one with `npm run icons:find -- <word>`, add `"my-name": "lucide-name"` to `tools/icons.map.json`, run `npm run icons:build`. Never paste SVG or path data |
 | Text field, select, text area | `<input appInput>`, `<select appInput>`, `<textarea appInput>` (`size="sm"`, `[invalid]`) |
+| Date | `<app-date-input [(ngModel)]="day" [min] [max]>`: always dd/mm/yyyy, value `yyyy-mm-dd`. Never `<input type="date">` (it shows the browser's format, e.g. mm/dd/yyyy) |
 | Dropdown with search / multi select | `<app-dropdown [options] [(value)]>` or `<app-dropdown multiple [(values)]>` |
 | On / off | `<app-switch>` |
 | Filter row (All / Approved / Pending ...) | `<app-filter-tabs [options] [(value)]>` |

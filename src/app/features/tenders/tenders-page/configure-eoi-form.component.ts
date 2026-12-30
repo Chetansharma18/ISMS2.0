@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { EoiAttachment, EoiDocumentUpload, EoiFormData, EoiRequiredInfoItem } from '../tenders.models';
 import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem, DynamicFormField } from '../../../core/models/admin-masters.model';
 import { DocumentViewerService } from '../../../core/services/document-viewer.service';
-import { ButtonComponent, DetailFieldComponent, DropdownComponent, IconComponent, InputDirective, StatusBadgeComponent, formatInr } from '../../../shared';
+import { ButtonComponent, DetailFieldComponent, DropdownComponent, IconComponent, InputDirective, StatusBadgeComponent, formatInr, DateInputComponent } from '../../../shared';
 import { formatDate } from '../../../shared/utils/date.util';
 import { CustomFormFieldsComponent } from './custom-form-fields.component';
 import { isDocumentMandatory, schemeCategoriesOf, setDocumentMandatory } from '../services/eoi-config.util';
@@ -35,7 +35,7 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
 @Component({
   selector: 'app-configure-eoi-form',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, DetailFieldComponent, DropdownComponent, IconComponent, InputDirective, StatusBadgeComponent, CustomFormFieldsComponent],
+  imports: [DateInputComponent, FormsModule, RouterLink, ButtonComponent, DetailFieldComponent, DropdownComponent, IconComponent, InputDirective, StatusBadgeComponent, CustomFormFieldsComponent],
   host: { class: 'block' },
   template: `
     <div class="w-full space-y-6 font-sans text-[13px]">
@@ -135,14 +135,12 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
           <label class="block text-slate-700 font-medium mb-1.5" for="eoiPublishedDateInput">
             Date of Opening (dd/mm/yyyy) <span class="text-[#DC2626] font-bold">*</span>
           </label>
-          <input
-            id="eoiPublishedDateInput"
-            appInput
-            type="date"
+          <app-date-input
+            inputId="eoiPublishedDateInput"
             [min]="todayKolkata"
             max="2099-12-31"
             [(ngModel)]="data().publishedDate"
-            (blur)="onBlur('publishedDate')"
+            (focusout)="onBlur('publishedDate')"
             (ngModelChange)="onPublishedDateChange($event)"
             [invalid]="hasError('publishedDate')"
             class="w-full"
@@ -157,14 +155,12 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
           <label class="block text-slate-700 font-medium mb-1.5" for="eoiSubmissionDateInput">
             Date of Closing (dd/mm/yyyy) <span class="text-[#DC2626] font-bold">*</span>
           </label>
-          <input
-            id="eoiSubmissionDateInput"
-            appInput
-            type="date"
+          <app-date-input
+            inputId="eoiSubmissionDateInput"
             [min]="minSubmissionDate()"
             [max]="maxSubmissionDate()"
             [(ngModel)]="data().submissionDate"
-            (blur)="onBlur('submissionDate')"
+            (focusout)="onBlur('submissionDate')"
             (ngModelChange)="onFieldChange('submissionDate')"
             [invalid]="hasError('submissionDate')"
             class="w-full"

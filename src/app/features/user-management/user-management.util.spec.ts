@@ -86,8 +86,9 @@ describe('user-management.util', () => {
   });
 
   it('userRowClass styles blacklisted, inactive and active rows', () => {
-    expect(userRowClass({ schemeStatus: 'Blacklisted' })).toBe('bg-rose-50/60 transition-colors');
-    expect(userRowClass({ schemeStatus: 'Inactive' })).toBe('opacity-50 bg-slate-50 transition-colors');
+    // Solid backgrounds: the pinned columns must hide the columns scrolling under them.
+    expect(userRowClass({ schemeStatus: 'Blacklisted' })).toBe('!bg-rose-50 transition-colors');
+    expect(userRowClass({ schemeStatus: 'Inactive' })).toBe('app-row-muted');
     expect(userRowClass({ schemeStatus: 'Active' })).toBe('bg-white transition-colors');
   });
 

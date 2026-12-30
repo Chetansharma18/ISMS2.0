@@ -174,7 +174,7 @@ describe('TwoStepVerificationComponent', () => {
 
   it('computes rowClass based on item status', () => {
     const { comp } = createComponentFixture();
-    expect(comp.getRowClass({ status: 'Inactive' })).toContain('opacity-50');
+    expect(comp.getRowClass({ status: 'Inactive' })).toBe('app-row-muted');
     expect(comp.getRowClass({ status: 'Active' })).toContain('bg-white');
   });
 });

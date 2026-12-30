@@ -32,6 +32,7 @@ import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
 import { DropdownComponent, DropdownOption } from '../dropdown/dropdown.component';
 import { InputDirective } from '../form-controls/input/input.directive';
+import { DateInputComponent } from '../form-controls/date-input/date-input.component';
 import { SwitchComponent } from '../switch/switch.component';
 import { PageShellComponent } from '../../templates/page-shell/page-shell.component';
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
@@ -81,6 +82,7 @@ const ADD_FORM = '\u0000add';
     IconComponent,
     DropdownComponent,
     InputDirective,
+    DateInputComponent,
     PageShellComponent,
     SwitchComponent,
     MasterFilterBarComponent,
@@ -639,16 +641,14 @@ const ADD_FORM = '\u0000add';
                   </div>
                 }
                 @case ('date') {
-                  <input
-                    appInput
-                    type="date"
+                  <app-date-input
                     [disabled]="isLocked(field)"
-                    [attr.min]="field.minDate || null"
-                    [attr.max]="field.maxDate || null"
+                    [min]="field.minDate || null"
+                    [max]="field.maxDate || null"
                     [(ngModel)]="formData[field.key]"
                     [invalid]="fieldInvalid(field)"
-                    [class.is-edited]="isFieldEdited(field)"
-                    class="w-full tabular-nums"
+                    [ariaLabel]="field.label"
+                    [edited]="isFieldEdited(field)"
                   />
                 }
                 @case ('url') {
@@ -2142,6 +2142,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   getRowClass = (item: { status?: string }): string => {
     const isInactive = item.status === 'Inactive';
-    return isInactive ? '!bg-slate-50/80 transition-colors' : 'bg-white transition-colors';
+    // A solid tint: the pinned columns take the row's background and must hide the columns scrolling under them.
+    return isInactive ? '!bg-slate-50 transition-colors' : 'bg-white transition-colors';
   };
 }

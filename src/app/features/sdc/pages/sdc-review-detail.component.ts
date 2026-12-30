@@ -16,8 +16,7 @@ import {
   SectionCardComponent,
   SkeletonComponent,
   StatusBadgeComponent,
-  SwitchComponent
-} from '../../../shared';
+  SwitchComponent, DateInputComponent } from '../../../shared';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { ApiError } from '../../../core/http/api-error';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -54,7 +53,7 @@ const DECISION_TEXT: Record<Decision, { title: string; description: string; butt
   selector: 'app-sdc-review-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [DateInputComponent, 
     DatePipe,
     FormsModule,
     ActionModalComponent,
@@ -229,7 +228,7 @@ const DECISION_TEXT: Record<Decision, { title: string; description: string; butt
         </div>
         <div>
           <label class="block mb-1 font-semibold text-slate-700" for="sdc-due">Due Date*</label>
-          <input appInput id="sdc-due" type="date" class="w-full" [min]="today" [(ngModel)]="dueDate" />
+          <app-date-input inputId="sdc-due" class="w-full" [min]="today" [(ngModel)]="dueDate" />
         </div>
         <div>
           <label class="block mb-1 font-semibold text-slate-700" for="sdc-instructions">Instructions</label>

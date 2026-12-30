@@ -14,8 +14,7 @@ import {
   SectionCardComponent,
   StatusBadgeComponent,
   TableColumn,
-  TableComponent
-} from '../../shared';
+  TableComponent, DateInputComponent } from '../../shared';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { ApiError } from '../../core/http/api-error';
 import { NotificationService } from '../../core/services/notification.service';
@@ -32,7 +31,7 @@ import { CHANNELS, CHANNEL_LABEL, MessageCategory, MessageChannel, MessageLogIte
   selector: 'app-message-log-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [DateInputComponent, 
     DatePipe,
     FormsModule,
     ButtonComponent,
@@ -71,11 +70,11 @@ import { CHANNELS, CHANNEL_LABEL, MessageCategory, MessageChannel, MessageLogIte
           </div>
           <div class="col-span-6 lg:col-span-1">
             <label class="block mb-1 text-xs font-semibold text-slate-700" for="ml-from">From</label>
-            <input appInput id="ml-from" size="sm" type="date" class="w-full" [(ngModel)]="from" />
+            <app-date-input inputId="ml-from" size="sm" class="w-full" [(ngModel)]="from" />
           </div>
           <div class="col-span-6 lg:col-span-1">
             <label class="block mb-1 text-xs font-semibold text-slate-700" for="ml-to">To</label>
-            <input appInput id="ml-to" size="sm" type="date" class="w-full" [(ngModel)]="to" />
+            <app-date-input inputId="ml-to" size="sm" class="w-full" [(ngModel)]="to" />
           </div>
           <div class="col-span-12 lg:col-span-1">
             <button appButton size="sm" type="button" class="w-full" (click)="load(1)">Apply</button>

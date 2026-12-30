@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
 import { InputDirective } from '../form-controls/input/input.directive';
+import { DateInputComponent } from '../form-controls/date-input/date-input.component';
 import { DropdownComponent, DropdownOption } from '../dropdown/dropdown.component';
 import { FilterTab, FilterTabsComponent } from '../filter-tabs/filter-tabs.component';
 import { MasterFilterConfig } from '../master-crud/master-crud.types';
@@ -26,7 +27,7 @@ export interface StatusFilterOption {
   selector: 'app-master-filter-bar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, DropdownComponent, FilterTabsComponent],
+  imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, DateInputComponent, DropdownComponent, FilterTabsComponent],
   template: `
     <div
       class="mb-4 bg-white px-4 py-3.5 rounded-[10px] border border-[#EADCE2] shadow-2xs text-xs font-sans relative z-20 space-y-3"
@@ -117,15 +118,11 @@ export interface StatusFilterOption {
             @if (filter.type === 'date') {
               <div class="flex flex-col gap-1 w-full sm:flex-[1_1_155px] sm:max-w-[200px]">
                 <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">{{ filter.label }}</label>
-                <input
-                  appInput
+                <app-date-input
                   [size]="inputSize()"
-                  type="date"
-                  [attr.aria-label]="filter.label"
-                  [title]="filter.placeholder || filter.label"
+                  [ariaLabel]="filter.label"
                   [ngModel]="resolvedFilterValues()[filter.key] || ''"
                   (ngModelChange)="setFilterValue(filter.key, $event)"
-                  class="w-full text-[12.5px]"
                 />
               </div>
             } @else if (filter.type === 'text') {

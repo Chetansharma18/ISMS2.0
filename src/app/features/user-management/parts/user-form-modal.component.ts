@@ -1,6 +1,6 @@
 import { Component, input, output, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent, DropdownComponent, InputDirective, SubPageComponent } from '../../../shared';
+import { ButtonComponent, DropdownComponent, InputDirective, SubPageComponent, DateInputComponent } from '../../../shared';
 import { UserFormData } from '../user-management.util';
 import { DistrictBlockMasterItem } from '../../../core/models/admin-masters.model';
 
@@ -11,7 +11,7 @@ import { DistrictBlockMasterItem } from '../../../core/models/admin-masters.mode
 @Component({
   selector: 'app-user-form-modal',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, DropdownComponent, InputDirective, SubPageComponent],
+  imports: [DateInputComponent, FormsModule, ButtonComponent, DropdownComponent, InputDirective, SubPageComponent],
   template: `
     @if (isOpen()) {
       @let f = formData();
@@ -127,10 +127,8 @@ import { DistrictBlockMasterItem } from '../../../core/models/admin-masters.mode
           <!-- ROW 4 (Col 1: Date Of Birth, Col 2: Aadhaar Id) -->
           <div>
             <label class="block text-slate-700 font-medium mb-1">Date Of Birth</label>
-            <input
-              appInput
+            <app-date-input
               size="sm"
-              type="date"
               [max]="maxDateOfBirth"
               [(ngModel)]="f.dateOfBirth"
               class="w-full"

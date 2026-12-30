@@ -10,13 +10,11 @@ import {
   DropdownComponent,
   FilterEngineService,
   IconComponent,
-  InputDirective,
   ListPageComponent,
   MasterFilterConfig,
   ModalComponent,
   SubPageComponent,
-  TableColumn
-} from '../../shared';
+  TableColumn, DateInputComponent } from '../../shared';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
 import { setQueryParam, watchQueryParam } from '../../shared/utils/query-param-sync.util';
 import { API_ENDPOINTS } from '../../core/config/api.config';
@@ -36,6 +34,7 @@ import {
   toUserRoleListRow,
   toUserRoleListRows
 } from './user-roles.util';
+import { FormsModule } from '@angular/forms';
 
 interface UserRow extends PortalUser {
   sNo: number;
@@ -61,14 +60,13 @@ const MAX_ROLE_PAGES = 50;
   selector: 'app-users-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FormsModule, DateInputComponent, 
     NgTemplateOutlet,
     ActionModalComponent,
     ButtonComponent,
     DetailFieldComponent,
     DropdownComponent,
     IconComponent,
-    InputDirective,
     ListPageComponent,
     ModalComponent,
     SubPageComponent
@@ -267,13 +265,12 @@ const MAX_ROLE_PAGES = 50;
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label class="block mb-1 font-medium text-slate-700" for="assign-from">From<span class="text-rose-600 font-bold ml-0.5">*</span></label>
-              <input
-                appInput
-                id="assign-from"
-                type="date"
+              <app-date-input
+                inputId="assign-from"
+                ariaLabel="From"
                 [min]="todayDate()"
-                [value]="assignFrom()"
-                (input)="assignFrom.set($any($event.target).value)"
+                [ngModel]="assignFrom()"
+                (ngModelChange)="assignFrom.set($event)"
                 [invalid]="assignSubmitted() && !!assignFromError()"
               />
               @if (assignSubmitted() && assignFromError(); as err) {
@@ -282,13 +279,12 @@ const MAX_ROLE_PAGES = 50;
             </div>
             <div>
               <label class="block mb-1 font-medium text-slate-700" for="assign-to">To<span class="text-rose-600 font-bold ml-0.5">*</span></label>
-              <input
-                appInput
-                id="assign-to"
-                type="date"
+              <app-date-input
+                inputId="assign-to"
+                ariaLabel="To"
                 [min]="assignFrom() || todayDate()"
-                [value]="assignTo()"
-                (input)="assignTo.set($any($event.target).value)"
+                [ngModel]="assignTo()"
+                (ngModelChange)="assignTo.set($event)"
                 [invalid]="assignSubmitted() && !!assignToError()"
               />
               @if (assignSubmitted() && assignToError(); as err) {

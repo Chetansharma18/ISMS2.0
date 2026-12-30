@@ -498,7 +498,7 @@ export class TwoStepVerificationComponent implements OnInit {
 
   getRowClass = (item: { status?: string }): string => {
     const isInactive = item.status === 'Inactive';
-    return isInactive ? 'opacity-50 !bg-slate-100/70 transition-colors' : 'bg-white transition-colors';
+    return isInactive ? 'app-row-muted' : 'bg-white transition-colors';
   };
 
   async deleteItem(item: TwoStepVerificationItem): Promise<void> {

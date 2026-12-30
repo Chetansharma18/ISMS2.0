@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent, IconComponent, InputDirective, SwitchComponent } from '../../../shared';
+import { ButtonComponent, IconComponent, InputDirective, SwitchComponent, DateInputComponent } from '../../../shared';
 import { DynamicFormField } from '../../../core/models/admin-masters.model';
 import { publishValueError } from './publish-fields.util';
 
@@ -9,7 +9,7 @@ import { publishValueError } from './publish-fields.util';
   selector: 'app-custom-form-fields',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, SwitchComponent],
+  imports: [DateInputComponent, CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, SwitchComponent],
   template: `
     <div class="space-y-4">
       <!-- Section Header Strip: Title + Count Badge + Add Field Button -->
@@ -185,7 +185,7 @@ import { publishValueError } from './publish-fields.util';
                         placeholder="Enter the information"></textarea>
                     }
                     @case ('datepicker') {
-                      <input appInput size="sm" type="date" class="w-full"
+                      <app-date-input size="sm" class="w-full"
                         [ngModel]="valueText(field)" (ngModelChange)="setValue(field, $event)" />
                     }
                     @case ('checkbox') {

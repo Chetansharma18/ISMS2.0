@@ -482,7 +482,7 @@ export class DynamicFormBuilderComponent {
     { key: 'actions', label: 'Actions', type: 'custom', align: 'center', width: 'w-40 min-w-[140px]' }
   ];
 
-  readonly rowClass = (item: FormRow): string => (item.isActive ? 'bg-white' : 'opacity-50 !bg-slate-100/70');
+  readonly rowClass = (item: FormRow): string => (item.isActive ? 'bg-white' : 'app-row-muted');
 
   readonly modules = computed(() => {
     const list = moduleOptions(this.forms());

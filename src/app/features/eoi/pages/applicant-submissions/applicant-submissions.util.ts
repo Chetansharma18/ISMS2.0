@@ -62,7 +62,7 @@ export function toSubmissionRow(r: ReviewApplicationRowDto): SubmissionRow {
     applicationNo: r.applicationNo,
     anonymousLabel: r.anonymousLabel,
     applicantName: r.organisationName?.trim() || r.anonymousLabel,
-    submissionDate: r.submittedAt ? formatDateTime(r.submittedAt.endsWith('Z') ? r.submittedAt : `${r.submittedAt}Z`) : '-',
+    submissionDate: r.submittedAt ? formatDateTime(r.submittedAt) : '-',
     status: r.status,
     statusLabel: s.label,
     statusTone: s.tone,

@@ -44,7 +44,7 @@ import { SchemeFormState } from '../scheme-form.state';
             <span class="font-semibold text-rose-600 text-xs block mt-0.5 whitespace-nowrap tabular-nums">{{ state.schemeClosingDate() }}</span>
           </div>
           <div>
-            <span class="text-slate-400 block text-[10.5px] font-semibold uppercase tracking-wider leading-tight">EMD Fee</span>
+            <span class="text-slate-400 block text-[10.5px] font-semibold uppercase tracking-wider leading-tight">Bid Security</span>
             <span class="font-semibold text-slate-900 text-xs block mt-0.5 whitespace-nowrap tabular-nums">
               {{ state.schemeEmdFee() }} <span class="text-[10.5px] text-slate-500 font-normal">(Refundable)</span>
             </span>

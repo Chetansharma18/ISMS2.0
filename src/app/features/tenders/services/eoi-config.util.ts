@@ -90,8 +90,35 @@ export function listItemToScheme(item: EoiListItem): SchemeTenderItem {
     canCreateCommittee: !!item.canCreateCommittee,
     committeeDisabledReason: item.committeeDisabledReason ?? null,
     requiresCorrigendum: !!item.requiresCorrigendum,
-    createdAt: time(item.createdAt)
+    createdAt: time(item.createdAt),
+    isNew: !!item.isNew,
+    ...(item.actions ? { actions: item.actions } : {})
   };
+}
+
+/** Status filter choices of the Active EOI list: "All Status" first, then the backend's (with counts). */
+export function statusChoicesFrom(filters: { key: string; choices?: { value: string; label: string }[] }[] | null): { value: string; label: string }[] {
+  const status = filters?.find(f => f.key === 'status');
+  return [{ value: 'ALL', label: 'All Status' }, ...(status?.choices ?? [])];
+}
+
+/** The list query of the Active EOI screen: page, search, status and the backend filters (empty / "ALL" left out). */
+export function eoiListParams(
+  page: number,
+  pageSize: number,
+  search: string,
+  status: string,
+  filters: Record<string, string>,
+  askFilters: boolean
+): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = { page, pageSize };
+  if (search.trim()) params['search'] = search.trim();
+  if (status && status.toUpperCase() !== 'ALL') params['status'] = status;
+  for (const [key, value] of Object.entries(filters)) {
+    if (key !== 'status' && value && value.toUpperCase() !== 'ALL') params[key] = value;
+  }
+  if (askFilters) params['filter'] = true;
+  return params;
 }
 
 const userName = (u: EoiUser) => u.name || u.ssoid;
@@ -186,7 +213,7 @@ export function detailToScheme(detail: EoiDetail): SchemeTenderItem {
 export function noticeToScheme(n: EoiOpenNotice, index: number): SchemeTenderItem {
   return {
     id: String(n.id),
-    sNo: index + 1,
+    sNo: n.sNo ?? index + 1,
     refNo: n.refNo,
     schemeName: n.schemeName,
     schemeCategory: labelText(n.schemeCategory),
@@ -200,10 +227,12 @@ export function noticeToScheme(n: EoiOpenNotice, index: number): SchemeTenderIte
     emdAmount: n.emdFee,
     processFeeAmount: n.processFee,
     isFeeExempted: n.isFeeExempted,
-    status: 'Open',
+    status: toStatus(n.status ?? 'Open'),
     isActive: true,
     publishedAt: time(n.publishedDate),
-    myApplicationStatus: n.myApplication?.status ?? null
+    myApplicationStatus: n.myApplication?.status ?? null,
+    isNew: !!n.isNew,
+    ...(n.actions ? { actions: n.actions } : {})
   };
 }
 

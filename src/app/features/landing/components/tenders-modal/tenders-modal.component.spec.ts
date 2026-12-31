@@ -32,7 +32,7 @@ describe('TendersModalComponent', () => {
     const portal = document.getElementById('isms-popup-portal') as HTMLElement;
     const dialog = portal.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
-    expect(dialog?.textContent).toContain('All Published Tenders / EOI');
+    expect(dialog?.textContent).toContain('Latest EOI');
     expect(dialog?.textContent).toContain('Rajasthan Skill and Livelihoods Development Corporation');
     expect(component.filteredTenders().length).toBeGreaterThan(0);
   });
@@ -44,7 +44,7 @@ describe('TendersModalComponent', () => {
 
     const dialogs = document.querySelectorAll('#isms-popup-portal [role="dialog"]');
     expect(dialogs.length).toBe(2);
-    expect(dialogs[1].textContent).toContain('Tender / EOI Details');
+    expect(dialogs[1].textContent).toContain('Latest EOI');
     expect(dialogs[1].textContent).toContain('Apply for EOI');
   });
 

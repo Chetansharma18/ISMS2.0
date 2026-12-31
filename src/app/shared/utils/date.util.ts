@@ -1,12 +1,23 @@
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const IST_TIMEZONE = 'Asia/Kolkata';
 
 function toDate(date: string | Date | null | undefined): Date | null {
   if (!date) return null;
-  const d = typeof date === 'string' ? new Date(date) : date;
-  return isNaN(d.getTime()) ? null : d;
+  if (typeof date === 'string') {
+    const trimmed = date.trim();
+    const isoDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (isoDay) return new Date(Number(isoDay[1]), Number(isoDay[2]) - 1, Number(isoDay[3]));
+    const dmy = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(trimmed);
+    if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+    // A date-time without a zone (the backend sends UTC as "2026-03-05T08:30:00") is UTC, not local time.
+    const hasTime = trimmed.includes('T');
+    const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(trimmed);
+    const d = new Date(hasTime && !hasZone ? `${trimmed}Z` : trimmed);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  return isNaN(date.getTime()) ? null : date;
 }
 
-/** dd/mm/yyyy (e.g. 05/03/2026). Matches toLocaleDateString('en-GB'). */
+/** dd/mm/yyyy (e.g. 05/03/2026). */
 export function formatDate(date: string | Date | null | undefined, separator: string = '/'): string {
   if (!date) return '-';
   const d = toDate(date);
@@ -19,14 +30,9 @@ export function formatDate(date: string | Date | null | undefined, separator: st
   return `${day}${separator}${month}${separator}${year}`;
 }
 
-/** dd Mon yyyy (e.g. 05 Mar 2026). Matches toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }). */
-export function formatDateMedium(date: string | Date | null | undefined, separator: string = ' '): string {
-  if (!date) return '-';
-  const d = toDate(date);
-  if (!d) return String(date);
-
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${day}${separator}${MONTHS_SHORT[d.getMonth()]}${separator}${d.getFullYear()}`;
+/** dd/mm/yyyy (standardized portal format). */
+export function formatDateMedium(date: string | Date | null | undefined, _separator: string = '/'): string {
+  return formatDate(date, '/');
 }
 
 /** hh:mm AM/PM (12h, e.g. 02:07 PM). */
@@ -41,12 +47,35 @@ export function formatTime(date: string | Date | null | undefined): string {
   return `${hours}:${minutes} ${h24 < 12 ? 'AM' : 'PM'}`;
 }
 
-/** dd Mon yyyy, hh:mm AM/PM (e.g. 05 Mar 2026, 02:07 PM). */
+/** dd/mm/yyyy, hh:mm AM/PM (e.g. 05/03/2026, 02:07 PM). */
 export function formatDateTime(date: string | Date | null | undefined): string {
   if (!date) return '-';
   const d = toDate(date);
   if (!d) return String(date);
-  return `${formatDateMedium(d)}, ${formatTime(d)}`;
+  return `${formatDate(d, '/')}, ${formatTime(d)}`;
+}
+
+/** Formats a date or timestamp in Asia/Kolkata timezone as dd/mm/yyyy (or dd/mm/yyyy, hh:mm AM/PM). */
+export function formatDateIst(date: string | Date | null | undefined, withTime = false): string {
+  if (!date) return '-';
+  if (!withTime && typeof date === 'string') {
+    const isoDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
+    if (isoDay) return `${isoDay[3]}/${isoDay[2]}/${isoDay[1]}`;
+  }
+  const d = toDate(date);
+  if (!d) return String(date);
+  try {
+    const formatted = new Intl.DateTimeFormat('en-GB', {
+      timeZone: IST_TIMEZONE,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      ...(withTime ? { hour: '2-digit', minute: '2-digit', hour12: true } : {})
+    }).format(d);
+    return withTime ? formatted.replace(/\bam\b/i, 'AM').replace(/\bpm\b/i, 'PM') : formatted;
+  } catch {
+    return withTime ? formatDateTime(d) : formatDate(d, '/');
+  }
 }
 
 export function isDateInPast(date: string | Date): boolean {

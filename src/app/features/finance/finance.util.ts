@@ -1,4 +1,6 @@
 import type { ApiLinks, FormField } from '../orders/order-api';
+import { formatDate } from '../../shared/utils/date.util';
+import { replaceEmdLabel } from '../../shared/utils/field-label.util';
 
 /*
  * Finance Master (backend Features/Finance, /api/finance): plain save and edit, no draft or approval.
@@ -193,11 +195,12 @@ export function shownFields(type: FinanceType, fields: FormField[], values: Reco
     .filter(f => !(editing && f.key === 'sectorId'))
     .filter(f => !(type === 'course' && f.key === 'hostels' && !values['allowResidential']))
     .map(f => {
-      if (editing && (f.key === 'schemeId' || f.key === 'courseId' || f.key === 'financialYear')) return { ...f, readOnly: true };
-      if (type === 'course' && f.key === 'courseId' && sector && f.options) {
-        return { ...f, options: f.options.filter(o => !o.parent || o.parent === sector || o.value === String(values['courseId'] ?? '')) };
+      const normalized = { ...f, label: replaceEmdLabel(f.label) };
+      if (editing && (normalized.key === 'schemeId' || normalized.key === 'courseId' || normalized.key === 'financialYear')) return { ...normalized, readOnly: true };
+      if (type === 'course' && normalized.key === 'courseId' && sector && normalized.options) {
+        return { ...normalized, options: normalized.options.filter(o => !o.parent || o.parent === sector || o.value === String(values['courseId'] ?? '')) };
       }
-      return f;
+      return normalized;
     });
 }
 
@@ -235,11 +238,9 @@ export function rupees(value: number | null | undefined): string {
   return `Rs ${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
-/** "14 Dec 2026" for ISO dates and timestamps. */
+/** "14/12/2026" for ISO dates and timestamps. */
 export function dateText(value: string | null | undefined): string {
-  if (!value) return '-';
-  const d = new Date(value.length === 10 ? `${value}T00:00:00` : value);
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  return value ? formatDate(value) : '-';
 }
 
 /** Label / value pairs of a record for the view dialog. */
@@ -252,7 +253,7 @@ export function detailsOf(record: FinanceRecord): { label: string; value: string
     return [
       { label: 'Financial Year', value: record.financialYear },
       { label: 'Scheme', value: record.schemeName },
-      { label: 'EMD', value: rupees(record.emdAmount) },
+      { label: 'Bid Security', value: rupees(record.emdAmount) },
       { label: 'Processing Fee', value: rupees(record.processFee) },
       { label: 'Budget', value: rupees(record.budget) },
       { label: 'Used by IPAs', value: rupees(record.usedByIpas) },

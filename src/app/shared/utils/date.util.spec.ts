@@ -13,9 +13,9 @@ describe('date.util', () => {
     expect(formatDate(d, '-')).toBe('05-03-2026');
   });
 
-  it('formatDateMedium returns dd Mon yyyy', () => {
-    expect(formatDateMedium(d)).toBe('05 Mar 2026');
-    expect(formatDateMedium(d, '-')).toBe('05-Mar-2026');
+  it('formatDateMedium returns dd/mm/yyyy', () => {
+    expect(formatDateMedium(d)).toBe('05/03/2026');
+    expect(formatDateMedium(d, '-')).toBe('05/03/2026');
   });
 
   it('formatTime returns a 12-hour clock with AM/PM', () => {
@@ -25,7 +25,7 @@ describe('date.util', () => {
   });
 
   it('formatDateTime joins date and time', () => {
-    expect(formatDateTime(d)).toBe('05 Mar 2026, 02:07 PM');
+    expect(formatDateTime(d)).toBe('05/03/2026, 02:07 PM');
   });
 
   it('returns a dash for empty values and echoes unparseable input', () => {

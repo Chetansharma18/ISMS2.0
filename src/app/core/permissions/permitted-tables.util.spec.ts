@@ -43,8 +43,8 @@ describe('module links of renamed tables', () => {
       ]
     });
     const items = buildNavGroups(state, TABLE_SCREENS)[0].items;
-    expect(items.map(i => i.route)).toEqual(['/admin/user-roles', '/admin/master/permission']);
-    expect(items.map(i => i.commands)).toEqual([['/admin/user-roles'], ['/admin/master/permission']]);
+    expect(items.map(i => i.route)).toEqual(['/admin/users', '/admin/master/permission']);
+    expect(items.map(i => i.commands)).toEqual([['/admin/users'], ['/admin/master/permission']]);
     // Rights follow the renamed row too.
     expect(tableAllows(state, 'UserRoles', 'POST')).toBe(true);
   });

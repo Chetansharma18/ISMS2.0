@@ -11,6 +11,8 @@ import {
 } from '../../../core/models/payment-transaction.model';
 import { TableAccessService } from '../../../core/permissions/table-access.service';
 import { formatInr } from '../../../shared';
+import { formatDateTime } from '../../../shared/utils/date.util';
+import { replaceEmdLabel } from '../../../shared/utils/field-label.util';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
@@ -61,7 +63,7 @@ function normalizeStatus(raw: Raw): PaymentTransactionStatus {
 
 function inferCategory(purpose: string, purposeCode: string): PaymentTransaction['category'] {
   const combined = `${purpose} ${purposeCode}`.toLowerCase();
-  if (combined.includes('emd')) return 'EMD Guarantee';
+  if (combined.includes('emd') || combined.includes('bid security')) return 'Bid Security';
   if (combined.includes('psd') || combined.includes('security')) return 'PSD Security';
   if (combined.includes('proc') || combined.includes('processing') || combined.includes('tender')) return 'Processing Fee';
   if (combined.includes('portal')) return 'Portal Fee';
@@ -99,14 +101,7 @@ function parseTimestamp(iso: unknown, rppCompact?: unknown): { formatted: string
 }
 
 function formatDisplayDate(d: Date): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true
-  }).format(d);
+  return formatDateTime(d);
 }
 
 function escapeHtml(value: string): string {
@@ -157,7 +152,7 @@ export function toPaymentTransaction(input: unknown): PaymentTransaction {
     id: prn,
     paymentRef: prn,
     rppTxnId: text(raw['rppTxnId']) || undefined,
-    description: purpose,
+    description: replaceEmdLabel(purpose),
     category: inferCategory(purpose, purposeCode),
     amount,
     amountFormatted: formatInr(amount, { fractionDigits: 2 }),
@@ -334,7 +329,7 @@ export class PaymentHistoryService {
     .header { border-bottom: 2px solid #7C0E44; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
     .gov { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
     .title { font-size: 18px; font-weight: 800; color: #7C0E44; margin: 4px 0 0; }
-    .badge { padding: 4px 10px; border-radius: 4px; font-weight: 700; background: #F8EDF1; color: #7C0E44; border: 1px solid #EADCE2; }
+    .badge { padding: 4px 10px; border-radius: 4px; font-weight: 700; background: #FCF0F2; color: #7C0E44; border: 1px solid #E2E8F0; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
     th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
     th, .label { background: #f8fafc; font-weight: 700; width: 22%; color: #334155; }

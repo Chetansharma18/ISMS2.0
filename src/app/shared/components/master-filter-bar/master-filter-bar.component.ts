@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
 import { InputDirective } from '../form-controls/input/input.directive';
+import { DateInputComponent } from '../form-controls/date-input/date-input.component';
 import { DropdownComponent, DropdownOption } from '../dropdown/dropdown.component';
 import { FilterTab, FilterTabsComponent } from '../filter-tabs/filter-tabs.component';
 import { MasterFilterConfig } from '../master-crud/master-crud.types';
@@ -26,7 +27,7 @@ export interface StatusFilterOption {
   selector: 'app-master-filter-bar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, DropdownComponent, FilterTabsComponent],
+  imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, DateInputComponent, DropdownComponent, FilterTabsComponent],
   template: `
     <div
       class="mb-4 bg-white px-4 py-3.5 rounded-[10px] border border-[#EADCE2] shadow-2xs text-xs font-sans relative z-20 space-y-3"
@@ -45,8 +46,8 @@ export interface StatusFilterOption {
         <div class="flex flex-wrap items-end gap-3 w-full">
           <!-- Search by: which field the search box looks in (All fields by default) -->
           @if (showSearch() && searchFieldOptions().length > 0) {
-            <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[175px]">
-              <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">Search by</label>
+            <div class="flex flex-col gap-1 w-full sm:flex-[1_1_170px] sm:max-w-[200px]">
+              <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">Search by</label>
               <app-dropdown
                 class="w-full"
                 [size]="inputSize()"
@@ -62,11 +63,11 @@ export interface StatusFilterOption {
           @if (showSearch()) {
             <div
               class="flex flex-col gap-1 w-full min-w-0"
-              [ngClass]="hasOtherFilters() ? 'sm:flex-1 sm:min-w-[220px]' : 'flex-1'"
+              [ngClass]="hasOtherFilters() ? 'sm:flex-[2_1_280px]' : 'flex-1'"
             >
-              <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">Search</label>
+              <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">Search</label>
               <div class="relative w-full">
-                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#89818A]">
                   <app-icon name="search" size="sm" />
                 </span>
                 <input
@@ -99,8 +100,8 @@ export interface StatusFilterOption {
 
           <!-- Status Filter Dropdown (Unified Design) -->
           @if (showStatusFilter()) {
-            <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[165px]">
-              <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">Status</label>
+            <div class="flex flex-col gap-1 w-full sm:flex-[1_1_160px] sm:max-w-[220px]">
+              <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">Status</label>
               <app-dropdown
                 class="w-full"
                 [size]="inputSize()"
@@ -115,24 +116,23 @@ export interface StatusFilterOption {
           <!-- Dynamic Master Filters (e.g. Sector, Scheme, Category, Role dropdowns & Date filters) -->
           @for (filter of filters(); track filter.key) {
             @if (filter.type === 'date') {
-              <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[148px]">
-                <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
-                <input
-                  appInput
+              <div class="flex flex-col gap-1 w-full sm:flex-[1_1_155px] sm:max-w-[200px]">
+                <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">{{ filter.label }}</label>
+                <app-date-input
                   [size]="inputSize()"
-                  type="date"
-                  [attr.aria-label]="filter.label"
-                  [title]="filter.placeholder || filter.label"
+                  [ariaLabel]="filter.label"
                   [ngModel]="resolvedFilterValues()[filter.key] || ''"
                   (ngModelChange)="setFilterValue(filter.key, $event)"
-                  class="w-full text-[12.5px]"
                 />
               </div>
             } @else if (filter.type === 'text') {
-              <div class="flex flex-col gap-1 shrink-0 w-full sm:w-auto sm:min-w-[200px] sm:max-w-[260px]">
-                <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
+              <div
+                class="flex flex-col gap-1 w-full"
+                [ngClass]="filter.key === 'search' ? 'sm:flex-[2_1_260px]' : 'sm:flex-[1_1_190px] sm:max-w-[260px]'"
+              >
+                <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">{{ filter.label }}</label>
                 <div class="relative w-full">
-                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#89818A]">
                     <app-icon name="search" size="sm" />
                   </span>
                   <input
@@ -148,10 +148,11 @@ export interface StatusFilterOption {
                 </div>
               </div>
             } @else {
-              <div class="flex flex-col gap-1 shrink-0 w-full sm:w-auto sm:min-w-[175px] sm:max-w-[240px]">
-                <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none">{{ filter.label }}</label>
+              <div class="flex flex-col gap-1 w-full sm:flex-[1_1_175px] sm:max-w-[240px]">
+                <label class="text-[11px] font-semibold text-[#625663] tracking-wide select-none">{{ filter.label }}</label>
                 <app-dropdown
                   class="w-full"
+                  [overlay]="true"
                   [size]="inputSize()"
                   [options]="resolveDropdownFilterOptions(filter)"
                   [value]="resolvedFilterValues()[filter.key] || ''"

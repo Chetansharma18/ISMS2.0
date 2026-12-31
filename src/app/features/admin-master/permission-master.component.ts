@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActionModalComponent,
@@ -42,6 +43,7 @@ import {
 } from 'rxjs';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
+import { ApiReadCacheService } from '../../core/http/api-read-cache.service';
 import type { RoleTablePermission } from '../../core/models/admin-masters.model';
 import { toRoleTablePermission } from '../../core/models/role.normalizer';
 import { TableAccessService } from '../../core/permissions/table-access.service';
@@ -326,9 +328,8 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       <!-- The backend sends rows only once a filter is chosen -->
       @if (!hasActiveFilter() && !loading()) {
         <app-empty-state
-          icon="shield-check"
-          title="Choose a filter"
-          description="Pick a role, a feature or a status, or search, to see and change permissions."
+          title="Select a filter to view permissions"
+          description="Choose a role, feature, or status, or enter a search term above to view and manage permissions."
         />
       } @else {
         <!-- Select rows of this page and switch them Active / Inactive in one go -->
@@ -493,14 +494,28 @@ const emptyForm = (roleId = ''): PermissionForm => ({
       </ng-template>
 
       <ng-template #actionTpl let-row>
-        <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
+        <div class="flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap" (click)="$event.stopPropagation()">
           @if (canEdit()) {
+            <button
+              appButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              type="button"
+              [disabled]="saving()"
+              (click)="openEdit(row)"
+              title="Edit Permission"
+              aria-label="Edit Permission"
+            >
+              <app-icon name="edit" size="sm" />
+            </button>
             <div
               class="inline-flex items-center"
               [title]="row.granted === false ? 'Not allowed (Click to give View access)' : row.status ? 'Status: Active (Click to deactivate)' : 'Status: Inactive (Click to activate)'"
               (click)="$event.stopPropagation()"
             >
               <app-switch
+                color="status"
                 [checked]="row.granted !== false && row.status"
                 [label]="row.granted === false ? 'Not allowed' : row.status ? 'Active' : 'Inactive'"
                 [disabled]="isRowSaving(row)"
@@ -703,6 +718,7 @@ export class PermissionMasterComponent implements OnInit {
 
   private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
+  private readonly apiCache = inject(ApiReadCacheService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -1143,12 +1159,12 @@ export class PermissionMasterComponent implements OnInit {
             const who = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
             return row
               ? {
-                  ...row,
-                  givenAt: utcIso(raw['createdAt']),
-                  changedAt: utcIso(raw['updatedAt']),
-                  givenBy: who(raw['givenBy']),
-                  changedBy: who(raw['changedBy'])
-                }
+                ...row,
+                givenAt: utcIso(raw['createdAt']),
+                changedAt: utcIso(raw['updatedAt']),
+                givenBy: who(raw['givenBy']),
+                changedBy: who(raw['changedBy'])
+              }
               : null;
           })
           .filter((r): r is DetailGrant => !!r)
@@ -1193,14 +1209,26 @@ export class PermissionMasterComponent implements OnInit {
   /** Rows are tracked by `roleId/tableName`: every feature a role has no row for has id 0. */
   protected readonly trackRow = (row: PermissionRow): string => row.key;
   protected readonly rowClass = (row: PermissionRow): string =>
-    row.granted === false ? '!bg-slate-50/70' : row.status ? 'bg-white' : 'opacity-60 !bg-slate-100/70';
+    // Solid backgrounds: the pinned columns take the row's background and must hide what scrolls under them.
+    row.granted === false ? '!bg-slate-50' : row.status ? 'bg-white' : 'app-row-muted';
 
   // Embedded on a role: read again once the `roleId` input is known (the constructor's read is then ignored).
   ngOnInit(): void {
     if (this.roleId()) this.loadPage(1);
   }
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly filterChanges$ = new Subject<Record<string, string>>();
+  private pendingRoleQuery: { roleId: string; roleName: string } | null = null;
+
   constructor() {
+    const qp = this.route.snapshot.queryParamMap;
+    const roleId = qp.get('roleId')?.trim() ?? '';
+    const roleName = (qp.get('roleName') ?? qp.get('role') ?? '').trim();
+    if (roleId || roleName) {
+      this.pendingRoleQuery = { roleId, roleName };
+      if (roleId) this.filterValues.set({ roleId });
+    }
     this.loadPage(1);
     // A changed filter value reads page 1 again once the user pauses typing.
     this.filterChanges$
@@ -1212,8 +1240,6 @@ export class PermissionMasterComponent implements OnInit {
       )
       .subscribe(() => this.loadPage(1));
   }
-
-  private readonly filterChanges$ = new Subject<Record<string, string>>();
 
   /** The filter bar changed (a value picked, typed or reset). */
   setFilters(values: Record<string, string>): void {
@@ -1354,6 +1380,7 @@ export class PermissionMasterComponent implements OnInit {
   }
 
   toggleAccess(row: PermissionRow, key: AccessKey, event: Event): void {
+    if (!this.canEdit() || this.saving()) return;
     const checked = (event.target as HTMLInputElement).checked;
     this.update(row, { ...row, [key]: checked });
   }
@@ -1393,10 +1420,10 @@ export class PermissionMasterComponent implements OnInit {
     const call$ = row.granted === false
       ? this.create$(row, { get: true, post: false, put: false })
       : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.STATUS, {
-          id: row.id,
-          body: { status: !row.status },
-          flags: { skipLoading: true }
-        });
+        id: row.id,
+        body: { status: !row.status },
+        flags: { skipLoading: true }
+      });
     call$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -1432,10 +1459,10 @@ export class PermissionMasterComponent implements OnInit {
     const call$ = row.granted === false
       ? this.create$(row, next)
       : this.http.call<unknown>(API_ENDPOINTS.ROLE_PERMISSIONS.UPDATE, {
-          id: row.id,
-          body: toRolePermissionBody(next),
-          flags: { skipLoading: true }
-        });
+        id: row.id,
+        body: toRolePermissionBody(next),
+        flags: { skipLoading: true }
+      });
     call$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -1508,6 +1535,17 @@ export class PermissionMasterComponent implements OnInit {
     });
   }
 
+  private resolveRoleQueryParam(query: { roleId: string; roleName: string }): string {
+    const choices = this.roleChoices();
+    if (query.roleId && choices.some(c => c.value === query.roleId)) return query.roleId;
+    if (query.roleName) {
+      const target = query.roleName.toLowerCase();
+      const byName = choices.find(c => c.label.trim().toLowerCase() === target);
+      if (byName) return byName.value;
+    }
+    return query.roleId;
+  }
+
   /** The filter values to send: the non-empty ones of the filters the backend offers (`{}` before they are known). */
   private queryFilters(values: Record<string, string>): Record<string, string> {
     const known = new Set(this.serverFilters().map(f => f.key));
@@ -1557,6 +1595,15 @@ export class PermissionMasterComponent implements OnInit {
             this.roleChoices.set(filterChoices(res, 'roleId'));
             this.tableChoices.set(filterChoices(res, 'tableName'));
             this.processChoices.set(filterChoices(res, 'processId'));
+            if (!this.roleId() && this.pendingRoleQuery) {
+              const matchedRoleId = this.resolveRoleQueryParam(this.pendingRoleQuery);
+              this.pendingRoleQuery = null;
+              if (matchedRoleId) {
+                this.filterValues.update(v => ({ ...v, roleId: matchedRoleId }));
+                this.loadPage(1);
+                return;
+              }
+            }
           }
           this.processHelp.set(processHelpOf(res));
           const info = pageInfo(res, page, LIST_PAGE_SIZE);
@@ -1594,6 +1641,7 @@ export class PermissionMasterComponent implements OnInit {
    * buttons follow at once when the changed role is the one in use.
    */
   private syncOwnPermissions(): void {
+    this.apiCache.clear();
     this.tableAccess.refresh();
   }
 }

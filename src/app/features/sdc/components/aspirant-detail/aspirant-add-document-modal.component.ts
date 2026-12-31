@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AspirantDocumentItem } from '../../config/aspirant-form.config';
 import { ButtonComponent, DropdownComponent, IconComponent, InputDirective, ModalComponent } from '../../../../shared';
+import { buildCustomFileName } from '../../../../shared/utils/file-rename.util';
 import { formatFileSize, stripFileExtension, todayIsoDate } from './aspirant-document.util';
 
 /** Modal: upload and attach a new document. Emits the filled form on save. */
@@ -41,6 +42,7 @@ import { formatFileSize, stripFileExtension, todayIsoDate } from './aspirant-doc
         <input
           #newDocFileInput
           type="file"
+          data-native-file-picker="true"
           accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
           (change)="onNewDocFileSelected($event)"
           class="hidden"
@@ -64,7 +66,7 @@ import { formatFileSize, stripFileExtension, todayIsoDate } from './aspirant-doc
     <button
       appButton
       type="button"
-      (click)="save.emit(newDocForm)"
+      (click)="submitDoc()"
     >
       Upload &amp; Attach
     </button>
@@ -109,5 +111,12 @@ export class AspirantAddDocumentModalComponent {
         this.newDocForm.docName = stripFileExtension(file.name);
       }
     }
+  }
+
+  submitDoc(): void {
+    const fileName = this.newDocForm.fileName && this.newDocForm.docName?.trim()
+      ? buildCustomFileName(this.newDocForm.fileName, this.newDocForm.docName)
+      : this.newDocForm.fileName;
+    this.save.emit({ ...this.newDocForm, fileName });
   }
 }

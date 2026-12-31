@@ -23,7 +23,7 @@ describe('publish-fields.util (Publish Details = information for applicants)', (
   });
 
   it('shows values as applicants read them', () => {
-    expect(publishedInfoText({ type: 'datepicker', value: '2026-12-31' })).toBe('31-12-2026');
+    expect(publishedInfoText({ type: 'datepicker', value: '2026-12-31' })).toBe('31/12/2026');
     expect(publishedInfoText({ type: 'currency', value: '150000' })).toBe('₹1,50,000');
     expect(publishedInfoOf([f('checkbox', true), f('text', '  '), f('file', 'x'), f('text', '240 hours', { label: 'Duration' })])).toEqual([
       { label: 'Training Hours', value: 'Yes' },

@@ -169,7 +169,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     expect(el.textContent).toContain('Organization Registration Form');
     expect(el.textContent).toContain('In Draft');
     expect(el.textContent).toContain('50%');
-    expect(el.textContent).toContain('Account Details');
+    expect(el.textContent).toContain('Account information');
     expect(el.textContent).not.toContain('Skill Org Pvt Ltd');
 
     // Click View Details -> loads ONLY permitted sections inline on /profile
@@ -179,7 +179,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     fixture.detectChanges();
 
     expect(loadForProfileSpy).toHaveBeenCalledWith(['organisation', 'bank-details']);
-    expect(el.textContent).toContain('Organization Registration Form Full Details');
+    expect(el.textContent).toContain('Organization registration details');
     expect(el.textContent).toContain('Skill Org Pvt Ltd');
     expect(el.textContent).toContain('SBI');
     // Only Organisation has edit permission; Authorized Person and Bank do not
@@ -241,7 +241,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     expect(el.textContent).toContain('100%');
     expect(el.textContent).toContain('OTR/20261202/00001');
 
-    const editOtrBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Edit Organization Registration Form'));
+    const editOtrBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Edit registration form'));
     expect(editOtrBtn).toBeTruthy();
 
     const viewBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('View Details'));
@@ -280,7 +280,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     });
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).not.toContain('Edit Organization Registration Form');
+    expect(el.textContent).not.toContain('Edit registration form');
 
     const viewBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('View Details'));
     viewBtn!.click();
@@ -316,7 +316,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     expect(getRegistrationStatusSpy).not.toHaveBeenCalled();
     expect(comp.mode()).toBe('account');
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Account Details');
+    expect(text).toContain('Account information');
     expect(text).toContain('superadmin@example.gov.in');
     expect(text).not.toContain('Organization Registration Form');
   });
@@ -332,7 +332,7 @@ describe('ProfilePageComponent (OTR completion + inline full details + permissio
     expect(getRegistrationStatusSpy).not.toHaveBeenCalled();
     expect(comp.mode()).toBe('account');
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Account Details');
+    expect(text).toContain('Account information');
     expect(text).toContain('KYC Pending');
     expect(text).toContain('office@example.gov.in');
     expect(text).not.toContain('Jaipur HQ');

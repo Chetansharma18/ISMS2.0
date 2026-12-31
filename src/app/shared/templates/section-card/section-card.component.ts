@@ -26,7 +26,10 @@ export interface SectionCardStatus {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent, StatusBadgeComponent],
-  host: { class: 'block bg-white border border-[#EADCE2] rounded-[10px] shadow-2xs overflow-hidden' },
+  host: {
+    class: 'block bg-white border border-[#EADCE2] rounded-[10px] shadow-2xs overflow-hidden',
+    '[attr.title]': 'null'
+  },
   template: `
     @if (title()) {
       <div

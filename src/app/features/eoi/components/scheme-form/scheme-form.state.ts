@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, WritableSignal, computed, inject, signal } from
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { validateFormFieldInput } from '../../../../shared/utils/field-validation.util';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, catchError, concatMap, forkJoin, from, last, of, switchMap } from 'rxjs';
+import { Observable, catchError, forkJoin, of, switchMap } from 'rxjs';
 import { OtrFormService } from '../../../registration/services/otr-form.service';
 import { OtrRegistrationService } from '../../../registration/services/otr-registration.service';
 import { OtrDocument, OtrFormDef, OtrRecords, OtrStepValues } from '../../../registration/models/otr-api.model';
@@ -94,31 +94,6 @@ export class SchemeFormState {
 
   /** True once the backend has the application as submitted. */
   readonly submitted = computed(() => !!this.application() && this.application()!.status !== 'Draft');
-  /** True when opened from EOI Status with `?edit=1`. */
-  readonly isEditQuery = signal<boolean>(false);
-  /**
-   * Post-submission preview-only edit mode: only active when the EOI application is already submitted
-   * and opened via `?edit=1`. Hides the 7-step wizard and shows only the Preview with document replacement.
-   */
-  readonly isSubmittedEditMode = computed(() => this.isEditQuery() && this.submitted());
-  readonly editCount = computed(() => this.application()?.editCount ?? 0);
-  readonly maxEdits = computed(() => this.application()?.maxEdits ?? 3);
-  readonly remainingEdits = computed(() => Math.max(0, this.maxEdits() - this.editCount()));
-  readonly nextEditAttempt = computed(() => Math.min(this.maxEdits(), this.editCount() + 1));
-  readonly remainingAfterCurrentEdit = computed(() => Math.max(0, this.maxEdits() - (this.editCount() + 1)));
-
-  /** Staged replacement files keyed by requiredDocumentId (uploaded together when saving an edit attempt). */
-  readonly pendingReplacements = signal<Record<number, File>>({});
-  /** Staged registration profile document replacements keyed by OTR fieldKey. */
-  readonly pendingProfileReplacements = signal<Record<string, File>>({});
-  readonly profileDocErrors = signal<Record<string, string>>({});
-  readonly pendingReplacementCount = computed(
-    () => Object.keys(this.pendingReplacements()).length + Object.keys(this.pendingProfileReplacements()).length
-  );
-  readonly savingSubmittedEdit = signal<boolean>(false);
-  readonly editSaveError = signal<string>('');
-  /** Shown after a post-submission edit attempt is saved (e.g. "1 edit attempt is over..."). */
-  readonly editCompletedMessage = signal<string>('');
 
   /** Scheme strip values from the EOI the application belongs to. */
   readonly header = computed<NoticeHeader | null>(() => {
@@ -211,7 +186,7 @@ export class SchemeFormState {
     { label: 'Upload Documents' },
     { label: 'Preview' },
     { label: 'Processing Fee' },
-    { label: 'EMD Payment' },
+    { label: 'Bid Security Payment' },
     { label: 'Submission Receipt' }
   ]);
 
@@ -264,7 +239,6 @@ export class SchemeFormState {
     });
     // Opened from the EOI detail page with ?eoiId=<id>. RPP's return adds payment / prn / result.
     this.route.queryParams.pipe(takeUntilDestroyed()).subscribe(params => {
-      this.isEditQuery.set(params['edit'] === '1');
       if (params['refNo']) this.schemeRefNo.set(params['refNo']);
       const eoiId = Number(params['eoiId']);
       const returned = paymentReturnFrom(params);
@@ -297,9 +271,7 @@ export class SchemeFormState {
           this.proposal.set(proposalForm(app.proposalDetails));
           this.proposalErrors.set({});
           this.declarationAgreed.set(
-            this.isSubmittedEditMode()
-              ? false
-              : app.declarationAccepted || this.storage.getSessionItem<boolean>(DECLARATION_KEY(app.id)) === true
+            app.declarationAccepted || this.storage.getSessionItem<boolean>(DECLARATION_KEY(app.id)) === true
           );
           this.syncProfileModels();
           this.loading.set(false);
@@ -313,13 +285,9 @@ export class SchemeFormState {
       });
   }
 
-  /** Where a reopened application continues: preview-only when editing a submitted application (`edit=1`), receipts otherwise once submitted, or EMD once fee is paid. */
+  /** Where a reopened application continues: receipts once submitted, or Bid Security once fee is paid. */
   private resumeStep(app: EoiApplication): number {
-    if (app.status !== 'Draft') {
-      return this.isEditQuery() || this.route.snapshot.queryParamMap.get('edit') === '1'
-        ? this.stepIndexPreview()
-        : this.stepIndexReceipts();
-    }
+    if (app.status !== 'Draft') return this.stepIndexReceipts();
     if (app.processFee.done && app.processFee.required && pendingBeforeFees(app).length === 0) return this.stepIndexEmd();
     return 1;
   }
@@ -562,11 +530,6 @@ export class SchemeFormState {
   }
 
   viewApplyDocument(doc: EoiApplyDocument): void {
-    const staged = this.stagedReplacementFor(doc);
-    if (staged) {
-      this.openBlob(staged);
-      return;
-    }
     const app = this.application();
     if (!app || doc.documentId === null) return;
     this.api
@@ -578,13 +541,8 @@ export class SchemeFormState {
       });
   }
 
-  /** A document uploaded in the OTR, shown on the profile step (or its staged / EOI-specific replacement). */
+  /** A document uploaded in the OTR, shown on the profile step. */
   viewProfileDocument(fieldKey: string): void {
-    const staged = this.pendingProfileReplacements()[fieldKey];
-    if (staged) {
-      this.openBlob(staged);
-      return;
-    }
     const form = this.otrForm();
     const field = form ? formSteps(form).flatMap(stepFields).find(f => f.key === fieldKey) : undefined;
     const step = form ? stepOfField(form, fieldKey) : undefined;
@@ -610,173 +568,6 @@ export class SchemeFormState {
 
   isDocBusy(doc: EoiApplyDocument): boolean {
     return doc.requiredDocumentId !== null && this.busyDocIds().has(doc.requiredDocumentId);
-  }
-
-  // ---- Post-submission Preview-Only Document Replacement (edit=1) ----------------------------
-
-  stagedReplacementFor(doc: EoiApplyDocument): File | null {
-    return doc.requiredDocumentId === null ? null : this.pendingReplacements()[doc.requiredDocumentId] ?? null;
-  }
-
-  stageDocumentReplacement(doc: EoiApplyDocument, file: File): void {
-    const id = doc.requiredDocumentId;
-    if (id === null || this.savingSubmittedEdit()) return;
-    this.editSaveError.set('');
-    this.editCompletedMessage.set('');
-
-    const allowed = (doc.allowedExtensions ?? []).map(ext => ext.toLowerCase());
-    if (allowed.length > 0) {
-      const dot = file.name.lastIndexOf('.');
-      const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : '';
-      if (!allowed.includes(ext)) {
-        this.setDocError(doc, `Unsupported file format. Allowed: ${allowed.map(e => e.replace(/^\./, '').toUpperCase()).join(', ')}.`);
-        return;
-      }
-    }
-    const maxBytes = (doc.maxFileSizeMb || 25) * 1024 * 1024;
-    if (file.size > maxBytes) {
-      this.setDocError(doc, `File size exceeds the ${doc.maxFileSizeMb || 25} MB limit.`);
-      return;
-    }
-
-    this.setDocError(doc, '');
-    this.pendingReplacements.update(curr => ({ ...curr, [id]: file }));
-  }
-
-  clearStagedReplacement(doc: EoiApplyDocument): void {
-    const id = doc.requiredDocumentId;
-    if (id === null || this.savingSubmittedEdit()) return;
-    this.setDocError(doc, '');
-    this.pendingReplacements.update(curr => {
-      if (!(id in curr)) return curr;
-      const next = { ...curr };
-      delete next[id];
-      return next;
-    });
-  }
-
-  stageProfileDocumentReplacement(fieldKey: string, file: File): void {
-    if (this.savingSubmittedEdit()) return;
-    this.editSaveError.set('');
-    this.editCompletedMessage.set('');
-
-    const form = this.otrForm();
-    const field = form ? formSteps(form).flatMap(stepFields).find(f => f.key === fieldKey) : undefined;
-    const rawAccept = (field?.accept ?? '.pdf,.jpg,.jpeg,.png')
-      .split(',')
-      .map(s => s.trim().toLowerCase())
-      .filter(s => s.startsWith('.'));
-    const allowed = rawAccept.length > 0 ? rawAccept : ['.pdf', '.jpg', '.jpeg', '.png'];
-    const dot = file.name.lastIndexOf('.');
-    const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : '';
-    if (!allowed.includes(ext)) {
-      this.profileDocErrors.update(curr => ({
-        ...curr,
-        [fieldKey]: `Unsupported file format. Allowed: ${allowed.map(e => e.replace(/^\./, '').toUpperCase()).join(', ')}.`
-      }));
-      return;
-    }
-    const maxMb = field?.maxSizeMb || 25;
-    if (file.size > maxMb * 1024 * 1024) {
-      this.profileDocErrors.update(curr => ({ ...curr, [fieldKey]: `File size exceeds the ${maxMb} MB limit.` }));
-      return;
-    }
-
-    this.profileDocErrors.update(curr => {
-      if (!(fieldKey in curr)) return curr;
-      const next = { ...curr };
-      delete next[fieldKey];
-      return next;
-    });
-    this.pendingProfileReplacements.update(curr => ({ ...curr, [fieldKey]: file }));
-  }
-
-  clearStagedProfileReplacement(fieldKey: string): void {
-    if (this.savingSubmittedEdit()) return;
-    this.profileDocErrors.update(curr => {
-      if (!(fieldKey in curr)) return curr;
-      const next = { ...curr };
-      delete next[fieldKey];
-      return next;
-    });
-    this.pendingProfileReplacements.update(curr => {
-      if (!(fieldKey in curr)) return curr;
-      const next = { ...curr };
-      delete next[fieldKey];
-      return next;
-    });
-  }
-
-  /** Uploads every staged replacement file (EOI documents + profile documents), then records 1 completed edit attempt on the backend. */
-  saveSubmittedEdit(): void {
-    const app = this.application();
-    const docEntries = Object.entries(this.pendingReplacements()).map(([id, file]) => ({
-      kind: 'required' as const,
-      requiredDocumentId: Number(id),
-      file
-    }));
-    const form = this.otrForm();
-    const profileEntries = Object.entries(this.pendingProfileReplacements())
-      .map(([fieldKey, file]) => {
-        const step = form ? stepOfField(form, fieldKey) : undefined;
-        const field = step ? stepFields(step).find(f => f.key === fieldKey) : undefined;
-        return step
-          ? {
-              kind: 'profile' as const,
-              stepKey: step.key,
-              fieldBase: documentBase(fieldKey),
-              label: field?.label ?? fieldKey,
-              file
-            }
-          : null;
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
-
-    const allUploads = [...docEntries, ...profileEntries];
-    if (!app || this.savingSubmittedEdit() || allUploads.length === 0) return;
-    if (!this.declarationAgreed()) {
-      this.editSaveError.set('Please tick the Statutory Self-Declaration & Undertaking checkbox before saving.');
-      return;
-    }
-
-    this.savingSubmittedEdit.set(true);
-    this.editSaveError.set('');
-    this.editCompletedMessage.set('');
-
-    from(allUploads)
-      .pipe(
-        concatMap(item =>
-          item.kind === 'required'
-            ? this.api.uploadDocument(app.id, item.requiredDocumentId, item.file)
-            : this.api.uploadProfileDocument(app.id, item.stepKey, item.fieldBase, item.label, item.file)
-        ),
-        last(),
-        switchMap(() => this.api.completeEdit(app.id)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        next: saved => {
-          this.savingSubmittedEdit.set(false);
-          this.applyServerApplication(saved);
-          this.pendingReplacements.set({});
-          this.pendingProfileReplacements.set({});
-          this.declarationAgreed.set(false);
-          const used = saved.editCount ?? this.editCount();
-          const max = saved.maxEdits ?? this.maxEdits();
-          const left = Math.max(0, max - used);
-          const closing = this.schemeClosingDate();
-          const message =
-            left > 0
-              ? `1 edit attempt is over — Edit ${used} of ${max} completed successfully. You have ${left} edit attempt${left === 1 ? '' : 's'} remaining${closing ? ` before ${closing}` : ''}.`
-              : `1 edit attempt is over — All ${max} of ${max} edit attempts have been used. No further edits are allowed for this application.`;
-          this.editCompletedMessage.set(message);
-          this.notifications?.success(message);
-        },
-        error: (error: unknown) => {
-          this.savingSubmittedEdit.set(false);
-          this.editSaveError.set(errorText(error, 'Your document changes could not be saved. Please try again.'));
-        }
-      });
   }
 
   private runDocumentCall(doc: EoiApplyDocument, call: (app: EoiApplication) => Observable<EoiApplication>): void {
@@ -894,7 +685,7 @@ export class SchemeFormState {
         },
         error: (error: unknown) => {
           this.isPaymentProcessing.set(false);
-          this.emdError.set(errorText(error, 'The EMD could not be updated.'));
+          this.emdError.set(errorText(error, 'The Bid Security could not be updated.'));
         }
       });
     } else {
@@ -904,12 +695,12 @@ export class SchemeFormState {
 
   /** Records the EMD payment made on RPP, then submits the application. */
   confirmEmd(prn: string | null = null): void {
-    this.runEmdThenSubmit(app => this.api.setEmd(app.id, 'payment', prn), 'The EMD payment could not be confirmed.', () => this.confirmEmd(prn));
+    this.runEmdThenSubmit(app => this.api.setEmd(app.id, 'payment', prn), 'The Bid Security payment could not be confirmed.', () => this.confirmEmd(prn));
   }
 
   /** Claims the MSME / Udyam exemption (the backend checks the Udyam number in the profile), then submits. */
   claimExemptionAndSubmit(): void {
-    this.runEmdThenSubmit(app => this.api.setEmd(app.id, 'exemption'), 'The EMD exemption could not be applied.');
+    this.runEmdThenSubmit(app => this.api.setEmd(app.id, 'exemption'), 'The Bid Security exemption could not be applied.');
   }
 
   /** POST .../submit with the declaration; the backend checks that the application is complete. */
@@ -1036,8 +827,17 @@ export class SchemeFormState {
       fullName: this.editableStep1.fullName || text(orgRec['fullName']) || text(orgRec['organisationName']) || text(orgRec['organizationName']),
       registrationNumber: this.editableStep1.registrationNumber || text(orgRec['registrationNumber']) || this.application()?.otrReferenceNo || '',
       companyPan: this.editableStep1.companyPan || text(orgRec['companyPan']) || text(orgRec['pan']),
-      gstin: this.editableStep1.gstin || text(orgRec['gstin'])
+      gstin: this.editableStep1.gstin || text(orgRec['gstin']),
+      registeredAddress: this.editableStep1.registeredAddress || text(orgRec['registeredAddress']) || text(orgRec['officeAddress']) || text(orgRec['address']),
+      registeredDistrict: this.editableStep1.registeredDistrict || text(orgRec['registeredDistrict']) || text(orgRec['officeDistrict']) || text(orgRec['district']),
+      registeredState: this.editableStep1.registeredState || text(orgRec['registeredState']) || text(orgRec['officeState']) || text(orgRec['stateOfLegalReg']) || text(orgRec['state']),
+      registeredPincode: this.editableStep1.registeredPincode || text(orgRec['registeredPincode']) || text(orgRec['officePincode']) || text(orgRec['pincode'])
     };
+    const companyAddress = [org.registeredAddress, org.registeredDistrict, org.registeredState, org.registeredPincode]
+      .map(s => (s || '').trim())
+      .filter(Boolean)
+      .join(', ');
+    const companyState = (org.registeredState || org.stateOfLegalReg || '').trim().toUpperCase();
     const signatory: Step3AuthorizedPerson = {
       ...this.editableStep3,
       name: this.editableStep3.name || text(authRec['name']) || text(authRec['fullName']),
@@ -1045,27 +845,37 @@ export class SchemeFormState {
       mobileNo: this.editableStep3.mobileNo || text(authRec['mobileNo']) || text(authRec['mobile']),
       emailId: this.editableStep3.emailId || text(authRec['emailId']) || text(authRec['email'])
     };
+    const appId = this.application()?.id;
     return {
       applicationNo: this.eoiApplicationId(),
       schemeTitle: this.schemeTitle(),
       schemeName: this.schemeName(),
       schemeRefNo: this.schemeRefNo(),
+      eoiCategory: this.schemeEoiCategory(),
+      companyAddress,
+      companyState,
       submissionTimestamp: this.submissionTimestamp(),
       processFeeRequired: this.procFeeRequired(),
+      procReceiptNo: pf?.receiptNo || (pf?.prn ? pf.prn : appId ? `PROCESS-${appId}` : '-'),
       procFeeDate: this.procFeeDate(),
+      procPaidAtIso: pf?.paidAt ?? null,
       procFeePrn: pf?.prn ?? '-',
-      procFeeTxnId: pf?.rppTxnId ?? '-',
+      procFeeTxnId: pf?.rppTxnId ?? pf?.prn ?? '-',
       procPaymentModeLabel: paymentModeText(pf),
+      procTransactionStatus: pf?.transactionStatus || (pf?.done ? 'SUCCESS' : 'PENDING'),
       numericProcessFee: this.numericProcessFee(),
       formattedProcessFee: this.formattedProcessFee(),
       processFeeInWords: this.processFeeInWords(),
       emdRequired: this.emdRequired(),
       emdExempted: this.emdExempted(),
       udyamNumber: emd?.udyamNumber ?? '',
+      emdReceiptNo: emd?.receiptNo || (emd?.prn ? emd.prn : appId ? `BID-SECURITY-${appId}` : '-'),
       emdPrn: emd?.prn ?? '-',
-      emdTxnId: emd?.rppTxnId ?? '-',
+      emdTxnId: emd?.rppTxnId ?? emd?.prn ?? '-',
       emdPaidDate: this.emdPaidDate(),
+      emdPaidAtIso: emd?.paidAt ?? null,
       emdPaymentModeLabel: paymentModeText(emd),
+      emdTransactionStatus: emd?.transactionStatus || (this.emdExempted() ? 'EXEMPTED' : emd?.done ? 'SUCCESS' : 'PENDING'),
       numericEmdFee: this.numericEmdFee(),
       formattedEmdFee: this.formattedEmdFee(),
       emdFeeInWords: this.emdFeeInWords(),

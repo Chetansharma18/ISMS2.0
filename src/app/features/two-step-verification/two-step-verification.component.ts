@@ -236,7 +236,7 @@ interface TwoStepFormData {
             @if (formData.authTypes.length > 0) {
               <div class="mt-2.5 flex flex-wrap gap-1.5">
                 @for (type of formData.authTypes; track type) {
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F8EDF1] text-[#7C0E44] border border-[#EADCE2] shadow-2xs">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FCF0F2] text-[#7C0E44] border border-[#E2E8F0] shadow-2xs">
                     <span>{{ type }}</span>
                     <button
                       appButton
@@ -498,7 +498,7 @@ export class TwoStepVerificationComponent implements OnInit {
 
   getRowClass = (item: { status?: string }): string => {
     const isInactive = item.status === 'Inactive';
-    return isInactive ? 'opacity-50 !bg-slate-100/70 transition-colors' : 'bg-white transition-colors';
+    return isInactive ? 'app-row-muted' : 'bg-white transition-colors';
   };
 
   async deleteItem(item: TwoStepVerificationItem): Promise<void> {

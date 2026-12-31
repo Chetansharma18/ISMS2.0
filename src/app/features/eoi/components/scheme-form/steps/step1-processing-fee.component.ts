@@ -94,7 +94,7 @@ import { SchemeFormState } from '../scheme-form.state';
           &larr; Back to Preview
         </button>
         @if (state.procFeePaid()) {
-          <button appButton size="lg" (click)="state.goToStep(state.stepIndexEmd())">Proceed to EMD Payment &rarr;</button>
+          <button appButton size="lg" (click)="state.goToStep(state.stepIndexEmd())">Proceed to Bid Security Payment &rarr;</button>
         } @else {
           <button appButton size="lg" [loading]="state.isProcPaying()" [disabled]="state.isProcPaying()" (click)="state.payProcessingFeeAndProceed()">
             {{ state.isProcPaying() ? 'Please wait...' : 'Pay ' + state.formattedProcessFee() + ' with RPP' }}

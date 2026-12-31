@@ -9,7 +9,7 @@ import { BadgeVariant } from '../table/table.types';
   imports: [CommonModule],
   template: `
     <span
-      class="inline-flex items-center justify-center min-h-6 px-2.5 py-0.5 rounded-sm text-[12px] font-medium leading-normal select-none tracking-normal font-sans whitespace-nowrap min-w-fit"
+      class="inline-flex items-center justify-center min-h-6 px-3 py-0.5 rounded-full text-[12px] font-semibold leading-normal select-none tracking-normal font-sans whitespace-nowrap min-w-fit"
       [ngClass]="variantClasses"
     >
       <ng-content></ng-content>
@@ -29,9 +29,9 @@ export class StatusBadgeComponent {
   get variantClasses(): string {
     switch (this.variant) {
       case 'success':
-        return 'bg-[#E4F4E8] text-[#18733B] border border-[#C3E8CC]';
+        return 'bg-[#16A34A] text-white border border-[#15803D]';
       case 'danger':
-        return 'bg-[#FCE8E8] text-[#C62828] border border-[#F9C5C5]';
+        return 'bg-[#DC2626] text-white border border-[#B91C1C]';
       case 'info':
         return 'bg-[#E8F0FE] text-[#2459B3] border border-[#C5D9F8]';
       case 'submitted':
@@ -42,7 +42,7 @@ export class StatusBadgeComponent {
         return 'bg-[#F2EAF8] text-[#75409A] border border-[#E3CEF0]';
       case 'neutral':
       default:
-        return 'bg-[#F8F9FA] text-[#5F6B76] border border-[#EADCE2]';
+        return 'bg-[#F8F9FA] text-[#5F6B76] border border-[#E2E8F0]';
     }
   }
 }

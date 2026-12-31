@@ -17,7 +17,6 @@ import {
 import type { StatusFilterOption } from '../../../shared/components/master-filter-bar/master-filter-bar.component';
 import type { MasterFilterConfig } from '../../../shared/components/master-crud/master-crud.types';
 import { NotificationService } from '../../../core/services/notification.service';
-import { isBeforeClosingDate } from '../tender-status/tender-status.util';
 import { OtrReviewComponent } from '../../registration/parts/otr-review.component';
 import { OtrFormDef, OtrRecords } from '../../registration/models/otr-api.model';
 import { documentBase, documentsFrom, formSteps, initialStepValues, stepFields, stepOfField } from '../../registration/otr-form.util';
@@ -60,7 +59,6 @@ const DETAIL_TABS: FilterTab<DetailTab>[] = [
 ];
 
 const MAX_APPEAL_FILES = 5;
-const MAX_EOI_EDITS = 3;
 
 /**
  * EOI Status: the training partner's EOI applications on the backend, with each one's real-time status:
@@ -134,58 +132,7 @@ const MAX_EOI_EDITS = 3;
             <app-icon name="back" />
             <span>Back to EOI Status</span>
           </button>
-          <div class="flex items-center gap-2.5 flex-wrap">
-            @if (app.status !== 'Draft' && !app.decision) {
-              @if (canEditSubmitted(app)) {
-                <span class="text-xs font-medium text-slate-600 bg-white px-2.5 py-1 rounded-md border border-[#EADCE2]">
-                  {{ remainingEdits(app) }} of {{ maxEditsFor(app) }} edits left (till {{ day(app.notice.closingDate) }})
-                </span>
-                <button appButton variant="primary" size="sm" type="button" (click)="editSubmittedApplication(app)">
-                  <app-icon name="edit" size="sm" />
-                  <span>Edit Application</span>
-                </button>
-              } @else if (!isBeforeDeadline(app)) {
-                <span class="inline-flex items-center px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-                  Editing closed (deadline passed)
-                </span>
-              } @else if (remainingEdits(app) === 0) {
-                <span class="inline-flex items-center px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
-                  All {{ maxEditsFor(app) }} edits used
-                </span>
-              }
-            }
-            <button appButton variant="ghost" size="sm" type="button" [disabled]="busy()" (click)="refresh()" title="Refresh the status">
-              <app-icon name="refresh" size="sm" />
-              <span>Refresh</span>
-            </button>
-          </div>
         </div>
-
-        @if (app.status !== 'Draft' && !app.decision && isBeforeDeadline(app)) {
-          <div
-            class="flex items-start gap-2.5 px-4 py-3 rounded-xl border text-xs leading-relaxed"
-            [class.bg-amber-50]="remainingEdits(app) > 0"
-            [class.border-amber-200]="remainingEdits(app) > 0"
-            [class.text-amber-950]="remainingEdits(app) > 0"
-            [class.bg-slate-100]="remainingEdits(app) === 0"
-            [class.border-slate-200]="remainingEdits(app) === 0"
-            [class.text-slate-700]="remainingEdits(app) === 0"
-            role="alert"
-          >
-            <app-icon name="info-circle" size="sm" class="shrink-0 mt-0.5" [class.text-amber-700]="remainingEdits(app) > 0" [class.text-slate-500]="remainingEdits(app) === 0" />
-            <p class="m-0">
-              @if (remainingEdits(app) > 0) {
-                <strong class="font-semibold">Application Editing Notice:</strong>
-                This submitted application can be edited a maximum of <strong>{{ maxEditsFor(app) }} times</strong> before the closing date ({{ day(app.notice.closingDate) }}).
-                <strong>Only documents can be replaced</strong> — registration profile and EOI form details are read-only.
-                You have <strong>{{ remainingEdits(app) }} of {{ maxEditsFor(app) }}</strong> edit attempt{{ remainingEdits(app) === 1 ? '' : 's' }} remaining.
-              } @else {
-                <strong class="font-semibold">Edit Limit Reached:</strong>
-                All <strong>{{ maxEditsFor(app) }} of {{ maxEditsFor(app) }}</strong> allowed edit attempts have been used for this application. No further document replacements are permitted.
-              }
-            </p>
-          </div>
-        }
 
         <section class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
@@ -443,7 +390,7 @@ const MAX_EOI_EDITS = 3;
                       @if (app.processFee.prn) { <dd class="mt-1 text-[11px] text-slate-500 tabular-nums">PRN {{ app.processFee.prn }}</dd> }
                     </div>
                     <div class="rounded-lg border border-slate-200 p-4">
-                      <dt class="text-[11.5px] text-slate-500">EMD</dt>
+                      <dt class="text-[11.5px] text-slate-500">Bid Security</dt>
                       <dd class="mt-1 text-[13px] font-semibold text-slate-900 tabular-nums">{{ fee(app.emd) }}</dd>
                       @if (app.emd.prn) { <dd class="mt-1 text-[11px] text-slate-500 tabular-nums">PRN {{ app.emd.prn }}</dd> }
                     </div>
@@ -492,7 +439,6 @@ export class EoiStatusComponent implements OnInit {
 
   protected readonly detailTabs = DETAIL_TABS;
   protected readonly maxAppealFiles = MAX_APPEAL_FILES;
-  protected readonly maxEoiEdits = MAX_EOI_EDITS;
 
   readonly rows = computed(() => this.applications().map(toStatusRow));
   readonly statusFilterOptions = computed<StatusFilterOption[]>(() => {
@@ -601,50 +547,6 @@ export class EoiStatusComponent implements OnInit {
 
   resume(row: StatusRow): void {
     void this.router.navigate(['/scheme-form'], { queryParams: { eoiId: row.eoiId, refNo: row.refNo } });
-  }
-
-  isBeforeDeadline(app: EoiStatusApplication): boolean {
-    const raw = (app.notice?.closingDate ?? '').trim();
-    if (!raw) return true;
-    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
-    if (iso) {
-      const closing = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 23, 59, 59);
-      return Date.now() <= closing.getTime();
-    }
-    return isBeforeClosingDate(raw);
-  }
-
-  usedEdits(app: EoiStatusApplication): number {
-    return app.editCount ?? 0;
-  }
-
-  maxEditsFor(app: EoiStatusApplication): number {
-    return app.maxEdits ?? MAX_EOI_EDITS;
-  }
-
-  remainingEdits(app: EoiStatusApplication): number {
-    return Math.max(0, this.maxEditsFor(app) - this.usedEdits(app));
-  }
-
-  canEditSubmitted(app: EoiStatusApplication): boolean {
-    return app.status !== 'Draft' && !app.decision && this.isBeforeDeadline(app) && this.remainingEdits(app) > 0;
-  }
-
-  editSubmittedApplication(app: EoiStatusApplication): void {
-    if (!this.canEditSubmitted(app)) return;
-    void this.router.navigate(['/scheme-form'], {
-      queryParams: {
-        eoiId: app.notice.id,
-        refNo: app.notice.refNo,
-        edit: '1',
-        returnUrl: this.router.url
-      }
-    });
-  }
-
-  refresh(): void {
-    const app = this.selected();
-    if (app) this.loadDetail(app.id);
   }
 
   protected time = statusTime;

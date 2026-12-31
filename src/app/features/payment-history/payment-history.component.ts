@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { setQueryParam, watchQueryParam } from '../../shared/utils/query-param-sync.util';
 import {
   BadgeVariant,
   ButtonComponent,
@@ -10,11 +12,14 @@ import {
   InputDirective,
   ListPageComponent,
   ModalComponent,
+  PageHeaderComponent,
+  PageShellComponent,
   StatusBadgeComponent,
   SubPageComponent,
   TableColumn,
-  TableComponent
-} from '../../shared';
+  TableComponent, DateInputComponent } from '../../shared';
+import { FinanceSettlementPanelComponent } from '../scheme-payments/components/finance-settlement-panel.component';
+import { SchemePaymentFoundationService } from '../scheme-payments/services/scheme-payment-foundation.service';
 import { PaymentHistoryService } from './services/payment-history.service';
 import {
   PaymentTransaction,
@@ -45,18 +50,21 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
   selector: 'app-payment-history',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [DateInputComponent, 
     CommonModule,
     FormsModule,
     ListPageComponent,
     SubPageComponent,
+    PageShellComponent,
+    PageHeaderComponent,
     DetailFieldComponent,
     ButtonComponent,
     IconComponent,
     InputDirective,
     ModalComponent,
     StatusBadgeComponent,
-    TableComponent
+    TableComponent,
+    FinanceSettlementPanelComponent
   ],
   host: { class: 'block' },
   template: `
@@ -138,6 +146,47 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
           </div>
         }
       </app-sub-page>
+    } @else if (activeFinanceTab() !== 'gateway') {
+      <app-page-shell>
+        <app-page-header
+          [title]="activeFinanceTab() === 'awaiting' ? 'Awaiting Settlement' : 'Scheme Payment History'"
+          [subtitle]="activeFinanceTab() === 'awaiting'
+            ? 'Approved claim installments grouped by claim reference ready for Finance settlement or reconciliation'
+            : 'Traceable scheme claim settlements linked to installment, Auditor decision, UC, and transfer reference'"
+          [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Payment History' }]"
+        >
+          <div headerActions class="flex flex-wrap items-center gap-1.5">
+            <button
+              appButton
+              variant="outline"
+              size="xs"
+              type="button"
+              (click)="activeFinanceTab.set('gateway')"
+            >
+              Gateway History
+            </button>
+            <button
+              appButton
+              [variant]="activeFinanceTab() === 'awaiting' ? 'primary' : 'outline'"
+              size="xs"
+              type="button"
+              (click)="activeFinanceTab.set('awaiting')"
+            >
+              Awaiting Settlement ({{ awaitingSettlementCount() }})
+            </button>
+            <button
+              appButton
+              [variant]="activeFinanceTab() === 'history' ? 'primary' : 'outline'"
+              size="xs"
+              type="button"
+              (click)="activeFinanceTab.set('history')"
+            >
+              Scheme History ({{ schemeSettledCount() }})
+            </button>
+          </div>
+        </app-page-header>
+        <app-finance-settlement-panel [view]="activeFinanceTab() === 'awaiting' ? 'awaiting' : 'history'" />
+      </app-page-shell>
     } @else {
     <app-list-page
       title="Payment History"
@@ -164,6 +213,24 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
     >
       <!-- Header Actions (Permission-Gated) -->
       <ng-container headerActions>
+        <button
+          appButton
+          variant="outline"
+          size="sm"
+          type="button"
+          (click)="activeFinanceTab.set('awaiting')"
+        >
+          <span>Awaiting Settlement ({{ awaitingSettlementCount() }})</span>
+        </button>
+        <button
+          appButton
+          variant="outline"
+          size="sm"
+          type="button"
+          (click)="activeFinanceTab.set('history')"
+        >
+          <span>Scheme History ({{ schemeSettledCount() }})</span>
+        </button>
         @if (canGenerateReport()) {
           <button
             appButton
@@ -176,18 +243,6 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
             <span>Gateway Report</span>
           </button>
         }
-        <button
-          appButton
-          variant="outline"
-          size="sm"
-          type="button"
-          [disabled]="paymentService.loading()"
-          (click)="paymentService.reload()"
-          title="Refresh payment transactions"
-        >
-          <app-icon [name]="paymentService.loading() ? 'spinner' : 'refresh'" size="sm" />
-          <span>Refresh</span>
-        </button>
       </ng-container>
 
       <!-- Status Filter Pills -->
@@ -221,7 +276,7 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
 
       <!-- Description + Payer + Ref -->
       <ng-template #descriptionTemplate let-tx>
-        <div class="py-0.5 min-w-[180px]">
+        <div class="py-0.5 min-w-45">
           <span class="font-medium text-slate-800 text-[13px] block leading-tight">
             {{ tx.description }}
           </span>
@@ -386,11 +441,11 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
               <label class="block font-semibold text-slate-700 mb-1">From Date *</label>
-              <input appInput size="sm" type="date" [(ngModel)]="reportFromDate" class="w-full text-xs" />
+              <app-date-input size="sm" [(ngModel)]="reportFromDate" class="w-full text-xs" />
             </div>
             <div>
               <label class="block font-semibold text-slate-700 mb-1">To Date *</label>
-              <input appInput size="sm" type="date" [(ngModel)]="reportToDate" class="w-full text-xs" />
+              <app-date-input size="sm" [(ngModel)]="reportToDate" class="w-full text-xs" />
             </div>
             <div class="flex items-center gap-2">
               <button
@@ -439,6 +494,8 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
 })
 export class PaymentHistoryComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
   readonly paymentService = inject(PaymentHistoryService);
@@ -447,6 +504,10 @@ export class PaymentHistoryComponent {
   readonly statusFilter = signal<'ALL' | PaymentTransactionStatus>('ALL');
   readonly pageSize = 10;
   readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
+  private readonly foundation = inject(SchemePaymentFoundationService);
+  readonly activeFinanceTab = signal<'gateway' | 'awaiting' | 'history'>('gateway');
+  readonly awaitingSettlementCount = computed(() => this.foundation.getAwaitingSettlementClaims().length);
+  readonly schemeSettledCount = computed(() => this.foundation.getSchemeSettlementHistory().length);
 
   // Permission flags driven by TableAccessService (RolePermissions)
   readonly canViewDetails = computed(
@@ -458,6 +519,27 @@ export class PaymentHistoryComponent {
 
   readonly verifyingPrn = signal<string | null>(null);
   readonly selectedTx = signal<PaymentTransaction | null>(null);
+
+  constructor() {
+    watchQueryParam(this.route, 'tx', this.destroyRef, ref => {
+      if (!ref) {
+        this.selectedTx.set(null);
+        return;
+      }
+      if (this.selectedTx()?.paymentRef === ref) return;
+      const existing = this.paymentService.transactions().find(t => t.paymentRef === ref);
+      if (existing) this.selectedTx.set(existing);
+      this.paymentService
+        .getTransactionDetail(ref)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: fresh => {
+            if (this.route.snapshot.queryParamMap.get('tx') === ref) this.selectedTx.set(fresh);
+          },
+          error: () => {}
+        });
+    });
+  }
 
   // Refund modal state
   readonly refundTarget = signal<PaymentTransaction | null>(null);
@@ -606,6 +688,7 @@ export class PaymentHistoryComponent {
   }
 
   openDetailModal(tx: PaymentTransaction): void {
+    setQueryParam(this.router, this.route, 'tx', tx.paymentRef);
     this.selectedTx.set(tx);
     this.paymentService
       .getTransactionDetail(tx.paymentRef)
@@ -622,6 +705,7 @@ export class PaymentHistoryComponent {
 
   closeDetailModal(): void {
     this.selectedTx.set(null);
+    setQueryParam(this.router, this.route, 'tx', null);
   }
 
   onVerify(tx: PaymentTransaction): void {

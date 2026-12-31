@@ -63,8 +63,8 @@ describe('master-view.util', () => {
     expect(formatDetailValue('')).toBe('-');
     expect(formatDetailValue(true)).toBe('Yes');
     expect(formatDetailValue(['a', 'b'])).toBe('a, b');
-    expect(formatDetailValue('2026-11-27')).toContain('2026');
-    expect(formatDetailValue('2026-11-27T10:41:47.860769')).toContain('Nov');
+    expect(formatDetailValue('2026-11-27')).toBe('27/11/2026');
+    expect(formatDetailValue('2026-11-27T10:41:47.860769')).toContain('27/11/2026');
     expect(formatDetailValue('pdf')).toBe('pdf');
   });
 

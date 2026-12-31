@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -36,7 +36,6 @@ function application(uploadedAll: boolean, overrides: Partial<EoiApplication> = 
     documents: [doc(1, 'Income Proof', null, true), doc(6, 'Annexure-1: Covering Letter', 'Annexure', uploadedAll)],
     missingForSubmit: [], declarationAccepted: false, createdAt: '2026-11-24T10:00:00Z', updatedAt: null, submittedAt: null,
     dynamicAnswers: null, customFields: [],
-    editCount: 0, maxEdits: 3,
     ...overrides
   };
 }
@@ -44,19 +43,9 @@ function application(uploadedAll: boolean, overrides: Partial<EoiApplication> = 
 describe('Step4CompletePreviewComponent', () => {
   let fixture: ComponentFixture<Step4CompletePreviewComponent>;
   let state: SchemeFormState;
-  let uploadDocumentSpy: ReturnType<typeof vi.fn>;
-  let completeEditSpy: ReturnType<typeof vi.fn>;
 
-  function setup(uploadedAll: boolean, options: { editMode?: boolean; editCount?: number } = {}): void {
-    const app = application(
-      uploadedAll,
-      options.editMode
-        ? { status: 'UnderReview', isEditable: false, editCount: options.editCount ?? 0, maxEdits: 3 }
-        : {}
-    );
-    uploadDocumentSpy = vi.fn(() => of(app));
-    completeEditSpy = vi.fn(() => of({ ...app, editCount: (app.editCount ?? 0) + 1 }));
-    const queryParams = options.editMode ? { eoiId: '1', edit: '1' } : { eoiId: '1' };
+  function setup(uploadedAll: boolean, overrides: Partial<EoiApplication> = {}, queryParams: Record<string, string> = { eoiId: '1' }): void {
+    const app = application(uploadedAll, overrides);
     const queryMap = new Map<string, string>(Object.entries(queryParams));
 
     TestBed.configureTestingModule({
@@ -64,14 +53,7 @@ describe('Step4CompletePreviewComponent', () => {
       providers: [
         SchemeFormState,
         { provide: ActivatedRoute, useValue: { queryParams: of(queryParams), snapshot: { queryParamMap: queryMap } } },
-        {
-          provide: EoiApplyService,
-          useValue: {
-            start: () => of(app),
-            uploadDocument: uploadDocumentSpy,
-            completeEdit: completeEditSpy
-          }
-        },
+        { provide: EoiApplyService, useValue: { start: () => of(app) } },
         { provide: OtrRegistrationService, useValue: { load: () => throwError(() => new Error('no OTR form')) } }
       ]
     });
@@ -95,7 +77,7 @@ describe('Step4CompletePreviewComponent', () => {
     setup(false);
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(state.wizardSteps().map(s => s.label)).toEqual([
-      'Registration Profile', 'EOI Form', 'Upload Documents', 'Preview', 'Processing Fee', 'EMD Payment', 'Submission Receipt'
+      'Registration Profile', 'EOI Form', 'Upload Documents', 'Preview', 'Processing Fee', 'Bid Security Payment', 'Submission Receipt'
     ]);
     expect(state.stepIndexDocuments()).toBe(3);
     expect(text).toContain('The EOI Form has not been filled in yet.');
@@ -114,27 +96,9 @@ describe('Step4CompletePreviewComponent', () => {
     expect(proceed().disabled).toBe(false);
   });
 
-  it('shows Replace buttons, hides wizard fee button, and records 1 edit attempt when saving in submitted edit mode', () => {
-    setup(true, { editMode: true, editCount: 0 });
-    const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(state.isSubmittedEditMode()).toBe(true);
-    expect(text()).toContain('Replace');
-    expect(text()).toContain('1 edit attempt will be over');
-    expect(text()).not.toContain('Proceed to Processing Fee');
-
-    const file = new File(['updated'], 'updated-income.pdf', { type: 'application/pdf' });
-    state.stageDocumentReplacement(state.application()!.documents[0], file);
-    state.declarationAgreed.set(true);
-    fixture.detectChanges();
-    expect(state.pendingReplacementCount()).toBe(1);
-    expect(text()).toContain('Statutory Self-Declaration & Undertaking');
-
-    state.saveSubmittedEdit();
-    fixture.detectChanges();
-    expect(uploadDocumentSpy).toHaveBeenCalledWith(3, 1, file);
-    expect(completeEditSpy).toHaveBeenCalledWith(3);
-    expect(state.editCount()).toBe(1);
-    expect(state.remainingEdits()).toBe(2);
-    expect(text()).toContain('1 edit attempt is over');
+  it('routes a submitted application directly to the receipts step even if ?edit=1 is passed', () => {
+    setup(true, { status: 'UnderReview', isEditable: false }, { eoiId: '1', edit: '1' });
+    expect(state.submitted()).toBe(true);
+    expect(state.currentStep()).toBe(state.stepIndexReceipts());
   });
 });

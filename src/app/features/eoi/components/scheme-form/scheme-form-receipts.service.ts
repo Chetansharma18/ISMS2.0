@@ -1,5 +1,13 @@
 import { Injectable } from '@angular/core';
 import { jsPDF } from 'jspdf';
+import {
+  RSLDC_PDF_COLORS,
+  drawRsldcKeyValueRows,
+  drawRsldcLetterhead,
+  drawUnderlinedTitle,
+  formatReceiptTimestamp,
+  type RsldcKeyValueRow
+} from '../../../../shared/utils/rsldc-pdf.util';
 import { Step1OrgDetails, Step3AuthorizedPerson } from '../../../registration/models/otr-form.model';
 import { EoiDocumentItem } from './scheme-form.model';
 
@@ -9,22 +17,31 @@ export interface SchemeReceiptData {
   schemeTitle: string;
   schemeName: string;
   schemeRefNo: string;
+  eoiCategory: string;
+  companyAddress: string;
+  companyState: string;
   submissionTimestamp: string;
   processFeeRequired: boolean;
+  procReceiptNo: string;
   procFeeDate: string;
+  procPaidAtIso: string | null;
   procFeePrn: string;
   procFeeTxnId: string;
   procPaymentModeLabel: string;
+  procTransactionStatus: string;
   numericProcessFee: number;
   formattedProcessFee: string;
   processFeeInWords: string;
   emdRequired: boolean;
   emdExempted: boolean;
   udyamNumber: string;
+  emdReceiptNo: string;
   emdPrn: string;
   emdTxnId: string;
   emdPaidDate: string;
+  emdPaidAtIso: string | null;
   emdPaymentModeLabel: string;
+  emdTransactionStatus: string;
   numericEmdFee: number;
   formattedEmdFee: string;
   emdFeeInWords: string;
@@ -50,110 +67,124 @@ const GREEN_700: [number, number, number] = [21, 128, 61];
 /** Builds downloadable A4 PDF receipts of the Apply for EOI wizard using jsPDF. */
 @Injectable({ providedIn: 'root' })
 export class SchemeFormReceiptsService {
-  downloadProcessingFeeReceipt(d: SchemeReceiptData): void {
-    const doc = this.createPdf('PROCESSING FEE PAYMENT RECEIPT');
-    let y = this.drawKeyValueTable(doc, 46, [
-      ['Payment Reference No. (PRN)', pdfText(d.procFeePrn), 'Paid On', pdfText(d.procFeeDate)],
-      ['RPP Transaction ID', pdfText(d.procFeeTxnId), 'Payment Mode', pdfText(d.procPaymentModeLabel)],
-      ['Application No.', pdfText(d.applicationNo), 'EOI Reference No.', pdfText(d.schemeRefNo)],
-      ['Scheme Name', pdfText(d.schemeName), 'Payment Status', 'PAID'],
-      ['Paid By', pdfText(d.org.fullName), 'Registration / PAN', `${pdfText(d.org.registrationNumber)} / ${pdfText(d.org.companyPan)}`],
-      ['Payable To', 'Rajasthan Skill & Livelihoods Development Corporation (RSLDC)', 'Refundability', 'Non-Refundable']
-    ]);
-
-    y += 6;
-    y = this.drawSectionTitle(doc, y, 'Fee Particulars');
-    y = this.drawFeeTable(
-      doc,
-      y,
-      [['1', 'EOI Processing Fee (Non-Refundable)', d.numericProcessFee.toFixed(2)]],
-      `Total Amount Paid (${pdfText(d.processFeeInWords)})`,
-      pdfCurrency(d.formattedProcessFee)
-    );
-
-    this.drawFooter(doc);
-    doc.save(`Processing_Fee_Receipt_${fileSafe(d.applicationNo)}.pdf`);
+  async downloadProcessingFeeReceipt(d: SchemeReceiptData): Promise<void> {
+    const status = pdfText(d.procTransactionStatus).toUpperCase();
+    const rows: RsldcKeyValueRow[] = [
+      { label: 'Receipt No', value: pdfText(d.procReceiptNo) },
+      { label: 'RPP Transaction', value: pdfText(d.procFeeTxnId) },
+      { label: 'Payment Date', value: formatReceiptTimestamp(d.procPaidAtIso, pdfText(d.procFeeDate)) },
+      { label: 'Scheme', value: pdfText(d.schemeName) },
+      { label: 'EOI Ref no', value: pdfText(d.schemeRefNo) },
+      { label: 'EOI Type', value: pdfText(d.eoiCategory) },
+      { label: 'Company Name', value: pdfText(d.org.fullName) },
+      { label: 'Company Address', value: pdfText(d.companyAddress) },
+      { label: 'State', value: pdfText(d.companyState) },
+      { label: 'Purpose', value: 'Payment For Process' },
+      { label: 'Amount', value: d.numericProcessFee.toFixed(2) },
+      { label: 'Mode', value: pdfText(d.procPaymentModeLabel) },
+      {
+        label: 'Transaction Status',
+        value: status,
+        valueColor: status === 'SUCCESS' ? RSLDC_PDF_COLORS.success : RSLDC_PDF_COLORS.danger,
+        boldValue: true
+      }
+    ];
+    await this.saveRsldcReceipt('PROCESS FEE PAYMENT RECEIPT', rows, `Processing_Fee_Receipt_${fileSafe(d.applicationNo)}.pdf`);
   }
 
-  downloadEmdReceipt(d: SchemeReceiptData): void {
-    const doc = this.createPdf('EMD PAYMENT RECEIPT');
-    const amount = d.emdExempted ? '0.00' : d.numericEmdFee.toFixed(2);
-    const total = d.emdExempted ? 'Rs. 0.00 (MSME / Udyam Exempted)' : pdfCurrency(d.formattedEmdFee);
-    const words = d.emdExempted ? 'Zero (Exempted)' : pdfText(d.emdFeeInWords);
+  async downloadEmdReceipt(d: SchemeReceiptData): Promise<void> {
+    const status = pdfText(d.emdTransactionStatus).toUpperCase();
+    const isPositive = status === 'SUCCESS' || status === 'EXEMPTED';
+    const rows: RsldcKeyValueRow[] = [
+      { label: 'Receipt No', value: pdfText(d.emdReceiptNo) },
+      { label: 'RPP Transaction', value: d.emdExempted ? `Exempted (${pdfText(d.udyamNumber)})` : pdfText(d.emdTxnId) },
+      { label: 'Payment Date', value: d.emdExempted ? pdfText(d.submissionTimestamp) : formatReceiptTimestamp(d.emdPaidAtIso, pdfText(d.emdPaidDate)) },
+      { label: 'Scheme', value: pdfText(d.schemeName) },
+      { label: 'EOI Ref no', value: pdfText(d.schemeRefNo) },
+      { label: 'EOI Type', value: pdfText(d.eoiCategory) },
+      { label: 'Company Name', value: pdfText(d.org.fullName) },
+      { label: 'Company Address', value: pdfText(d.companyAddress) },
+      { label: 'State', value: pdfText(d.companyState) },
+      { label: 'Purpose', value: 'Payment For Bid Security' },
+      { label: 'Amount', value: d.emdExempted ? '0.00 (MSME / Udyam Exempted)' : d.numericEmdFee.toFixed(2) },
+      { label: 'Mode', value: d.emdExempted ? 'MSME / Udyam Exemption' : pdfText(d.emdPaymentModeLabel) },
+      {
+        label: 'Transaction Status',
+        value: status,
+        valueColor: isPositive ? RSLDC_PDF_COLORS.success : RSLDC_PDF_COLORS.danger,
+        boldValue: true
+      }
+    ];
+    await this.saveRsldcReceipt('BID SECURITY PAYMENT RECEIPT', rows, `Bid_Security_Receipt_${fileSafe(d.applicationNo)}.pdf`);
+  }
 
-    const rows: [string, string, string, string][] = d.emdExempted
-      ? [
-          ['Exemption Type', 'MSME / Udyam Registered Organisation', 'Udyam No.', pdfText(d.udyamNumber)],
-          ['Application No.', pdfText(d.applicationNo), 'EOI Reference No.', pdfText(d.schemeRefNo)]
-        ]
-      : [
-          ['Payment Reference No. (PRN)', pdfText(d.emdPrn), 'Paid On', pdfText(d.emdPaidDate)],
-          ['RPP Transaction ID', pdfText(d.emdTxnId), 'Payment Mode', pdfText(d.emdPaymentModeLabel)],
-          ['Application No.', pdfText(d.applicationNo), 'EOI Reference No.', pdfText(d.schemeRefNo)]
-        ];
+  private async saveRsldcReceipt(title: string, rows: readonly RsldcKeyValueRow[], filename: string): Promise<void> {
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    let y = await drawRsldcLetterhead(doc);
+    y = drawUnderlinedTitle(doc, y, title);
+    drawRsldcKeyValueRows(doc, y, rows, { labelX: 52, colonX: 102, valueX: 110, rowGap: 3.6 });
+    doc.save(filename);
+  }
+
+  async downloadAcknowledgmentReceipt(d: SchemeReceiptData): Promise<void> {
+    const uploadedDocs = d.documents.filter(x => x.status === 'uploaded');
+    const signatory = `${pdfText(d.signatory.name)}${d.signatory.designation ? ` (${d.signatory.designation})` : ''}`;
+    const contact = [pdfText(d.signatory.mobileNo), pdfText(d.signatory.emailId)].filter(v => v !== '-').join(' | ') || '-';
+
+    const rows: RsldcKeyValueRow[] = [
+      { label: 'Application No', value: pdfText(d.applicationNo) },
+      { label: 'Submitted On', value: pdfText(d.submissionTimestamp) },
+      { label: 'Scheme', value: pdfText(d.schemeTitle || d.schemeName) },
+      { label: 'EOI Ref no', value: pdfText(d.schemeRefNo) },
+      { label: 'EOI Type', value: pdfText(d.eoiCategory) },
+      { label: 'Company Name', value: pdfText(d.org.fullName) },
+      { label: 'Company Address', value: pdfText(d.companyAddress) },
+      { label: 'State', value: pdfText(d.companyState) },
+      { label: 'Registration No', value: pdfText(d.org.registrationNumber) },
+      { label: 'PAN / GSTIN', value: `${pdfText(d.org.companyPan)} / ${pdfText(d.org.gstin || 'Not Applicable')}` },
+      { label: 'Authorized Signatory', value: signatory },
+      { label: 'Signatory Contact', value: contact }
+    ];
+
+    if (d.processFeeRequired) {
+      rows.push({
+        label: 'Processing Fee',
+        value: `${pdfCurrency(d.formattedProcessFee)} (PRN: ${pdfText(d.procFeePrn)})`
+      });
+    }
+    if (d.emdRequired) {
+      rows.push({
+        label: 'Bid Security',
+        value: d.emdExempted
+          ? `Rs. 0.00 (MSME / Udyam Exempted${d.udyamNumber ? ` - ${pdfText(d.udyamNumber)}` : ''})`
+          : `${pdfCurrency(d.formattedEmdFee)} (PRN: ${pdfText(d.emdPrn)})`
+      });
+    }
 
     rows.push(
-      ['Scheme Name', pdfText(d.schemeName), 'Status', d.emdExempted ? 'EXEMPTED' : 'PAID'],
-      ['Paid By', pdfText(d.org.fullName), 'Registration / PAN', `${pdfText(d.org.registrationNumber)} / ${pdfText(d.org.companyPan)}`],
-      ['Payable To', 'Rajasthan Skill & Livelihoods Development Corporation (RSLDC)', 'Refundability', 'Refundable']
+      {
+        label: `Documents (${uploadedDocs.length}/${d.documents.length})`,
+        value:
+          uploadedDocs.length > 0
+            ? uploadedDocs.map((docItem, i) => `${i + 1}. ${pdfText(docItem.name)}${docItem.fileName ? ` (${pdfText(docItem.fileName)})` : ''}`).join('\n')
+            : 'No documents uploaded.'
+      },
+      {
+        label: 'Declaration',
+        value: 'Accepted — All particulars and documents furnished are true and correct.'
+      },
+      {
+        label: 'Submission Status',
+        value: 'SUBMITTED',
+        valueColor: RSLDC_PDF_COLORS.success,
+        boldValue: true
+      }
     );
 
-    let y = this.drawKeyValueTable(doc, 46, rows);
-    y += 6;
-    y = this.drawSectionTitle(doc, y, 'EMD Particulars');
-    this.drawFeeTable(
-      doc,
-      y,
-      [['1', 'Earnest Money Deposit (Refundable)', amount]],
-      `Total EMD (${words})`,
-      total
-    );
-
-    this.drawFooter(doc);
-    doc.save(`EMD_Receipt_${fileSafe(d.applicationNo)}.pdf`);
-  }
-
-  downloadAcknowledgmentReceipt(d: SchemeReceiptData): void {
-    const doc = this.createPdf('EOI APPLICATION SUBMISSION ACKNOWLEDGMENT');
-    let y = this.drawSectionTitle(doc, 45, '1. Applicant Organisation & Scheme');
-    y = this.drawKeyValueTable(doc, y, [
-      ['Application No.', pdfText(d.applicationNo), 'Submitted On', pdfText(d.submissionTimestamp)],
-      ['Applicant Organisation', pdfText(d.org.fullName), 'Registration No.', pdfText(d.org.registrationNumber)],
-      ['Scheme', pdfText(d.schemeTitle || d.schemeName), 'EOI Reference No.', pdfText(d.schemeRefNo)],
-      ['PAN / GSTIN', `${pdfText(d.org.companyPan)} / ${pdfText(d.org.gstin || 'Not Applicable')}`, 'Status', 'SUBMITTED'],
-      [
-        'Authorized Signatory',
-        `${pdfText(d.signatory.name)}${d.signatory.designation ? ` (${d.signatory.designation})` : ''}`,
-        'Signatory Contact',
-        `${pdfText(d.signatory.mobileNo)} | ${pdfText(d.signatory.emailId)}`
-      ]
-    ]);
-
-    y += 6;
-    y = this.ensureSpace(doc, y, 28);
-    y = this.drawSectionTitle(doc, y, `2. Documents (${d.documents.filter(x => x.status === 'uploaded').length} of ${d.documents.length} uploaded)`);
-    y = this.drawDocumentsTable(doc, y, d.documents);
-
-    y += 6;
-    y = this.ensureSpace(doc, y, 36);
-    y = this.drawSectionTitle(doc, y, '3. Fees Summary');
-    y = this.drawApplicationFees(doc, y, d);
-
-    y += 6;
-    y = this.ensureSpace(doc, y, 26);
-    y = this.drawSectionTitle(doc, y, '4. Statutory Declaration');
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(...SLATE_600);
-    const decl = `Submitted on ${pdfText(d.submissionTimestamp)} on behalf of ${pdfText(d.org.fullName)}. The applicant accepted the declaration that all particulars and documents furnished are true and correct.`;
-    const lines = doc.splitTextToSize(decl, CONTENT_W - 6) as string[];
-    const boxH = lines.length * 4.2 + 6;
-    doc.setFillColor(...FILL_LIGHT);
-    doc.setDrawColor(...BORDER);
-    doc.rect(MARGIN, y, CONTENT_W, boxH, 'FD');
-    doc.text(lines, MARGIN + 3, y + 5);
-
-    this.drawFooter(doc);
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    let y = await drawRsldcLetterhead(doc);
+    y = drawUnderlinedTitle(doc, y, 'EOI APPLICATION SUBMISSION ACKNOWLEDGMENT');
+    drawRsldcKeyValueRows(doc, y, rows, { labelX: 36, colonX: 96, valueX: 104, rowGap: 3.6 });
     doc.save(`EOI_Acknowledgment_${fileSafe(d.applicationNo)}.pdf`);
   }
 
@@ -405,7 +436,7 @@ export class SchemeFormReceiptsService {
     }
     if (d.emdRequired) {
       rows.push([
-        'Earnest Money Deposit (EMD)',
+        'Bid Security',
         'Refundable',
         d.emdExempted ? 'Exempted (MSME / Udyam)' : pdfText(d.emdPrn),
         d.emdExempted ? 'Rs. 0.00' : pdfCurrency(d.formattedEmdFee)

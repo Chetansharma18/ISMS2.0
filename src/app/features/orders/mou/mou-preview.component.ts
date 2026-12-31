@@ -79,7 +79,7 @@ import { MouPreview, PlaceholderValues, PreviewSegment, isEmptyPreview, mouPrevi
         }
 
         <!-- Signature blocks, as on the printed MoU -->
-        <div class="mt-10 grid grid-cols-2 gap-8 text-xs text-slate-600">
+        <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs text-slate-600">
           <div class="pt-8 border-t border-slate-400">For RSLDC (signature, name, designation)</div>
           <div class="pt-8 border-t border-slate-400">For the agency (signature, name, designation)</div>
         </div>

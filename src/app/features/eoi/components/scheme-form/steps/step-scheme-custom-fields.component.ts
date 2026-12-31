@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent, DropdownComponent, InputDirective, SectionCardComponent, SwitchComponent } from '../../../../../shared';
+import { ButtonComponent, DateInputComponent, DropdownComponent, InputDirective, SectionCardComponent, SwitchComponent } from '../../../../../shared';
 import { SchemeFormState } from '../scheme-form.state';
 import { EoiAnswerValue, EoiCustomField } from '../eoi-apply.model';
 import { StepProposalDetailsComponent } from './step-proposal-details.component';
@@ -12,7 +12,7 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
 @Component({
   selector: 'app-step-scheme-custom-fields',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, DropdownComponent, InputDirective, SectionCardComponent, SwitchComponent, StepProposalDetailsComponent],
+  imports: [FormsModule, ButtonComponent, DateInputComponent, DropdownComponent, InputDirective, SectionCardComponent, SwitchComponent, StepProposalDetailsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -96,6 +96,16 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
                 </div>
               }
               @default {
+                @if (inputType(field) === 'date') {
+                  <app-date-input
+                    size="sm"
+                    [inputId]="'q-' + field.key"
+                    [ariaLabel]="field.label"
+                    [invalid]="!!error(field)"
+                    [ngModel]="text(field)"
+                    (ngModelChange)="state.updateCustomAnswer(field.key, toValue(field, $event))"
+                  />
+                } @else {
                 <input
                   appInput
                   size="sm"
@@ -107,6 +117,7 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
                   (ngModelChange)="state.updateCustomAnswer(field.key, toValue(field, $event))"
                   class="w-full"
                 />
+                }
               }
             }
 

@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent, DropdownComponent, DropdownItem, InputDirective } from '../../../shared';
+import { ButtonComponent, DropdownComponent, DropdownItem, InputDirective, DateInputComponent } from '../../../shared';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { itemsOf } from '../../orders/order-api';
 import { OPERATOR_LABEL, PERIOD_LABEL, ReportOption, ReportPrompt } from '../reports.models';
+import { replaceEmdLabel } from '../../../shared/utils/field-label.util';
 import { opValueShape, parsePeriod } from '../reports.util';
 
 /**
@@ -17,14 +18,14 @@ import { opValueShape, parsePeriod } from '../reports.util';
   selector: 'app-report-prompts',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, DropdownComponent, InputDirective],
+  imports: [DateInputComponent, FormsModule, ButtonComponent, DropdownComponent, InputDirective],
   template: `
     @if (shown().length) {
       <div class="grid grid-cols-12 gap-x-4 gap-y-3 items-end">
         @for (p of shown(); track p.field) {
           <div class="col-span-12 sm:col-span-6 lg:col-span-3">
             <label class="block mb-1 text-xs font-semibold text-slate-700" [attr.for]="'rp-' + p.field">
-              {{ p.label }} <span class="font-normal text-slate-500">({{ opLabel(p.op) }})</span>@if (p.required) {<span class="text-rose-600">*</span>}
+              {{ displayLabel(p.label) }} <span class="font-normal text-slate-500">({{ opLabel(p.op) }})</span>@if (p.required) {<span class="text-rose-600">*</span>}
             </label>
 
             @if (p.type === 'Date' || p.type === 'DateTime') {
@@ -34,12 +35,12 @@ import { opValueShape, parsePeriod } from '../reports.util';
                   [ngModel]="daysOf(p)" (ngModelChange)="set(p, 'lastNDays:' + ($event || 1))" />
               } @else if (periodOf(p) === 'custom') {
                 @if (shape(p) === 'range') {
-                  <div class="grid grid-cols-2 gap-2 mt-1.5">
-                    <input appInput size="sm" type="date" class="w-full" [ngModel]="rangeOf(p)[0]" (ngModelChange)="setRange(p, 0, $event)" aria-label="From" />
-                    <input appInput size="sm" type="date" class="w-full" [ngModel]="rangeOf(p)[1]" (ngModelChange)="setRange(p, 1, $event)" aria-label="To" />
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1.5">
+                    <app-date-input size="sm" class="w-full" [ngModel]="rangeOf(p)[0]" (ngModelChange)="setRange(p, 0, $event)" ariaLabel="From" />
+                    <app-date-input size="sm" class="w-full" [ngModel]="rangeOf(p)[1]" (ngModelChange)="setRange(p, 1, $event)" ariaLabel="To" />
                   </div>
                 } @else {
-                  <input appInput size="sm" type="date" class="w-full mt-1.5" [ngModel]="textOf(p)" (ngModelChange)="set(p, $event)" />
+                  <app-date-input size="sm" class="w-full mt-1.5" [ngModel]="textOf(p)" (ngModelChange)="set(p, $event)" />
                 }
               }
             } @else if (lookups()[p.field]; as opts) {
@@ -51,7 +52,7 @@ import { opValueShape, parsePeriod } from '../reports.util';
                   (valueChange)="setChoice(p, $event)" />
               }
             } @else if (shape(p) === 'range') {
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input appInput size="sm" type="number" class="w-full tabular-nums" placeholder="From" [ngModel]="rangeOf(p)[0]" (ngModelChange)="setRange(p, 0, $event)" />
                 <input appInput size="sm" type="number" class="w-full tabular-nums" placeholder="To" [ngModel]="rangeOf(p)[1]" (ngModelChange)="setRange(p, 1, $event)" />
               </div>
@@ -105,6 +106,10 @@ export class ReportPromptsComponent {
         for (const p of prompts) this.loadLookup(p);
       });
     });
+  }
+
+  displayLabel(label: string): string {
+    return replaceEmdLabel(label);
   }
 
   opLabel(op: string): string {

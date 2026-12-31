@@ -63,12 +63,12 @@ export interface EoiPublishedInfo {
   value: string;
 }
 
-/** The value as display text: dates as dd-MM-yyyy, amounts in rupees, the rest as entered. */
+/** The value as display text: dates as dd/MM/yyyy, amounts in rupees, the rest as entered. */
 export function publishedInfoText(info: Pick<EoiPublishedInfo, 'type' | 'value'>): string {
   const value = info.value ?? '';
   if (info.type === 'datepicker') {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    return m ? `${m[3]}-${m[2]}-${m[1]}` : value;
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : value;
   }
   if (info.type === 'currency' && Number.isFinite(Number(value))) return `₹${Number(value).toLocaleString('en-IN')}`;
   return value;

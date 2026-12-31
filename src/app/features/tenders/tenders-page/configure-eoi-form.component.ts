@@ -6,7 +6,8 @@ import { FormsModule } from '@angular/forms';
 import { EoiAttachment, EoiDocumentUpload, EoiFormData, EoiRequiredInfoItem } from '../tenders.models';
 import { SchemeMasterItem, DocMasterItem, AnnexureMasterItem, DynamicFormField } from '../../../core/models/admin-masters.model';
 import { DocumentViewerService } from '../../../core/services/document-viewer.service';
-import { ButtonComponent, DropdownComponent, IconComponent, InputDirective, formatInr } from '../../../shared';
+import { ButtonComponent, DetailFieldComponent, DropdownComponent, IconComponent, InputDirective, StatusBadgeComponent, formatInr, DateInputComponent } from '../../../shared';
+import { formatDate } from '../../../shared/utils/date.util';
 import { CustomFormFieldsComponent } from './custom-form-fields.component';
 import { isDocumentMandatory, schemeCategoriesOf, setDocumentMandatory } from '../services/eoi-config.util';
 import {
@@ -34,7 +35,7 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
 @Component({
   selector: 'app-configure-eoi-form',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, DropdownComponent, IconComponent, InputDirective, CustomFormFieldsComponent],
+  imports: [DateInputComponent, FormsModule, RouterLink, ButtonComponent, DetailFieldComponent, DropdownComponent, IconComponent, InputDirective, StatusBadgeComponent, CustomFormFieldsComponent],
   host: { class: 'block' },
   template: `
     <div class="w-full space-y-6 font-sans text-[13px]">
@@ -134,14 +135,12 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
           <label class="block text-slate-700 font-medium mb-1.5" for="eoiPublishedDateInput">
             Date of Opening (dd/mm/yyyy) <span class="text-[#DC2626] font-bold">*</span>
           </label>
-          <input
-            id="eoiPublishedDateInput"
-            appInput
-            type="date"
+          <app-date-input
+            inputId="eoiPublishedDateInput"
             [min]="todayKolkata"
             max="2099-12-31"
             [(ngModel)]="data().publishedDate"
-            (blur)="onBlur('publishedDate')"
+            (focusout)="onBlur('publishedDate')"
             (ngModelChange)="onPublishedDateChange($event)"
             [invalid]="hasError('publishedDate')"
             class="w-full"
@@ -156,14 +155,12 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
           <label class="block text-slate-700 font-medium mb-1.5" for="eoiSubmissionDateInput">
             Date of Closing (dd/mm/yyyy) <span class="text-[#DC2626] font-bold">*</span>
           </label>
-          <input
-            id="eoiSubmissionDateInput"
-            appInput
-            type="date"
+          <app-date-input
+            inputId="eoiSubmissionDateInput"
             [min]="minSubmissionDate()"
             [max]="maxSubmissionDate()"
             [(ngModel)]="data().submissionDate"
-            (blur)="onBlur('submissionDate')"
+            (focusout)="onBlur('submissionDate')"
             (ngModelChange)="onFieldChange('submissionDate')"
             [invalid]="hasError('submissionDate')"
             class="w-full"
@@ -206,7 +203,7 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
 
         <!-- Row 5, Col 1: EMD Amount (₹), filled from the Scheme Finance -->
         <div>
-          <label class="block text-slate-700 font-medium mb-1.5" for="eoiEmdFeeInput">EMD Amount (₹)</label>
+          <label class="block text-slate-700 font-medium mb-1.5" for="eoiEmdFeeInput">Bid Security Amount (₹)</label>
           <input id="eoiEmdFeeInput" appInput type="text" [value]="data().emdFee || ''" placeholder="From Scheme Finance" disabled class="w-full" />
         </div>
 
@@ -426,13 +423,14 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
                 <p class="text-xs text-slate-500 mt-1 mb-0">Add the documents applicants must upload for this EOI, from the ones linked to the scheme in Doc Master.</p>
               </div>
             </div>
-            @if (documentChoices().length > 0) {
+            @if (documentOptions().length > 0) {
               <app-dropdown
                 inputId="eoiAddDocument"
-                [options]="documentChoices()"
-                [(value)]="documentPick"
-                (valueChange)="addLinkedDocument($event)"
-                placeholder="+ Add Document (choose from the documents linked to this scheme)"
+                [multiple]="true"
+                [options]="documentOptions()"
+                [values]="selectedDocuments()"
+                (valuesChange)="onDocumentsSelected($event)"
+                placeholder="Select Supporting Documents (linked to this scheme)"
                 [searchable]="true"
                 class="block w-full"
               />
@@ -511,13 +509,14 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
                 <p class="text-xs text-slate-500 mt-1 mb-0">Add the annexure formats for this EOI, from the ones linked to the scheme in Annexure Master.</p>
               </div>
             </div>
-            @if (annexureChoices().length > 0) {
+            @if (annexureOptions().length > 0) {
               <app-dropdown
                 inputId="eoiAddAnnexure"
-                [options]="annexureChoices()"
-                [(value)]="annexurePick"
-                (valueChange)="addLinkedAnnexure($event)"
-                placeholder="+ Add Annexure (choose from the annexures linked to this scheme)"
+                [multiple]="true"
+                [options]="annexureOptions()"
+                [values]="selectedAnnexures()"
+                (valuesChange)="onAnnexuresSelected($event)"
+                placeholder="Select Annexures (linked to this scheme)"
                 [searchable]="true"
                 class="block w-full"
               />
@@ -593,6 +592,151 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
             />
           </div>
         </div>
+      } @else if (activeStep() === 3) {
+        <!-- ====================================================================
+             FORM 3: PREVIEW (Summary of Publish Details & Uploading Details)
+             ==================================================================== -->
+        <div class="space-y-6 pt-1">
+          <!-- Step 1 Summary: Publish Details -->
+          <section class="rounded-xl border border-[#E8EEF5] bg-[#F8FAFC]/60 p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between gap-3 pb-3 border-b border-[#E8EEF5]">
+              <div>
+                <h3 class="text-sm font-bold text-[#1E3A5F]">1. Publish Details</h3>
+                <p class="text-[11px] text-slate-500">Scheme parameters, schedule, financial details, and attachments</p>
+              </div>
+              <button appButton variant="outline" size="xs" type="button" (click)="editStep.emit(1)">
+                <app-icon name="edit" size="xs" />
+                <span>Edit</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+              <app-detail-field label="EOI Reference No." [value]="data().refNo || '—'" [tabular]="true" />
+              <app-detail-field label="Scheme Name" [value]="data().scheme || '—'" />
+              <app-detail-field label="Scheme Category" [value]="data().schemeCategory || '—'" />
+              <app-detail-field label="EOI Category" [value]="data().eoiCategory || '—'" />
+              <app-detail-field label="Date of Opening" [value]="formatPreviewDate(data().publishedDate)" [tabular]="true" />
+              <app-detail-field label="Date of Closing" [value]="formatPreviewDate(data().submissionDate)" [tabular]="true" />
+              <app-detail-field label="Financial Year" [value]="data().financialYear || '—'" [tabular]="true" />
+              <app-detail-field label="Bid Security Amount" [value]="formatPreviewFee(data().emdFee)" [tabular]="true" />
+              <app-detail-field label="Processing Fee" [value]="formatPreviewFee(data().processFee)" [tabular]="true" />
+              <app-detail-field
+                label="Empanelment Duration"
+                [value]="data().eoiDurationValue ? data().eoiDurationValue + ' ' + data().eoiDurationUnit : '—'"
+              />
+            </div>
+
+            <app-detail-field label="Description & Instructions" [value]="data().description || '—'" />
+
+            @if (data().attachments.length > 0) {
+              <div class="pt-2 border-t border-[#E8EEF5] space-y-2">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Attached Documents ({{ data().attachments.length }})
+                </span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  @for (att of data().attachments; track att.id) {
+                    <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                      <span class="font-medium text-slate-800 truncate">{{ att.title || att.fileName }}</span>
+                      <span class="text-[11px] text-slate-500 shrink-0 tabular-nums">{{ att.size }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            @if ((data().publishFields ?? []).length > 0) {
+              <div class="pt-2 border-t border-[#E8EEF5] space-y-2">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Additional EOI Information
+                </span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3">
+                  @for (f of data().publishFields!; track f.id) {
+                    <app-detail-field [label]="f.label" [value]="formatDynamicValue(f)" />
+                  }
+                </div>
+              </div>
+            }
+          </section>
+
+          <!-- Step 2 Summary: Uploading Details -->
+          <section class="rounded-xl border border-[#E8EEF5] bg-[#F8FAFC]/60 p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between gap-3 pb-3 border-b border-[#E8EEF5]">
+              <div>
+                <h3 class="text-sm font-bold text-[#1E3A5F]">2. Uploading Details</h3>
+                <p class="text-[11px] text-slate-500">Required supporting documents, annexures, and applicant form fields</p>
+              </div>
+              <button appButton variant="outline" size="xs" type="button" (click)="editStep.emit(2)">
+                <app-icon name="edit" size="xs" />
+                <span>Edit</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <!-- Supporting Documents -->
+              <div class="space-y-2">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Required Supporting Documents ({{ data().documents.length }})
+                </span>
+                @if (data().documents.length === 0) {
+                  <p class="text-xs italic text-slate-400">No supporting documents configured.</p>
+                } @else {
+                  <ul class="space-y-1.5">
+                    @for (doc of data().documents; track $index) {
+                      <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                        <span class="font-medium text-slate-800">{{ doc || '—' }}</span>
+                        <app-status-badge [variant]="isDocMandatory(doc) ? 'danger' : 'neutral'">
+                          {{ isDocMandatory(doc) ? 'Mandatory' : 'Optional' }}
+                        </app-status-badge>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+
+              <!-- Annexures -->
+              <div class="space-y-2">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Required Annexures ({{ data().annexures.length }})
+                </span>
+                @if (data().annexures.length === 0) {
+                  <p class="text-xs italic text-slate-400">No annexures configured.</p>
+                } @else {
+                  <ul class="space-y-1.5">
+                    @for (ann of data().annexures; track $index) {
+                      <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                        <span class="font-medium text-slate-800">{{ ann || '—' }}</span>
+                        <app-status-badge [variant]="isDocMandatory(ann) ? 'danger' : 'neutral'">
+                          {{ isDocMandatory(ann) ? 'Mandatory' : 'Optional' }}
+                        </app-status-badge>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            </div>
+
+            @if ((data().uploadFields ?? []).length > 0) {
+              <div class="pt-2 border-t border-[#E8EEF5] space-y-2">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Details Required from Applicants ({{ (data().uploadFields ?? []).length }})
+                </span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  @for (f of data().uploadFields!; track f.id) {
+                    <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                      <div class="min-w-0">
+                        <span class="font-medium text-slate-800 block truncate">{{ f.label }}</span>
+                        <span class="text-[10.5px] text-slate-500 uppercase">{{ f.type }}</span>
+                      </div>
+                      <app-status-badge [variant]="f.mandatory ? 'danger' : 'neutral'">
+                        {{ f.mandatory ? 'Mandatory' : 'Optional' }}
+                      </app-status-badge>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </section>
+        </div>
       }
     </div>
   `
@@ -604,8 +748,27 @@ export class ConfigureEoiFormComponent {
   /** Current Indian Standard Time (Asia/Kolkata) date for date boundary constraints. */
   readonly todayKolkata = getTodayKolkataDate();
 
-  /** Active form step: 1 = Publish Details, 2 = Uploading Details. */
+  /** Active form step: 1 = Publish Details, 2 = Uploading Details, 3 = Preview. */
   readonly activeStep = input<number>(1);
+  readonly editStep = output<number>();
+
+  protected formatPreviewDate(value: string | null | undefined): string {
+    if (!value) return '—';
+    return formatDate(value) || value;
+  }
+
+  protected formatPreviewFee(value: string | null | undefined): string {
+    if (this.data().isFeeExempted) return 'Exempted';
+    const num = parseFeeNumber(value ?? '');
+    if (num !== null) return `₹${formatInr(num)}`;
+    return value?.trim() || '—';
+  }
+
+  protected formatDynamicValue(field: DynamicFormField): string {
+    if (field.value === null || field.value === undefined || field.value === '') return '—';
+    if (typeof field.value === 'boolean') return field.value ? 'Yes' : 'No';
+    return String(field.value);
+  }
 
   /** Parent-owned form model, edited in place via ngModel. */
   readonly data = input.required<EoiFormData>();
@@ -699,24 +862,35 @@ export class ConfigureEoiFormComponent {
     const scheme = this.data()?.scheme;
     return scheme ? parseMasterEntriesByScheme(this.annexureMasterItems(), scheme, a => a.annexureName || a.annexures) : [];
   });
-  /** The "+ Add" dropdowns offer only what is linked and not added yet. */
-  readonly documentChoices = computed(() => notAdded(this.linkedDocuments(), this.data().documents ?? []));
-  readonly annexureChoices = computed(() => notAdded(this.linkedAnnexures(), this.data().annexures ?? []));
-  /** The "+ Add" dropdowns' value: cleared after each pick, so one item is added at a time. */
-  readonly documentPick = signal('');
-  readonly annexurePick = signal('');
+  /** Full selectable lists (linked master entries + any already-selected items) with checkboxes in the dropdown. */
+  readonly documentOptions = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    return Array.from(new Set([...this.linkedDocuments(), ...(this.data().documents ?? []).filter(Boolean)]));
+  });
+  readonly annexureOptions = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    return Array.from(new Set([...this.linkedAnnexures(), ...(this.data().annexures ?? []).filter(Boolean)]));
+  });
+  readonly selectedDocuments = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    return [...(this.data().documents ?? [])];
+  });
+  readonly selectedAnnexures = computed(() => {
+    this.formVersion();
+    this.externalVersion();
+    return [...(this.data().annexures ?? [])];
+  });
 
-  addLinkedDocument(name: string): void {
-    if (!name) return;
-    this.data().documents = [...(this.data().documents ?? []), name];
-    this.documentPick.set('');
+  onDocumentsSelected(selected: string[]): void {
+    this.data().documents = [...selected];
     this.notifyMutation('documents');
   }
 
-  addLinkedAnnexure(name: string): void {
-    if (!name) return;
-    this.data().annexures = [...(this.data().annexures ?? []), name];
-    this.annexurePick.set('');
+  onAnnexuresSelected(selected: string[]): void {
+    this.data().annexures = [...selected];
     this.notifyMutation('annexures');
   }
 

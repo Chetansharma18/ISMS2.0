@@ -53,7 +53,7 @@ export interface PaymentTransaction {
   paymentRef: string;          // Payment Reference No (PRN / GRN / UTR)
   rppTxnId?: string;           // RPP Gateway transaction ID
   description: string;         // Description / Purpose
-  category: 'Processing Fee' | 'EMD Guarantee' | 'PSD Security' | 'Portal Fee' | 'Other';
+  category: 'Processing Fee' | 'Bid Security' | 'PSD Security' | 'Portal Fee' | 'Other';
   amount: number;              // Numeric amount
   amountFormatted: string;     // Formatted currency string e.g. "₹ 2,000.00"
   paymentMode: string;         // Mode of payment, e.g. "UPI", "Credit Card", "Debit Card", "Net Banking"

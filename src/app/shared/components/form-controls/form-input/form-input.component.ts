@@ -2,12 +2,13 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../icon/icon.component';
+import { DateInputComponent } from '../date-input/date-input.component';
 
 @Component({
   selector: 'app-form-input',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, IconComponent],
+  imports: [CommonModule, FormsModule, IconComponent, DateInputComponent],
   template: `
     <div class="w-full flex flex-col font-sans">
       <!-- Label Row with Required Star, optional infoTooltip, and Character Count -->
@@ -57,6 +58,21 @@ import { IconComponent } from '../../icon/icon.component';
         </div>
       }
 
+      @if (type === 'date') {
+        <!-- Dates: always dd/mm/yyyy (the browser's own date box follows its language, e.g. mm/dd/yyyy) -->
+        <app-date-input
+          [inputId]="id"
+          [ariaLabel]="label"
+          [ngModel]="value || ''"
+          (ngModelChange)="onDate($event)"
+          (focusout)="blur.emit($event)"
+          [min]="min || null"
+          [max]="max || null"
+          [disabled]="disabled"
+          [readonly]="readonly"
+          [invalid]="!!error"
+        />
+      } @else {
       <!-- Input Box Wrapper with Prefix & Suffix -->
       <div
         class="relative flex items-center h-[35px] rounded-[4px] border transition-colors duration-150 bg-white"
@@ -95,7 +111,6 @@ import { IconComponent } from '../../icon/icon.component';
           [attr.max]="max || null"
           [attr.min]="min || null"
           [attr.aria-invalid]="!!error"
-          [style.color-scheme]="type === 'date' ? 'light' : null"
           class="flex-1 min-w-0 w-full h-full px-2.5 text-xs sm:text-[13px] leading-[20px] text-primary placeholder:text-muted focus:outline-none focus-visible:outline-none bg-transparent placeholder:normal-case"
           [class.uppercase]="uppercase"
           [class.cursor-not-allowed]="disabled"
@@ -109,6 +124,7 @@ import { IconComponent } from '../../icon/icon.component';
           </span>
         }
       </div>
+      }
 
       <!-- Error message alert -->
       @if (error) {
@@ -176,6 +192,12 @@ export class FormInputComponent {
       event.preventDefault();
       event.stopPropagation();
     }
+  }
+
+  /** A date field: the ISO day (yyyy-mm-dd, '' when cleared), as the native date box gave it. */
+  onDate(iso: string): void {
+    this.value = iso;
+    this.valueChange.emit(iso);
   }
 
   onInput(event: Event): void {

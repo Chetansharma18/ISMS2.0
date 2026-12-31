@@ -21,9 +21,9 @@ import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
         class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
       />
 
-      <!-- Restrained contrast overlay for readable government typography -->
+      <!-- Very light contrast overlay so the Rajasthan heritage image shines through -->
       <div
-        class="absolute inset-0 bg-gradient-to-r from-[#1A0410]/75 via-[#1A0410]/50 to-[#1A0410]/25 pointer-events-none"
+        class="absolute inset-0 bg-gradient-to-r from-[#520A2E]/20 via-[#520A2E]/10 to-transparent pointer-events-none"
         aria-hidden="true"
       ></div>
 
@@ -36,7 +36,7 @@ import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
               Integrated Scheme Management System
             </h1>
 
-            <div class="w-11 h-[3.5px] bg-[#EA580C] rounded-full my-4" aria-hidden="true"></div>
+            <div class="w-11 h-[3.5px] bg-[#7C0E44] rounded-full my-4" aria-hidden="true"></div>
 
             <p class="hero-desc font-normal text-white/95 leading-[1.65]">
               A unified digital platform for the administration and monitoring of skill development schemes, training operations, assessments, certifications and employment outcomes across Rajasthan.
@@ -56,6 +56,7 @@ import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
       font-family: var(--font-sans, 'Inter', sans-serif);
       font-size: 24px;
       max-width: 640px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
     }
     @media (min-width: 480px) {
       .hero-title { font-size: 30px; }
@@ -74,6 +75,7 @@ import { HeroTendersComponent } from '../hero-tenders/hero-tenders.component';
       font-family: var(--font-sans, 'Inter', sans-serif);
       font-size: 15px;
       max-width: 600px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
     }
     @media (min-width: 640px) {
       .hero-desc { font-size: 16px; }

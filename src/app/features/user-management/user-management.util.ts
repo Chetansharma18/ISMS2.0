@@ -125,11 +125,12 @@ export function filterUsers(
 
 /** Row styling for the users table. */
 export function userRowClass(item: { status?: string; schemeStatus?: string }): string {
+  // Solid backgrounds only: the table's pinned columns take the row's background and must hide what scrolls under them.
   if (item.status === 'Blacklisted' || item.schemeStatus === 'Blacklisted') {
-    return 'bg-rose-50/60 transition-colors';
+    return '!bg-rose-50 transition-colors';
   }
   const isInactive = item.status === 'Inactive' || item.schemeStatus === 'Inactive';
-  return isInactive ? 'opacity-50 bg-slate-50 transition-colors' : 'bg-white transition-colors';
+  return isInactive ? 'app-row-muted' : 'bg-white transition-colors';
 }
 
 /** Editable state of the add / edit user form. */

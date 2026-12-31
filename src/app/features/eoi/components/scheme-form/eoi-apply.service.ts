@@ -50,16 +50,6 @@ export class EoiApplyService {
     return this.http.call<EoiApplication>(API_ENDPOINTS.EOI_APPLY.UPLOAD_DOCUMENT, { id: `${applicationId}/${requiredDocumentId}`, body, flags: QUIET });
   }
 
-  /** Replaces a registration profile document on a submitted EOI application before the closing date. */
-  uploadProfileDocument(applicationId: number, stepKey: string, fieldBase: string, label: string, file: File): Observable<EoiApplication> {
-    const body = new FormData();
-    body.append('stepKey', stepKey);
-    body.append('fieldBase', fieldBase);
-    body.append('label', label);
-    body.append('file', file, file.name);
-    return this.http.call<EoiApplication>(API_ENDPOINTS.EOI_APPLY.UPLOAD_PROFILE_DOCUMENT, { id: applicationId, body, flags: QUIET });
-  }
-
   /** A file for the EOI Form (e.g. a placement proof); its documentId goes into the form. */
   uploadProposalFile(applicationId: number, file: File, label: string): Observable<EoiProposalFile> {
     const body = new FormData();
@@ -101,11 +91,6 @@ export class EoiApplyService {
 
   submit(applicationId: number, declarationAccepted: boolean): Observable<EoiApplication> {
     return this.http.call<EoiApplication>(API_ENDPOINTS.EOI_APPLY.SUBMIT, { id: applicationId, body: { declarationAccepted }, flags: QUIET });
-  }
-
-  /** Records a completed post-submission document edit attempt and returns the updated application. */
-  completeEdit(applicationId: number): Observable<EoiApplication> {
-    return this.http.call<EoiApplication>(API_ENDPOINTS.EOI_APPLY.COMPLETE_EDIT, { id: applicationId, body: {}, flags: QUIET });
   }
 
   /** One of my uploaded files (documentId is the uploaded file's id). */

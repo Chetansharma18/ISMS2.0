@@ -10,12 +10,13 @@ import type { TableScreen } from './permitted-tables.model';
  */
 export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   // Category: user and role administration
+  /** Users & User Roles: unified portal users directory, SSO details, and role assignments on one screen. */
   Users: { route: '/admin/users', icon: 'users', dataKey: 'USERS' },
-  UserRoles: { route: '/admin/user-roles', icon: 'users-group' },
+  UserRoles: { route: '/admin/users', icon: 'users' },
   departmentUserManagement: { route: '/admin/department-users', icon: 'users' },
   RolePermissions: { route: '/admin/master/permission', icon: 'shield-check', dataKey: 'PERMISSIONS' },
   /** Blacklist Master: view & blacklist organisations by PAN (Blacklists); revoke active blocks (BlacklistRevoke). */
-  Blacklists: { route: '/admin/blacklists', icon: 'ban', query: { tab: 'list' } },
+  Blacklists: { route: '/admin/blacklists', icon: 'ban' },
   BlacklistRevoke: { route: '/admin/blacklists', icon: 'shield-check', query: { tab: 'revoke' } },
 
   // Category: own work (EOI and Organization Registration Form)
@@ -99,5 +100,6 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   FinanceSchemes: { route: '/admin/finance', icon: 'clipboard', query: { tab: 'schemes' } },
   FinanceCourses: { route: '/admin/finance', icon: 'clipboard', query: { tab: 'courses' } },
   // Category: transactions
-  PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' }
+  PaymentTransactions: { route: '/payment-history', icon: 'clipboard', dataKey: 'PAYMENTS' },
+  PaymentPolicies: { route: '/admin/master/payment-master', icon: 'clipboard' }
 };

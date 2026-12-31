@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { StorageService } from '../../../core/services/storage.service';
 import { ButtonComponent } from '../button/button.component';
 import { DropdownComponent, DropdownOption } from '../dropdown/dropdown.component';
-import { InputDirective } from '../form-controls/input/input.directive';
+import { DateInputComponent } from '../form-controls/date-input/date-input.component';
 import { IconComponent } from '../icon/icon.component';
 import { TableColumn } from '../table/table.types';
 import {
@@ -27,7 +27,7 @@ import {
   selector: 'app-list-view-tools',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, DropdownComponent, InputDirective, IconComponent],
+  imports: [FormsModule, ButtonComponent, DropdownComponent, DateInputComponent, IconComponent],
   host: { class: 'contents' },
   template: `
     @if (showDateFilter()) {
@@ -45,12 +45,12 @@ import {
       </div>
       <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[148px]">
         <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none" [attr.for]="id('from')">From</label>
-        <input appInput [size]="size()" type="date" class="w-full text-[12.5px]" [id]="id('from')"
+        <app-date-input [size]="size()" [inputId]="id('from')" ariaLabel="From"
           [max]="dateRange().to || null" [ngModel]="dateRange().from" (ngModelChange)="setDay('from', $event)" />
       </div>
       <div class="flex flex-col gap-1 shrink-0 w-full sm:w-[148px]">
         <label class="text-[11px] font-semibold text-slate-500 tracking-wide select-none" [attr.for]="id('to')">To</label>
-        <input appInput [size]="size()" type="date" class="w-full text-[12.5px]" [id]="id('to')"
+        <app-date-input [size]="size()" [inputId]="id('to')" ariaLabel="To"
           [min]="dateRange().from || null" [ngModel]="dateRange().to" (ngModelChange)="setDay('to', $event)" />
       </div>
       @if (dateActive()) {

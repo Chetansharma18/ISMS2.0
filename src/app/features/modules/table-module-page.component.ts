@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { ApiError } from '../../core/http/api-error';
 import { API_ENDPOINTS } from '../../core/config/api.config';
@@ -31,7 +31,6 @@ import {
   SubPageComponent,
   TableComponent
 } from '../../shared';
-import { PermissionMasterComponent } from '../admin-master/permission-master.component';
 import { RoleUsersPanelComponent } from '../users/role-users-panel.component';
 import { FormInputComponent } from '../../shared/components/form-controls/form-input/form-input.component';
 import { FormSelectComponent } from '../../shared/components/form-controls/form-select/form-select.component';
@@ -40,7 +39,7 @@ import { FormFileUploadComponent } from '../../shared/components/form-controls/f
 import { FormSectionComponent } from '../../shared/components/form-controls/form-section/form-section.component';
 import { TableSkeletonComponent } from '../../shared/components/table-skeleton/table-skeleton.component';
 import type { MasterAddForm, MasterCrudConfig, MasterFieldConfig, ServerListQuery } from '../../shared/components/master-crud/master-crud.types';
-import { ModuleFormSchema, toModuleFormBody, toModuleFormSchema } from './module-form.util';
+import { toModuleFormBody, toModuleFormSchema } from './module-form.util';
 import { TableMetadataService } from '../../core/permissions/table-metadata.service';
 import { FormManagerApiService } from '../dynamic-form-builder/form-manager-api.service';
 import { FormManagerField, FormManagerSchema } from '../dynamic-form-builder/form-manager.model';
@@ -131,7 +130,6 @@ interface FormStepSummary {
     FormsModule,
     ButtonComponent,
     LoaderComponent,
-    PermissionMasterComponent,
     RoleUsersPanelComponent,
     EmptyStateComponent,
     IconComponent,
@@ -767,7 +765,7 @@ interface FormStepSummary {
                               appButton
                               size="lg"
                               type="button"
-                              class="bg-[#7C0E44] text-white hover:bg-[#680b39]"
+                              class="bg-[#7C0E44] text-white hover:bg-[#520A2E]"
                               (click)="nextFillingStep()"
                             >
                               <span>Next Step</span>
@@ -778,7 +776,7 @@ interface FormStepSummary {
                               appButton
                               size="lg"
                               type="button"
-                              class="bg-[#7C0E44] text-white hover:bg-[#680b39]"
+                              class="bg-[#7C0E44] text-white hover:bg-[#520A2E]"
                               (click)="goToFillingStep(1)"
                             >
                               <app-icon name="check" />
@@ -1101,24 +1099,71 @@ interface FormStepSummary {
       </app-page-shell>
     }
 
-    <!-- Roles > View: the role's permissions, assigned from here too ("Save & Assign" opens this) -->
+    <!-- Roles > View: header action button to jump straight to Role Permissions filtered for this role -->
+    <ng-template #roleHeaderActions let-item>
+      <button
+        appButton
+        variant="outline"
+        size="sm"
+        type="button"
+        (click)="goToAssignPermission(item)"
+        class="inline-flex items-center gap-1.5"
+      >
+        <app-icon name="plus" size="sm" />
+        <span>Assign New Permission</span>
+      </button>
+    </ng-template>
+
+    <!-- Roles > View: who holds the role ("Save & Assign" opens this; permissions are edited via Assign New Permission) -->
     <ng-template #rolePermissions let-item>
       @defer {
-        <div class="space-y-5">
-          <app-permission-master [roleId]="item.id" />
-          <!-- Who holds the role: since when, given by whom, for how long -->
-          <app-role-users-panel [roleId]="item.id" />
-        </div>
+        <app-role-users-panel [roleId]="item.id" />
       } @loading {
-        <app-loader variant="content" text="Loading permissions" />
+        <app-loader variant="content" text="Loading users" />
       }
+    </ng-template>
+
+    <!-- Roles table cell templates -->
+    <ng-template #roleNameTpl let-item>
+      <span class="font-semibold text-[#25212A] whitespace-nowrap">{{ item.name || item.roleTypeName || '—' }}</span>
+    </ng-template>
+
+    <ng-template #roleTypeTpl let-item>
+      @let rType = (item.roleType || '').toString().trim();
+      <span class="text-[13px] text-[#25212A] whitespace-nowrap">{{ rType || '—' }}</span>
+    </ng-template>
+
+    <ng-template #roleDescTpl let-item>
+      @let desc = (item.description || '').toString().trim();
+      <span
+        class="block text-[13px] leading-relaxed min-w-[260px] max-w-[520px]"
+        [class]="desc && desc !== '-' ? 'text-[#625663]' : 'text-[#89818A]'"
+      >
+        {{ desc && desc !== '-' ? desc : '—' }}
+      </span>
+    </ng-template>
+
+    <ng-template #roleUserCountTpl let-item>
+      @let count = +(item.userCount ?? 0);
+      <span
+        class="text-[13px] font-medium tabular-nums"
+        [class]="count > 0 ? 'text-[#25212A]' : 'text-[#89818A]'"
+      >
+        {{ count }}
+      </span>
     </ng-template>
   `
 })
 export class TableModulePageComponent {
-  /** The Roles screen's permissions panel (config.viewExtra). */
+  /** The Roles screen's permissions panel (config.viewExtra) and header action (config.viewHeaderActions). */
   private readonly rolePermissionsTpl = viewChild<TemplateRef<{ $implicit: ModuleItem }>>('rolePermissions');
+  private readonly roleHeaderActionsTpl = viewChild<TemplateRef<{ $implicit: ModuleItem }>>('roleHeaderActions');
+  private readonly roleNameTpl = viewChild<TemplateRef<unknown>>('roleNameTpl');
+  private readonly roleTypeTpl = viewChild<TemplateRef<unknown>>('roleTypeTpl');
+  private readonly roleDescTpl = viewChild<TemplateRef<unknown>>('roleDescTpl');
+  private readonly roleUserCountTpl = viewChild<TemplateRef<unknown>>('roleUserCountTpl');
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly tableAccess = inject(TableAccessService);
   private readonly tableMetadata = inject(TableMetadataService);
   private readonly http = inject(HttpService);
@@ -2066,16 +2111,40 @@ export class TableModulePageComponent {
       showDeleteAction: true,
       reloadAfterSave: true,
       fields,
-      addForm: this.addFormLoader(path, createAction ?? null),
-      editForm: this.editFormLoader(path, createAction ?? null),
+      addForm: this.addFormLoader(path, createAction ?? null, tableName.toLowerCase() === 'roles' ? ['name', 'roleTypeName'] : undefined),
       createDefaults: () => moduleDefaults(shape),
       buildPayload: (form: Record<string, unknown>) =>
         Object.fromEntries(shape.fields.map(f => [f.key, form[f.key]])) as Partial<ModuleItem>,
       normalizer: normalize,
       toApiPayload: (payload, current) => toModuleBody(shape, payload as Record<string, unknown>, current),
       deleteConfirmText: () => `Are you sure you want to delete this ${entity.toLowerCase()}?`,
+      ...this.roleUiConfig(tableName, shape),
       ...this.rolePermissionsConfig(tableName)
     };
+  }
+
+  /**
+   * Roles table UI polish: crisp single-line role names, plain-text Role Type and
+   * centered tabular-nums User Count, and readable description wrapping.
+   */
+  private roleUiConfig(tableName: string, shape: ModuleShape): Partial<MasterCrudConfig<ModuleItem>> {
+    if (tableName.toLowerCase() !== 'roles') return {};
+    const columns = shape.columns.map(col => {
+      if (col.key === 'userCount') return { ...col, align: 'center' as const, width: 'w-28' };
+      if (col.key === 'roleType') return { ...col, align: 'center' as const, width: 'w-32' };
+      if (col.key === 'name' || col.key === 'roleTypeName') return { ...col, cellClass: 'whitespace-nowrap' };
+      return col;
+    });
+    const customTemplates: Record<string, TemplateRef<unknown>> = {};
+    const nameTpl = this.roleNameTpl();
+    const typeTpl = this.roleTypeTpl();
+    const descTpl = this.roleDescTpl();
+    const countTpl = this.roleUserCountTpl();
+    if (nameTpl) customTemplates['name'] = nameTpl;
+    if (typeTpl) customTemplates['roleType'] = typeTpl;
+    if (descTpl) customTemplates['description'] = descTpl;
+    if (countTpl) customTemplates['userCount'] = countTpl;
+    return { columns, customTemplates };
   }
 
   /**
@@ -2086,8 +2155,19 @@ export class TableModulePageComponent {
     if (tableName.toLowerCase() !== 'roles' || !this.tableAccess.can('RolePermissions', 'GET')) return {};
     return {
       saveAndViewLabel: this.tableAccess.can('RolePermissions', 'POST') ? 'Save & Assign' : undefined,
+      viewHeaderActions: () => this.roleHeaderActionsTpl(),
       viewExtra: () => this.rolePermissionsTpl()
     };
+  }
+
+  protected goToAssignPermission(item: ModuleItem): void {
+    const roleName = String(item['name'] ?? item['roleTypeName'] ?? '').trim();
+    void this.router.navigate(['/admin/master/permission'], {
+      queryParams: {
+        ...(item.id ? { roleId: item.id } : {}),
+        ...(roleName ? { roleName } : {})
+      }
+    });
   }
 
   /**
@@ -2128,58 +2208,37 @@ export class TableModulePageComponent {
    * The Add form from GET `path/form` (e.g. /api/news/form: fields, validation, defaults, submit action), read once
    * per table when Add is first clicked. Null when the endpoint has no form (the guessed fields are used then).
    */
-  private addFormLoader(path: string, createAction: ApiAction | null): () => Observable<MasterAddForm | null> {
+  private addFormLoader(
+    path: string,
+    createAction: ApiAction | null,
+    lockedOnEditKeys?: string[]
+  ): () => Observable<MasterAddForm | null> {
     let cached: MasterAddForm | null | undefined;
+    const locked = lockedOnEditKeys ? new Set(lockedOnEditKeys) : null;
     return () => {
       if (cached !== undefined) return of(cached);
       return this.http.call<unknown>({ method: 'GET', url: `${path}/form` }, { flags: { skipErrorToast: true } }).pipe(
         map(res => toModuleFormSchema(res)),
         map(schema => {
-          cached = schema ? this.toMasterForm(schema, path, createAction) : null;
+          cached = schema
+            ? {
+              title: schema.title,
+              fields: locked
+                ? schema.fields.map(f => (locked.has(f.key) ? { ...f, lockedOnEdit: true } : f))
+                : schema.fields,
+              defaults: schema.defaults,
+              submit: (values, target) => {
+                const action = target ?? schema.submitAction ?? createAction;
+                const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
+                return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
+              }
+            }
+            : null;
           return cached;
         }),
         // Not cached: a failed read is tried again on the next Add.
         catchError(() => of(null))
       );
-    };
-  }
-
-  /**
-   * A record's Edit form from GET `path/{id}/form` (e.g. /api/roles/5/form): like the Add form, plus the fields the
-   * caller may not change (shown disabled, e.g. the role name) and the record's current values. Read on every Edit;
-   * once a table answers that it has none, its Add form is used for Edit without asking again.
-   */
-  private editFormLoader(path: string, createAction: ApiAction | null): (id: string) => Observable<MasterAddForm | null> {
-    let unsupported = false;
-    return id => {
-      if (unsupported) return of(null);
-      const url = `${path}/${encodeURIComponent(id)}/form`;
-      return this.http.call<unknown>({ method: 'GET', url }, { flags: { skipErrorToast: true } }).pipe(
-        map(res => toModuleFormSchema(res, { keepReadOnly: true })),
-        map(schema => {
-          if (!schema) unsupported = true;
-          return schema ? this.toMasterForm(schema, path, createAction) : null;
-        }),
-        catchError((err: unknown) => {
-          const status = (err as { status?: number } | null)?.status;
-          if (status === 404 || status === 405) unsupported = true;
-          return of(null);
-        })
-      );
-    };
-  }
-
-  private toMasterForm(schema: ModuleFormSchema, path: string, createAction: ApiAction | null): MasterAddForm {
-    return {
-      title: schema.title,
-      fields: schema.fields,
-      defaults: schema.defaults,
-      values: schema.values,
-      submit: (values, target) => {
-        const action = target ?? schema.submitAction ?? createAction;
-        const endpoint = action ? actionEndpoint(action) : { method: 'POST' as const, url: path };
-        return this.http.call<unknown>(endpoint, { body: toModuleFormBody(schema, values) });
-      }
     };
   }
 

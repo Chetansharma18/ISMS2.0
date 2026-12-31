@@ -117,31 +117,36 @@ import { ModalService } from '../../../shared/services/modal.service';
                 </a>
               }
 
-              <div class="w-px h-5 sm:h-6 bg-[#EADCE2] shrink-0"></div>
+              <div class="w-px h-5 sm:h-6 bg-[#E2E8F0] shrink-0"></div>
 
-              <div class="relative z-[100]" id="user-menu-container" (appClickOutside)="closeDropdown()">
+              <div class="relative z-[90]" id="user-menu-container" (appClickOutside)="closeDropdown()">
                 <button
-                  appButton
-                  variant="outline"
                   type="button"
                   id="user-menu-btn"
                   (click)="toggleDropdown()"
                   [attr.aria-expanded]="dropdownOpen()"
-                  aria-haspopup="true"
+                  aria-haspopup="menu"
                   aria-label="User profile and role menu"
+                  class="inline-flex h-10 sm:h-[42px] items-center gap-2 rounded-[8px] border border-[#E2E4E8] px-2 sm:px-2.5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1049]/25"
+                  [class.bg-[#F5F6F8]]="dropdownOpen()"
+                  [class.bg-white]="!dropdownOpen()"
+                  [class.hover:bg-[#F5F6F8]]="!dropdownOpen()"
+                  [class.hover:border-[#D0D5DD]]="!dropdownOpen()"
                 >
-                  <!-- Avatar with role-based background -->
-                  <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center font-bold text-[11px] sm:text-xs uppercase shrink-0 select-none shadow-xs text-white"
-                    [ngClass]="avatarBgClass()">
+                  <!-- Avatar with existing brand accent -->
+                  <div
+                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-semibold text-xs uppercase shrink-0 select-none text-white"
+                    [ngClass]="avatarBgClass()"
+                  >
                     {{ avatarChar() }}
                   </div>
 
-                  <!-- Username and role badge -->
-                  <div class="flex flex-col text-left leading-none max-w-28 sm:max-w-48 truncate">
-                    <span class="text-xs sm:text-[13px] font-bold text-[#25212A] truncate">
+                  <!-- Username and active role (compact on narrow mobile) -->
+                  <div class="hidden sm:flex flex-col text-left leading-none max-w-44 truncate">
+                    <span class="text-[13px] font-semibold text-[#20242C] truncate">
                       {{ displayName() }}
                     </span>
-                    <span class="text-[9.5px] sm:text-[10px] text-[#625663] font-medium truncate mt-0.5">
+                    <span class="text-[11px] text-[#667085] font-normal truncate mt-0.5">
                       {{ userSubLabel() }}
                     </span>
                   </div>
@@ -149,8 +154,8 @@ import { ModalService } from '../../../shared/services/modal.service';
                   <!-- Chevron -->
                   <app-icon
                     name="chevron-down"
-                    size="sm"
-                    class="transition-transform duration-200"
+                    size="xs"
+                    class="text-[#667085] shrink-0 transition-transform duration-150"
                     [class.rotate-180]="dropdownOpen()"
                   />
                 </button>
@@ -158,140 +163,138 @@ import { ModalService } from '../../../shared/services/modal.service';
                 <!-- Dropdown Menu -->
                 @if (dropdownOpen()) {
                   <div
-                    class="absolute right-0 top-full mt-2 w-56 sm:w-64 bg-white border border-[#EADCE2] rounded-xl shadow-xl z-[100] overflow-hidden py-1 animate-in fade-in zoom-in-95 duration-150 font-sans"
+                    class="isms-modal-panel absolute right-0 top-full mt-2 w-[264px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-80px)] overflow-y-auto bg-white border border-[#E2E4E8] rounded-[12px] z-[90] font-sans"
+                    style="box-shadow: 0 12px 32px -8px rgba(16, 24, 40, 0.14), 0 2px 6px -1px rgba(16, 24, 40, 0.05);"
                     role="menu"
                   >
                     <!-- 1. User Info Header -->
-                    <div class="px-3.5 py-2.5 border-b border-[#EADCE2] bg-[#FCF8FA]">
+                    <div class="px-3.5 py-3 border-b border-[#EEF0F2] bg-white">
                       <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs uppercase shrink-0 shadow-xs text-white"
-                          [ngClass]="avatarBgClass()">
+                        <div
+                          class="w-9 h-9 rounded-full flex items-center justify-center font-semibold text-sm uppercase shrink-0 text-white"
+                          [ngClass]="avatarBgClass()"
+                        >
                           {{ avatarChar() }}
                         </div>
                         <div class="min-w-0 flex-1">
-                          <p class="text-xs font-bold text-[#25212A] truncate">{{ displayName() }}</p>
-                          <p class="text-[11px] text-[#625663] truncate mt-0.5 font-medium">{{ userSubLabel() }}</p>
+                          <p class="text-[14px] font-semibold text-[#20242C] truncate leading-tight">{{ displayName() }}</p>
+                          <p class="text-[12px] text-[#667085] truncate mt-0.5 font-normal">{{ userSubLabel() }}</p>
                         </div>
                       </div>
                     </div>
 
-                    <!-- 2. Menu Actions -->
+                    <!-- 2. Profile & Navigation Actions -->
                     <div class="p-1.5 space-y-0.5">
                       @if (isLandingPage()) {
                         <a
-                          appButton
-                          variant="primary"
-                          size="sm"
-                          block
                           [routerLink]="homeRoute()"
                           (click)="closeDropdown()"
-                          class="justify-start"
+                          class="flex w-full items-center gap-2.5 rounded-[7px] px-2.5 min-h-[44px] sm:min-h-[36px] text-[13.5px] font-medium text-[#344054] hover:bg-[#F5F6F8] hover:text-[#20242C] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1049]/25"
                           role="menuitem"
                         >
-                          <app-icon name="forward" />
-                          <span>Back to Portal</span>
+                          <app-icon name="forward" size="sm" class="text-[#667085] shrink-0" />
+                          <span>Back to portal</span>
                         </a>
                       }
 
                       <a
-                        appButton
-                        variant="ghost"
-                        size="sm"
-                        block
                         routerLink="/profile"
                         (click)="closeDropdown()"
-                        class="justify-start"
+                        class="flex w-full items-center gap-2.5 rounded-[7px] px-2.5 min-h-[44px] sm:min-h-[36px] text-[13.5px] font-medium text-[#344054] hover:bg-[#F5F6F8] hover:text-[#20242C] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1049]/25"
                         role="menuitem"
                       >
-                        <app-icon name="user" />
-                        <span>View Profile</span>
+                        <app-icon name="user" size="sm" class="text-[#667085] shrink-0" />
+                        <span>View profile</span>
                       </a>
 
+                      <!-- 3. Switch Role Section -->
                       @if (canSwitchRole()) {
-                        <div class="my-1 border-t border-[#EADCE2]"></div>
+                        <div class="my-1 border-t border-[#EEF0F2]"></div>
 
-                        <div class="px-3 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                          <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#7C0E44]" />
-                          <span>Switch Role</span>
+                        <div class="px-2.5 pt-1.5 pb-1 text-[11.5px] font-medium text-[#667085]">
+                          Switch role
                         </div>
 
                         @for (role of assignedRoles(); track role.id) {
+                          @let active = isActiveRole(role.id);
                           <button
-                            appButton
-                            size="sm"
-                            block
-                            [variant]="isActiveRole(role.id) ? 'secondary' : 'ghost'"
                             type="button"
+                            role="menuitem"
                             (click)="onSelectRole(role.id)"
-                            class="justify-between"
-                            [attr.aria-current]="isActiveRole(role.id) ? 'true' : null"
+                            class="flex w-full items-center justify-between gap-2 rounded-[7px] px-2.5 min-h-[44px] sm:min-h-[36px] text-[13px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1049]/25"
+                            [class.bg-[#F8EDF3]]="active"
+                            [class.text-[#7B1049]]="active"
+                            [class.font-medium]="active"
+                            [class.bg-white]="!active"
+                            [class.text-[#344054]]="!active"
+                            [class.font-normal]="!active"
+                            [class.hover:bg-[#F5F6F8]]="!active"
+                            [class.hover:text-[#20242C]]="!active"
+                            [attr.aria-current]="active ? 'true' : null"
                           >
                             <span class="truncate">{{ role.label }}</span>
-
-                            @if (isActiveRole(role.id)) {
-                              <app-icon name="check" />
+                            @if (active) {
+                              <app-icon name="check" size="xs" class="text-[#7B1049] shrink-0" />
                             }
                           </button>
                         }
                       }
 
                       @if (sessionSwitchRoles().length > 1) {
-                        <div class="my-1 border-t border-[#EADCE2]"></div>
+                        <div class="my-1 border-t border-[#EEF0F2]"></div>
 
-                        <div class="px-3 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                          <app-icon name="switch-horizontal" size="sm" [stroke]="2" class="text-[#7C0E44]" />
-                          <span>Switch Role</span>
+                        <div class="px-2.5 pt-1.5 pb-1 text-[11.5px] font-medium text-[#667085]">
+                          Switch role
                         </div>
 
                         @for (role of sessionSwitchRoles(); track role.id) {
+                          @let active = role.id === activeSessionRoleId();
                           <button
-                            appButton
-                            size="sm"
-                            block
-                            [variant]="role.id === activeSessionRoleId() ? 'secondary' : 'ghost'"
                             type="button"
+                            role="menuitem"
                             (click)="onSwitchSessionRole(role.id)"
-                            class="justify-between"
-                            [attr.aria-current]="role.id === activeSessionRoleId() ? 'true' : null"
+                            class="flex w-full items-center justify-between gap-2 rounded-[7px] px-2.5 min-h-[44px] sm:min-h-[36px] text-[13px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1049]/25"
+                            [class.bg-[#F8EDF3]]="active"
+                            [class.text-[#7B1049]]="active"
+                            [class.font-medium]="active"
+                            [class.bg-white]="!active"
+                            [class.text-[#344054]]="!active"
+                            [class.font-normal]="!active"
+                            [class.hover:bg-[#F5F6F8]]="!active"
+                            [class.hover:text-[#20242C]]="!active"
+                            [attr.aria-current]="active ? 'true' : null"
                           >
                             <span class="truncate">{{ roleLabel(role.name) }}</span>
-                            @if (role.id === activeSessionRoleId()) {
-                              <app-icon name="check" />
+                            @if (active) {
+                              <app-icon name="check" size="xs" class="text-[#7B1049] shrink-0" />
                             }
                           </button>
                         }
                       }
 
-                      <div class="my-1 border-t border-[#EADCE2]"></div>
+                      <!-- 4. Back to SSO & Sign Out -->
+                      <div class="my-1 border-t border-[#EEF0F2]"></div>
 
                       @if (canGoBackToSso()) {
                         <button
-                          appButton
-                          variant="ghost"
-                          size="sm"
-                          block
                           type="button"
                           (click)="onBackToSso()"
-                          class="justify-start"
+                          class="flex w-full items-center gap-2.5 rounded-[7px] px-2.5 min-h-[44px] sm:min-h-[36px] text-[13.5px] font-medium text-[#344054] hover:bg-[#F5F6F8] hover:text-[#20242C] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B1049]/25"
                           role="menuitem"
                         >
-                          <app-icon name="external-link" />
+                          <app-icon name="external-link" size="sm" class="text-[#667085] shrink-0" />
                           <span>Back to SSO</span>
                         </button>
                       }
 
                       <button
-                        appButton
-                        variant="danger"
-                        size="sm"
-                        block
                         type="button"
                         (click)="onLogout()"
-                        class="justify-start"
+                        class="flex w-full items-center gap-2.5 rounded-[7px] px-2.5 min-h-[44px] sm:min-h-[36px] text-[13.5px] font-medium text-[#B42318] hover:bg-[#FEF3F2] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42318]/25"
                         role="menuitem"
                       >
-                        <app-icon name="logout" [stroke]="2" />
-                        <span>Sign Out</span>
+                        <app-icon name="logout" size="sm" class="text-[#B42318] shrink-0" />
+                        <span>Sign out</span>
                       </button>
                     </div>
                   </div>
@@ -307,7 +310,7 @@ import { ModalService } from '../../../shared/services/modal.service';
                 (click)="onLoginClick()"
                 aria-label="Login with SSO"
               >
-                <app-icon name="shield-check" size="sm" [stroke]="2" />
+                <app-icon name="shield-check" size="lg" [stroke]="2" />
                 <span>Login with SSO</span>
               </button>
             }
@@ -319,32 +322,19 @@ import { ModalService } from '../../../shared/services/modal.service';
     <!-- Sign Out Confirmation Modal (outside <header> stacking context) -->
     <app-action-modal
       [isOpen]="showLogoutConfirmModal()"
+      title="Sign out?"
+      description="You will need to sign in again to access the ISMS 2.0 portal."
       [showCloseButton]="false"
       [closeOnBackdrop]="true"
-      [showAccentBar]="true"
-      accentBarClass="bg-[#7C0E44]"
-      primaryLabel="Sign Out"
+      [showAccentBar]="false"
+      primaryLabel="Sign out"
       primaryVariant="primary"
       secondaryLabel="Cancel"
-      maxWidthClass="max-w-[420px]"
+      maxWidthClass="max-w-[400px]"
       (primaryAction)="confirmLogout()"
       (secondaryAction)="cancelLogout()"
       (close)="cancelLogout()"
-    >
-      <div class="flex flex-col items-center text-center pt-1 pb-2 space-y-3 font-sans">
-        <div class="w-12 h-12 rounded-full bg-[#F8EDF1] border border-[#EADCE2] flex items-center justify-center text-[#7C0E44]">
-          <app-icon name="logout" size="lg" [stroke]="2" />
-        </div>
-        <div class="space-y-1.5">
-          <h2 class="text-lg font-extrabold text-[#7C0E44] tracking-tight">
-            Sign Out Confirmation
-          </h2>
-          <p class="text-[13px] text-slate-600 leading-relaxed max-w-xs mx-auto">
-            Are you sure you want to sign out of the ISMS 2.0 portal? You will need to sign in again to continue.
-          </p>
-        </div>
-      </div>
-    </app-action-modal>
+    />
   `,
   styles: [`
     :host {

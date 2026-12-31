@@ -1,3 +1,5 @@
+import { formatDateIst } from '../../shared/utils/date.util';
+
 /**
  * Users of the backend (`/api/users`, UserDto) as the screens use them.
  *
@@ -96,7 +98,7 @@ export function toUserPage(response: unknown): { users: PortalUser[]; totalPages
 }
 
 /**
- * A backend date (`2026-11-23T10:15:00`, UTC; the offset is often left out) as "23 Nov 2026, 3:45 PM" in Indian time,
+ * A backend date (`2026-11-23T10:15:00`, UTC; the offset is often left out) as "23/11/2026, 03:45 PM" in Indian time,
  * or "-" when empty or unreadable.
  */
 export function formatUserDate(value: string | null, withTime = true): string {
@@ -104,13 +106,7 @@ export function formatUserDate(value: string | null, withTime = true): string {
   const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(value);
   const date = new Date(hasZone || !value.includes('T') ? value : `${value}Z`);
   if (Number.isNaN(date.getTime())) return '-';
-  return date.toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    ...(withTime ? { hour: 'numeric', minute: '2-digit', hour12: true } : {}),
-    timeZone: 'Asia/Kolkata'
-  });
+  return formatDateIst(date, withTime);
 }
 
 /** True when the user matches the search text (name, SSO ID, email, mobile, designation, department or a role). */

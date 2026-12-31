@@ -17,8 +17,7 @@ import {
   StatusBadgeComponent,
   StatusFilterOption,
   SubPageComponent,
-  TableColumn
-} from '../../../../shared';
+  TableColumn, DateInputComponent } from '../../../../shared';
 import { ApiError } from '../../../../core/http/api-error';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { DataEngineService } from '../../../../core/services/data-engine.service';
@@ -50,7 +49,7 @@ type ActionKind = 'accept' | 'reject' | 'window' | 'redecide';
   selector: 'app-appeals-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [DateInputComponent, 
     DatePipe,
     FormsModule,
     ActionModalComponent,
@@ -226,11 +225,11 @@ type ActionKind = 'accept' | 'reject' | 'window' | 'redecide';
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block mb-1 font-semibold text-slate-700" for="appeal-start">Start date*</label>
-                <input appInput id="appeal-start" type="date" class="w-full" [disabled]="!!selected()?.windowStart" [(ngModel)]="windowForm.start" />
+                <app-date-input inputId="appeal-start" class="w-full" [disabled]="!!selected()?.windowStart" [(ngModel)]="windowForm.start" />
               </div>
               <div>
                 <label class="block mb-1 font-semibold text-slate-700" for="appeal-end">End date*</label>
-                <input appInput id="appeal-end" type="date" class="w-full" [(ngModel)]="windowForm.end" />
+                <app-date-input inputId="appeal-end" class="w-full" [(ngModel)]="windowForm.end" />
               </div>
             </div>
             @if (!selected()?.windowStart) {
@@ -268,7 +267,7 @@ type ActionKind = 'accept' | 'reject' | 'window' | 'redecide';
             }
             <div>
               <label class="block mb-1 font-semibold text-slate-700" for="appeal-redecide-remark">
-                Remark{{ redecideForm.decision === 'Rejected' ? '*' : '' }}
+                Remark@if (redecideForm.decision === 'Rejected') {<span class="text-rose-600 font-bold ml-0.5">*</span>}
               </label>
               <textarea appInput id="appeal-redecide-remark" rows="3" class="w-full" [(ngModel)]="redecideForm.remark"></textarea>
             </div>
@@ -278,7 +277,7 @@ type ActionKind = 'accept' | 'reject' | 'window' | 'redecide';
           }
           @default {
             <div>
-              <label class="block mb-1 font-semibold text-slate-700" for="appeal-remark">Remark{{ action() === 'reject' ? '*' : '' }}</label>
+              <label class="block mb-1 font-semibold text-slate-700" for="appeal-remark">Remark@if (action() === 'reject') {<span class="text-rose-600 font-bold ml-0.5">*</span>}</label>
               <textarea appInput id="appeal-remark" rows="4" class="w-full" [(ngModel)]="remark"></textarea>
             </div>
           }

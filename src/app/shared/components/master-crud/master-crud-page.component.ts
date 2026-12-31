@@ -20,6 +20,8 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { setQueryParam, watchQueryParam } from '../../utils/query-param-sync.util';
 import { Observable, catchError, combineLatest, debounceTime, distinctUntilChanged, filter, finalize, map, of, skip, switchMap } from 'rxjs';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
@@ -30,6 +32,7 @@ import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
 import { DropdownComponent, DropdownOption } from '../dropdown/dropdown.component';
 import { InputDirective } from '../form-controls/input/input.directive';
+import { DateInputComponent } from '../form-controls/date-input/date-input.component';
 import { SwitchComponent } from '../switch/switch.component';
 import { PageShellComponent } from '../../templates/page-shell/page-shell.component';
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
@@ -79,6 +82,7 @@ const ADD_FORM = '\u0000add';
     IconComponent,
     DropdownComponent,
     InputDirective,
+    DateInputComponent,
     PageShellComponent,
     SwitchComponent,
     MasterFilterBarComponent,
@@ -98,6 +102,9 @@ const ADD_FORM = '\u0000add';
           [backLabel]="'Back to ' + config.title"
           (back)="closeViewModal()"
         >
+          @if (!viewLoading() && viewHeaderActionsTemplate(); as headerActions) {
+            <ng-container headerActions *ngTemplateOutlet="headerActions; context: { $implicit: viewItem }" />
+          }
           @if (!viewLoading() && canEditItem(viewItem)) {
             <button
               headerActions
@@ -117,51 +124,104 @@ const ADD_FORM = '\u0000add';
             <app-loader variant="content" [text]="'Loading ' + config.entityLabel.toLowerCase() + ' details'" />
           } @else {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+              <!-- 1. Compact scalar / tag / URL fields first so 3-column rows fill evenly -->
               @for (col of viewableColumns(); track col.key) {
-                @if (isTagArray(col.key, viewItem)) {
-                  <app-detail-field [label]="col.label">
-                    <div class="flex flex-wrap gap-1.5 mt-0.5">
-                      @for (tag of viewItem[col.key]; track tag) {
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-normal bg-sky-50 text-brand border border-sky-200">
-                          {{ tag }}
-                        </span>
-                      }
-                    </div>
-                  </app-detail-field>
-                } @else if (bulletItems(col.key, viewItem); as bullets) {
-                  <app-detail-field [label]="col.label">
-                    <ul class="pl-4 list-disc space-y-1 text-sm font-normal text-slate-800 leading-relaxed">
-                      @for (entry of bullets; track $index) {
-                        <li>{{ entry }}</li>
-                      }
-                    </ul>
-                  </app-detail-field>
-                } @else if (isUrlValue(col, viewItem)) {
-                  <app-detail-field [label]="col.label">
-                    <a
-                      [href]="resolveUrlValue(col, viewItem)"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="text-sm font-normal text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
-                    >
-                      {{ formatViewValue(col, viewItem) }}
-                    </a>
-                  </app-detail-field>
-                } @else {
-                  <!-- A long text (a description) takes the full row -->
-                  <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" [span]="isLongText(col, viewItem) ? 3 : 1" />
+                @if (!bulletItems(col.key, viewItem) && !isLongText(col, viewItem)) {
+                  @if (isTagArray(col.key, viewItem)) {
+                    <app-detail-field [label]="col.label">
+                      <div class="flex flex-wrap gap-1.5 mt-0.5">
+                        @for (tag of viewItem[col.key]; track tag) {
+                          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-normal bg-[#FCF8FA] text-[#7C0E44] border border-[#EADCE2]">
+                            {{ tag }}
+                          </span>
+                        }
+                      </div>
+                    </app-detail-field>
+                  } @else if (isUrlValue(col, viewItem)) {
+                    <app-detail-field [label]="col.label">
+                      <a
+                        [href]="resolveUrlValue(col, viewItem)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-sm font-normal text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
+                      >
+                        {{ formatViewValue(col, viewItem) }}
+                      </a>
+                    </app-detail-field>
+                  } @else {
+                    <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" [span]="1" />
+                  }
                 }
               }
 
+              <!-- 2. Status sits alongside the compact top fields before full-width sections -->
               @if (config.hasStatus) {
                 <app-detail-field label="Status">
                   <span
-                    class="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full text-xs font-medium border select-none mt-0.5"
-                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
+                    class="inline-flex items-center justify-center w-fit px-3 py-0.5 rounded-full text-xs font-semibold border select-none mt-0.5"
+                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-[#DC2626] text-white border-[#B91C1C]' : 'bg-[#16A34A] text-white border-[#15803D]'"
                   >
                     {{ viewItem.status === 'Inactive' ? 'Inactive' : 'Active' }}
                   </span>
                 </app-detail-field>
+              }
+
+              <!-- 3. Full-width long text fields (e.g. Description) -->
+              @for (col of viewableColumns(); track col.key) {
+                @if (!bulletItems(col.key, viewItem) && isLongText(col, viewItem)) {
+                  @if (isUrlValue(col, viewItem)) {
+                    <app-detail-field [label]="col.label" [span]="3">
+                      <a
+                        [href]="resolveUrlValue(col, viewItem)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-sm font-normal text-brand underline hover:opacity-80 break-all leading-relaxed cursor-pointer"
+                      >
+                        {{ formatViewValue(col, viewItem) }}
+                      </a>
+                    </app-detail-field>
+                  } @else {
+                    <app-detail-field [label]="col.label" [value]="formatViewValue(col, viewItem)" [span]="3" />
+                  }
+                }
+              }
+
+              <!-- 4. Full-width collapsible list fields (e.g. Permissions) -->
+              @for (col of viewableColumns(); track col.key) {
+                @if (bulletItems(col.key, viewItem); as bullets) {
+                  @let isOpen = isBulletListOpen(col.key);
+                  <app-detail-field [label]="col.label" [span]="3">
+                    <div class="mt-1 rounded-[10px] border border-[#EADCE2] bg-white overflow-hidden">
+                      <!-- ui-guard-allow: raw-button - collapsible detail list header -->
+                      <button
+                        type="button"
+                        (click)="toggleBulletList(col.key)"
+                        class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 bg-[#FCF8FA] hover:bg-[#F8EDF1] text-left transition-colors border-0 cursor-pointer"
+                        [attr.aria-expanded]="isOpen"
+                      >
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs font-semibold text-[#7C0E44]">
+                            {{ isOpen ? 'Hide ' + col.label : 'View ' + col.label }}
+                          </span>
+                          <span class="inline-flex items-center rounded-full border border-[#EADCE2] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#7C0E44] tabular-nums">
+                            {{ bullets.length }}
+                          </span>
+                        </div>
+                        <app-icon [name]="isOpen ? 'chevron-up' : 'chevron-down'" size="sm" class="text-[#7C0E44] shrink-0" />
+                      </button>
+                      @if (isOpen) {
+                        <div class="p-3.5 border-t border-[#EADCE2] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          @for (entry of bullets; track $index) {
+                            <div class="flex items-center gap-2 rounded-md border border-[#EADCE2] bg-[#FCF8FA] px-2.5 py-1.5 text-xs text-[#25212A]">
+                              <span class="w-1.5 h-1.5 rounded-full bg-[#7C0E44] shrink-0"></span>
+                              <span class="truncate" [title]="entry">{{ entry }}</span>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </app-detail-field>
+                }
               }
             </div>
             @if (viewExtraTemplate(); as extra) {
@@ -304,41 +364,10 @@ const ADD_FORM = '\u0000add';
         >
         </app-table>
 
-        @if (!useScreenForForm()) {
-          <!-- Add / Edit Modal -->
-          <app-action-modal
-            [isOpen]="showModal()"
-            [showCloseButton]="true"
-            [closeOnBackdrop]="false"
-            [reverseButtons]="true"
-            [showAccentBar]="false"
-            [primaryLabel]="modalPrimaryLabel()"
-            [secondaryLabel]="modalSecondaryLabel()"
-            [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
-            [disablePrimary]="!hasFormChanges()"
-            [primaryTitle]="!hasFormChanges() ? 'Make changes first' : ''"
-            [primaryLoading]="saving() && !savingThenView()"
-            [extraLabel]="saveAndViewLabel()"
-            [extraLoading]="saving() && savingThenView()"
-            (primaryAction)="submit()"
-            (extraAction)="submit(true)"
-            (secondaryAction)="closeModal()"
-            (close)="closeModal()"
-          >
-            <h2 class="text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
-              {{ formTitle() }}
-            </h2>
-
-            <div class="mt-4 font-sans text-[13px] space-y-4">
-              <ng-container *ngTemplateOutlet="formFieldsTemplate" />
-            </div>
-          </app-action-modal>
-        }
-
         @if (!useScreenForView()) {
-          <!-- View Details Modal -->
+          <!-- View Details Modal (wait until detail load completes so it never flashes before switching to full-screen) -->
           <app-action-modal
-            [isOpen]="showViewModal()"
+            [isOpen]="showViewModal() && !viewLoading()"
             [showCloseButton]="true"
             [closeOnBackdrop]="true"
             [showAccentBar]="false"
@@ -417,8 +446,8 @@ const ADD_FORM = '\u0000add';
                 <div class="py-1.5 flex items-center justify-between gap-4 text-xs last:pb-0">
                   <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Status</span>
                   <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border select-none"
-                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-slate-50 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
+                    class="inline-flex items-center justify-center px-3 py-0.5 rounded-full text-xs font-semibold border select-none"
+                    [ngClass]="viewItem.status === 'Inactive' ? 'bg-[#DC2626] text-white border-[#B91C1C]' : 'bg-[#16A34A] text-white border-[#15803D]'"
                   >
                     {{ viewItem.status === 'Inactive' ? 'Inactive' : 'Active' }}
                   </span>
@@ -432,6 +461,37 @@ const ADD_FORM = '\u0000add';
             }
           </app-action-modal>
         }
+      }
+
+      @if (!useScreenForForm()) {
+        <!-- Add / Edit Modal (kept outside View/List branches so Edit from in-screen Details opens on top of Details) -->
+        <app-action-modal
+          [isOpen]="showModal()"
+          [showCloseButton]="true"
+          [closeOnBackdrop]="false"
+          [reverseButtons]="true"
+          [showAccentBar]="false"
+          [primaryLabel]="modalPrimaryLabel()"
+          [secondaryLabel]="modalSecondaryLabel()"
+          [maxWidthClass]="config.modalWidthClass || 'max-w-[520px]'"
+          [disablePrimary]="!hasFormChanges()"
+          [primaryTitle]="!hasFormChanges() ? 'Make changes first' : ''"
+          [primaryLoading]="saving() && !savingThenView()"
+          [extraLabel]="saveAndViewLabel()"
+          [extraLoading]="saving() && savingThenView()"
+          (primaryAction)="submit()"
+          (extraAction)="submit(true)"
+          (secondaryAction)="closeModal()"
+          (close)="closeModal()"
+        >
+          <h2 class="text-brand-dark" style="font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.01em;">
+            {{ formTitle() }}
+          </h2>
+
+          <div class="mt-4 font-sans text-[13px] space-y-4">
+            <ng-container *ngTemplateOutlet="formFieldsTemplate" />
+          </div>
+        </app-action-modal>
       }
 
       <!-- Reusable templates at root level of page-shell so @ViewChild(..., { static: true }) always resolves -->
@@ -449,12 +509,11 @@ const ADD_FORM = '\u0000add';
       <!-- Status badge cell template -->
       <ng-template #statusTemplate let-item>
         <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border select-none"
+          class="inline-flex items-center justify-center px-3 py-0.5 rounded-full text-xs font-semibold border select-none whitespace-nowrap"
           [ngClass]="item.status === 'Inactive'
-            ? 'bg-slate-100 text-slate-600 border-slate-300'
-            : 'bg-emerald-50 text-emerald-700 border-emerald-300'"
+            ? 'bg-[#DC2626] text-white border-[#B91C1C]'
+            : 'bg-[#16A34A] text-white border-[#15803D]'"
         >
-          <span class="w-1.5 h-1.5 rounded-full" [ngClass]="item.status === 'Inactive' ? 'bg-slate-400' : 'bg-emerald-500'"></span>
           {{ item.status || 'Active' }}
         </span>
       </ng-template>
@@ -512,6 +571,7 @@ const ADD_FORM = '\u0000add';
               (click)="$event.stopPropagation()"
             >
               <app-switch
+                color="status"
                 [checked]="item.status !== 'Inactive'"
                 [label]="item.status === 'Inactive' ? 'Inactive' : 'Active'"
                 [disabled]="isStatusSaving(item)"
@@ -549,36 +609,46 @@ const ADD_FORM = '\u0000add';
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           @for (field of formFields(); track field.key) {
             <div [ngClass]="colSpanClass(field)" class="relative">
-              <!-- The file upload draws its own label -->
-              @if (field.type !== 'file') {
+              <!-- File upload and boolean rows draw their own inline labels -->
+              @if (field.type !== 'file' && field.type !== 'boolean') {
                 <label class="block font-medium mb-1" [class.text-slate-700]="!isFieldEdited(field)" [class.text-[#2459B3]]="isFieldEdited(field)">
-                  {{ field.label }}{{ field.required ? '*' : '' }}
+                  {{ field.label }}@if (field.required) {<span class="text-rose-600 font-bold ml-0.5">*</span>}
                 </label>
               }
 
               @switch (field.type) {
                 @case ('boolean') {
-                  <div class="flex items-center gap-2 h-9">
-                    <app-switch
-                      [checked]="!!formData[field.key]"
-                      [disabled]="isLocked(field)"
-                      [label]="field.label"
-                      (toggled)="formData[field.key] = $event"
-                    />
-                    <span class="text-slate-600">{{ booleanLabel(field) }}</span>
+                  <div class="flex items-center justify-between gap-3 rounded-lg border border-[#E2E4E8] bg-[#F8F9FA]/70 px-3.5 py-2.5">
+                    <span class="text-[13px] font-medium" [class.text-[#25212A]]="!isFieldEdited(field)" [class.text-[#2459B3]]="isFieldEdited(field)">
+                      {{ field.label }}@if (field.required) {<span class="text-rose-600 font-bold ml-0.5">*</span>}
+                    </span>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                      <span
+                        class="text-xs font-semibold min-w-[24px] text-right"
+                        [class.text-[#16803D]]="!!formData[field.key]"
+                        [class.text-[#DC2626]]="!formData[field.key]"
+                      >
+                        {{ booleanLabel(field) }}
+                      </span>
+                      <app-switch
+                        color="status"
+                        [checked]="!!formData[field.key]"
+                        [disabled]="isLocked(field)"
+                        [label]="field.label"
+                        (toggled)="formData[field.key] = $event"
+                      />
+                    </div>
                   </div>
                 }
                 @case ('date') {
-                  <input
-                    appInput
-                    type="date"
+                  <app-date-input
                     [disabled]="isLocked(field)"
-                    [attr.min]="field.minDate || null"
-                    [attr.max]="field.maxDate || null"
+                    [min]="field.minDate || null"
+                    [max]="field.maxDate || null"
                     [(ngModel)]="formData[field.key]"
                     [invalid]="fieldInvalid(field)"
-                    [class.is-edited]="isFieldEdited(field)"
-                    class="w-full tabular-nums"
+                    [ariaLabel]="field.label"
+                    [edited]="isFieldEdited(field)"
                   />
                 }
                 @case ('url') {
@@ -812,6 +882,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   private dataEngine = inject(DataEngineService);
   private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router, { optional: true });
+  private route = inject(ActivatedRoute, { optional: true });
   private repo!: ResourceRepository<T>;
 
   searchQuery = signal<string>('');
@@ -895,6 +967,11 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** `config.viewExtra`: content shown under the record's details in View. */
   protected viewExtraTemplate(): TemplateRef<{ $implicit: T }> | null {
     return this.config?.viewExtra?.() ?? null;
+  }
+
+  /** `config.viewHeaderActions`: extra action buttons shown to the left of Edit in the in-screen View header. */
+  protected viewHeaderActionsTemplate(): TemplateRef<{ $implicit: T }> | null {
+    return this.config?.viewHeaderActions?.() ?? null;
   }
 
   private fetchServerPage(page: number): void {
@@ -1090,6 +1167,8 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     });
     this.buildColumns();
     this.rebuildTemplates();
+    watchQueryParam(this.route, 'view', this.destroyRef, viewId => this.syncViewFromQuery(viewId));
+    watchQueryParam(this.route, 'form', this.destroyRef, formParam => this.syncFormFromQuery(formParam));
     this.load();
   }
 
@@ -1524,6 +1603,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     }
     this.syncAllMultiselectValues();
     this.showModal.set(true);
+    if (this.useScreenForForm()) setQueryParam(this.router, this.route, 'form', 'add');
   }
 
   /** The record being edited (from the row or from View, whose record carries the "view" response's fields). */
@@ -1566,8 +1646,9 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   }
 
   private showEditForm(item: T, form: MasterAddForm | null): void {
-    // From View: View stays open (its Edit button showing the loader) until the form is ready.
-    if (this.showViewModal()) this.closeViewModal();
+    // From View modal (or when Edit itself opens as a full screen): close View first.
+    // From an in-screen View (e.g. Role Details): keep View open so the Edit popup opens on top of it.
+    if (this.showViewModal() && (!this.useScreenForView() || this.useScreenForForm())) this.closeViewModal();
     this.editingId.set(item.id);
     this.selectedEditItem = item;
     this.submitted.set(false);
@@ -1585,6 +1666,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       this.syncAllMultiselectValues();
       this.initialEditValues = snapshotFormValues(this.formData);
       this.showModal.set(true);
+      if (this.useScreenForForm()) setQueryParam(this.router, this.route, 'form', `edit:${item.id}`);
       return;
     }
     this.formData = { ...this.config.createDefaults(), ...item };
@@ -1601,11 +1683,21 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     this.syncAllMultiselectValues();
     this.initialEditValues = snapshotFormValues(this.formData);
     this.showModal.set(true);
+    if (this.useScreenForForm()) setQueryParam(this.router, this.route, 'form', `edit:${item.id}`);
   }
 
-  closeModal(): void {
+  closeModal(updateUrl = true): void {
     this.initialEditValues = {};
     this.showModal.set(false);
+    if (updateUrl && this.route?.snapshot.queryParamMap.has('form')) {
+      setQueryParam(this.router, this.route, 'form', null);
+    }
+  }
+
+  private syncFormFromQuery(formParam: string | null): void {
+    if (!formParam && this.showModal() && this.useScreenForForm()) {
+      this.closeModal(false);
+    }
   }
 
   /** The open form is being saved. */
@@ -1622,13 +1714,30 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** Id of the record to open in View once the list has reloaded (after "Save & Assign"). */
   private viewAfterLoad: { id: string; fallback: T } | null = null;
 
-  /** Opens the record saved with "Save & Assign": the reloaded row (with its actions), else the saved record. */
+  /** Opens the record saved with "Save & Assign" (or restored from `?view=id`): the reloaded row, else fallback. */
   private openPendingView(): void {
     const pending = this.viewAfterLoad;
     if (!pending) return;
     this.viewAfterLoad = null;
     const row = this.items().find(it => String(it.id) === pending.id) ?? pending.fallback;
-    this.openViewModal(row);
+    this.openViewModal(row, false);
+  }
+
+  private syncViewFromQuery(viewId: string | null): void {
+    if (!viewId) {
+      this.viewAfterLoad = null;
+      if (this.showViewModal() && this.useScreenForView()) {
+        this.closeViewModal(false);
+      }
+      return;
+    }
+    if (this.showViewModal() && String(this.selectedViewItem()?.id) === viewId) return;
+    const row = this.items().find(it => String(it.id) === viewId);
+    if (row) {
+      this.openViewModal(row, false);
+      return;
+    }
+    this.viewAfterLoad = { id: viewId, fallback: { id: viewId } as T };
   }
 
   /** After a successful Add with "Save & Assign": remembers the saved record so the reload opens its View. */
@@ -1706,18 +1815,23 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       const viaAction = this.callAction(currentItem, 'edit', body)?.pipe(map(res => this.toRow(res, currentItem)));
       (viaAction ?? this.repo.update(editId, body)).pipe(finalize(stopSaving)).subscribe({
         next: (updated: T) => {
-          this.showModal.set(false);
+          this.closeModal();
+          const wasViewing = this.showViewModal() && this.selectedViewItem()?.id === editId;
+          if (wasViewing) {
+            this.viewAfterLoad = { id: editId, fallback: { ...currentItem, ...updated } as T };
+          }
           if (this.config.reloadAfterSave) return this.load();
           // Keep the row's place and number; fields the response leaves out keep their current value.
           const keep = currentItem ? { sNo: (currentItem as any).sNo } : {};
           this.items.update(current => current.map(it => (it.id === editId ? { ...it, ...updated, ...keep } : it)));
+          if (wasViewing) this.openPendingView();
         },
         error: onError
       });
     } else {
       this.repo.create(this.apiBody(payload, null)).pipe(finalize(stopSaving)).subscribe({
         next: (created: T) => {
-          this.showModal.set(false);
+          this.closeModal();
           if (thenView && created?.id) this.viewAfterLoad = { id: String(created.id), fallback: created };
           if (this.config.reloadAfterSave) return this.load();
           this.items.update(current => [created, ...current].map((it: any, i) => ({ ...it, sNo: i + 1 })));
@@ -1821,6 +1935,21 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return this.isTagsColumn(key) && Array.isArray(item[key]);
   }
 
+  private readonly openBulletLists = signal<ReadonlySet<string>>(new Set());
+
+  isBulletListOpen(key: string): boolean {
+    return this.openBulletLists().has(key);
+  }
+
+  toggleBulletList(key: string): void {
+    this.openBulletLists.update(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
   bulletItems(key: string, item: Record<string, unknown>): string[] | null {
     return detailBulletList(key, this.viewDetail()?.[key] ?? item[key]);
   }
@@ -1853,14 +1982,44 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
     return String(val);
   }
 
-  openViewModal(item: T): void {
+  private syncViewQueryParam(id: string | null): void {
+    setQueryParam(this.router, this.route, 'view', id);
+  }
+
+  openViewModal(item: T, updateUrl = true): void {
     this.selectedViewItem.set(item);
     this.viewDetail.set(null);
     this.showViewModal.set(true);
 
+    if (updateUrl && this.useScreenForView() && item?.id) {
+      this.syncViewQueryParam(String(item.id));
+    }
+
     // The record's own "view" action loads the full record (fields the list leaves out) and the buttons View offers.
     const viewAction = actionOf(item, 'view');
     if (!viewAction || !this.http) {
+      if (Object.keys(item as object).length <= 1 && this.repo?.getById && item?.id) {
+        this.viewLoading.set(true);
+        const request = ++this.viewRequest;
+        this.repo
+          .getById(item.id)
+          .pipe(
+            takeUntilDestroyed(this.destroyRef),
+            finalize(() => {
+              if (request === this.viewRequest) this.viewLoading.set(false);
+            })
+          )
+          .subscribe({
+            next: full => {
+              if (this.selectedViewItem() !== item) return;
+              this.selectedViewItem.set(full);
+              if (updateUrl && this.useScreenForView() && full?.id) {
+                this.syncViewQueryParam(String(full.id));
+              }
+            }
+          });
+        return;
+      }
       this.viewLoading.set(false);
       return;
     }
@@ -1888,6 +2047,9 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
             : ({ ...item, ...detail, actions: recordActionsOf(detail, null) ?? undefined } as T);
           this.viewDetail.set(detail);
           this.selectedViewItem.set({ ...item, ...row, sNo: (item as any).sNo } as T);
+          if (updateUrl && this.useScreenForView() && item?.id) {
+            this.syncViewQueryParam(String(item.id));
+          }
         }
       });
   }
@@ -1896,12 +2058,15 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   readonly viewLoading = signal(false);
   private viewRequest = 0;
 
-  closeViewModal(): void {
+  closeViewModal(updateUrl = true): void {
     this.showViewModal.set(false);
     this.selectedViewItem.set(null);
     this.viewDetail.set(null);
     this.viewLoading.set(false);
     this.viewRequest++;
+    if (updateUrl && this.route?.snapshot.queryParamMap.has('view')) {
+      this.syncViewQueryParam(null);
+    }
   }
 
   /**
@@ -1977,6 +2142,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   getRowClass = (item: { status?: string }): string => {
     const isInactive = item.status === 'Inactive';
-    return isInactive ? 'opacity-50 !bg-slate-100/70 transition-colors' : 'bg-white transition-colors';
+    // A solid tint: the pinned columns take the row's background and must hide the columns scrolling under them.
+    return isInactive ? '!bg-slate-50 transition-colors' : 'bg-white transition-colors';
   };
 }

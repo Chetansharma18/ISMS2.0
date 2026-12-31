@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { LoaderComponent } from '../../../shared/components/loader/loader.component';
-import { ProgressRingComponent } from '../../../shared/components/progress-ring/progress-ring.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { OtrFormDef, OtrRecords, OtrRegistrationStatusDto, OtrStepValues } from '../../registration/models/otr-api.model';
 import { documentsFrom, formSteps, hasSavedStep, initialStepValues, isSubmitted, referenceNumber } from '../../registration/otr-form.util';
 import { OtrReviewComponent } from '../../registration/parts/otr-review.component';
@@ -25,119 +23,348 @@ import {
   selector: 'app-profile-otr-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, IconComponent, LoaderComponent, ProgressRingComponent, StatusBadgeComponent, OtrReviewComponent],
+  imports: [ButtonComponent, IconComponent, LoaderComponent, OtrReviewComponent],
   host: { class: 'flex flex-col gap-5' },
   template: `
     @let f = form();
     @let status = regStatus();
 
-    <!-- Single OTR Profile Completion Card -->
-    <div class="w-full bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
-      <div class="flex flex-col sm:flex-row items-center sm:items-start md:items-center text-center sm:text-left gap-4 sm:gap-6 flex-1 min-w-0">
-        <app-progress-ring [value]="completion()" [complete]="submitted()" class="w-20 h-20 sm:w-24 sm:h-24" />
-        <div class="flex-1 min-w-0 space-y-1.5">
-          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <h2 class="text-base sm:text-[17px] font-bold text-[#25212A]">Organization Registration Form</h2>
-            @if (submitted()) {
-              <app-status-badge variant="success">Submitted</app-status-badge>
-            } @else if (isSubmissionDue()) {
-              <app-status-badge variant="warning">Submission Due</app-status-badge>
-            } @else if (isDraft()) {
-              <app-status-badge variant="warning">In Draft</app-status-badge>
-            } @else {
-              <app-status-badge variant="neutral">Not Started</app-status-badge>
-            }
+    @if (section() === 'header-inline') {
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-2.5 mt-2.5 border-t border-[#EEF0F2]">
+        <!-- Status + Slim Progress + Reference Number -->
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
+          @if (submitted()) {
+            <span class="inline-flex items-center gap-1 text-[12px] font-medium text-[#21834D]">
+              <app-icon name="check" size="xs" />
+              <span>Submitted</span>
+            </span>
+          } @else if (isSubmissionDue()) {
+            <span class="inline-flex items-center rounded-full bg-[#FFFAEB] border border-[#FDE68A] px-2.5 py-0.5 text-[11.5px] font-medium text-[#946200]">
+              Submission Due
+            </span>
+          } @else if (isDraft()) {
+            <span class="inline-flex items-center rounded-full bg-[#FFFAEB] border border-[#FDE68A] px-2.5 py-0.5 text-[11.5px] font-medium text-[#946200]">
+              In Draft
+            </span>
+          } @else {
+            <span class="text-[12px] font-medium text-[#625663]">
+              Not Started
+            </span>
+          }
+
+          <div class="flex items-center gap-2 min-w-[130px]">
+            <div
+              class="h-[5px] w-24 rounded-full bg-[#EEF0F2] overflow-hidden"
+              role="progressbar"
+              [attr.aria-valuenow]="completion()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-label="Registration completion"
+            >
+              <div
+                class="h-full rounded-full transition-all duration-300"
+                [style.width.%]="completion()"
+                [class.bg-[#21834D]]="submitted()"
+                [class.bg-[#7C0E44]]="!submitted()"
+              ></div>
+            </div>
+            <span class="text-[12px] font-medium text-[#25212A] tabular-nums">{{ completion() }}%</span>
           </div>
-          <p class="text-xs sm:text-[13px] text-[#625663] leading-relaxed max-w-3xl">
-            @if (submitted()) {
-              Your Organization Registration Form has been submitted.
-              @if (reference(); as ref) {
-                Reference number: <span class="font-semibold text-navy tabular-nums">{{ ref }}</span>
-              }
-            } @else if (isSubmissionDue()) {
-              All three registration sections and required documents are ready. Final submission is pending.
-            } @else if (isDraft()) {
-              Your registration is saved in draft. Complete the remaining sections and upload required documents to submit.
-            } @else {
-              {{ f?.description || 'Complete all registration steps to become eligible for submitting EOI.' }}
-            }
-          </p>
+
+          @if (submitted() && reference(); as ref) {
+            <span class="text-[12.5px] text-[#625663] tabular-nums break-all">
+              Reference number: <strong class="font-medium text-[#25212A]">{{ ref }}</strong>
+            </span>
+          }
+        </div>
+
+        <!-- All Registration Actions -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          @if (canViewAny() && hasStarted()) {
+            <button
+              appButton
+              id="otr-view-details-btn"
+              variant="outline"
+              size="sm"
+              type="button"
+              class="w-full sm:w-auto min-h-[44px] sm:min-h-[38px]"
+              [attr.aria-expanded]="detailsOpen()"
+              aria-controls="otr-inline-details"
+              (click)="toggleDetails.emit()"
+            >
+              <span>{{ detailsOpen() ? 'Hide details' : 'View details' }}</span>
+              <app-icon [name]="detailsOpen() ? 'chevron-up' : 'chevron-down'" size="xs" />
+            </button>
+          }
+
+          @if (submitted() && f && savedStepKeys().length > 0) {
+            <button
+              appButton
+              variant="outline"
+              size="sm"
+              type="button"
+              class="w-full sm:w-auto min-h-[44px] sm:min-h-[38px]"
+              (click)="downloadPdf.emit()"
+            >
+              <span>Download PDF</span>
+            </button>
+          }
+
+          @if (!hasStarted() && canAddAny()) {
+            <button
+              appButton
+              variant="primary"
+              size="sm"
+              type="button"
+              class="w-full sm:w-auto min-h-[44px] sm:min-h-[38px]"
+              (click)="openStart()"
+            >
+              <span>Start Registration</span>
+            </button>
+          }
+
+          @if (hasStarted() && canEditAny()) {
+            <button
+              appButton
+              [variant]="isSubmissionDue() ? 'outline' : 'primary'"
+              size="sm"
+              type="button"
+              class="w-full sm:w-auto min-h-[44px] sm:min-h-[38px]"
+              (click)="openEdit()"
+            >
+              <span>Edit registration form</span>
+            </button>
+          }
+
+          @if (isSubmissionDue() && permissions().canSubmit) {
+            <button
+              appButton
+              variant="primary"
+              size="sm"
+              type="button"
+              class="w-full sm:w-auto min-h-[44px] sm:min-h-[38px]"
+              (click)="openStep.emit(4)"
+            >
+              <span>Submit Registration</span>
+            </button>
+          }
         </div>
       </div>
+    }
 
-      <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 shrink-0 w-full lg:w-auto">
-        @if (canViewAny() && hasStarted()) {
-          <button appButton variant="outline" size="md" type="button" (click)="toggleDetails.emit()">
-            <app-icon [name]="detailsOpen() ? 'chevron-up' : 'eye'" size="sm" />
-            <span>{{ detailsOpen() ? 'Hide Details' : 'View Details' }}</span>
-          </button>
-        }
-
-        @if (!hasStarted() && canAddAny()) {
-          <button appButton variant="outline" size="md" type="button" (click)="openStart()">
-            <app-icon name="edit" size="sm" />
-            <span>Start Registration</span>
-          </button>
-        }
-
-        @if (hasStarted() && canEditAny()) {
-          <button appButton variant="outline" size="md" type="button" (click)="openEdit()">
-            <app-icon name="edit" size="sm" />
-            <span>Edit Organization Registration Form</span>
-          </button>
-        }
-
-        @if (isSubmissionDue() && permissions().canSubmit) {
-          <button appButton size="md" type="button" (click)="openStep.emit(4)">
-            <span>Submit Registration</span>
-            <app-icon name="forward" size="sm" />
-          </button>
-        }
-
-        @if (submitted() && f && savedStepKeys().length > 0) {
-          <button appButton size="md" type="button" (click)="downloadPdf.emit()">
-            <app-icon name="document-download" size="sm" />
-            <span>Download PDF</span>
-          </button>
-        }
-      </div>
-    </div>
-
-    <!-- Full Details View opened directly inside the /profile page -->
-    @if (detailsOpen()) {
-      <div class="bg-white border border-[#EADCE2] rounded-[10px] p-4 sm:p-6 shadow-2xs space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EADCE2]">
-          <div>
-            <h3 class="text-base sm:text-lg font-bold text-[#25212A]">Organization Registration Form Full Details</h3>
-            <p class="text-xs text-[#625663] mt-0.5">
-              @if (canEditAny()) {
-                Review your saved sections below and update any permitted section.
-              } @else if (submitted()) {
-                Submitted registration details (read-only).
+    @if (section() === 'all' || section() === 'header') {
+      <!-- Compact Full-Width Organization Registration Header -->
+      <section
+        id="otr-registration-header"
+        class="w-full bg-white border border-[#E2E4E8] rounded-[12px] p-4 sm:p-5 font-sans scroll-mt-24"
+      >
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <!-- Left: Title, Reference Number & Concise Note -->
+          <div class="min-w-0 xl:max-w-[340px]">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h2 class="text-base sm:text-[17px] font-bold tracking-tight text-[#7C0E44]">
+                Organization registration
+              </h2>
+              @if (submitted()) {
+                <span class="inline-flex items-center gap-1 text-[12px] font-medium text-[#21834D]">
+                  <app-icon name="check" size="xs" />
+                  <span>Submitted</span>
+                </span>
+              } @else if (isSubmissionDue()) {
+                <span class="inline-flex items-center rounded-full bg-[#FFFAEB] border border-[#FDE68A] px-2.5 py-0.5 text-[11.5px] font-medium text-[#946200]">
+                  Submission Due
+                </span>
+              } @else if (isDraft()) {
+                <span class="inline-flex items-center rounded-full bg-[#FFFAEB] border border-[#FDE68A] px-2.5 py-0.5 text-[11.5px] font-medium text-[#946200]">
+                  In Draft
+                </span>
               } @else {
-                Review your saved registration details below.
+                <span class="text-[12px] font-medium text-[#667085]">
+                  Not Started
+                </span>
               }
-            </p>
+            </div>
+
+            @if (submitted() && reference(); as ref) {
+              <div class="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span class="text-[12px] text-[#667085]">Reference number</span>
+                <span class="text-[13.5px] font-medium text-[#20242C] tabular-nums break-all">{{ ref }}</span>
+              </div>
+            } @else {
+              <p class="mt-1 text-[13px] text-[#667085] leading-5">
+                @if (isSubmissionDue()) {
+                  All sections and documents are ready. Final submission is pending.
+                } @else if (isDraft()) {
+                  Saved in draft. Complete remaining sections and upload documents to submit.
+                } @else {
+                  {{ f?.description || 'Complete all registration steps to become eligible for submitting EOI.' }}
+                }
+              </p>
+            }
           </div>
+
+          <!-- Middle: Completion Progress -->
+          <div class="w-full xl:w-[220px] shrink-0 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[12.5px]">
+              <span class="font-medium text-[#20242C] tabular-nums">{{ completion() }}%</span>
+              @if (!submitted()) {
+                <span class="text-[#667085]">
+                  @if (isSubmissionDue()) {
+                    Ready to submit
+                  } @else if (isDraft()) {
+                    In progress
+                  } @else {
+                    Pending
+                  }
+                </span>
+              }
+            </div>
+            <div
+              class="h-[5px] w-full rounded-full bg-[#EEF0F2] overflow-hidden"
+              role="progressbar"
+              [attr.aria-valuenow]="completion()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-label="Organization registration completion"
+            >
+              <div
+                class="h-full rounded-full transition-all duration-300"
+                [style.width.%]="completion()"
+                [class.bg-[#21834D]]="submitted()"
+                [class.bg-[#7B1049]]="!submitted()"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Right: All Registration Actions -->
+          <div class="flex flex-wrap items-center justify-start xl:justify-end gap-2.5 shrink-0">
+            @if (canViewAny() && hasStarted()) {
+              <button
+                appButton
+                id="otr-view-details-btn"
+                variant="outline"
+                size="sm"
+                type="button"
+                class="w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
+                [attr.aria-expanded]="detailsOpen()"
+                aria-controls="otr-inline-details"
+                (click)="toggleDetails.emit()"
+              >
+                <span>{{ detailsOpen() ? 'Hide details' : 'View details' }}</span>
+                <app-icon [name]="detailsOpen() ? 'chevron-up' : 'chevron-down'" size="xs" />
+              </button>
+            }
+
+            @if (submitted() && f && savedStepKeys().length > 0) {
+              <button
+                appButton
+                variant="outline"
+                size="sm"
+                type="button"
+                class="w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
+                (click)="downloadPdf.emit()"
+              >
+                <span>Download PDF</span>
+              </button>
+            }
+
+            @if (!hasStarted() && canAddAny()) {
+              <button
+                appButton
+                variant="primary"
+                size="sm"
+                type="button"
+                class="w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
+                (click)="openStart()"
+              >
+                <span>Start Registration</span>
+              </button>
+            }
+
+            @if (hasStarted() && canEditAny()) {
+              <button
+                appButton
+                [variant]="isSubmissionDue() ? 'outline' : 'primary'"
+                size="sm"
+                type="button"
+                class="w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
+                (click)="openEdit()"
+              >
+                <span>Edit registration form</span>
+              </button>
+            }
+
+            @if (isSubmissionDue() && permissions().canSubmit) {
+              <button
+                appButton
+                variant="primary"
+                size="sm"
+                type="button"
+                class="w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
+                (click)="openStep.emit(4)"
+              >
+                <span>Submit Registration</span>
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    @if ((section() === 'all' || section() === 'details') && detailsOpen()) {
+      <!-- Expandable Organization Registration Details at the bottom of the Profile page -->
+      <section
+        id="otr-inline-details"
+        class="bg-white border border-[#E2E4E8] rounded-[12px] p-4 sm:p-6 space-y-5 font-sans scroll-mt-24"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EEF0F2]">
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-[17px] font-bold tracking-tight text-[#7C0E44]">
+              Organization registration details
+            </h3>
+            @if (reference(); as ref) {
+              <p class="mt-1 text-[13px] text-[#667085] tabular-nums break-all">
+                Reference number: <span class="font-medium text-[#20242C]">{{ ref }}</span>
+              </p>
+            } @else {
+              <p class="mt-1 text-[13px] text-[#667085]">
+                @if (canEditAny()) {
+                  Review your saved sections below and update any permitted section.
+                } @else if (submitted()) {
+                  Submitted registration details (read-only).
+                } @else {
+                  Review your saved registration details below.
+                }
+              </p>
+            }
+          </div>
+
           <div class="flex flex-wrap items-center gap-2">
             @if (permissions().canEditOrganisation) {
-              <button appButton variant="outline" size="sm" type="button" (click)="editStep.emit(1)">
-                <app-icon name="edit" size="sm" />
+              <button appButton variant="outline" size="xs" type="button" (click)="editStep.emit(1)">
                 <span>Update Organisation</span>
               </button>
             }
             @if (permissions().canEditAuthPerson) {
-              <button appButton variant="outline" size="sm" type="button" (click)="editStep.emit(2)">
-                <app-icon name="edit" size="sm" />
+              <button appButton variant="outline" size="xs" type="button" (click)="editStep.emit(2)">
                 <span>Update Authorized Person</span>
               </button>
             }
             @if (permissions().canEditBank) {
-              <button appButton variant="outline" size="sm" type="button" (click)="editStep.emit(3)">
-                <app-icon name="edit" size="sm" />
+              <button appButton variant="outline" size="xs" type="button" (click)="editStep.emit(3)">
                 <span>Update Bank Details</span>
               </button>
             }
+            <button
+              appButton
+              variant="outline"
+              size="xs"
+              type="button"
+              (click)="toggleDetails.emit()"
+            >
+              <span>Collapse</span>
+              <app-icon name="chevron-up" size="xs" />
+            </button>
           </div>
         </div>
 
@@ -155,13 +382,14 @@ import {
             (viewDocument)="viewDocument.emit($event)"
           />
         } @else if (status) {
-          <p class="text-xs text-[#625663]">No saved details are available for your permitted Organization Registration Form sections yet.</p>
+          <p class="text-[13px] text-[#667085]">No saved details are available for your permitted Organization Registration Form sections yet.</p>
         }
-      </div>
+      </section>
     }
   `
 })
 export class ProfileOtrCardComponent {
+  readonly section = input<'all' | 'header' | 'header-inline' | 'details'>('all');
   readonly form = input<OtrFormDef | null>(null);
   readonly records = input<OtrRecords>({});
   readonly regStatus = input<OtrRegistrationStatusDto | null>(null);

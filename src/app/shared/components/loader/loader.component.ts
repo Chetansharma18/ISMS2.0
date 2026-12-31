@@ -232,6 +232,7 @@ export const LOADING_TARGET = new HttpContextToken<string | undefined>(() => und
       [ngClass]="[
         resolvedScope() === 'fullscreen' ? 'app-loading-overlay' : 'app-loader',
         resolvedScope() === 'fullscreen' && resolvedBackdrop() === 'solid' ? 'app-loading-overlay--solid' : '',
+        resolvedScope() === 'fullscreen' && resolvedBackdrop() === 'soft' ? 'app-loading-overlay--soft' : '',
         resolvedScope() !== 'fullscreen' ? 'app-loader--' + resolvedScope() : '',
         resolvedScope() !== 'fullscreen' && resolvedBackdrop() === 'soft' ? 'app-loader--soft' : '',
         'app-loader--' + resolvedVariant()

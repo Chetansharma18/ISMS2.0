@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   MasterCrudPageComponent,
   MasterCrudConfig,
@@ -45,7 +46,7 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
   columns: COLUMNS,
   hasStatus: true,
   hideViewAction: true,
-  actionColumnWidth: 'w-44 min-w-[175px]',
+  actionColumnWidth: 'w-52 min-w-[205px]',
   modalWidthClass: 'max-w-[840px]',
   filters: [
     {
@@ -122,6 +123,22 @@ const CONFIG: MasterCrudConfig<SchemeMasterItem> = {
 
         <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
 
+        <!-- Payment Rules Button -->
+        <button
+          appButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          type="button"
+          (click)="$event.stopPropagation(); openPaymentRules(item)"
+          title="Payment Rules"
+          aria-label="Payment Rules"
+        >
+          <app-icon name="document" size="sm" class="text-[#7C0E44]" />
+        </button>
+
+        <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
+
         <!-- Edit Button -->
         <button
           appButton
@@ -161,6 +178,7 @@ export class SchemeMasterComponent {
 
   private dataEngine = inject(DataEngineService);
   private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
 
   readonly config = CONFIG;
 
@@ -179,7 +197,7 @@ export class SchemeMasterComponent {
           const names = activeNames(rows, 'categoryName').filter(n => n !== 'ALL' && n.toLowerCase() !== 'na');
           if (names.length > 0) schemeCategoryOptions.set(['ALL', ...names, 'na']);
         },
-        error: () => {}
+        error: () => { }
       });
   }
 
@@ -196,6 +214,13 @@ export class SchemeMasterComponent {
     this.selectedSchemeForReq.set(item);
     this.isReqModalOpen.set(true);
     this.cdr.markForCheck();
+  }
+
+  openPaymentRules(item: SchemeMasterItem): void {
+    const schemeId = item.id ?? '';
+    this.router.navigate(['/admin/master/payment-master'], {
+      queryParams: schemeId ? { schemeId: String(schemeId) } : undefined
+    });
   }
 
   closeRequirementsModal(): void {

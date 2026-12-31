@@ -3,14 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { SDC_SECTOR_OPTIONS } from '../../models/sdc.model';
 import { RAJASTHAN_LOCATION_DATA } from '../../config/sdc-form.config';
 import { SdcPhotoEditorComponent } from './sdc-photo-editor.component';
-import { ButtonComponent, DropdownComponent, IconComponent, InputDirective } from '../../../../shared';
+import { ButtonComponent, DropdownComponent, IconComponent, InputDirective, DateInputComponent } from '../../../../shared';
 
 /** Inline edit form for an SDC. Edits the parent-owned edit model in place via ngModel. */
 // Default change detection: the parent edits the edit model in place (e.g. district change resets dependent fields).
 @Component({
   selector: 'app-sdc-edit-form',
   standalone: true,
-  imports: [FormsModule, SdcPhotoEditorComponent, ButtonComponent, IconComponent, InputDirective, DropdownComponent],
+  imports: [DateInputComponent, FormsModule, SdcPhotoEditorComponent, ButtonComponent, IconComponent, InputDirective, DropdownComponent],
   host: { class: 'block' },
   template: `
     <div class="border border-slate-200 rounded-xl p-5 sm:p-6 bg-white shadow-2xs space-y-4 animate-in fade-in duration-150">
@@ -126,9 +126,7 @@ import { ButtonComponent, DropdownComponent, IconComponent, InputDirective } fro
           <label class="block font-semibold text-slate-700 mb-1">
             Proposed Start Date <span class="text-rose-500">*</span>
           </label>
-          <input
-            appInput
-            type="date"
+          <app-date-input
             [(ngModel)]="editModel.proposedStartDate"
             class="w-full"
           />

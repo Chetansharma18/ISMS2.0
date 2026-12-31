@@ -15,7 +15,7 @@ export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   departmentUserManagement: { route: '/admin/department-users', icon: 'users' },
   RolePermissions: { route: '/admin/master/permission', icon: 'shield-check', dataKey: 'PERMISSIONS' },
   /** Blacklist Master: view & blacklist organisations by PAN (Blacklists); revoke active blocks (BlacklistRevoke). */
-  Blacklists: { route: '/admin/blacklists', icon: 'ban', query: { tab: 'list' } },
+  Blacklists: { route: '/admin/blacklists', icon: 'ban' },
   BlacklistRevoke: { route: '/admin/blacklists', icon: 'shield-check', query: { tab: 'revoke' } },
 
   // Category: own work (EOI and Organization Registration Form)

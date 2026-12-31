@@ -61,7 +61,7 @@ const STATUS_FILTER_OPTIONS: StatusFilterOption[] = [
     <app-page-shell>
       <app-page-header
         title="Payment Master"
-        subtitle="Scheme-wise installment rules, effective versions, and claim eligibility policies"
+        subtitle=""
         [breadcrumbs]="[
           { label: 'Home', url: '/' },
           { label: 'Admin Master', url: '/admin/master/scheme' },

@@ -581,9 +581,6 @@ export class BlacklistPageComponent implements OnInit {
       this.statusFilter.set(revokeTab ? 'ACTIVE' : 'ALL');
     });
     this.loadRecords();
-    if (this.canCreate()) {
-      this.api.getFormSchema().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(schema => this.formSchema.set(schema));
-    }
   }
 
   loadRecords(): void {
@@ -615,6 +612,9 @@ export class BlacklistPageComponent implements OnInit {
   // ---- Add Blacklist flow -----------------------------------------------------------------------
 
   openAddModal(): void {
+    if (this.canCreate() && !this.formSchema()) {
+      this.api.getFormSchema().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(schema => this.formSchema.set(schema));
+    }
     this.panInput.set('');
     this.searchResult.set(null);
     this.reasonInput.set('');

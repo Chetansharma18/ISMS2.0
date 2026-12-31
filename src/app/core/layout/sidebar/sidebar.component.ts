@@ -90,7 +90,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
                     routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-semibold shadow-sm active-link"
                     #ownRla="routerLinkActive"
                     [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
-                    class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+                    class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white cursor-pointer group"
                   >
                     <app-icon [name]="parentIcon" [class.!text-[#7C0E44]]="ownRla.isActive" />
                     <span class="tracking-tight truncate" [class.!text-[#7C0E44]]="ownRla.isActive">{{ item.label }}</span>
@@ -130,8 +130,8 @@ import { TableAccessService } from '../../permissions/table-access.service';
                         [title]="item.title"
                         routerLinkActive="!bg-[#F2DACE] !text-[#7C0E44] font-semibold shadow-sm active-link"
                         #permRla="routerLinkActive"
-                        [routerLinkActiveOptions]="item.query ? exactMatch : defaultMatch"
-                        class="px-2.5 py-1.5 rounded-md text-[12px] text-white/80 hover:bg-white/10 hover:text-white transition-colors flex items-center gap-2"
+                        [routerLinkActiveOptions]="item.query || item.route === '/admin/blacklists' ? exactMatch : defaultMatch"
+                        class="px-2.5 py-1.5 rounded-md text-[12px] text-white/80 hover:bg-white/10 hover:text-white flex items-center gap-2"
                       >
                         <app-icon [name]="childIcon" size="sm" [stroke]="4" [class.!text-[#7C0E44]]="permRla.isActive" />
                         <span class="truncate" [class.!text-[#7C0E44]]="permRla.isActive">{{ item.label }}</span>
@@ -216,7 +216,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
           [href]="item.link"
           target="_blank"
           rel="noopener noreferrer"
-          class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+          class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white cursor-pointer group"
           [attr.aria-label]="item.label + ' (opens in a new tab)'"
         >
           <div class="flex items-center gap-2.5 min-w-0">
@@ -240,7 +240,7 @@ import { TableAccessService } from '../../permissions/table-access.service';
           [class.font-semibold]="isActive(item.key)"
           [class.shadow-sm]="isActive(item.key)"
           [class.active-link]="isActive(item.key)"
-          class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white transition-all cursor-pointer group"
+          class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] leading-5 text-white/90 hover:bg-white/10 hover:text-white cursor-pointer group"
         >
           <div class="flex items-center gap-2.5 min-w-0">
             <app-icon

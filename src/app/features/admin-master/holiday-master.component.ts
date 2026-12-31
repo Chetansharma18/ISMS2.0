@@ -60,7 +60,6 @@ export class HolidayMasterComponent {
     repository: this.repository,
     entityLabel: 'Holiday',
     title: 'Holidays',
-    subtitle: 'Holidays used to count working days. Sundays, 26 January, 15 August and 2 October are always holidays.',
     searchPlaceholder: 'Search holiday...',
     searchFields: ['name'],
     itemUnit: 'holidays',

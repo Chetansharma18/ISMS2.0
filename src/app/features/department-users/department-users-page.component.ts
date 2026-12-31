@@ -14,6 +14,8 @@ import {
   ModalComponent,
   PageHeaderComponent,
   PageShellComponent,
+  RowAction,
+  RowActionsComponent,
   SectionCardComponent,
   StatusBadgeComponent,
   SwitchComponent,
@@ -104,6 +106,7 @@ const LIST_PAGE_SIZE = 10;
     ModalComponent,
     PageHeaderComponent,
     PageShellComponent,
+    RowActionsComponent,
     SectionCardComponent,
     StatusBadgeComponent,
     SwitchComponent,
@@ -114,7 +117,6 @@ const LIST_PAGE_SIZE = 10;
       @if (viewingId() === null) {
       <app-page-header
         title="Department Users"
-        subtitle="Onboard departmental officers via SSO ID, assign system roles, and manage their scheme and district mappings."
         [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Department Users' }]"
       >
         @if (canAdd()) {
@@ -399,12 +401,7 @@ const LIST_PAGE_SIZE = 10;
       <app-status-badge [variant]="badge(row.status)">{{ statusLabel(row.status) }}</app-status-badge>
     </ng-template>
     <ng-template #actionTpl let-row>
-      <div class="flex items-center justify-center whitespace-nowrap">
-        <button appButton variant="outline" size="xs" type="button" (click)="$event.stopPropagation(); openUser(row.id)">
-          <app-icon name="edit" size="xs" />
-          <span>Scheme & District Map</span>
-        </button>
-      </div>
+      <app-row-actions [actions]="mapAction" (action)="openUser(row.id)" />
     </ng-template>
 
     <!-- OIC cells -->
@@ -487,6 +484,8 @@ const LIST_PAGE_SIZE = 10;
   `
 })
 export class DepartmentUsersPageComponent {
+  /** The row's icon button: open the user's Scheme & District Map. */
+  protected readonly mapAction: RowAction[] = [{ key: 'map', icon: 'map-pin', label: 'Scheme & District Map' }];
   private readonly http = inject(HttpService);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
@@ -664,7 +663,7 @@ export class DepartmentUsersPageComponent {
     },
     { key: 'charge', label: 'Scheme & District Map', type: 'custom' },
     { key: 'status', label: 'Status', type: 'custom', align: 'center' },
-    { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'min-w-[140px]' }
+    { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'w-24' }
   ]);
 
   readonly oicColumns = computed<TableColumn<OicDetail>[]>(() => [

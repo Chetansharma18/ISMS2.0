@@ -43,3 +43,4 @@ export * from './detail-view/detail-view.component';
 export * from './form-controls/form-field/form-field.component';
 export * from './sub-page/sub-page.component';
 export * from './sub-page/detail-field.component';
+export * from './row-actions/row-actions.component';

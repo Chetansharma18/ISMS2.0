@@ -1,8 +1,13 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent, IconComponent, PageHeaderComponent } from '../../../shared';
 
-/** "Active Schemes" page header with (for super admins) the Configure New EOI button. */
+export const CONFIGURE_EOI_TITLE = 'Configure EOI';
+
+/**
+ * Page header of the EOI list: "Configure EOI" with the Configure New EOI button for administrators, else "Active EOI".
+ * The description under the title is the backend's (the screen's TableList description, see app-page-header).
+ */
 @Component({
   selector: 'app-schemes-header',
   standalone: true,
@@ -15,8 +20,8 @@ import { ButtonComponent, IconComponent, PageHeaderComponent } from '../../../sh
   template: `
     <!-- Themed Header Bar via Reusable PageHeaderComponent with Rajasthan Banner -->
     <app-page-header
-      title="Active EOI"
-      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Active EOI' }]"
+      [title]="title()"
+      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: title() }]"
       [searchable]="false"
     >
       @if (isSuperAdmin()) {
@@ -41,6 +46,8 @@ export class SchemesHeaderComponent {
   readonly isSuperAdmin = input(false);
   readonly suggestions = input<string[]>([]);
 
+  /** EOI configuration (administrators) or the applicants' list of open EOIs. */
+  protected readonly title = computed(() => (this.isSuperAdmin() ? CONFIGURE_EOI_TITLE : 'Active EOI'));
   readonly searchChange = output<string>();
   readonly configureEoi = output<void>();
 }

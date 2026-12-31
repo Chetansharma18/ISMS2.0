@@ -115,12 +115,12 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
               [title]="editingSchemeRefNo() ? 'Edit EOI Configuration' : 'Configure New EOI'"
               [breadcrumbs]="[
                 { label: 'Home', url: '/' },
-                { label: 'Active EOI', url: '/admin/eoi-configuration' },
+                { label: 'Configure EOI', url: '/admin/eoi-configuration' },
                 { label: editingSchemeRefNo() ? 'Edit EOI' : 'Configure New EOI' }
               ]"
               [showBack]="true"
               (back)="closeConfigureScreen()"
-              backTitle="Back to Active EOI"
+              backTitle="Back to Configure EOI"
             >
             </app-page-header>
 
@@ -734,15 +734,22 @@ export class TendersPageComponent {
   private lastSearch = '';
   /** Which list API the filters shown belong to (undefined before the first load). */
   private listAsAdmin: boolean | undefined;
+  /** The query of the page last asked (admin, search, status, filters). */
+  private lastListKey = '';
 
   constructor() {
     // Every search / status / filter change asks the backend for page 1 (typing waits 350 ms). The list API
     // follows the user's permissions; when they change (first load, role switch) the filters are asked again.
+    // Asked only when the query really changes: a permissions reload or a filter bar handing back an equal filter
+    // object re-runs this effect, but must not fetch the same page again.
     effect(() => {
       const search = this.searchQuery();
-      this.statusFilter();
-      this.filterValues();
+      const status = this.statusFilter();
+      const filters = this.filterValues();
       const admin = this.schemeService.isAdmin();
+      const key = JSON.stringify([admin, search.trim(), status, Object.entries(filters).filter(([, v]) => !!v).sort()]);
+      if (key === this.lastListKey) return;
+      this.lastListKey = key;
       if (admin !== this.listAsAdmin) {
         this.listAsAdmin = admin;
         untracked(() => this.schemeService.listFilters.set(null));

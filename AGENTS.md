@@ -37,6 +37,7 @@ It creates the component from the kit, registers the lazy route in `app.routes.t
 | On / off | `<app-switch>` |
 | Filter row (All / Approved / Pending ...) | `<app-filter-tabs [options] [(value)]>` |
 | Table | `<app-table>`; printed-letter table: `<table appDocTable>` |
+| Row buttons (Action column) | `<app-row-actions [actions]="[{ key, icon, label }]" (action)="...">`: icon only with a tooltip, the table's "Actions:" legend names them. No buttons with words in a row |
 | Dialog | `<app-modal>` or `<app-action-modal>` |
 | Page title bar with search | `<app-page-header [searchable]="true" [(searchQuery)]>`; buttons in its slot are `size="sm"` |
 | Page frame | `<app-page-shell>`, `<app-list-page>`, `<app-document-page>`, `<app-master-crud-page>` |
@@ -51,6 +52,7 @@ The full list, recipes and examples are in `PROJECT_ARCHITECTURE_AND_WORKFLOW_GU
 - Put colour, border, padding or radius classes on `appButton` or `appInput` (`bg-`, `border`, `px-`, `py-`, `rounded`, `text-<colour>`). Use `variant` / `size`.
 - Set a font family (`font-mono`, `font-serif`, `font-['...']`, `font-family:`). The whole portal uses one font, Inter (set once in `styles.css`). Change only size and weight: `text-xs` to `text-2xl`, `font-medium`, `font-semibold`, and `tabular-nums` for IDs, reference numbers and amounts. The only exception is the printed official letters (sanction order, IPA, MoU), the receipt print windows and the PDFs, which keep their own fonts; do not change them.
 - Put your own search box or full-size button in the page header slot.
+- Write a page description (`subtitle` on `app-page-header` / `app-list-page` / a `MasterCrudConfig`). The header shows the backend's description of the screen (its TableList entry); change it there.
 - Wrap a routed screen in your own `div` with padding and background. Use a page frame.
 - Import the `shared` barrel in the app shell files (`app.component`, header, footer, sidebar, auth modals): import the kit file directly. It keeps the first bundle small.
 - Call `localStorage` / `sessionStorage` directly (use `StorageService`) or compare role strings (use `PermissionService`).

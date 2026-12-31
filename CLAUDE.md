@@ -37,6 +37,7 @@ It creates the component from the kit, registers the lazy route in `app.routes.t
 | On / off | `<app-switch>` |
 | Filter row (All / Approved / Pending ...) | `<app-filter-tabs [options] [(value)]>` |
 | Table | `<app-table>`; printed-letter table: `<table appDocTable>` |
+| Row buttons (Action column) | `<app-row-actions [actions]="[{ key, icon, label }]" (action)="...">`: icon only with a tooltip, the table's "Actions:" legend names them. No buttons with words in a row |
 | Dialog | `<app-modal>` or `<app-action-modal>` |
 | Page title bar with search | `<app-page-header [searchable]="true" [(searchQuery)]>`; buttons in its slot are `size="sm"` |
 | Page frame | `<app-page-shell>`, `<app-list-page>`, `<app-document-page>`, `<app-master-crud-page>` |

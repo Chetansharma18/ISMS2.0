@@ -684,8 +684,8 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
                     @for (doc of data().documents; track $index) {
                       <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
                         <span class="font-medium text-slate-800">{{ doc || '—' }}</span>
-                        <app-status-badge [variant]="isDocMandatory(doc) ? 'danger' : 'neutral'">
-                          {{ isDocMandatory(doc) ? 'Mandatory' : 'Optional' }}
+                        <app-status-badge [variant]="isMandatoryOnEoi(doc) ? 'danger' : 'neutral'">
+                          {{ isMandatoryOnEoi(doc) ? 'Mandatory' : 'Optional' }}
                         </app-status-badge>
                       </li>
                     }
@@ -705,8 +705,8 @@ export function notAdded(linked: readonly string[], added: readonly string[]): s
                     @for (ann of data().annexures; track $index) {
                       <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
                         <span class="font-medium text-slate-800">{{ ann || '—' }}</span>
-                        <app-status-badge [variant]="isDocMandatory(ann) ? 'danger' : 'neutral'">
-                          {{ isDocMandatory(ann) ? 'Mandatory' : 'Optional' }}
+                        <app-status-badge [variant]="isMandatoryOnEoi(ann) ? 'danger' : 'neutral'">
+                          {{ isMandatoryOnEoi(ann) ? 'Mandatory' : 'Optional' }}
                         </app-status-badge>
                       </li>
                     }
@@ -1008,25 +1008,6 @@ export class ConfigureEoiFormComponent {
     );
   }
 
-  isDocMandatory(docName?: string): boolean {
-    if (!docName) return false;
-    const schemeName = this.data()?.scheme?.trim().toLowerCase();
-    if (!schemeName) return false;
-    const masterList = this.docMasterItems();
-    return masterList.some(d => {
-      const name = (d.docName || d.documents || '').trim().toLowerCase();
-      if (!name || (name !== docName.trim().toLowerCase() && !name.includes(docName.trim().toLowerCase()))) return false;
-      if (Array.isArray(d.schemes)) {
-        return d.schemes.some(s => {
-          const lower = s.trim().toLowerCase();
-          return lower === schemeName || lower.includes(schemeName) || schemeName.includes(lower);
-        });
-      }
-      const s = (d.schemeName || '').trim().toLowerCase();
-      return s === schemeName || s.includes(schemeName) || schemeName.includes(s);
-    });
-  }
-
   readonly availableAnnexureOptions = computed(() => {
     this.formVersion();
     this.externalVersion();
@@ -1061,25 +1042,6 @@ export class ConfigureEoiFormComponent {
     return allOptions.filter(
       opt => opt.trim().toLowerCase() === currentVal || !otherSelected.has(opt.trim().toLowerCase())
     );
-  }
-
-  isAnnexureMandatory(annexureName?: string): boolean {
-    if (!annexureName) return false;
-    const schemeName = this.data()?.scheme?.trim().toLowerCase();
-    if (!schemeName) return false;
-    const masterList = this.annexureMasterItems();
-    return masterList.some(a => {
-      const name = (a.annexureName || a.annexures || '').trim().toLowerCase();
-      if (!name || (name !== annexureName.trim().toLowerCase() && !name.includes(annexureName.trim().toLowerCase()))) return false;
-      if (Array.isArray(a.schemes)) {
-        return a.schemes.some(s => {
-          const lower = s.trim().toLowerCase();
-          return lower === schemeName || lower.includes(schemeName) || schemeName.includes(lower);
-        });
-      }
-      const s = (a.schemeName || '').trim().toLowerCase();
-      return s === schemeName || s.includes(schemeName) || schemeName.includes(s);
-    });
   }
 
   private notifyMutation(field?: string): void {

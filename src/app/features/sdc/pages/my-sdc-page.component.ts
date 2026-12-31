@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
-  ButtonComponent,
   EmptyStateComponent,
   PageHeaderComponent,
   PageShellComponent,
+  RowAction,
+  RowActionsComponent,
   SectionCardComponent,
   SkeletonComponent,
   StatusBadgeComponent,
@@ -29,10 +30,10 @@ type SlotRow = SdcSlot & { ipaNo: string; seqLabel: string; courseList: string }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonComponent,
     EmptyStateComponent,
     PageHeaderComponent,
     PageShellComponent,
+    RowActionsComponent,
     SectionCardComponent,
     SkeletonComponent,
     StatusBadgeComponent,
@@ -80,23 +81,27 @@ type SlotRow = SdcSlot & { ipaNo: string; seqLabel: string; courseList: string }
       }
     </ng-template>
     <ng-template #actionTpl let-row>
-      <div class="flex items-center justify-center gap-1 whitespace-nowrap">
-        @if (has(row, 'register')) {
-          <button appButton size="sm" type="button" (click)="register(row)">Register SDC</button>
-        }
-        @if (has(row, 'form')) {
-          <button appButton variant="outline" size="sm" type="button" (click)="edit(row)">
-            {{ row.sdcStatus === 'Returned' ? 'Correct & Resubmit' : 'Continue' }}
-          </button>
-        }
-        @if (has(row, 'view')) {
-          <button appButton variant="ghost" size="sm" type="button" (click)="view(row)">View</button>
-        }
-      </div>
+      <app-row-actions [actions]="rowActions(row)" (action)="onRowAction(row, $event)" />
     </ng-template>
   `
 })
 export class MySdcPageComponent {
+  /** The row's icon buttons, as the backend offers them: register, the form (continue / correct), view. */
+  protected rowActions(row: SlotRow): RowAction[] {
+    const actions: RowAction[] = [];
+    if (this.has(row, 'register')) actions.push({ key: 'register', icon: 'plus', label: 'Register SDC' });
+    if (this.has(row, 'form')) {
+      actions.push({ key: 'form', icon: 'edit', label: row.sdcStatus === 'Returned' ? 'Correct & Resubmit' : 'Continue' });
+    }
+    if (this.has(row, 'view')) actions.push({ key: 'view', icon: 'eye', label: 'View' });
+    return actions;
+  }
+
+  protected onRowAction(row: SlotRow, key: string): void {
+    if (key === 'register') this.register(row);
+    else if (key === 'form') this.edit(row);
+    else if (key === 'view') this.view(row);
+  }
   private readonly api = inject(OrderApi);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);

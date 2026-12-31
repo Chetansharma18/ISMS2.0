@@ -1,3 +1,4 @@
+import { formatDateIst } from '../../shared/utils/date.util';
 import type { UserRoleListRow } from './user-roles.util';
 
 /** Whether the user holds the role now: inside its duration, before it starts, or after it ended. */
@@ -33,13 +34,8 @@ function utcIso(value: unknown): string | null {
   return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
-const IST = 'Asia/Kolkata';
-const dayText = (iso: string): string =>
-  new Intl.DateTimeFormat('en-IN', { timeZone: IST, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
-const dateTimeText = (iso: string): string =>
-  new Intl.DateTimeFormat('en-IN', {
-    timeZone: IST, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
-  }).format(new Date(iso)).replace(/\bam\b/i, 'AM').replace(/\bpm\b/i, 'PM');
+const dayText = (iso: string): string => formatDateIst(iso, false);
+const dateTimeText = (iso: string): string => formatDateIst(iso, true);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const days = (fromIso: string, toIso: string): number => Math.max(0, Math.ceil((Date.parse(toIso) - Date.parse(fromIso)) / DAY_MS));

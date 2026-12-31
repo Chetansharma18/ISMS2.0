@@ -216,7 +216,7 @@ export function drawRsldcKeyValueRows(
   return y;
 }
 
-/** Formats an ISO timestamp into `YYYY/MM/DD HH:mm:ss` (IST), matching RSLDC payment receipts. */
+/** Formats an ISO timestamp into `dd/MM/yyyy HH:mm:ss` (IST), matching RSLDC payment receipts. */
 export function formatReceiptTimestamp(iso: string | null | undefined, fallback = '-'): string {
   if (!iso) return fallback;
   const date = new Date(iso);
@@ -233,7 +233,7 @@ export function formatReceiptTimestamp(iso: string | null | undefined, fallback 
       hour12: false
     }).formatToParts(date);
     const get = (t: string) => parts.find(p => p.type === t)?.value ?? '00';
-    return `${get('year')}/${get('month')}/${get('day')} ${get('hour')}:${get('minute')}:${get('second')}`;
+    return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}:${get('second')}`;
   } catch {
     return fallback;
   }

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { setQueryParam, watchQueryParam } from '../../shared/utils/query-param-sync.util';
 import {
   BadgeVariant,
   ButtonComponent,
@@ -242,18 +244,6 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
             <span>Gateway Report</span>
           </button>
         }
-        <button
-          appButton
-          variant="outline"
-          size="sm"
-          type="button"
-          [disabled]="paymentService.loading()"
-          (click)="paymentService.reload()"
-          title="Refresh payment transactions"
-        >
-          <app-icon [name]="paymentService.loading() ? 'spinner' : 'refresh'" size="sm" />
-          <span>Refresh</span>
-        </button>
       </ng-container>
 
       <!-- Status Filter Pills -->
@@ -505,6 +495,8 @@ const STATUS_FILTER_OPTIONS: readonly { key: 'ALL' | PaymentTransactionStatus; l
 })
 export class PaymentHistoryComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly tableAccess = inject(TableAccessService);
   private readonly notifications = inject(NotificationService);
   readonly paymentService = inject(PaymentHistoryService);
@@ -528,6 +520,27 @@ export class PaymentHistoryComponent {
 
   readonly verifyingPrn = signal<string | null>(null);
   readonly selectedTx = signal<PaymentTransaction | null>(null);
+
+  constructor() {
+    watchQueryParam(this.route, 'tx', this.destroyRef, ref => {
+      if (!ref) {
+        this.selectedTx.set(null);
+        return;
+      }
+      if (this.selectedTx()?.paymentRef === ref) return;
+      const existing = this.paymentService.transactions().find(t => t.paymentRef === ref);
+      if (existing) this.selectedTx.set(existing);
+      this.paymentService
+        .getTransactionDetail(ref)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: fresh => {
+            if (this.route.snapshot.queryParamMap.get('tx') === ref) this.selectedTx.set(fresh);
+          },
+          error: () => {}
+        });
+    });
+  }
 
   // Refund modal state
   readonly refundTarget = signal<PaymentTransaction | null>(null);
@@ -676,6 +689,7 @@ export class PaymentHistoryComponent {
   }
 
   openDetailModal(tx: PaymentTransaction): void {
+    setQueryParam(this.router, this.route, 'tx', tx.paymentRef);
     this.selectedTx.set(tx);
     this.paymentService
       .getTransactionDetail(tx.paymentRef)
@@ -692,6 +706,7 @@ export class PaymentHistoryComponent {
 
   closeDetailModal(): void {
     this.selectedTx.set(null);
+    setQueryParam(this.router, this.route, 'tx', null);
   }
 
   onVerify(tx: PaymentTransaction): void {

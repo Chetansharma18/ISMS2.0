@@ -1,4 +1,5 @@
 import type { ApiLinks, FormField } from '../orders/order-api';
+import { formatDate } from '../../shared/utils/date.util';
 import { replaceEmdLabel } from '../../shared/utils/field-label.util';
 
 /*
@@ -237,11 +238,9 @@ export function rupees(value: number | null | undefined): string {
   return `Rs ${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
-/** "14 Dec 2026" for ISO dates and timestamps. */
+/** "14/12/2026" for ISO dates and timestamps. */
 export function dateText(value: string | null | undefined): string {
-  if (!value) return '-';
-  const d = new Date(value.length === 10 ? `${value}T00:00:00` : value);
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  return value ? formatDate(value) : '-';
 }
 
 /** Label / value pairs of a record for the view dialog. */

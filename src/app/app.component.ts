@@ -15,8 +15,10 @@ import { ToastOutletComponent } from './shared/components/toast-outlet/toast-out
 import { BackdropComponent } from './shared/components/backdrop/backdrop.component';
 import { ActionModalComponent } from './shared/components/action-modal/action-modal.component';
 import { AppPopupHostComponent } from './shared/ui/popup/components/app-popup-host.component';
+import { DocumentUploadModalComponent } from './shared/components/document-upload-modal/document-upload-modal.component';
 import { ConnectivityService } from './core/services/connectivity.service';
 import { ChatbotWidgetComponent } from './core/layout/chatbot/chatbot-widget.component';
+import { LoaderComponent } from './shared/components/loader/loader.component';
 
 @Component({
   selector: 'app-root',
@@ -32,7 +34,9 @@ import { ChatbotWidgetComponent } from './core/layout/chatbot/chatbot-widget.com
     BackdropComponent,
     ActionModalComponent,
     AppPopupHostComponent,
-    ChatbotWidgetComponent
+    DocumentUploadModalComponent,
+    ChatbotWidgetComponent,
+    LoaderComponent
   ],
   template: `
     <div class="h-screen overflow-hidden flex flex-col text-slate-900 antialiased relative" style="background-color: #FFFFFF;">
@@ -40,6 +44,8 @@ import { ChatbotWidgetComponent } from './core/layout/chatbot/chatbot-widget.com
       <app-toast-outlet></app-toast-outlet>
       <!-- Global programmatic confirmation/alert popups (PopupService) -->
       <app-popup-host />
+      <!-- Global document upload popup (name + file picker for all upload inputs) -->
+      <app-document-upload-modal />
       <!-- Help chatbot (bottom right, every page) -->
       <app-chatbot-widget />
 
@@ -50,6 +56,14 @@ import { ChatbotWidgetComponent } from './core/layout/chatbot/chatbot-widget.com
 
       <!-- Sign-in steps after the return from RajSSO (role choice, OTP / PIN); renders nothing when idle -->
       <app-sso-login-steps-modal />
+
+      <!-- Sign-in done: covers the landing page until the first portal screen has opened -->
+      @if (authService.openingPortal()) {
+        <app-loader activity="login-initialization" />
+      } @else if (authService.signingOut()) {
+        <!-- Logout: covers the old screen until the landing page has opened -->
+        <app-loader activity="logout" />
+      }
 
       <!-- Main Portal Header (Always visible across all pages except standalone pages) -->
       @if (showHeader()) {

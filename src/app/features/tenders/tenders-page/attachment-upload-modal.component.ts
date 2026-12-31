@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActionModalComponent, ButtonComponent, InputDirective } from '../../../shared';
+import { buildRenamedFile } from '../../../shared/utils/file-rename.util';
 import { EoiAttachment } from '../tenders.models';
 import { createAttachment, validateUploadFile } from './tenders-page.util';
 
@@ -50,6 +51,7 @@ import { createAttachment, validateUploadFile } from './tenders-page.util';
           <input
             #fileInput
             type="file"
+            data-native-file-picker="true"
             accept=".pdf,.txt,.jpeg,.jpg,.png,.doc,.docx,.xls,.xlsx"
             (change)="onAttachmentFileSelected($event)"
             class="hidden"
@@ -134,6 +136,6 @@ export class AttachmentUploadModalComponent {
       return; // Invalid
     }
 
-    this.attachmentAdded.emit(createAttachment(title, this.attachmentFormData.file));
+    this.attachmentAdded.emit(createAttachment(title, buildRenamedFile(this.attachmentFormData.file, title)));
   }
 }

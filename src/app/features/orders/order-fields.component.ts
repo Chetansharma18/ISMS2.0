@@ -21,7 +21,7 @@ import type { FormField } from './order-api';
         <div [class.sm:col-span-2]="wide(field)">
           @if (field.type !== 'boolean') {
             <label class="block mb-1 font-semibold text-slate-700" [attr.for]="idOf(field)">
-              {{ field.label }}{{ field.required ? '*' : '' }}
+              {{ field.label }}@if (field.required) {<span class="text-rose-600 font-bold ml-0.5">*</span>}
             </label>
           }
           @switch (field.type) {

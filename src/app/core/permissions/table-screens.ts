@@ -10,8 +10,9 @@ import type { TableScreen } from './permitted-tables.model';
  */
 export const TABLE_SCREENS: Readonly<Record<string, TableScreen>> = {
   // Category: user and role administration
+  /** Users & User Roles: unified portal users directory, SSO details, and role assignments on one screen. */
   Users: { route: '/admin/users', icon: 'users', dataKey: 'USERS' },
-  UserRoles: { route: '/admin/user-roles', icon: 'users-group' },
+  UserRoles: { route: '/admin/users', icon: 'users' },
   departmentUserManagement: { route: '/admin/department-users', icon: 'users' },
   RolePermissions: { route: '/admin/master/permission', icon: 'shield-check', dataKey: 'PERMISSIONS' },
   /** Blacklist Master: view & blacklist organisations by PAN (Blacklists); revoke active blocks (BlacklistRevoke). */

@@ -35,7 +35,7 @@ import { opValueShape, parsePeriod } from '../reports.util';
                   [ngModel]="daysOf(p)" (ngModelChange)="set(p, 'lastNDays:' + ($event || 1))" />
               } @else if (periodOf(p) === 'custom') {
                 @if (shape(p) === 'range') {
-                  <div class="grid grid-cols-2 gap-2 mt-1.5">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1.5">
                     <input appInput size="sm" type="date" class="w-full" [ngModel]="rangeOf(p)[0]" (ngModelChange)="setRange(p, 0, $event)" aria-label="From" />
                     <input appInput size="sm" type="date" class="w-full" [ngModel]="rangeOf(p)[1]" (ngModelChange)="setRange(p, 1, $event)" aria-label="To" />
                   </div>
@@ -52,7 +52,7 @@ import { opValueShape, parsePeriod } from '../reports.util';
                   (valueChange)="setChoice(p, $event)" />
               }
             } @else if (shape(p) === 'range') {
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input appInput size="sm" type="number" class="w-full tabular-nums" placeholder="From" [ngModel]="rangeOf(p)[0]" (ngModelChange)="setRange(p, 0, $event)" />
                 <input appInput size="sm" type="number" class="w-full tabular-nums" placeholder="To" [ngModel]="rangeOf(p)[1]" (ngModelChange)="setRange(p, 1, $event)" />
               </div>

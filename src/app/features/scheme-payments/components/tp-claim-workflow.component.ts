@@ -170,7 +170,7 @@ const UC_OPTIONS: DropdownOption[] = [
                   <p class="text-xs text-[#625663] mt-0.5">
                     Claim Reference: <span class="font-semibold text-[#25212A]">{{ claimReference() }}</span>
                     @if (submittedClaim()?.submittedAt; as subAt) {
-                      &bull; Submitted on {{ subAt | date:'medium' }}
+                      &bull; Submitted on {{ subAt | date:'dd/MM/yyyy, hh:mm a' }}
                     }
                   </p>
                 </div>
@@ -255,7 +255,7 @@ const UC_OPTIONS: DropdownOption[] = [
                       <div class="p-3 rounded-lg border border-[#EADCE2] bg-[#FCF8FA] text-xs flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <span class="font-semibold text-[#520A2E]">Revision #{{ rev.revisionNo }}</span>
-                          <span class="text-[#625663] ml-2">Saved {{ rev.savedAt | date:'short' }}</span>
+                          <span class="text-[#625663] ml-2">Saved {{ rev.savedAt | date:'dd/MM/yyyy, hh:mm a' }}</span>
                           @if (rev.note) {
                             <p class="text-[#25212A] mt-0.5">{{ rev.note }}</p>
                           }

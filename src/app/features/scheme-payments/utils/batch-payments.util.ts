@@ -1,3 +1,4 @@
+import { formatDateIst } from '../../../shared/utils/date.util';
 import { BatchPaymentMilestone, PaymentClaimRequest } from '../models/scheme-payment.model';
 
 export type MilestoneAction = 'Prepare Claim' | 'Continue Draft' | 'View Claim' | 'Respond to Query';
@@ -43,19 +44,9 @@ export function milestoneTiming(milestone: BatchPaymentMilestone): string {
   }
 }
 
-const paymentDate = new Intl.DateTimeFormat('en-IN', {
-  dateStyle: 'medium',
-  timeZone: 'Asia/Kolkata'
-});
-const paymentDateTime = new Intl.DateTimeFormat('en-IN', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Kolkata'
-});
-
 export function formatPaymentDate(value: string | null | undefined): string {
   if (!value) return 'Date missing';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Date missing';
-  return value.includes('T') ? paymentDateTime.format(date) + ' IST' : paymentDate.format(date);
+  return value.includes('T') ? `${formatDateIst(date, true)} IST` : formatDateIst(value, false);
 }

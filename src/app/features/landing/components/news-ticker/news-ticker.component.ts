@@ -2,19 +2,23 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnInit,
   computed,
+  effect,
   inject,
-  signal
+  signal,
+  viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { timeout } from 'rxjs';
-import { PUBLIC_LOAD_TIMEOUT_MS } from '../../services/public-tender.service';
+import { LANDING_SCROLL_SPEED_PX_PER_SEC, PUBLIC_LOAD_TIMEOUT_MS } from '../../services/public-tender.service';
 import { API_ENDPOINTS, buildApiUrl } from '../../../../core/config/api.config';
 import { HttpService } from '../../../../core/http/http.service';
 import { ApiActions, actionEndpoint, listActionsOf, recordActionsOf } from '../../../../core/http/api-actions';
 import { AppPopupComponent } from '../../../../shared/ui/popup/components/app-popup.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { formatDate } from '../../../../shared/utils/date.util';
 
 export interface AnnouncementItem {
   id: string;
@@ -31,9 +35,7 @@ export interface AnnouncementItem {
 
 function formatNewsDate(raw: unknown): string {
   if (typeof raw !== 'string' || !raw.trim()) return '';
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return raw;
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatDate(raw.trim());
 }
 
 function resolveAttachmentUrl(raw: unknown): string | undefined {
@@ -82,9 +84,17 @@ function extractFileName(raw: unknown): string | undefined {
             (focusin)="onFocusIn($event)"
             (focusout)="keyboardFocus.set(false)"
           >
-            <div class="ticker-track flex whitespace-nowrap items-center" [class.ticker-paused]="paused()">
+            <div
+              class="ticker-track flex whitespace-nowrap items-center"
+              [class.ticker-paused]="paused()"
+              [style.animation-duration.s]="tickerDurationSec()"
+            >
               @for (isDuplicate of [false, true]; track isDuplicate) {
-                <div class="flex items-center" [attr.aria-hidden]="isDuplicate ? 'true' : null">
+                <div
+                  class="flex items-center shrink-0"
+                  [attr.aria-hidden]="isDuplicate ? 'true' : null"
+                  #trackSegment
+                >
                   @for (item of announcements(); track item.id) {
                     <!-- ui-guard-allow: inline news link button -->
                     <button
@@ -175,7 +185,10 @@ function extractFileName(raw: unknown): string | undefined {
     .ticker-track {
       display: inline-flex;
       width: max-content;
-      animation: ticker-slide 40s linear infinite;
+      animation-name: ticker-slide;
+      animation-duration: 90s;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
       will-change: transform;
     }
 
@@ -184,20 +197,53 @@ function extractFileName(raw: unknown): string | undefined {
     .ticker-track.ticker-paused {
       animation-play-state: paused;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ticker-track {
+        animation: none;
+      }
+    }
   `]
 })
 export class NewsTickerComponent implements OnInit {
   private readonly http = inject(HttpService);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly trackSegment = viewChild<ElementRef<HTMLElement>>('trackSegment');
+
   readonly announcements = signal<AnnouncementItem[]>([]);
   readonly selectedAnnouncement = signal<AnnouncementItem | null>(null);
   readonly loading = signal(true);
   readonly failed = signal(false);
+  /** Computed from the rendered segment width so speed stays constant at LANDING_SCROLL_SPEED_PX_PER_SEC. */
+  readonly tickerDurationSec = signal(90);
   /** The ticker stops while the pointer is on it, while a keyboard user is on one of its items, and while a news item is open. */
   readonly hovering = signal(false);
   readonly keyboardFocus = signal(false);
   readonly paused = computed(() => this.hovering() || this.keyboardFocus() || !!this.selectedAnnouncement());
+
+  constructor() {
+    effect(onCleanup => {
+      const el = this.trackSegment()?.nativeElement;
+      if (!el) return;
+      const update = () => {
+        const width = el.getBoundingClientRect().width;
+        if (width > 0) {
+          this.tickerDurationSec.set(Math.max(10, width / LANDING_SCROLL_SPEED_PX_PER_SEC));
+        }
+      };
+      const frame = requestAnimationFrame(update);
+      let observer: ResizeObserver | undefined;
+      if (typeof ResizeObserver !== 'undefined') {
+        observer = new ResizeObserver(update);
+        observer.observe(el);
+      }
+      onCleanup(() => {
+        cancelAnimationFrame(frame);
+        observer?.disconnect();
+      });
+    });
+  }
 
   /** Only keyboard focus pauses (Tab); the focus a mouse click leaves behind does not. */
   onFocusIn(event: FocusEvent): void {

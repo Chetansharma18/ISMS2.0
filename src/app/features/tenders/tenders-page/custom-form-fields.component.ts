@@ -176,7 +176,7 @@ import { publishValueError } from './publish-fields.util';
               @if (isInfo()) {
                 <div class="p-2.5 rounded-md bg-[#FCF0F2]/50 border border-[#E2E8F0] space-y-1">
                   <label class="block text-xs font-semibold text-slate-700">
-                    Value shown to applicants{{ field.mandatory ? '*' : '' }}
+                    Value shown to applicants@if (field.mandatory) {<span class="text-rose-600 font-bold ml-0.5">*</span>}
                   </label>
                   @switch (field.type) {
                     @case ('textarea') {

@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from '../../utils/date.util';
 import type { MasterFieldConfig } from './master-crud.types';
 
 /** A record's flag as a switch value: true / "Active" / "Yes" / "true" are on. */
@@ -134,7 +135,7 @@ function listItemText(item: unknown): string {
   return item === null || item === undefined ? '' : String(item).trim();
 }
 
-/** One value of a record as View shows it: '-' when empty, Yes / No, dates as "27 Nov 2026, 10:41 am". */
+/** One value of a record as View shows it: '-' when empty, Yes / No, dates as "27/11/2026, 10:41 AM". */
 export function formatDetailValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return '-';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
@@ -144,21 +145,8 @@ export function formatDetailValue(value: unknown): string {
   }
   if (typeof value === 'object') return objectDisplayName(value as Record<string, unknown>) || '-';
   if (typeof value === 'string' && ISO_DATE.test(value.trim())) {
-    const raw = value.trim();
-    const hasTime = raw.includes('T');
-    // Backend UTC datetimes sometimes omit the trailing 'Z'; treat naive ISO timestamps as UTC so IST renders accurately.
-    const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(raw);
-    const normalized = hasTime && !hasZone ? `${raw}Z` : raw;
-    const date = new Date(normalized);
-    if (!Number.isNaN(date.getTime())) {
-      return date.toLocaleString('en-GB', {
-        timeZone: 'Asia/Kolkata',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        ...(hasTime ? { hour: '2-digit', minute: '2-digit', hour12: true } : {})
-      });
-    }
+    const hasTime = value.includes('T');
+    return hasTime ? formatDateTime(value) : formatDate(value);
   }
   return String(value);
 }

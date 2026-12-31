@@ -74,7 +74,7 @@ import { acceptOf, canAddFile, fileHint, gpsOf, isFileField, isVisible, sections
                         </div>
                       }
                       @case ('gps') {
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <input appInput size="sm" type="number" step="0.000001" class="w-full tabular-nums" [id]="'sdc-' + f.fieldKey"
                             placeholder="Latitude" [disabled]="locked(f)" [invalid]="!!error(f)" [ngModel]="gps(f)?.latitude ?? null"
                             (ngModelChange)="setGps(f, 'latitude', $event)" />

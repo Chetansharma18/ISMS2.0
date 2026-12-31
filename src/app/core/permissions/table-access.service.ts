@@ -11,6 +11,7 @@ import {
   governingRoute,
   tableAllows,
   tableDescriptionForUrl,
+  tableMenuTitleForUrl,
   tableNameFromModuleUrl,
   tablesByRoute,
   toPermittedTablesState
@@ -73,6 +74,7 @@ export class TableAccessService {
   readonly navGroups = computed<PermittedNavGroup[]>(() => buildNavGroups(this.state(), TABLE_SCREENS));
 
   private readonly routeTables = tablesByRoute(TABLE_SCREENS);
+  private readonly primaryRouteTables = tablesByRoute(TABLE_SCREENS, false);
 
   constructor() {
     // Every API call goes to the endpoint this response gives its table (HttpService).
@@ -204,6 +206,11 @@ export class TableAccessService {
   /** Backend description of the permitted table governing `url`, or empty string when none. */
   descriptionForUrl(url: string): string {
     return tableDescriptionForUrl(this.state(), url, this.routeTables);
+  }
+
+  /** Dynamic sidebar menu label (`menuCallingName`) of the permitted table(s) governing `url`, or '' when unset. */
+  menuTitleForUrl(url: string): string {
+    return tableMenuTitleForUrl(this.state(), url, this.primaryRouteTables);
   }
 
   /** The first link of the permission-driven sidebar, or null when the user has none. */

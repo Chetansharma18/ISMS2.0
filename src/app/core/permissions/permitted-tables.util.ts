@@ -263,14 +263,42 @@ export function combinedLabel(tableNames: readonly string[]): string {
 }
 
 /** Screens (by route) and the tables each one shows. */
-export function tablesByRoute(screens: Readonly<Record<string, TableScreen>>): Map<string, string[]> {
+export function tablesByRoute(
+  screens: Readonly<Record<string, TableScreen>>,
+  includeAlsoGoverns = true
+): Map<string, string[]> {
   const map = new Map<string, string[]>();
   for (const [tableName, screen] of Object.entries(screens)) {
-    for (const route of [screen.route, ...(screen.alsoGoverns ?? [])]) {
+    const routes = includeAlsoGoverns ? [screen.route, ...(screen.alsoGoverns ?? [])] : [screen.route];
+    for (const route of routes) {
       map.set(route, [...(map.get(route) ?? []), tableName]);
     }
   }
   return map;
+}
+
+/**
+ * Dynamic menu title (from GET /auth/permissions `menuCallingName`) for the table(s) shown at `url`,
+ * or empty string when none is set (so the screen keeps its default title).
+ */
+export function tableMenuTitleForUrl(
+  state: PermittedTablesState | null,
+  url: string,
+  primaryRouteTables: ReadonlyMap<string, readonly string[]>
+): string {
+  if (!state) return '';
+  const moduleTable = tableNameFromModuleUrl(url);
+  if (moduleTable !== null) {
+    const t = findPermittedTable(state.tables, moduleTable);
+    return t?.menuName ? menuLabel(t) : '';
+  }
+  const route = governingRoute(url, primaryRouteTables.keys());
+  if (!route) return '';
+  const tables = (primaryRouteTables.get(route) ?? [])
+    .map(name => findPermittedTable(state.tables, name))
+    .filter((t): t is PermittedTable => !!t);
+  if (tables.length === 0 || tables.every(t => !t.menuName)) return '';
+  return sharedScreenLabel(tables);
 }
 
 /**

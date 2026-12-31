@@ -52,7 +52,7 @@ export interface BreadcrumbItem {
           <div class="flex flex-col justify-center min-w-0 flex-1">
             <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
               <h1 class="header-title page-banner-title">
-                {{ title }}
+                {{ resolvedTitle() }}
               </h1>
               @if (badge) {
                 <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-[#7C0E44] text-white select-none tracking-wide shrink-0">
@@ -125,6 +125,7 @@ export interface BreadcrumbItem {
 export class PageHeaderComponent {
   private readonly router = inject(Router);
   private readonly tableAccess = inject(TableAccessService, { optional: true });
+  private readonly explicitTitle = signal('');
   private readonly explicitSubtitle = signal<string | undefined>(undefined);
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
@@ -134,7 +135,13 @@ export class PageHeaderComponent {
     { initialValue: this.router.url }
   );
 
-  @Input({ required: true }) title = '';
+  @Input({ required: true }) set title(value: string) {
+    this.explicitTitle.set(value ?? '');
+  }
+  get title(): string {
+    return this.explicitTitle();
+  }
+  @Input() dynamicTitle = true;
   @Input() set subtitle(value: string | undefined) {
     this.explicitSubtitle.set(value);
   }
@@ -160,6 +167,14 @@ export class PageHeaderComponent {
   @Output() suggestionSelect = new EventEmitter<string>();
 
   readonly isSearchFocused = signal<boolean>(false);
+
+  readonly resolvedTitle = computed(() => {
+    if (this.dynamicTitle && !this.showBack && !this.backUrl) {
+      const menuTitle = this.tableAccess?.menuTitleForUrl(this.currentUrl());
+      if (menuTitle) return menuTitle;
+    }
+    return this.explicitTitle();
+  });
 
   readonly resolvedSubtitle = computed(() => {
     const explicit = this.explicitSubtitle()?.trim();

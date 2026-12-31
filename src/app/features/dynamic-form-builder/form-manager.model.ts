@@ -5,7 +5,7 @@
 
 /** Field types the backend's schema knows (FormFieldTypes). */
 export type FormManagerFieldType =
-  | 'text' | 'number' | 'textarea' | 'select' | 'multiselect' | 'checkbox' | 'radio' | 'date' | 'file' | 'email' | 'phone';
+  | 'text' | 'number' | 'textarea' | 'select' | 'multiselect' | 'checkbox' | 'radio' | 'date' | 'file' | 'email' | 'phone' | 'table';
 
 export interface FormManagerOption {
   label: string;
@@ -22,6 +22,8 @@ export interface FormManagerValidation {
   /** e.g. ".pdf,.jpg" */
   allowedExtensions?: string | null;
   maxFileSizeMb?: number | null;
+  /** number: cannot be more than this other field (in a table: of the same row). */
+  maxValueField?: string | null;
 }
 
 export interface FormManagerField {
@@ -41,6 +43,16 @@ export interface FormManagerField {
   validation?: FormManagerValidation | null;
   /** Free text, e.g. "fieldX == 'Yes'". */
   visibilityCondition?: string | null;
+  /** table: the fields of one row (no nested tables). */
+  columns?: FormManagerField[] | null;
+  minRows?: number | null;
+  maxRows?: number | null;
+  /** table: the rows are given; none can be added or removed. */
+  fixedRows?: boolean;
+  /** table: the column whose value may appear in one row only. */
+  uniqueColumn?: string | null;
+  /** Other properties a module's form uses (role, optionsSource, prefillSource ...); kept as they are on save. */
+  [extra: string]: unknown;
 }
 
 export interface FormManagerSchema {

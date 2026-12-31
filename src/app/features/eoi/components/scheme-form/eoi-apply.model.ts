@@ -4,6 +4,8 @@
  */
 import type { EoiOpenNotice } from '../../../tenders/services/eoi-config.model';
 import type { BackendFieldValidationRule } from '../../../../shared/utils/field-validation.util';
+import type { ApiLinks } from '../../../orders/order-api';
+import type { SdcField, SdcFieldRule } from '../../../sdc/api/sdc-api.models';
 
 export interface EoiApplyFile {
   fileName: string;
@@ -98,92 +100,50 @@ export interface EoiApplication {
   submittedAt: string | null;
   dynamicAnswers?: Record<string, EoiAnswerValue> | null;
   customFields?: EoiCustomField[] | null;
-  /** The EOI Form's built-in sections (PUT .../proposal-details); null until saved. */
-  proposalDetails?: EoiProposalDetails | null;
+  /** The EOI Form (the shared Form Manager form "eoi-application") with my answers. */
+  eoiForm?: EoiApplicationForm | null;
 }
 
-// ---- EOI Form: built-in proposal details (EoiApplication.ProposalDetailsJson) -----------------
+// ---- EOI Form: the shared Form Manager form (GET / PUT .../eoi-form) --------------------------
 
-export interface EoiProposalOrganisation {
-  businessActivity: string | null;
-  registeringAuthority: string | null;
-  placeOfRegistration: string | null;
-  isBlacklisted: boolean | null;
-  blacklistDetails: string | null;
-  /** Net worth in rupees (latest audited; may be negative). */
-  netWorth: number | null;
+export interface EoiFormFieldRule extends SdcFieldRule {
+  /** number: cannot be more than this other field (in a table: of the same row). */
+  maxValueField?: string | null;
 }
 
-/** The project-level authorized person; the other fields are null when `sameAsOrganisation` is true. */
-export interface EoiProposalPerson {
-  sameAsOrganisation: boolean | null;
-  name: string | null;
-  designation: string | null;
-  mobile: string | null;
-  email: string | null;
-  idProofType: string | null;
-  idNumber: string | null;
-  residenceAddress: string | null;
+/** One field of the EOI Form (Form Manager FormFieldDefinition); a `table` has `columns`. */
+export interface EoiFormField extends Omit<SdcField, 'validation'> {
+  validation?: EoiFormFieldRule | null;
+  defaultValue?: string | null;
+  columns?: EoiFormField[] | null;
+  minRows?: number | null;
+  maxRows?: number | null;
+  /** The rows are given (e.g. three financial years): none can be added or removed. */
+  fixedRows?: boolean;
+  /** The column whose value may appear in one row only. */
+  uniqueColumn?: string | null;
 }
 
-export interface EoiFinancialRow {
-  financialYear: string | null;
-  totalTurnover: number | null;
-  skillTurnover: number | null;
-}
-
-export interface EoiTrainingCentreRow {
-  district: string | null;
-  centreName: string | null;
-  telephone: string | null;
-  classrooms: number | null;
-  practicalRooms: number | null;
-  separateWashrooms: boolean | null;
-  labAvailable: boolean | null;
-  address: string | null;
-  nearestLandmark: string | null;
-  /** The residential facility, when the centre has one. */
-  residentialAddress: string | null;
-  residentialCapacityBoys: number | null;
-  residentialCapacityGirls: number | null;
-}
-
-export interface EoiTrainingPlacementRow {
-  sector: string | null;
-  financialYear: string | null;
-  trained: number | null;
-  placed: number | null;
-  /** The supporting proof, uploaded with POST .../proposal-files; the name is filled in by the server. */
-  proofDocumentId: number | null;
-  proofFileName: string | null;
-}
-
-/** A file uploaded for the EOI Form (POST .../proposal-files). */
-export interface EoiProposalFile {
-  documentId: number;
+/** A file of the EOI Form. field: "key" or "table.column" (a table cell holds the file's id). */
+export interface EoiFormFile {
+  id: number;
+  field: string;
   fileName: string;
   sizeBytes: number;
   url: string;
 }
 
-export interface EoiActionPlanRow {
-  year: string | null;
-  district: string | null;
-  sdcCount: number | null;
-  sdcLocation: string | null;
-  sectors: string | null;
-  courses: string | null;
-  residentialType: string | null;
-  batches: number | null;
-  candidatesPerYear: number | null;
-}
-
-/** As stored and sent (camelCase); every part may be null or absent in a draft. */
-export interface EoiProposalDetails {
-  organisation?: EoiProposalOrganisation | null;
-  projectAuthorizedPerson?: EoiProposalPerson | null;
-  financials?: EoiFinancialRow[] | null;
-  trainingCentres?: EoiTrainingCentreRow[] | null;
-  trainingPlacements?: EoiTrainingPlacementRow[] | null;
-  actionPlan?: EoiActionPlanRow[] | null;
+export interface EoiApplicationForm {
+  formId: number;
+  version: number;
+  title: string;
+  description?: string | null;
+  fields: EoiFormField[];
+  /** By field key; a table is a list of row objects. */
+  answers: Record<string, unknown>;
+  files: EoiFormFile[];
+  /** The answers pass the submit rules. */
+  completed: boolean;
+  /** save / upload / removeFile: present only while I may change the form. */
+  actions?: ApiLinks | null;
 }

@@ -139,6 +139,11 @@ export interface MasterCrudConfig<T extends { id: string; status?: string } = an
    */
   saveAndViewLabel?: string;
   /**
+   * With `saveAndViewLabel`: called with the saved record instead of opening its View (e.g. a new role goes straight
+   * to assigning its permissions). The list still reloads behind it.
+   */
+  afterSaveAndView?: (saved: T) => void;
+  /**
    * Extra content under the record's details in View (e.g. the permissions of a role). Context `$implicit`: the record.
    * A function, so a screen can hand over a template it declares in its own view.
    */

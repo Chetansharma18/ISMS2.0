@@ -26,9 +26,14 @@ import { DynamicFormRendererComponent } from './parts/dynamic-form-renderer.comp
 import { FormManagerApiService } from './form-manager-api.service';
 import { FormManagerForm } from './form-manager.model';
 import {
+  COLUMN_TYPE_CHOICES,
   EditorField,
   EditorForm,
   FIELD_TYPE_CHOICES,
+  WIDTH_CHOICES,
+  isTableType,
+  newEditorColumn,
+  syncColumnKey,
   fieldCount,
   hasLengthRules,
   hasOptions,
@@ -259,11 +264,14 @@ interface FormRow extends FormManagerForm {
                       </div>
                       <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Width</label>
-                        <select appInput size="sm" class="w-full" [(ngModel)]="field.colSpan">
-                          <option [ngValue]="6">Half</option>
-                          <option [ngValue]="12">Full</option>
+                        <select appInput size="sm" class="w-full" [(ngModel)]="field.colSpan" [disabled]="isTableType(field.fieldType)">
+                          @for (w of widths; track w.value) { <option [ngValue]="w.value">{{ w.label }}</option> }
                         </select>
                       </div>
+
+                      @if (isTableType(field.fieldType)) {
+                        <ng-container *ngTemplateOutlet="tableSettings; context: { $implicit: field }" />
+                      }
 
                       @if (hasOptions(field.fieldType)) {
                         <div class="sm:col-span-12">
@@ -293,6 +301,10 @@ interface FormRow extends FormManagerForm {
                         <div class="sm:col-span-3">
                           <label class="block text-xs font-semibold text-slate-700 mb-1">Max Value</label>
                           <input appInput size="sm" type="number" class="w-full" [(ngModel)]="field.maxValue" />
+                        </div>
+                        <div class="sm:col-span-6">
+                          <label class="block text-xs font-semibold text-slate-700 mb-1">Not More Than (field key)</label>
+                          <input appInput size="sm" type="text" class="w-full" [(ngModel)]="field.maxValueField" placeholder="e.g. trained" />
                         </div>
                       }
                       @if (isFileType(field.fieldType)) {
@@ -412,6 +424,123 @@ interface FormRow extends FormManagerForm {
         />
       }
 
+      <!-- Table field: row rules and the columns of one row -->
+      <ng-template #tableSettings let-field>
+        <div class="sm:col-span-12 rounded-lg border border-slate-200 bg-[#FCF8FA] p-3 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Min Rows</label>
+              <input appInput size="sm" type="number" min="0" class="w-full" [(ngModel)]="field.minRows" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Max Rows</label>
+              <input appInput size="sm" type="number" min="1" class="w-full" [(ngModel)]="field.maxRows" placeholder="50" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Unique Column (key)</label>
+              <input appInput size="sm" type="text" class="w-full" [(ngModel)]="field.uniqueColumn" placeholder="e.g. financialYear" />
+            </div>
+            <div class="sm:col-span-4 inline-flex items-center gap-2 pb-1.5">
+              <app-switch color="navy" [checked]="field.fixedRows" label="Fixed rows" (toggled)="field.fixedRows = $event" />
+              <span class="text-xs font-semibold text-slate-700">Fixed rows (none added or removed)</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pb-1 border-b border-slate-200">
+            <span class="text-xs font-bold text-slate-800">Columns ({{ field.columns.length }})</span>
+            <button appButton variant="outline" size="sm" type="button" (click)="addColumn(field)">
+              <app-icon name="plus" size="xs" /><span>Add Column</span>
+            </button>
+          </div>
+          @for (col of field.columns; track col.uid; let c = $index) {
+            <div class="rounded-md border border-slate-200 bg-white p-3 grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Label</label>
+                <input appInput size="sm" type="text" class="w-full" [(ngModel)]="col.label" (ngModelChange)="onColumnLabelChange(field, col)" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Key</label>
+                <input appInput size="sm" type="text" class="w-full" [(ngModel)]="col.fieldKey" (ngModelChange)="col.keyEdited = true" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Type</label>
+                <select appInput size="sm" class="w-full" [(ngModel)]="col.fieldType">
+                  @for (t of columnTypes; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Width</label>
+                <select appInput size="sm" class="w-full" [(ngModel)]="col.colSpan">
+                  @for (w of widths; track w.value) { <option [ngValue]="w.value">{{ w.label }}</option> }
+                </select>
+              </div>
+              <div class="sm:col-span-2 flex items-center justify-end gap-1 sm:pt-5">
+                <app-switch color="navy" [checked]="col.isRequired" label="Required" (toggled)="col.isRequired = $event" />
+                <button appButton variant="ghost" size="sm" iconOnly type="button" [disabled]="c === 0" (click)="moveField(field.columns, c, -1)" title="Move up" aria-label="Move up">
+                  <app-icon name="chevron-up" size="sm" />
+                </button>
+                <button appButton variant="ghost" size="sm" iconOnly type="button" [disabled]="c === field.columns.length - 1" (click)="moveField(field.columns, c, 1)" title="Move down" aria-label="Move down">
+                  <app-icon name="chevron-down" size="sm" />
+                </button>
+                <button appButton variant="danger" size="sm" iconOnly type="button" (click)="removeColumn(field, c)" title="Delete column" aria-label="Delete column">
+                  <app-icon name="trash" size="xs" />
+                </button>
+              </div>
+              @if (hasOptions(col.fieldType)) {
+                <div class="sm:col-span-12">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Options (comma-separated)</label>
+                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="col.optionsText" placeholder="e.g. Yes, No" />
+                </div>
+              }
+              @if (hasLengthRules(col.fieldType)) {
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Max Length</label>
+                  <input appInput size="sm" type="number" class="w-full" [(ngModel)]="col.maxLength" />
+                </div>
+                <div class="sm:col-span-4">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Pattern</label>
+                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="col.regexPattern" />
+                </div>
+              }
+              @if (isNumberType(col.fieldType)) {
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Min Value</label>
+                  <input appInput size="sm" type="number" class="w-full" [(ngModel)]="col.minValue" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Max Value</label>
+                  <input appInput size="sm" type="number" class="w-full" [(ngModel)]="col.maxValue" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Not More Than</label>
+                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="col.maxValueField" placeholder="column key" />
+                </div>
+              }
+              @if (isFileType(col.fieldType)) {
+                <div class="sm:col-span-4">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Allowed File Types</label>
+                  <input appInput size="sm" type="text" class="w-full" [(ngModel)]="col.allowedExtensions" placeholder=".pdf,.jpg,.png" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Max Size (MB)</label>
+                  <input appInput size="sm" type="number" class="w-full" [(ngModel)]="col.maxFileSizeMb" />
+                </div>
+              }
+              <div class="sm:col-span-6">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Error Message</label>
+                <input appInput size="sm" type="text" class="w-full" [(ngModel)]="col.customErrorMessage" />
+              </div>
+              <div class="sm:col-span-6">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Show Only When (same row)</label>
+                <input appInput size="sm" type="text" class="w-full" [(ngModel)]="col.visibilityCondition" placeholder="e.g. labAvailable == 'Yes'" />
+              </div>
+            </div>
+          } @empty {
+            <p class="text-xs text-slate-500">No columns yet. Use "Add Column".</p>
+          }
+        </div>
+      </ng-template>
+
       <!-- ================= PREVIEW ================= -->
       @if (preview(); as item) {
         <app-modal [title]="'Preview: ' + item.formType" size="xl" [showClose]="false" (close)="closePreview()">
@@ -448,6 +577,9 @@ export class DynamicFormBuilderComponent {
   readonly hasLengthRules = hasLengthRules;
   readonly isNumberType = isNumberType;
   readonly isFileType = isFileType;
+  readonly isTableType = isTableType;
+  readonly columnTypes = COLUMN_TYPE_CHOICES;
+  readonly widths = WIDTH_CHOICES;
 
   readonly forms = signal<FormManagerForm[]>([]);
   readonly loading = signal(true);
@@ -623,6 +755,18 @@ export class DynamicFormBuilderComponent {
 
   removeField(fields: EditorField[], index: number): void {
     fields.splice(index, 1);
+  }
+
+  addColumn(table: EditorField): void {
+    table.columns.push(newEditorColumn());
+  }
+
+  removeColumn(table: EditorField, index: number): void {
+    table.columns.splice(index, 1);
+  }
+
+  onColumnLabelChange(table: EditorField, column: EditorField): void {
+    syncColumnKey(table, column);
   }
 
   moveField(fields: EditorField[], index: number, delta: number): void {

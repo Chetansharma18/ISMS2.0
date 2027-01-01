@@ -23,8 +23,7 @@ import { documentBase, documentsFrom, formSteps, initialStepValues, stepFields, 
 import { OtrRegistrationService } from '../../registration/services/otr-registration.service';
 import type { EoiApplyDocument } from '../../eoi/components/scheme-form/eoi-apply.model';
 import { answerText, errorText, formatBytes } from '../../eoi/components/scheme-form/eoi-apply.util';
-import { otrPersonName } from '../../eoi/components/scheme-form/proposal-details.util';
-import { ProposalDetailsViewComponent } from '../../eoi/components/proposal-details-view/proposal-details-view.component';
+import { EoiFormViewComponent } from '../../eoi/components/eoi-form/eoi-form-view.component';
 import { toDisplayDay } from '../services/eoi-config.util';
 import type { EoiAppealInfo, EoiStatusApplication } from './eoi-status.model';
 import { EoiStatusService } from './eoi-status.service';
@@ -80,7 +79,7 @@ const MAX_APPEAL_FILES = 5;
     StatusBadgeComponent,
     TableComponent,
     OtrReviewComponent,
-    ProposalDetailsViewComponent
+    EoiFormViewComponent
   ],
   template: `
     @if (!selected()) {
@@ -349,7 +348,7 @@ const MAX_APPEAL_FILES = 5;
                 }
                 @case ('eoiForm') {
                   <!-- Step 2 "EOI Form" as submitted: the built-in sections, then the EOI's own questions -->
-                  <app-proposal-details-view [details]="app.proposalDetails" [otrPersonName]="otrPerson()" />
+                  <app-eoi-form-view [form]="app.eoiForm" (openFile)="viewEoiFormFile($event)" />
                   @if (customAnswers().length > 0) {
                     <div class="space-y-2 pt-2">
                       <h3 class="text-[13px] font-semibold text-slate-700">Details Required by this EOI</h3>
@@ -423,7 +422,6 @@ export class EoiStatusComponent implements OnInit {
   readonly busy = signal(false);
   readonly detailTab = signal<DetailTab>('profile');
   /** The organisation-level authorized person's name (for "Same as organisation-level authorized person"). */
-  readonly otrPerson = computed(() => otrPersonName(this.selected()?.profile));
   /** The EOI's own "Details Required" questions with the answers given. */
   readonly customAnswers = computed(() => {
     const app = this.selected();
@@ -588,6 +586,12 @@ export class EoiStatusComponent implements OnInit {
   viewDocument(doc: EoiApplyDocument): void {
     const app = this.selected();
     if (app && doc.documentId) this.openBlob(this.api.document(app.id, doc.documentId));
+  }
+
+  /** A file of the EOI Form, by its id. */
+  viewEoiFormFile(fileId: number): void {
+    const app = this.selected();
+    if (app) this.openBlob(this.api.document(app.id, fileId));
   }
 
   viewAppealDocument(documentId: number): void {

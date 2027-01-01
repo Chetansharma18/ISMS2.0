@@ -1743,9 +1743,19 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** After a successful Add with "Save & Assign": remembers the saved record so the reload opens its View. */
   private rememberForView(thenView: boolean, response: unknown): void {
     if (!thenView) return;
-    const saved = this.toRow(response, null);
+    this.openAfterSave(this.toRow(response, null));
+  }
+
+  /** "Save & Assign": the screen's own next step (`afterSaveAndView`), else the saved record's View after the reload. */
+  private openAfterSave(saved: T | null | undefined): void {
     const id = saved && (saved as { id?: unknown }).id;
-    this.viewAfterLoad = id !== undefined && id !== null && String(id) !== '' ? { id: String(id), fallback: saved } : null;
+    const hasId = id !== undefined && id !== null && String(id) !== '';
+    if (hasId && this.config.afterSaveAndView) {
+      this.viewAfterLoad = null;
+      this.config.afterSaveAndView(saved!);
+      return;
+    }
+    this.viewAfterLoad = hasId ? { id: String(id), fallback: saved! } : null;
   }
 
   /** On leaving a text box: "Allowed Extensions" gets its dots (`pdf, jpg` -> `.pdf,.jpg`). */
@@ -1832,7 +1842,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       this.repo.create(this.apiBody(payload, null)).pipe(finalize(stopSaving)).subscribe({
         next: (created: T) => {
           this.closeModal();
-          if (thenView && created?.id) this.viewAfterLoad = { id: String(created.id), fallback: created };
+          if (thenView) this.openAfterSave(created);
           if (this.config.reloadAfterSave) return this.load();
           this.items.update(current => [created, ...current].map((it: any, i) => ({ ...it, sNo: i + 1 })));
           this.openPendingView();

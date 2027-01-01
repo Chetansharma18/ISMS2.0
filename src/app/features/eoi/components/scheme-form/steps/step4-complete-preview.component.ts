@@ -2,11 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent, IconComponent, TableColumn, TableComponent } from '../../../../../shared';
 import { OtrReviewComponent } from '../../../../registration/parts/otr-review.component';
-import { ProposalDetailsViewComponent } from '../../proposal-details-view/proposal-details-view.component';
+import { EoiFormViewComponent } from '../../eoi-form/eoi-form-view.component';
 import { SchemeFormState } from '../scheme-form.state';
 import { EoiApplyDocument, EoiCustomField } from '../eoi-apply.model';
 import { answerText, formatBytes } from '../eoi-apply.util';
-import { otrPersonName } from '../proposal-details.util';
 
 /**
  * Complete Preview: everything the application holds on the backend (profile from the OTR, answers to the
@@ -16,7 +15,7 @@ import { otrPersonName } from '../proposal-details.util';
   selector: 'app-step4-complete-preview',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, IconComponent, TableComponent, OtrReviewComponent, ProposalDetailsViewComponent],
+  imports: [FormsModule, ButtonComponent, IconComponent, TableComponent, OtrReviewComponent, EoiFormViewComponent],
   host: { class: 'block' },
   template: `
     <div class="space-y-6">
@@ -95,8 +94,7 @@ import { otrPersonName } from '../proposal-details.util';
         </div>
         @if (!isCollapsed('eoiForm')) {
           <div class="p-4 sm:p-5">
-            <app-proposal-details-view [details]="state.application()?.proposalDetails" [otrPersonName]="otrPersonName()"
-              (openProof)="state.viewProposalFile($event)" />
+            <app-eoi-form-view [form]="state.eoiForm()" (openFile)="state.viewProposalFile($event)" />
           </div>
         }
       </section>
@@ -312,8 +310,6 @@ export class Step4CompletePreviewComponent {
 
   /** The fee steps open once the backend has everything for steps 1-3 and the declaration is ticked. */
   protected readonly canProceed = computed(() => this.state.declarationAgreed() && this.state.pendingBeforeFees().length === 0);
-
-  protected readonly otrPersonName = computed(() => otrPersonName(this.state.application()?.profile));
 
   protected answer(field: EoiCustomField): string {
     return answerText(field, this.state.customFieldAnswers()[field.key]);

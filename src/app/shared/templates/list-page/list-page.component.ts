@@ -90,7 +90,8 @@ import {
               <app-list-view-tools
                 [columns]="availableColumns()"
                 [(shown)]="shownColumns"
-                [(dateRange)]="dateRange"
+                [dateRange]="dateRange()"
+                (dateRangeChange)="onDateRange($event)"
                 [showDateFilter]="hasDates()"
                 [storageKey]="columnsKey() || title()"
               />
@@ -109,6 +110,9 @@ import {
         [emptyMessage]="emptyMessage()"
         [rowClass]="rowClass()"
         [customTemplates]="customTemplates()"
+        [totalItems]="totalItems()"
+        [page]="page()"
+        (pageChange)="pageChange.emit($event)"
         (rowClick)="rowClick($event)"
       />
 
@@ -159,6 +163,18 @@ export class ListPageComponent {
   /** Remembers the columns ticked in "Columns" under this key (defaults to the title). */
   readonly columnsKey = input('');
 
+  /**
+   * Backend paging: the number of records on the backend and the page `data` holds. Set, `data` is that page only,
+   * changing page emits `pageChange`, and the date range is not applied here but emitted (`dateRangeChange`) for the
+   * screen to send (`dateRangeQuery`). Null (default): the screen hands over every row.
+   */
+  readonly totalItems = input<number | null>(null);
+  readonly page = input<number | null>(null);
+  readonly pageChange = output<number>();
+  readonly dateRangeChange = output<DateRange>();
+  /** Backend paging: the rows carry Created At, so the date range filter shows even on an empty page. */
+  readonly serverDateFilter = input(false);
+
   readonly rowClicked = output<unknown>();
 
   private readonly tableAccess = inject(TableAccessService);
@@ -176,7 +192,10 @@ export class ListPageComponent {
     // One choice is no choice: Search by shows from two on.
     return all.length >= 2 ? all : [];
   });
-  protected readonly hasDates = computed(() => this.auditColumns() && rowsHaveDate(this.data(), 'createdAt'));
+  protected readonly hasDates = computed(
+    () => this.auditColumns() && (this.serverDateFilter() || rowsHaveDate(this.data(), 'createdAt'))
+  );
+  private readonly serverPaged = computed(() => this.totalItems() !== null);
   protected readonly availableColumns = computed(() =>
     this.auditColumns()
       ? withAvailableAuditColumns(withAuditColumns(this.columns()), this.data(), this.canSeeAuditActors())
@@ -185,10 +204,18 @@ export class ListPageComponent {
   protected readonly hasViewTools = computed(() => this.hasDates() || this.availableColumns().some(c => c.hideable));
   protected readonly shownTableColumns = computed(() => visibleColumns(this.availableColumns(), this.shownColumns()));
   /** The rows in the chosen date range. */
-  protected readonly rows = computed(() => (this.hasDates() ? filterByDateRange(this.data(), this.dateRange()) : this.data()));
+  protected readonly rows = computed(() =>
+    this.hasDates() && !this.serverPaged() ? filterByDateRange(this.data(), this.dateRange()) : this.data()
+  );
+
+  protected onDateRange(range: DateRange): void {
+    this.dateRange.set(range);
+    this.dateRangeChange.emit(range);
+  }
 
   protected onReset(): void {
     this.dateRange.set(EMPTY_DATE_RANGE);
+    this.dateRangeChange.emit(EMPTY_DATE_RANGE);
     this.resetFilters.emit();
   }
 

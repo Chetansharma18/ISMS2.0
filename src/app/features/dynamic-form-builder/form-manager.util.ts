@@ -36,8 +36,12 @@ export const FIELD_TYPE_CHOICES: readonly FieldTypeChoice[] = [
   { value: 'multiselect', label: 'Multi-Select List' },
   { value: 'radio', label: 'Radio Options' },
   { value: 'checkbox', label: 'Checkbox (Yes / No)' },
-  { value: 'file', label: 'Document Upload' }
+  { value: 'file', label: 'Document Upload' },
+  { value: 'table', label: 'Table (repeating rows)' }
 ];
+
+/** Column types of a table (no nested tables). */
+export const COLUMN_TYPE_CHOICES: readonly FieldTypeChoice[] = FIELD_TYPE_CHOICES.filter(c => c.value !== 'table');
 
 const OPTION_TYPES = new Set<string>(['select', 'multiselect', 'radio']);
 const LENGTH_TYPES = new Set<string>(['text', 'textarea', 'email', 'phone']);
@@ -46,6 +50,7 @@ export const hasOptions = (type: string): boolean => OPTION_TYPES.has(type);
 export const hasLengthRules = (type: string): boolean => LENGTH_TYPES.has(type);
 export const isNumberType = (type: string): boolean => type === 'number';
 export const isFileType = (type: string): boolean => type === 'file';
+export const isTableType = (type: string): boolean => type === 'table';
 
 /** Modules a form can belong to; the backend stores free text, these are the ones the product uses. */
 export const DEFAULT_MODULES = ['EOI', 'OTR'];
@@ -73,6 +78,16 @@ export interface EditorField {
   allowedExtensions: string;
   maxFileSizeMb: string;
   visibilityCondition: string;
+  /** number: "cannot be more than" this other field's key. */
+  maxValueField: string;
+  /** table only: the fields of one row, and the row rules. */
+  columns: EditorField[];
+  minRows: string;
+  maxRows: string;
+  fixedRows: boolean;
+  uniqueColumn: string;
+  /** The field as loaded: properties this screen does not edit (role, optionsSource ...) are saved back unchanged. */
+  source: FormManagerField | null;
 }
 
 export interface EditorStep {
@@ -105,7 +120,8 @@ export function newEditorField(): EditorField {
     uid: uid('fld'), fieldKey: '', keyEdited: false, label: '', fieldType: 'text', isRequired: false,
     placeholder: '', defaultValue: '', tooltip: '', colSpan: 6, optionsText: '',
     minLength: '', maxLength: '', minValue: '', maxValue: '', regexPattern: '', customErrorMessage: '',
-    allowedExtensions: '', maxFileSizeMb: '', visibilityCondition: ''
+    allowedExtensions: '', maxFileSizeMb: '', visibilityCondition: '', maxValueField: '',
+    columns: [], minRows: '', maxRows: '', fixedRows: false, uniqueColumn: '', source: null
   };
 }
 
@@ -174,7 +190,7 @@ function toEditorField(f: FormManagerField): EditorField {
     placeholder: str(f.placeholder),
     defaultValue: str(f.defaultValue),
     tooltip: str(f.tooltip),
-    colSpan: (f.colSpan ?? 12) > 6 ? 12 : 6,
+    colSpan: spanOf(f.colSpan),
     optionsText: (f.options ?? []).map(o => o.label || o.value).join(', '),
     minLength: str(v.minLength),
     maxLength: str(v.maxLength),
@@ -184,8 +200,47 @@ function toEditorField(f: FormManagerField): EditorField {
     customErrorMessage: str(v.customErrorMessage),
     allowedExtensions: str(v.allowedExtensions),
     maxFileSizeMb: str(v.maxFileSizeMb),
-    visibilityCondition: str(f.visibilityCondition)
+    visibilityCondition: str(f.visibilityCondition),
+    maxValueField: str(v.maxValueField),
+    columns: [...(f.columns ?? [])].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)).map(toEditorField),
+    minRows: str(f.minRows),
+    maxRows: str(f.maxRows),
+    fixedRows: !!f.fixedRows,
+    uniqueColumn: str(f.uniqueColumn),
+    source: f
   };
+}
+
+/** The widths the editor offers (12-column grid). */
+export const WIDTH_CHOICES: readonly { value: number; label: string }[] = [
+  { value: 12, label: 'Full' },
+  { value: 6, label: 'Half' },
+  { value: 4, label: 'One third' },
+  { value: 3, label: 'Quarter' }
+];
+
+/** A saved width as one of WIDTH_CHOICES. */
+export function spanOf(colSpan: number | null | undefined): number {
+  const span = colSpan ?? 12;
+  if (span >= 9) return 12;
+  if (span >= 6) return 6;
+  if (span >= 4) return 4;
+  return 3;
+}
+
+/** A new empty column of a table. */
+export function newEditorColumn(): EditorField {
+  return { ...newEditorField(), colSpan: 4 };
+}
+
+/** Keeps a column's key following its label until edited; keys stay unique in the table. */
+export function syncColumnKey(table: EditorField, column: EditorField): void {
+  if (column.keyEdited) return;
+  const base = slugKey(column.label);
+  const taken = new Set(table.columns.filter(c => c !== column).map(c => c.fieldKey));
+  let key = base;
+  for (let n = 2; key && taken.has(key); n++) key = `${base}_${n}`;
+  column.fieldKey = key;
 }
 
 /** Fields in display order. */
@@ -244,7 +299,12 @@ export function setStepMode(form: EditorForm, isStepForm: boolean): void {
 }
 
 function toValidation(f: EditorField): FormManagerValidation | null {
-  const v: FormManagerValidation = {};
+  // Rules this screen does not edit stay as they were; the edited ones are set below.
+  const v: FormManagerValidation = { ...(f.source?.validation ?? {}) };
+  for (const key of ['minLength', 'maxLength', 'regexPattern', 'minValue', 'maxValue', 'maxValueField', 'allowedExtensions', 'maxFileSizeMb', 'customErrorMessage'] as const) {
+    delete v[key];
+  }
+  if (isNumberType(f.fieldType) && f.maxValueField.trim()) v.maxValueField = f.maxValueField.trim();
   if (hasLengthRules(f.fieldType)) {
     const min = num(f.minLength), max = num(f.maxLength);
     if (min !== null) v.minLength = min;
@@ -270,26 +330,53 @@ export function toSchema(form: EditorForm): FormManagerSchema {
   let order = 0;
   const fields: FormManagerField[] = form.steps.flatMap(step =>
     // A new field row left completely empty (no label, no key) is not part of the form.
-    step.fields.filter(f => f.label.trim() || f.fieldKey.trim()).map(f => {
-      const field: FormManagerField = {
-        fieldKey: f.fieldKey.trim(),
-        label: f.label.trim(),
-        fieldType: f.fieldType,
-        isRequired: f.isRequired,
-        displayOrder: ++order,
-        colSpan: f.colSpan > 6 ? 12 : 6,
-        sectionName: form.isStepForm ? step.title.trim() : null,
-        options: hasOptions(f.fieldType) ? parseOptions(f.optionsText).map(o => ({ label: o, value: o })) : [],
-        validation: toValidation(f),
-        placeholder: f.placeholder.trim() || null,
-        defaultValue: f.defaultValue.trim() || null,
-        tooltip: f.tooltip.trim() || null,
-        visibilityCondition: f.visibilityCondition.trim() || null
-      };
-      return field;
-    })
+    step.fields.filter(isFilled).map(f => toSchemaField(f, ++order, form.isStepForm ? step.title.trim() : null))
   );
   return { title: form.title.trim(), description: form.description.trim() || null, fields };
+}
+
+const isFilled = (f: EditorField): boolean => !!(f.label.trim() || f.fieldKey.trim());
+
+/** Options as typed; the saved ones (with their own values) when the text was not changed. */
+function optionsOf(f: EditorField): { label: string; value: string }[] {
+  if (!hasOptions(f.fieldType)) return [];
+  const saved = f.source?.options ?? [];
+  if (saved.length && saved.map(o => o.label || o.value).join(', ') === f.optionsText) return saved;
+  return parseOptions(f.optionsText).map(o => ({ label: o, value: o }));
+}
+
+function toSchemaField(f: EditorField, displayOrder: number, sectionName: string | null): FormManagerField {
+  const table = isTableType(f.fieldType);
+  const field: FormManagerField = {
+    ...(f.source ?? {}),
+    fieldKey: f.fieldKey.trim(),
+    label: f.label.trim(),
+    fieldType: f.fieldType,
+    isRequired: f.isRequired,
+    displayOrder,
+    colSpan: table ? 12 : spanOf(f.colSpan),
+    sectionName,
+    options: optionsOf(f),
+    validation: toValidation(f),
+    placeholder: f.placeholder.trim() || null,
+    defaultValue: f.defaultValue.trim() || null,
+    tooltip: f.tooltip.trim() || null,
+    visibilityCondition: f.visibilityCondition.trim() || null
+  };
+  if (table) {
+    field.columns = f.columns.filter(isFilled).map((c, i) => toSchemaField(c, i + 1, null));
+    field.minRows = num(f.minRows);
+    field.maxRows = num(f.maxRows);
+    field.fixedRows = f.fixedRows;
+    field.uniqueColumn = f.uniqueColumn.trim() || null;
+  } else {
+    delete field.columns;
+    delete field.minRows;
+    delete field.maxRows;
+    delete field.fixedRows;
+    delete field.uniqueColumn;
+  }
+  return field;
 }
 
 export function fieldCount(schema: FormManagerSchema | null | undefined): number {
@@ -318,6 +405,14 @@ export function parseVisibility(expression: string | null | undefined): FormFiel
 
 function toRendererField(f: FormManagerField): DynamicFormField {
   const v = f.validation ?? {};
+  if (isTableType(String(f.fieldType))) {
+    // The preview renderer has no tables: the table is shown as a heading naming its columns.
+    const columns = (f.columns ?? []).map(c => c.label).filter(Boolean).join(', ');
+    return {
+      id: f.fieldKey, fieldKey: f.fieldKey, type: 'heading', mandatory: false, options: [], conditions: parseVisibility(f.visibilityCondition),
+      label: `${f.label} (table${columns ? ': ' + columns : ''})`
+    } as DynamicFormField;
+  }
   return {
     id: f.fieldKey,
     fieldKey: f.fieldKey,

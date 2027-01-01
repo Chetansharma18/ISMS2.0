@@ -14,7 +14,7 @@ import { PortalNotificationService } from '../../../../core/services/portal-noti
 import { formatDateTime, formatInr, scrollPageToTop } from '../../../../shared/utils';
 import { StepperStep } from '../../../../shared/components/stepper/stepper.component';
 import { EoiApplyService } from './eoi-apply.service';
-import { EoiAnswerValue, EoiApplication, EoiApplyDocument, EoiCustomField, EoiPaymentFee } from './eoi-apply.model';
+import { EoiAnswerValue, EoiApplication, EoiApplicationForm, EoiApplyDocument, EoiCustomField, EoiFormFile, EoiPaymentFee } from './eoi-apply.model';
 import {
   NoticeHeader,
   PaymentReturn,
@@ -33,24 +33,11 @@ import {
 import { EoiDocumentItem } from './scheme-form.model';
 import { SchemeFormReceiptsService, SchemeReceiptData } from './scheme-form-receipts.service';
 import { numberToIndianWords } from './scheme-form.util';
-import {
-  MAX_ROWS,
-  ProposalErrors,
-  ProposalForm,
-  ProposalRowList,
-  ProposalSection,
-  ROW_FACTORIES,
-  emptyProposal,
-  proposalErrorsFrom,
-  proposalForm,
-  toProposalRequest,
-  validateProposal,
-  withoutListErrors
-} from './proposal-details.util';
+import { linkOf } from '../../../orders/order-api';
+import { EoiFormUpload } from '../eoi-form/eoi-form-fields.component';
+import { EoiFormErrors, EoiFormValues, FORM_ERROR, formErrorsFrom, formPayload, initialFormValues, withCell } from '../eoi-form/eoi-form.util';
 
-/** Sorted distinct master names for a dropdown. */
-const uniqueNames = (list: readonly { name: string }[]): string[] =>
-  Array.from(new Set(list.map(x => x.name.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+const FORM_INVALID = 'Some details are missing or not valid. Correct the highlighted fields.';
 
 /** A payment RPP has not settled yet is checked again every 30 seconds, for up to 10 minutes. */
 const PENDING_RECHECK_MS = 30_000;
@@ -121,15 +108,18 @@ export class SchemeFormState {
   readonly customFieldErrors = signal<Record<string, string>>({});
   readonly savingAnswers = signal<boolean>(false);
 
-  // ---- EOI Form built-in sections (proposal details) -------------------------------------------
+  // ---- EOI Form (the shared Form Manager form) ------------------------------------------------
 
-  /** What the applicant is editing; loaded from `application.proposalDetails` when the wizard opens. */
-  readonly proposal = signal<ProposalForm>(emptyProposal());
-  /** Messages by the backend's field path (`financials[1].skillTurnover`); `_form` for a general message. */
-  readonly proposalErrors = signal<ProposalErrors>({});
-  /** District and sector names from the masters read with the OTR form (empty: the fields become free text). */
-  readonly districtOptions = computed(() => uniqueNames(this.otrApi.lookups?.().districts ?? []));
-  readonly sectorOptions = computed(() => uniqueNames(this.otrApi.lookups?.().sectors ?? []));
+  /** The form, its saved answers, files and allowed actions, as the backend last returned it. */
+  readonly eoiForm = signal<EoiApplicationForm | null>(null);
+  /** What the applicant is editing; loaded from the saved answers when the wizard opens. */
+  readonly eoiFormValues = signal<EoiFormValues>({});
+  /** Messages by the backend's field path (`trainingCentres[0].district`); `_form` for a general message. */
+  readonly eoiFormErrors = signal<EoiFormErrors>({});
+  /** The path whose file is being uploaded. */
+  readonly eoiFormBusy = signal<string | null>(null);
+  /** The backend offers `save` while the application is a draft and the EOI is open. */
+  readonly eoiFormEditable = computed(() => !!linkOf(this.eoiForm()?.actions, 'save'));
 
   // ---- Profile (OTR copy) ---------------------------------------------------------------------
 
@@ -268,8 +258,7 @@ export class SchemeFormState {
           this.otrForm.set(form);
           this.applyServerApplication(app);
           this.customFieldAnswers.set(initialAnswers(app.customFields ?? [], app.dynamicAnswers));
-          this.proposal.set(proposalForm(app.proposalDetails));
-          this.proposalErrors.set({});
+          this.setEoiForm(app.eoiForm ?? null);
           this.declarationAgreed.set(
             app.declarationAccepted || this.storage.getSessionItem<boolean>(DECLARATION_KEY(app.id)) === true
           );
@@ -296,6 +285,15 @@ export class SchemeFormState {
   private applyServerApplication(app: EoiApplication): void {
     this.application.set(app);
     this.schemeRefNo.set(app.notice.refNo);
+    // The form's files and actions follow the application; what is being typed stays.
+    if (app.eoiForm) this.eoiForm.set(app.eoiForm);
+  }
+
+  /** The form as saved: what the editor shows starts from its answers. */
+  private setEoiForm(form: EoiApplicationForm | null): void {
+    this.eoiForm.set(form);
+    this.eoiFormValues.set(initialFormValues(form));
+    this.eoiFormErrors.set({});
   }
 
   /** The printed receipts read the profile from the OTR models filled by the OTR service. */
@@ -337,69 +335,58 @@ export class SchemeFormState {
     });
   }
 
-  // ---- Step: EOI Form, built-in sections (proposal details) ----------------------------------
+  // ---- Step: EOI Form (the shared Form Manager form) ------------------------------------------
 
-  updateProposalField(section: ProposalSection, key: string, value: unknown): void {
-    this.proposal.update(p => ({ ...p, [section]: { ...p[section], [key]: value } }));
-    this.clearProposalError(`${section}.${key}`);
-  }
-
-  updateProposalRow(list: ProposalRowList | 'financials', index: number, key: string, value: unknown): void {
-    this.proposal.update(p => ({
-      ...p,
-      [list]: (p[list] as object[]).map((row, i) => (i === index ? { ...row, [key]: value } : row))
-    }));
-    this.clearProposalError(`${list}[${index}].${key}`);
-  }
-
-  addProposalRow(list: ProposalRowList): void {
-    if (this.proposal()[list].length >= MAX_ROWS) return;
-    this.proposal.update(p => ({ ...p, [list]: [...p[list], ROW_FACTORIES[list]()] }));
-    this.proposalErrors.update(e => withoutListErrors(e, list));
-  }
-
-  removeProposalRow(list: ProposalRowList, index: number): void {
-    this.proposal.update(p => ({ ...p, [list]: (p[list] as object[]).filter((_, i) => i !== index) }));
-    this.proposalErrors.update(e => withoutListErrors(e, list));
-  }
-
-  /** The placement row whose proof is being uploaded (index), for the button's loader. */
-  readonly uploadingProof = signal<number | null>(null);
-
-  /** Uploads the supporting proof of a training & placement row; its id is kept in the row and saved with the form. */
-  uploadPlacementProof(index: number, file: File): void {
+  /** Uploads a file of the EOI Form; a table cell then holds its id (saved with the next PUT). */
+  uploadEoiFormFile(upload: EoiFormUpload): void {
     const app = this.application();
-    if (!app || this.uploadingProof() !== null) return;
-    const path = `trainingPlacements[${index}].proofDocumentId`;
-    this.uploadingProof.set(index);
+    if (!app || this.eoiFormBusy() !== null) return;
+    this.eoiFormBusy.set(upload.path);
     this.api
-      .uploadProposalFile(app.id, file, `Placement proof, row ${index + 1}`)
+      .uploadFormFile(app.id, upload.field, upload.file)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: saved => {
-          this.uploadingProof.set(null);
-          this.proposal.update(p => ({
-            ...p,
-            trainingPlacements: p.trainingPlacements.map((row, i) =>
-              i === index ? { ...row, proofDocumentId: saved.documentId, proofFileName: saved.fileName } : row)
-          }));
-          this.clearProposalError(path);
+        next: file => {
+          this.eoiFormBusy.set(null);
+          this.eoiForm.update(f => (f ? { ...f, files: [...f.files, file] } : f));
+          if (upload.table && upload.row !== null && upload.column) {
+            this.eoiFormValues.update(v => withCell(v, upload.table!, upload.row!, upload.column!, file.id));
+          }
+          this.eoiFormErrors.update(e => {
+            const next = { ...e };
+            delete next[upload.path];
+            delete next[FORM_ERROR];
+            return next;
+          });
         },
         error: (error: unknown) => {
-          this.uploadingProof.set(null);
-          this.proposalErrors.update(e => ({ ...e, [path]: errorText(error, 'The file could not be uploaded.') }));
+          this.eoiFormBusy.set(null);
+          this.eoiFormErrors.update(e => ({ ...e, [upload.path]: errorText(error, 'The file could not be uploaded.') }));
         }
       });
   }
 
-  removePlacementProof(index: number): void {
-    this.proposal.update(p => ({
-      ...p,
-      trainingPlacements: p.trainingPlacements.map((row, i) => (i === index ? { ...row, proofDocumentId: null, proofFileName: null } : row))
-    }));
+  /** Removes a file of a file field (a table cell is cleared in the form instead and removed with the save). */
+  removeEoiFormFile(file: EoiFormFile): void {
+    const app = this.application();
+    if (!app || this.eoiFormBusy() !== null) return;
+    this.eoiFormBusy.set(file.field);
+    this.api
+      .removeFormFile(app.id, file.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: form => {
+          this.eoiFormBusy.set(null);
+          this.eoiForm.set(form);
+        },
+        error: (error: unknown) => {
+          this.eoiFormBusy.set(null);
+          this.eoiFormErrors.update(e => ({ ...e, [file.field]: errorText(error, 'The file could not be removed.') }));
+        }
+      });
   }
 
-  /** A file of the EOI Form by its document id (the Preview's proof links). */
+  /** A file of the application by its id (EOI Form files, replaced OTR documents). */
   viewProposalFile(documentId: number): void {
     const app = this.application();
     if (!app) return;
@@ -409,44 +396,19 @@ export class SchemeFormState {
       .subscribe({ next: blob => this.openBlob(blob), error: () => this.notifications?.error('The file could not be opened.') });
   }
 
-  viewPlacementProof(index: number): void {
-    const app = this.application();
-    const docId = this.proposal().trainingPlacements[index]?.proofDocumentId;
-    if (!app || !docId) return;
-    this.api
-      .documentBlob(app.id, docId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: blob => this.openBlob(blob),
-        error: (error: unknown) =>
-          this.proposalErrors.update(e => ({ ...e, [`trainingPlacements[${index}].proofDocumentId`]: errorText(error, 'The file could not be opened.') }))
-      });
-  }
-
-  private clearProposalError(path: string): void {
-    const errors = this.proposalErrors();
-    if (!errors[path] && !errors['_form']) return;
-    this.proposalErrors.update(curr => {
-      const next = { ...curr };
-      delete next[path];
-      delete next['_form'];
-      return next;
-    });
-  }
-
   /**
-   * Next on the EOI Form: checks the built-in sections here (same rules as the backend), saves them complete,
-   * then saves the answers to the EOI's questions; the wizard moves on only when both are accepted.
+   * Next on the EOI Form: saves the form complete (the backend applies the submit rules), then the answers to the
+   * EOI's own questions; the wizard moves on only when both are accepted.
    */
   saveEoiFormAndProceed(): void {
     const app = this.application();
     if (!app || this.savingAnswers()) return;
-    this.customFieldErrors.set({});
-    const clientErrors = validateProposal(this.proposal(), true);
-    if (Object.keys(clientErrors).length) {
-      this.proposalErrors.set({ ...clientErrors, _form: 'Some details are missing or not valid. Correct the highlighted fields.' });
+    const form = this.eoiForm();
+    if (!form || !this.eoiFormEditable()) {
+      this.goToStep(this.stepIndexDocuments());
       return;
     }
+    this.customFieldErrors.set({});
     if (this.hasCustomFields()) {
       const answers = this.customFieldAnswers();
       const customErrors: Record<string, string> = {};
@@ -462,17 +424,17 @@ export class SchemeFormState {
         return;
       }
     }
-    this.proposalErrors.set({});
+    this.eoiFormErrors.set({});
     this.savingAnswers.set(true);
-    let stage: 'proposal' | 'answers' = 'proposal';
+    let stage: 'form' | 'answers' = 'form';
     this.api
-      .saveProposalDetails(app.id, toProposalRequest(this.proposal()), true)
+      .saveForm(app.id, formPayload(form.fields, this.eoiFormValues()), true)
       .pipe(
         switchMap(saved => {
-          this.applyServerApplication(saved);
-          if (!this.hasCustomFields()) return of(saved);
+          this.setEoiForm(saved);
           stage = 'answers';
-          return this.api.saveAnswers(app.id, this.customFieldAnswers(), true);
+          // The step status and what is still missing changed with the save.
+          return this.hasCustomFields() ? this.api.saveAnswers(app.id, this.customFieldAnswers(), true) : this.api.get(app.id);
         }),
         takeUntilDestroyed(this.destroyRef)
       )
@@ -484,12 +446,13 @@ export class SchemeFormState {
         },
         error: (error: unknown) => {
           this.savingAnswers.set(false);
-          if (stage === 'proposal') {
-            const byField = proposalErrorsFrom(error);
-            this.proposalErrors.set(
-              Object.keys(byField).length
-                ? { _form: 'Some details are missing or not valid. Correct the highlighted fields.', ...byField }
-                : { _form: errorText(error, 'The EOI Form could not be saved. Please try again.') }
+          if (stage === 'form') {
+            const byField = formErrorsFrom(error, form.fields);
+            const fieldCount = Object.keys(byField).filter(k => k !== FORM_ERROR).length;
+            this.eoiFormErrors.set(
+              fieldCount
+                ? { [FORM_ERROR]: FORM_INVALID, ...byField }
+                : { [FORM_ERROR]: byField[FORM_ERROR] ?? errorText(error, 'The EOI Form could not be saved. Please try again.') }
             );
             return;
           }
@@ -501,15 +464,16 @@ export class SchemeFormState {
       });
   }
 
-  /** Back on the EOI Form: keeps what was typed as a draft (complete=false) when it passes the draft rules. */
+  /** Back on the EOI Form: keeps what was typed as a draft (complete=false); a draft the backend refuses is kept on screen. */
   saveEoiFormDraftAndGoBack(): void {
     const app = this.application();
+    const form = this.eoiForm();
     this.goToStep(this.stepIndexProfile);
-    if (!app || app.status !== 'Draft' || Object.keys(validateProposal(this.proposal(), false)).length) return;
+    if (!app || !form || !this.eoiFormEditable()) return;
     this.api
-      .saveProposalDetails(app.id, toProposalRequest(this.proposal()), false)
+      .saveForm(app.id, formPayload(form.fields, this.eoiFormValues()), false)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: saved => this.applyServerApplication(saved), error: () => undefined });
+      .subscribe({ next: saved => this.eoiForm.set(saved), error: () => undefined });
   }
 
   // ---- Step: Upload Documents ----------------------------------------------------------------

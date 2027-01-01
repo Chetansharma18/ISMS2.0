@@ -152,10 +152,17 @@ export const API_ENDPOINTS = {
     APPLICATION: endpoint('GET', byId('/eoi/apply/applications')),
     /** Body `{ answers }`; `?complete=true` when leaving the step (mandatory questions checked). */
     SAVE_ANSWERS: endpoint('PUT', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/dynamic-answers`),
-    /** Body = the EOI Form's proposal details; `?complete=true` when leaving the step (required fields checked). */
-    PROPOSAL_DETAILS: endpoint('PUT', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/proposal-details`),
-    /** multipart: `file`, `label`; answers `{ documentId, fileName, sizeBytes, url }` (the id goes into the EOI Form). */
-    PROPOSAL_FILE: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/proposal-files`),
+    /** The EOI Form (shared Form Manager form): fields, my answers, files and the allowed actions. */
+    FORM: endpoint('GET', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/eoi-form`),
+    /** Body `{ answers }`; `?complete=true` when leaving the step (the submit rules apply). */
+    SAVE_FORM: endpoint('PUT', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/eoi-form`),
+    /** multipart: `file`, `field` ("key" or "table.column"); answers `{ id, field, fileName, sizeBytes, url }`. */
+    FORM_FILE: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${encodeURIComponent(String(id))}/eoi-form/files`),
+    /** id = "<applicationId>/<fileId>" */
+    REMOVE_FORM_FILE: endpoint('DELETE', (id: string | number) => {
+      const [applicationId, fileId] = String(id).split('/').map(encodeURIComponent);
+      return `/eoi/apply/applications/${applicationId}/eoi-form/files/${fileId}`;
+    }),
     /** id = "<applicationId>/<requiredDocumentId>"; multipart: file, comment */
     UPLOAD_DOCUMENT: endpoint('POST', (id: string | number) => `/eoi/apply/applications/${String(id).split('/').map(encodeURIComponent).join('/documents/')}`),
     /** id = "<applicationId>/<requiredDocumentId>"; body `{ comment }` */

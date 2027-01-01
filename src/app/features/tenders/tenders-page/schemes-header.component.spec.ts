@@ -18,9 +18,17 @@ describe('SchemesHeaderComponent', () => {
     fixture.detectChanges();
   });
 
-  it('renders Active EOI title', () => {
+  it('renders Active EOI title for applicants', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Active EOI');
+  });
+
+  it('renders Configure EOI for administrators', () => {
+    fixture.componentRef.setInput('isSuperAdmin', true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h1, h2')?.textContent).toContain('Configure EOI');
+    expect(el.textContent).not.toContain('Active EOI');
   });
 
   it('renders Configure New EOI button when isSuperAdmin is true and emits configureEoi', () => {

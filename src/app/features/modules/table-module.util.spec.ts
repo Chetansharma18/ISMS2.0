@@ -163,9 +163,14 @@ describe('table-module.util (generic page of a permitted table)', () => {
     expect(moduleCellText(null)).toBe('');
     expect(moduleCellText(['a', 'b'])).toBe('a, b');
     expect(moduleCellText({ x: 1 })).toBe('');
-    expect(moduleCellText('2026-01-02')).toBe('2026-01-02');
+    expect(moduleCellText('2026-01-02')).toBe('02/01/2026');
     expect(moduleCellText('2026-01-02T10:00:00Z')).toContain('2026');
     expect(fieldLabel('createdAt')).toBe('Created At');
+    // isEnabled is the record's on / off flag (Role Two Step Verifications): a switch column named Enabled.
+    const twoStep = moduleShape([{ id: 1, roleName: 'admin', byOTP: true, isEnabled: false }, { id: 2, roleName: 'Tp', byOTP: false, isEnabled: true }]);
+    expect(twoStep?.activeKey).toBe('isEnabled');
+    expect(twoStep?.columns.find(c => c.key === 'status')?.label).toBe('Enabled');
+    expect(twoStep?.fields.some(f => f.key === 'isEnabled')).toBe(false);
   });
 });
 

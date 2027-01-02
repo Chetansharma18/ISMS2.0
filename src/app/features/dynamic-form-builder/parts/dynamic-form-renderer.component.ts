@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent, DropdownComponent, IconComponent, InputDirective } from '../../../shared';
+import { ButtonComponent, DropdownComponent, IconComponent, InputDirective, DateInputComponent } from '../../../shared';
 import {
   DynamicFormBuilderItem,
   DynamicFormField,
@@ -26,7 +26,7 @@ import {
   selector: 'app-dynamic-form-renderer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, DropdownComponent],
+  imports: [DateInputComponent, CommonModule, FormsModule, ButtonComponent, IconComponent, InputDirective, DropdownComponent],
   template: `
     <div class="space-y-5 font-sans text-slate-800">
 
@@ -255,11 +255,9 @@ import {
 
                 <!-- 7. Datepicker -->
                 @else if (field.type === 'datepicker') {
-                  <input
-                    [id]="field.id"
-                    appInput
+                  <app-date-input
+                    [inputId]="field.id"
                     size="sm"
-                    type="date"
                     [(ngModel)]="values[field.id]"
                     (ngModelChange)="onFieldInput(field)"
                     [invalid]="hasError(field.id)"

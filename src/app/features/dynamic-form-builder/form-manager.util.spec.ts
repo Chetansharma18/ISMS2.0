@@ -120,6 +120,42 @@ describe('form-manager.util', () => {
     expect(parseVisibility('a > 3')).toEqual([]);
   });
 
+  it('keeps a table, its columns, row rules and the properties the screen does not edit', () => {
+    const form: FormManagerForm = {
+      ...SAVED,
+      activeSchema: {
+        title: 'EOI Application',
+        fields: [
+          { fieldKey: 'financials', label: 'Financial Details', fieldType: 'table', isRequired: true, displayOrder: 1, colSpan: 12, sectionName: 'Financials',
+            minRows: 3, maxRows: 3, fixedRows: true, uniqueColumn: 'financialYear', role: 'finance',
+            columns: [
+              { fieldKey: 'skillTurnover', label: 'Skill Turnover', fieldType: 'number', isRequired: true, displayOrder: 2, colSpan: 4,
+                validation: { minValue: 0, maxValueField: 'totalTurnover' } },
+              { fieldKey: 'financialYear', label: 'Financial Year', fieldType: 'text', isRequired: true, displayOrder: 1, colSpan: 4 }
+            ] },
+          { fieldKey: 'idType', label: 'ID Type', fieldType: 'select', isRequired: false, displayOrder: 2, colSpan: 6, sectionName: 'Financials',
+            options: [{ label: 'Aadhaar Card', value: 'AADHAAR' }] }
+        ]
+      }
+    };
+    const editor = toEditorForm(form);
+    const table = editor.steps[0].fields[0];
+    expect(table.columns.map(c => c.fieldKey)).toEqual(['financialYear', 'skillTurnover']);
+    expect(table.columns[1].colSpan).toBe(4);
+
+    const schema = toSchema(editor);
+    const saved = schema.fields[0];
+    expect(saved).toMatchObject({ fieldType: 'table', minRows: 3, maxRows: 3, fixedRows: true, uniqueColumn: 'financialYear', role: 'finance', colSpan: 12 });
+    expect(saved.columns?.map(c => [c.fieldKey, c.displayOrder, c.colSpan])).toEqual([['financialYear', 1, 4], ['skillTurnover', 2, 4]]);
+    expect(saved.columns?.[1].validation).toEqual({ minValue: 0, maxValueField: 'totalTurnover' });
+    // Unchanged option text keeps the saved option values.
+    expect(schema.fields[1].options).toEqual([{ label: 'Aadhaar Card', value: 'AADHAAR' }]);
+    expect(schema.fields[1].columns).toBeUndefined();
+
+    const item = toRendererItem({ id: 1, title: 'EOI Application' }, schema);
+    expect(item.fields[0].type).toBe('heading');
+  });
+
   it('offers the product modules plus any module the backend already has', () => {
     expect(moduleOptions([{ ...SAVED, moduleName: 'Grievance' }])).toEqual(['EOI', 'OTR', 'Grievance']);
   });

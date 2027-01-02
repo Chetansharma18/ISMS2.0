@@ -60,7 +60,6 @@ export class HolidayMasterComponent {
     repository: this.repository,
     entityLabel: 'Holiday',
     title: 'Holidays',
-    subtitle: '',
     searchPlaceholder: 'Search holiday...',
     searchFields: ['name'],
     itemUnit: 'holidays',

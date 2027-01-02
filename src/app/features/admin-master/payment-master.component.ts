@@ -14,6 +14,8 @@ import {
   ModalComponent,
   PageHeaderComponent,
   PageShellComponent,
+  RowAction,
+  RowActionsComponent,
   StatusBadgeComponent,
   StatusFilterOption,
   TableColumn,
@@ -55,13 +57,13 @@ const STATUS_FILTER_OPTIONS: StatusFilterOption[] = [
     StatusBadgeComponent,
     ModalComponent,
     DetailFieldComponent,
-    LoaderComponent
+    LoaderComponent,
+    RowActionsComponent
   ],
   template: `
     <app-page-shell>
       <app-page-header
         title="Payment Master"
-        subtitle=""
         [breadcrumbs]="[
           { label: 'Home', url: '/' },
           { label: 'Admin Master', url: '/admin/master/scheme' },
@@ -151,27 +153,7 @@ const STATUS_FILTER_OPTIONS: StatusFilterOption[] = [
       </ng-template>
 
       <ng-template #actionsTpl let-row>
-        <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
-          @if (row.status === 'DRAFT') {
-            @if (canEdit()) {
-              <button appButton variant="outline" size="xs" type="button" (click)="onEditDraft(row)">
-                <app-icon name="edit" size="xs" />
-                <span>Edit Draft</span>
-              </button>
-            }
-          } @else {
-            <button appButton variant="ghost" size="xs" type="button" (click)="openPublishedView(row)">
-              <app-icon name="eye" size="xs" />
-              <span>View Published Policy</span>
-            </button>
-            @if (row.status === 'ACTIVE' && canCreate()) {
-              <button appButton variant="outline" size="xs" type="button" (click)="onCreateNewVersion(row)">
-                <app-icon name="plus" size="xs" />
-                <span>Create New Version</span>
-              </button>
-            }
-          }
-        </div>
+        <app-row-actions [actions]="rowActions(row)" (action)="onRowAction(row, $event)" />
       </ng-template>
 
       @if (viewingPolicy(); as policy) {
@@ -224,6 +206,20 @@ const STATUS_FILTER_OPTIONS: StatusFilterOption[] = [
   `
 })
 export class PaymentMasterComponent {
+  /** The row's icon buttons: a draft is edited; a published version is viewed, and an active one gets a new version. */
+  protected rowActions(row: PaymentPolicyRow): RowAction[] {
+    if (row.status === 'DRAFT') return this.canEdit() ? [{ key: 'edit', icon: 'edit', label: 'Edit Draft' }] : [];
+    return [
+      { key: 'view', icon: 'eye', label: 'View Published Policy' },
+      ...(row.status === 'ACTIVE' && this.canCreate() ? [{ key: 'version', icon: 'plus', label: 'Create New Version' } as RowAction] : [])
+    ];
+  }
+
+  protected onRowAction(row: PaymentPolicyRow, key: string): void {
+    if (key === 'edit') this.onEditDraft(row);
+    else if (key === 'view') this.openPublishedView(row);
+    else if (key === 'version') this.onCreateNewVersion(row);
+  }
   readonly foundation = inject(SchemePaymentFoundationService);
   private readonly filterEngine = inject(FilterEngineService);
   private readonly tableAccess = inject(TableAccessService);

@@ -29,7 +29,7 @@ import { isEditDisabled } from './tenders-page.util';
         <app-icon name="eye" size="sm" />
       </button>
 
-      @if (hasPendingApplication() && !isSuperAdmin()) {
+      @if (showsContinue(item())) {
         <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
         <!-- Continue Button -->
         <button
@@ -46,7 +46,7 @@ import { isEditDisabled } from './tenders-page.util';
         </button>
       }
 
-      @if (isSuperAdmin()) {
+      @if (showsManagement(item())) {
         <div class="h-3.5 w-px bg-slate-200 shrink-0"></div>
 
         <!-- Create Committee Button (Super Admin Only) -->
@@ -79,8 +79,8 @@ import { isEditDisabled } from './tenders-page.util';
           size="sm"
           iconOnly
           type="button"
-          [disabled]="isEditDisabled(item())"
-          (click)="$event.stopPropagation(); !isEditDisabled(item()) ? editScheme.emit(item()) : null"
+          [disabled]="!canEdit(item())"
+          (click)="$event.stopPropagation(); canEdit(item()) ? editScheme.emit(item()) : null"
           [title]="editTooltip(item())"
           aria-label="Edit"
         >
@@ -92,15 +92,15 @@ import { isEditDisabled } from './tenders-page.util';
         <!-- Active / Inactive Toggle -->
         <div
           class="inline-flex items-center"
-          [title]="item().isFrozen ? 'Scheme is frozen' : (item().isActive === false ? 'Status: Inactive (Click to activate)' : 'Status: Active (Click to deactivate)')"
+          [title]="!canToggle(item()) ? (item().isFrozen ? 'Scheme is frozen: applications have been submitted' : 'You cannot change the status') : (item().isActive === false ? 'Status: Inactive (Click to activate)' : 'Status: Active (Click to deactivate)')"
           (click)="$event.stopPropagation();"
         >
           <app-switch
             color="status"
             [checked]="item().isActive !== false"
-            [disabled]="!!item().isFrozen"
+            [disabled]="!canToggle(item())"
             [label]="item().isActive === false ? 'Inactive' : 'Active'"
-            (toggled)="!item().isFrozen ? toggleActive.emit(item()) : null"
+            (toggled)="canToggle(item()) ? toggleActive.emit(item()) : null"
           />
         </div>
       }
@@ -119,7 +119,33 @@ export class SchemeRowActionsComponent {
   readonly editScheme = output<SchemeTender>();
   readonly toggleActive = output<SchemeTender>();
 
-  protected readonly isEditDisabled = isEditDisabled;
+  /**
+   * The row's backend actions (view, edit, committee, status) decide the buttons. A row without actions (applicants'
+   * open notices, or an older backend) falls back to the earlier flags.
+   */
+  private allows(item: SchemeTender, name: string): boolean | null {
+    return item.actions ? !!item.actions[name] : null;
+  }
+
+  /** Continue Application: the backend's "continue" action (the caller's draft), or a draft saved in this browser. */
+  protected showsContinue(item: SchemeTender): boolean {
+    if (this.isSuperAdmin()) return false;
+    return !!item.actions?.['continue'] || this.hasPendingApplication();
+  }
+
+  /** Committee, Edit and the status switch: shown when the backend offers any of them on the row. */
+  protected showsManagement(item: SchemeTender): boolean {
+    if (item.actions) return ['edit', 'committee', 'status'].some(a => !!item.actions![a]) || this.isSuperAdmin();
+    return this.isSuperAdmin();
+  }
+
+  protected canEdit(item: SchemeTender): boolean {
+    return this.allows(item, 'edit') ?? !isEditDisabled(item);
+  }
+
+  protected canToggle(item: SchemeTender): boolean {
+    return this.allows(item, 'status') ?? !item.isFrozen;
+  }
 
   protected committeeCount(item: SchemeTender): number {
     return item.committeeCount ?? (item.committeeMembers?.length || 0) + (item.committeeApprover ? 1 : 0);
@@ -127,12 +153,12 @@ export class SchemeRowActionsComponent {
 
   /** The backend offers Create Committee once the EOI has closed. */
   protected canCreateCommittee(item: SchemeTender): boolean {
-    return !!item.canCreateCommittee;
+    return this.allows(item, 'committee') ?? !!item.canCreateCommittee;
   }
 
   /** Edit follows the backend's isEditable (scheduled or closed, not open) and is permanently disabled once a committee is created. */
   protected editTooltip(item: SchemeTender): string {
-    if (isEditDisabled(item)) {
+    if (!this.canEdit(item)) {
       if (this.committeeCount(item) > 0) {
         return item.editDisabledReason || 'A committee has already been created for this EOI, so it can no longer be edited.';
       }

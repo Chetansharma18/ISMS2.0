@@ -224,7 +224,8 @@ function idKeyOf(rows: readonly ModuleRow[]): string | null {
 
 function activeKeyOf(rows: readonly ModuleRow[]): string | null {
   const keys = Object.keys(rows[0] ?? {});
-  return keys.find(k => /^(isActive|active|status)$/i.test(k) && rows.every(r => typeof r[k] === 'boolean' || r[k] == null)) ?? null;
+  // The record's on / off flag: isActive / active / status, or isEnabled / enabled (e.g. Role Two Step Verifications).
+  return keys.find(k => /^(isActive|active|status|isEnabled|enabled)$/i.test(k) && rows.every(r => typeof r[k] === 'boolean' || r[k] == null)) ?? null;
 }
 
 /**
@@ -263,7 +264,9 @@ export function moduleShape(rows: readonly ModuleRow[], maxColumns = 6): ModuleS
     ...fields
       .slice(0, maxColumns)
       .map(f => ({ key: colKey(f.key), label: f.label, format: (v: unknown) => moduleCellText(v) || '-' })),
-    ...(activeKey ? [{ key: 'status', label: 'Status', type: 'custom' as const, align: 'center' as const }] : [])
+    ...(activeKey
+      ? [{ key: 'status', label: /enabled/i.test(activeKey) ? 'Enabled' : 'Status', type: 'custom' as const, align: 'center' as const }]
+      : [])
   ];
   if (columns.length === (activeKey ? 2 : 1) && fields[0]) {
     // Only long texts: show the first of them.

@@ -18,8 +18,7 @@ import {
   StatusBadgeComponent,
   SwitchComponent,
   TableColumn,
-  TableComponent
-} from '../../shared';
+  TableComponent, DateInputComponent } from '../../shared';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { ApiError } from '../../core/http/api-error';
 import { NotificationService } from '../../core/services/notification.service';
@@ -56,7 +55,7 @@ const EMPTY_FORM: FaqForm = {
   selector: 'app-chatbot-admin-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [DateInputComponent, 
     DatePipe,
     FormsModule,
     ActionModalComponent,
@@ -109,11 +108,11 @@ const EMPTY_FORM: FaqForm = {
               </div>
               <div class="col-span-6 md:col-span-2">
                 <label class="block mb-1 text-xs font-semibold text-slate-700" for="cb-from">From</label>
-                <input appInput id="cb-from" size="sm" type="date" class="w-full" [(ngModel)]="logFrom" />
+                <app-date-input inputId="cb-from" size="sm" class="w-full" [(ngModel)]="logFrom" />
               </div>
               <div class="col-span-6 md:col-span-2">
                 <label class="block mb-1 text-xs font-semibold text-slate-700" for="cb-to">To</label>
-                <input appInput id="cb-to" size="sm" type="date" class="w-full" [(ngModel)]="logTo" />
+                <app-date-input inputId="cb-to" size="sm" class="w-full" [(ngModel)]="logTo" />
               </div>
               <div class="col-span-8 md:col-span-3 flex items-center gap-2 pb-1">
                 <app-switch color="navy" [checked]="unanswered" label="Only not answered" (toggled)="unanswered = $event" />

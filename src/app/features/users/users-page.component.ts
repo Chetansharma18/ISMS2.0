@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, expand, map, reduce } from 'rxjs';
 import {
   ActionModalComponent,
   ButtonComponent,
@@ -10,22 +9,26 @@ import {
   DropdownComponent,
   FilterEngineService,
   IconComponent,
-  InputDirective,
   ListPageComponent,
   MasterFilterConfig,
   ModalComponent,
+  RowAction,
+  RowActionsComponent,
   SubPageComponent,
-  TableColumn
-} from '../../shared';
+  TableColumn, DateInputComponent } from '../../shared';
 import type { DropdownItem } from '../../shared/components/dropdown/dropdown.component';
 import { setQueryParam, watchQueryParam } from '../../shared/utils/query-param-sync.util';
 import { API_ENDPOINTS } from '../../core/config/api.config';
 import { HttpService } from '../../core/http/http.service';
 import { humanizeRoleName } from '../../core/auth/sso-session.util';
-import { PortalUser, formatUserDate, userMatches } from '../../core/models/portal-user.normalizer';
+import { PortalUser, formatUserDate } from '../../core/models/portal-user.normalizer';
 import { TableAccessService } from '../../core/permissions/table-access.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { FilterChoice, filterChoices, pagedItems } from '../admin-master/role-permissions.util';
+import type { FilterChoice } from '../admin-master/role-permissions.util';
+import { toPaginated } from '../../core/http/response-adapter';
+import { toModuleFilters } from '../modules/table-module.util';
+import { DateRange, EMPTY_DATE_RANGE } from '../../shared/utils/list-view.util';
+import { UserListRow, toUserListRows, usersListParams } from './users-list.util';
 import { UsersApiService } from './users-api.service';
 import {
   AssignedRole,
@@ -33,44 +36,34 @@ import {
   formatRoleDuration,
   isInactiveRoleLabel,
   rolesWithout,
-  toUserRoleListRow,
-  toUserRoleListRows
+  toUserRoleListRow
 } from './user-roles.util';
-
-interface UserRow extends PortalUser {
-  sNo: number;
-  assignedRoles: AssignedRole[];
-}
+import { FormsModule } from '@angular/forms';
 
 interface DetailField {
   label: string;
   value: string;
 }
 
-/** Filter value for users who have no role yet. */
-const NO_ROLE = '__none__';
-/** Page size when reading role assignments and role filter choices from GET /api/roles/users. */
-const ROLE_PAGE_SIZE = 100;
-const MAX_ROLE_PAGES = 50;
-
 /**
- * Unified Users & Roles screen: combines registered portal users (`/api/users`) with role assignment,
- * validity periods, and revocation (`/api/roles/users`) in one table and one sidebar item.
+ * Unified Users & Roles screen. The backend drives the list (GET /api/users): it searches, filters (role, has roles,
+ * dates) and pages it, sends the filters with filter=true, each user's current roles with their validity, and the
+ * actions the caller may take (assignRole, setRoles). Roles are given and taken away on `/api/roles/users`.
  */
 @Component({
   selector: 'app-users-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FormsModule, DateInputComponent, 
     NgTemplateOutlet,
     ActionModalComponent,
     ButtonComponent,
     DetailFieldComponent,
     DropdownComponent,
     IconComponent,
-    InputDirective,
     ListPageComponent,
     ModalComponent,
+    RowActionsComponent,
     SubPageComponent
   ],
   template: `
@@ -82,7 +75,7 @@ const MAX_ROLE_PAGES = 50;
         backLabel="Back to Users & Roles"
         (back)="close()"
       >
-        @if (canAssign()) {
+        @if (canAssignTo(user)) {
           <button headerActions appButton size="sm" type="button" (click)="openAssign(user)">
             <app-icon name="plus" size="sm" />
             <span>Add Role</span>
@@ -108,15 +101,18 @@ const MAX_ROLE_PAGES = 50;
     } @else {
       <app-list-page
         title="Users & Roles"
-        subtitle="View registered portal users, their SSO profile details, designations, and manage assigned roles."
         [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Users & Roles' }]"
         searchPlaceholder="Search name, SSO ID, email, mobile or role..."
         [filterState]="filterState"
-        [searchFields]="searchFields"
-        [(searchField)]="searchField"
         [filters]="filterConfigs()"
         [columns]="columns()"
         [data]="rows()"
+        [loading]="loading()"
+        [totalItems]="total()"
+        [page]="page()"
+        [serverDateFilter]="true"
+        (pageChange)="loadPage($event)"
+        (dateRangeChange)="dates.set($event)"
         itemUnit="users"
         [emptyMessage]="loading() ? 'Loading users...' : 'No users found.'"
         [customTemplates]="{ name: nameTpl, roles: rolesTpl, action: actionTpl }"
@@ -157,15 +153,15 @@ const MAX_ROLE_PAGES = 50;
             [class.border-[#E2E8F0]]="!role.isActive"
             [class.bg-[#F8FAFC]]="!role.isActive"
             [class.text-[#64748B]]="!role.isActive"
-            [class.pr-2.5]="!canRevoke() || role.id <= 0"
-            [class.pr-1]="canRevoke() && role.id > 0"
+            [class.pr-2.5]="!canRevoke(user) || role.id <= 0"
+            [class.pr-1]="canRevoke(user) && role.id > 0"
             [title]="roleTooltip(role)"
           >
             <span>{{ roleLabel(role.name) }}{{ role.isActive ? '' : ' (inactive)' }}</span>
             @if (roleDuration(role); as duration) {
               <span class="text-[10px] font-normal opacity-75">({{ duration }})</span>
             }
-            @if (canRevoke() && role.id > 0) {
+            @if (canRevoke(user) && role.id > 0) {
               <!-- ui-guard-allow: raw-button - compact inline revoke button inside role chip -->
               <button
                 type="button"
@@ -186,18 +182,7 @@ const MAX_ROLE_PAGES = 50;
     </ng-template>
 
     <ng-template #actionTpl let-row>
-      <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
-        <button appButton variant="outline" size="xs" type="button" (click)="$event.stopPropagation(); open(row)">
-          <app-icon name="eye" size="xs" />
-          <span>View</span>
-        </button>
-        @if (canAssign()) {
-          <button appButton variant="outline" size="xs" type="button" (click)="$event.stopPropagation(); openAssign(row)">
-            <app-icon name="plus" size="xs" />
-            <span>Add Role</span>
-          </button>
-        }
-      </div>
+      <app-row-actions [actions]="rowActions(row)" (action)="onRowAction(row, $event)" />
     </ng-template>
 
     <!-- Revoke confirmation -->
@@ -267,13 +252,12 @@ const MAX_ROLE_PAGES = 50;
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label class="block mb-1 font-medium text-slate-700" for="assign-from">From<span class="text-rose-600 font-bold ml-0.5">*</span></label>
-              <input
-                appInput
-                id="assign-from"
-                type="date"
+              <app-date-input
+                inputId="assign-from"
+                ariaLabel="From"
                 [min]="todayDate()"
-                [value]="assignFrom()"
-                (input)="assignFrom.set($any($event.target).value)"
+                [ngModel]="assignFrom()"
+                (ngModelChange)="assignFrom.set($event)"
                 [invalid]="assignSubmitted() && !!assignFromError()"
               />
               @if (assignSubmitted() && assignFromError(); as err) {
@@ -282,13 +266,12 @@ const MAX_ROLE_PAGES = 50;
             </div>
             <div>
               <label class="block mb-1 font-medium text-slate-700" for="assign-to">To<span class="text-rose-600 font-bold ml-0.5">*</span></label>
-              <input
-                appInput
-                id="assign-to"
-                type="date"
+              <app-date-input
+                inputId="assign-to"
+                ariaLabel="To"
                 [min]="assignFrom() || todayDate()"
-                [value]="assignTo()"
-                (input)="assignTo.set($any($event.target).value)"
+                [ngModel]="assignTo()"
+                (ngModelChange)="assignTo.set($event)"
                 [invalid]="assignSubmitted() && !!assignToError()"
               />
               @if (assignSubmitted() && assignToError(); as err) {
@@ -317,69 +300,40 @@ export class UsersPageComponent {
   private pendingUserId: string | null = null;
 
   readonly filterState = this.filterEngine.createState({ scopeKey: 'users-page' });
-  readonly users = signal<PortalUser[]>([]);
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly selected = signal<PortalUser | null>(null);
-  readonly roleAssignments = signal<ReadonlyMap<number, AssignedRole[]>>(new Map());
-  readonly roleChoices = signal<FilterChoice[]>([]);
 
+  /**
+   * The backend searches, filters and pages the list (GET /api/users): the page shown, the total, the filters it
+   * offers (availableFilters, with filter=true) and each row's actions (view, assignRole, setRoles).
+   */
+  readonly rows = signal<UserListRow[]>([]);
+  readonly total = signal(0);
+  readonly page = signal(1);
+  readonly pageSize = 10;
+  readonly listFilters = signal<MasterFilterConfig[] | null>(null);
+  /** Created / Updated date range of the list (sent to the backend). */
+  readonly dates = signal<DateRange>(EMPTY_DATE_RANGE);
+  private listSeq = 0;
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastSearch = '';
+
+  /** Every user, for the Assign Role dialog's user picker only (read when the dialog opens without a user). */
+  readonly users = signal<PortalUser[]>([]);
+  private usersLoaded = false;
+
+  /** The header's Assign Role: the caller may give roles at all (the rows say for which users). */
   readonly canAssign = computed(() => this.tableAccess.can('UserRoles', 'POST'));
-  readonly canRevoke = computed(() => this.tableAccess.can('UserRoles', 'PUT'));
 
-  readonly roleNames = computed(() => [...new Set(this.users().flatMap(u => u.roles.map(r => r.name)))].sort());
-  readonly filterConfigs = computed<MasterFilterConfig[]>(() => [
-    {
-      key: 'role',
-      label: 'Role',
-      placeholder: 'All roles',
-      searchable: true,
-      choices: [...this.roleNames().map(r => ({ value: r, label: this.roleLabel(r) })), { value: NO_ROLE, label: 'No role' }]
-    },
-    {
-      key: 'hasRoles',
-      label: 'Has roles',
-      placeholder: 'All users',
-      choices: [
-        { value: 'with', label: 'With roles' },
-        { value: 'without', label: 'Without roles' }
-      ]
-    }
-  ]);
+  readonly filterConfigs = computed<MasterFilterConfig[]>(() => this.listFilters() ?? []);
 
-  /** "Search by" choices (Created By / Updated By are added by the list page for Audit Log readers). */
-  protected readonly searchFields = [
-    { value: 'name', label: 'Name' },
-    { value: 'ssoId', label: 'SSO ID' },
-    { value: 'email', label: 'Email' },
-    { value: 'mobile', label: 'Mobile' }
-  ];
-  /** The chosen Search by field; '' = every field (name, SSO ID, email, mobile, role). */
-  protected readonly searchField = signal('');
+  /** The roles the backend offers in its Role filter ("(inactive)" marks the ones that cannot be assigned). */
+  readonly roleChoices = computed<FilterChoice[]>(() =>
+    (this.listFilters()?.find(f => f.key === 'roleId')?.choices ?? []).map(c => ({ value: c.value, label: c.label }))
+  );
 
-  readonly rows = computed<UserRow[]>(() => {
-    const roleFilter = this.filterState.filterValues()['role'] || '';
-    const hasRoles = this.filterState.filterValues()['hasRoles'] || '';
-    const q = this.filterState.searchQuery();
-    const field = this.searchField();
-    const term = q.trim().toLowerCase();
-    const assignments = this.roleAssignments();
-    return this.users()
-      .filter(u => (!roleFilter ? true : roleFilter === NO_ROLE ? u.roles.length === 0 : u.roles.some(r => r.name === roleFilter)))
-      .filter(u => (!hasRoles ? true : hasRoles === 'with' ? u.roles.length > 0 : u.roles.length === 0))
-      .filter(u =>
-        field && term
-          ? String((u as unknown as Record<string, unknown>)[field] ?? '').toLowerCase().includes(term)
-          : userMatches(u, q)
-      )
-      .map((u, i) => ({
-        ...u,
-        sNo: i + 1,
-        assignedRoles: assignments.get(u.id) ?? u.roles.map(r => ({ id: r.id, name: r.name, isActive: true }))
-      }));
-  });
-
-  readonly columns = computed<TableColumn<UserRow>[]>(() => [
+  readonly columns = computed<TableColumn<UserListRow>[]>(() => [
     { key: 'sNo', label: 'S. No.', type: 'number', align: 'center', width: 'w-16 min-w-[65px]' },
     { key: 'name', label: 'Name / SSO ID', type: 'custom' },
     { key: 'email', label: 'Email', cellClass: 'whitespace-nowrap text-slate-700' },
@@ -387,7 +341,7 @@ export class UsersPageComponent {
     { key: 'designation', label: 'Designation', cellClass: 'text-slate-700', format: (_v, row) => [row.designation, row.department].filter(Boolean).join(', ') || '-' },
     { key: 'roles', label: 'Roles', type: 'custom', cellClass: 'min-w-[220px]' },
     { key: 'lastLogin', label: 'Last Login', cellClass: 'whitespace-nowrap text-slate-600', format: v => formatUserDate(v as string | null) },
-    { key: 'action', label: 'Action', type: 'custom', align: 'center', width: this.canAssign() ? 'min-w-[175px]' : 'w-28' }
+    { key: 'action', label: 'Action', type: 'custom', align: 'center', width: 'w-28' }
   ]);
 
   readonly detailSections = computed<{ title: string; fields: DetailField[] }[]>(() => {
@@ -444,62 +398,86 @@ export class UsersPageComponent {
         return;
       }
       if (String(this.selected()?.id ?? '') === id) return;
-      const found = this.users().find(u => String(u.id) === id);
-      if (found) this.open(found, false);
+      const found = this.rows().find(u => String(u.id) === id);
+      // A user not on the page shown: read on its own.
+      this.open(found ?? ({ id: Number(id) } as PortalUser), false);
     });
 
-    this.api
-      .loadAll()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: users => {
-          this.users.set(users);
-          this.loading.set(false);
-          if (this.pendingUserId) {
-            const found = users.find(u => String(u.id) === this.pendingUserId);
-            if (found) this.open(found, false);
-          }
-        },
-        error: () => this.loading.set(false)
-      });
-
-    if (this.tableAccess.can('UserRoles', 'GET')) {
-      this.loadRoleAssignments();
-    }
+    // Every search / filter / date change asks the backend for page 1 (typing waits 350 ms).
+    effect(() => {
+      const search = this.filterState.searchQuery();
+      this.filterState.filterValues();
+      this.dates();
+      if (this.searchTimer) clearTimeout(this.searchTimer);
+      const typed = search !== this.lastSearch;
+      this.lastSearch = search;
+      if (typed) this.searchTimer = setTimeout(() => untracked(() => this.loadPage(1)), 350);
+      else untracked(() => this.loadPage(1));
+    });
+    this.destroyRef.onDestroy(() => {
+      if (this.searchTimer) clearTimeout(this.searchTimer);
+    });
   }
 
-  private loadRoleAssignments(): void {
-    const read = (n: number) =>
-      this.http
-        .call<unknown>(API_ENDPOINTS.USER_ROLE_ASSIGNMENTS.LIST, {
-          params: { page: n, pageSize: ROLE_PAGE_SIZE, ...(n === 1 ? { filter: true } : {}) },
-          flags: { skipCache: true, skipLoading: true }
-        })
-        .pipe(map(res => ({ n, res, ...pagedItems(res) })));
-
-    read(1)
-      .pipe(
-        expand(p => (p.n < p.totalPages && p.n < MAX_ROLE_PAGES ? read(p.n + 1) : EMPTY)),
-        reduce((all, p) => {
-          if (p.n === 1) this.roleChoices.set(filterChoices(p.res, 'roleId'));
-          return [...all, ...p.items];
-        }, [] as unknown[]),
-        takeUntilDestroyed(this.destroyRef)
-      )
+  /** One page of GET /api/users with the current search, filters and dates. A slower earlier answer is dropped. */
+  loadPage(page = 1, refreshFilters = false): void {
+    const seq = ++this.listSeq;
+    const askFilters = refreshFilters || this.listFilters() === null;
+    const params = usersListParams(page, this.pageSize, this.filterState.searchQuery(), this.filterState.filterValues(), this.dates(), askFilters);
+    this.loading.set(true);
+    this.http
+      .call<unknown>(API_ENDPOINTS.USERS.LIST, { params, flags: { skipCache: true } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: items => {
-          const mapByUser = new Map<number, AssignedRole[]>();
-          for (const row of toUserRoleListRows(items)) {
-            mapByUser.set(row.userId, row.roles);
-          }
-          this.roleAssignments.set(mapByUser);
+        next: res => {
+          if (seq !== this.listSeq) return;
+          const result = toPaginated<unknown>(res);
+          if (askFilters) this.listFilters.set(toModuleFilters(res) ?? []);
+          this.rows.set(toUserListRows(result.items, result.page, this.pageSize));
+          this.total.set(result.total);
+          this.page.set(result.page);
+          this.loading.set(false);
+          const sel = this.selected();
+          const fresh = sel ? this.rows().find(r => r.id === sel.id) : null;
+          if (sel && fresh) this.selected.set({ ...sel, roles: fresh.roles, ...{ assignedRoles: fresh.assignedRoles, actions: fresh.actions } } as PortalUser);
         },
-        error: () => {}
+        error: () => {
+          if (seq === this.listSeq) this.loading.set(false);
+        }
       });
+  }
+
+  private rowOf(user: PortalUser): UserListRow | null {
+    const own = user as Partial<UserListRow>;
+    if (own.actions) return own as UserListRow;
+    return this.rows().find(r => r.id === user.id) ?? null;
+  }
+
+  /** The row's icon buttons: View always, Add Role when the backend offers assignRole. */
+  protected rowActions(row: UserListRow): RowAction[] {
+    return [
+      { key: 'view', icon: 'eye', label: 'View' },
+      ...(this.canAssignTo(row) ? [{ key: 'assign', icon: 'plus', label: 'Add Role' } as RowAction] : [])
+    ];
+  }
+
+  protected onRowAction(row: UserListRow, key: string): void {
+    if (key === 'view') this.open(row);
+    else if (key === 'assign') this.openAssign(row);
+  }
+
+  /** Add Role for this user: the backend's assignRole action on the user's row. */
+  protected canAssignTo(user: PortalUser): boolean {
+    return !!this.rowOf(user)?.actions['assignRole'];
+  }
+
+  /** Revoke (x) on a role: the backend's setRoles action on the user's row. */
+  protected canRevoke(user: PortalUser): boolean {
+    return !!this.rowOf(user)?.actions['setRoles'];
   }
 
   protected assignedRolesOf(user: PortalUser): AssignedRole[] {
-    return this.roleAssignments().get(user.id) ?? user.roles.map(r => ({ id: r.id, name: r.name, isActive: true }));
+    return this.rowOf(user)?.assignedRoles ?? user.roles.map(r => ({ id: r.id, name: r.name, isActive: true }));
   }
 
   protected roleLabel(name: string): string {
@@ -520,7 +498,7 @@ export class UsersPageComponent {
     return this.assignedRolesOf(user).map(r => humanizeRoleName(r.name)).join(', ');
   }
 
-  /** Shows the row at once, then the full record from GET /api/users/{id}. */
+  /** Shows the row at once, then the full record from GET /api/users/{id} (keeping the row's roles and actions). */
   open(user: PortalUser, updateUrl = true): void {
     this.selected.set(user);
     if (updateUrl && user.id) setQueryParam(this.router, this.route, 'user', String(user.id));
@@ -530,7 +508,10 @@ export class UsersPageComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: full => {
-          if (this.selected()?.id === user.id) this.selected.set(full);
+          const current = this.selected();
+          if (current?.id !== user.id) return;
+          const row = this.rowOf(current);
+          this.selected.set(row ? ({ ...full, assignedRoles: row.assignedRoles, actions: row.actions, sNo: row.sNo } as PortalUser) : full);
         },
         error: () => {}
       });
@@ -541,20 +522,15 @@ export class UsersPageComponent {
     setQueryParam(this.router, this.route, 'user', null);
   }
 
+  /** After assigning or revoking: the open user takes the saved roles, and the page is read again from the backend. */
   private applySavedRoleRow(response: unknown): UserRoleListRow | null {
     const saved = toUserRoleListRow(response);
     if (!saved.userId) return null;
-    this.roleAssignments.update(current => {
-      const next = new Map(current);
-      next.set(saved.userId, saved.roles);
-      return next;
-    });
-    const nextPortalRoles = saved.roles.map(r => ({ id: r.id, name: r.name }));
-    this.users.update(list => list.map(u => (u.id === saved.userId ? { ...u, roles: nextPortalRoles } : u)));
     const sel = this.selected();
     if (sel?.id === saved.userId) {
-      this.selected.set({ ...sel, roles: nextPortalRoles });
+      this.selected.set({ ...sel, roles: saved.roles.map(r => ({ id: r.id, name: r.name })), assignedRoles: saved.roles } as PortalUser);
     }
+    this.loadPage(this.page(), true);
     return saved;
   }
 
@@ -622,8 +598,13 @@ export class UsersPageComponent {
     this.assignTo.set('');
     this.assignSubmitted.set(false);
     this.assignOpen.set(true);
-    if (this.roleChoices().length === 0 && this.tableAccess.can('UserRoles', 'GET')) {
-      this.loadRoleAssignments();
+    // The user picker: every user, read once (the list itself is paged on the backend).
+    if (!user && !this.usersLoaded) {
+      this.usersLoaded = true;
+      this.api.loadAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: users => this.users.set(users),
+        error: () => (this.usersLoaded = false)
+      });
     }
   }
 

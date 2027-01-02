@@ -1,18 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent, DropdownComponent, InputDirective, SectionCardComponent, SwitchComponent } from '../../../../../shared';
+import { ButtonComponent, DateInputComponent, DropdownComponent, InputDirective, SectionCardComponent, SwitchComponent } from '../../../../../shared';
 import { SchemeFormState } from '../scheme-form.state';
 import { EoiAnswerValue, EoiCustomField } from '../eoi-apply.model';
-import { StepProposalDetailsComponent } from './step-proposal-details.component';
+import { EoiFormFieldsComponent } from '../../eoi-form/eoi-form-fields.component';
 
 /**
- * EOI Form step: the built-in sections (PUT .../proposal-details) and then the questions configured on the EOI
+ * EOI Form step: the shared Form Manager form (PUT .../eoi-form) and then the questions configured on the EOI
  * (PUT .../dynamic-answers). Next saves both with complete=true; the backend checks every answer.
  */
 @Component({
   selector: 'app-step-scheme-custom-fields',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, DropdownComponent, InputDirective, SectionCardComponent, SwitchComponent, StepProposalDetailsComponent],
+  imports: [FormsModule, ButtonComponent, DateInputComponent, DropdownComponent, InputDirective, SectionCardComponent, SwitchComponent, EoiFormFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -21,7 +21,22 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
         Fill in the details below for <span class="font-semibold text-slate-700">{{ state.schemeTitle() }}</span>. Fields marked <span class="text-rose-600 font-bold">*</span> are mandatory.
       </p>
 
-      <app-step-proposal-details />
+      @if (state.eoiForm(); as form) {
+        <app-eoi-form-fields
+          [form]="form"
+          [values]="state.eoiFormValues()"
+          [errors]="state.eoiFormErrors()"
+          [disabled]="!state.eoiFormEditable() || state.savingAnswers()"
+          [busyField]="state.eoiFormBusy()"
+          (valuesChange)="state.eoiFormValues.set($event)"
+          (errorsChange)="state.eoiFormErrors.set($event)"
+          (upload)="state.uploadEoiFormFile($event)"
+          (removeFile)="state.removeEoiFormFile($event)"
+          (viewFile)="state.viewProposalFile($event)"
+        />
+      } @else {
+        <p class="text-xs text-slate-500">The EOI Form could not be loaded. Open the application again.</p>
+      }
 
       @if (state.hasCustomFields()) {
       <app-section-card title="Details Required by this EOI" [subtitle]="state.schemeCustomFields().length + ' ' + (state.schemeCustomFields().length === 1 ? 'field' : 'fields') + ' configured for this EOI'">
@@ -96,6 +111,16 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
                 </div>
               }
               @default {
+                @if (inputType(field) === 'date') {
+                  <app-date-input
+                    size="sm"
+                    [inputId]="'q-' + field.key"
+                    [ariaLabel]="field.label"
+                    [invalid]="!!error(field)"
+                    [ngModel]="text(field)"
+                    (ngModelChange)="state.updateCustomAnswer(field.key, toValue(field, $event))"
+                  />
+                } @else {
                 <input
                   appInput
                   size="sm"
@@ -107,6 +132,7 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
                   (ngModelChange)="state.updateCustomAnswer(field.key, toValue(field, $event))"
                   class="w-full"
                 />
+                }
               }
             }
 
@@ -121,8 +147,8 @@ import { StepProposalDetailsComponent } from './step-proposal-details.component'
       </app-section-card>
       }
 
-      @if (state.proposalErrors()['_form'] && !state.savingAnswers()) {
-        <p class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium" role="alert">{{ state.proposalErrors()['_form'] }}</p>
+      @if (state.eoiFormErrors()['_form'] && !state.savingAnswers()) {
+        <p class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium" role="alert">{{ state.eoiFormErrors()['_form'] }}</p>
       }
 
       <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">

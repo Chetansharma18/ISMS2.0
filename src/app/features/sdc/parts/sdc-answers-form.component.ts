@@ -8,6 +8,7 @@ import {
   FormFileUploadComponent,
   IconComponent,
   InputDirective,
+  DateInputComponent,
   SwitchComponent
 } from '../../../shared';
 import { SdcField, SdcFile, SdcFiles, SdcForm, SdcValues } from '../api/sdc-api.models';
@@ -23,7 +24,7 @@ import { acceptOf, canAddFile, fileHint, gpsOf, isFileField, isVisible, sections
   selector: 'app-sdc-answers-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, FormsModule, ButtonComponent, DropdownComponent, FormFileUploadComponent, IconComponent, InputDirective, SwitchComponent],
+  imports: [NgTemplateOutlet, FormsModule, ButtonComponent, DropdownComponent, FormFileUploadComponent, IconComponent, InputDirective, DateInputComponent, SwitchComponent],
   template: `
     <div class="space-y-6">
       @for (section of sections(); track section.title) {
@@ -99,12 +100,18 @@ import { acceptOf, canAddFile, fileHint, gpsOf, isFileField, isVisible, sections
                         <ng-container [ngTemplateOutlet]="filesTpl" [ngTemplateOutletContext]="{ $implicit: f }" />
                       }
                       @default {
+                        @if (f.fieldType === 'date') {
+                          <app-date-input size="sm" [inputId]="'sdc-' + f.fieldKey" [ariaLabel]="f.label" [invalid]="!!error(f)"
+                            [disabled]="locked(f)" [min]="dateLimit(f.minDate)" [max]="dateLimit(f.maxDate)"
+                            [ngModel]="text(f)" (ngModelChange)="set(f, $event)" />
+                        } @else {
                         <input appInput size="sm" class="w-full" [id]="'sdc-' + f.fieldKey" [type]="inputType(f)" [invalid]="!!error(f)"
                           [class.tabular-nums]="f.fieldType === 'number' || f.fieldType === 'phone'"
                           [disabled]="locked(f)" [placeholder]="f.placeholder || ''" [maxlength]="maxLength(f)"
                           [min]="f.fieldType === 'date' ? dateLimit(f.minDate) : (f.validation?.minValue ?? null)"
                           [max]="f.fieldType === 'date' ? dateLimit(f.maxDate) : (f.validation?.maxValue ?? null)"
                           [ngModel]="text(f)" (ngModelChange)="set(f, $event)" />
+                        }
                       }
                     }
 

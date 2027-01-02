@@ -63,6 +63,11 @@ export interface SchemeTender {
   requiresCorrigendum?: boolean;
   /** The committee's office order(s), shown in the committee dialog. */
   committeeOfficeOrders?: { id: number; title: string; fileName: string }[];
+  /**
+   * From the backend list: the row actions the caller may take now (view, edit, committee, status). Undefined: the
+   * list did not send any (applicants' open notices), the screen decides as before.
+   */
+  actions?: Record<string, unknown>;
 }
 
 /** A required-information / supporting-document entry for an EOI. */

@@ -2155,6 +2155,8 @@ export class TableModulePageComponent {
     if (tableName.toLowerCase() !== 'roles' || !this.tableAccess.can('RolePermissions', 'GET')) return {};
     return {
       saveAndViewLabel: this.tableAccess.can('RolePermissions', 'POST') ? 'Save & Assign' : undefined,
+      // Straight to assigning the new role's permissions (the role already chosen there).
+      afterSaveAndView: role => this.goToAssignPermission(role),
       viewHeaderActions: () => this.roleHeaderActionsTpl(),
       viewExtra: () => this.rolePermissionsTpl()
     };

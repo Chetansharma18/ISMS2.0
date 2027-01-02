@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent, DropdownComponent, DropdownItem, InputDirective } from '../../../shared';
+import { ButtonComponent, DropdownComponent, DropdownItem, InputDirective, DateInputComponent } from '../../../shared';
 import { API_ENDPOINTS } from '../../../core/config/api.config';
 import { HttpService } from '../../../core/http/http.service';
 import { itemsOf } from '../../orders/order-api';
@@ -18,7 +18,7 @@ import { opValueShape, parsePeriod } from '../reports.util';
   selector: 'app-report-prompts',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, DropdownComponent, InputDirective],
+  imports: [DateInputComponent, FormsModule, ButtonComponent, DropdownComponent, InputDirective],
   template: `
     @if (shown().length) {
       <div class="grid grid-cols-12 gap-x-4 gap-y-3 items-end">
@@ -36,11 +36,11 @@ import { opValueShape, parsePeriod } from '../reports.util';
               } @else if (periodOf(p) === 'custom') {
                 @if (shape(p) === 'range') {
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1.5">
-                    <input appInput size="sm" type="date" class="w-full" [ngModel]="rangeOf(p)[0]" (ngModelChange)="setRange(p, 0, $event)" aria-label="From" />
-                    <input appInput size="sm" type="date" class="w-full" [ngModel]="rangeOf(p)[1]" (ngModelChange)="setRange(p, 1, $event)" aria-label="To" />
+                    <app-date-input size="sm" class="w-full" [ngModel]="rangeOf(p)[0]" (ngModelChange)="setRange(p, 0, $event)" ariaLabel="From" />
+                    <app-date-input size="sm" class="w-full" [ngModel]="rangeOf(p)[1]" (ngModelChange)="setRange(p, 1, $event)" ariaLabel="To" />
                   </div>
                 } @else {
-                  <input appInput size="sm" type="date" class="w-full mt-1.5" [ngModel]="textOf(p)" (ngModelChange)="set(p, $event)" />
+                  <app-date-input size="sm" class="w-full mt-1.5" [ngModel]="textOf(p)" (ngModelChange)="set(p, $event)" />
                 }
               }
             } @else if (lookups()[p.field]; as opts) {

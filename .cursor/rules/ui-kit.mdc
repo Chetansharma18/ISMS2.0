@@ -37,10 +37,12 @@ It creates the component from the kit, registers the lazy route in `app.routes.t
 | Button, link that looks like a button | `<button appButton variant="primary\|outline\|secondary\|danger\|ghost" size="sm\|md\|lg" iconOnly>` |
 | Icon | `<app-icon name="eye" size="sm" />` (filled: `solid`). Icons are Lucide: find one with `npm run icons:find -- <word>`, add `"my-name": "lucide-name"` to `tools/icons.map.json`, run `npm run icons:build`. Never paste SVG or path data |
 | Text field, select, text area | `<input appInput>`, `<select appInput>`, `<textarea appInput>` (`size="sm"`, `[invalid]`) |
+| Date | `<app-date-input [(ngModel)]="day" [min] [max]>`: always dd/mm/yyyy, value `yyyy-mm-dd`. Never `<input type="date">` (it shows the browser's format, e.g. mm/dd/yyyy) |
 | Dropdown with search / multi select | `<app-dropdown [options] [(value)]>` or `<app-dropdown multiple [(values)]>` |
 | On / off | `<app-switch>` |
 | Filter row (All / Approved / Pending ...) | `<app-filter-tabs [options] [(value)]>` |
 | Table | `<app-table>`; printed-letter table: `<table appDocTable>` |
+| Row buttons (Action column) | `<app-row-actions [actions]="[{ key, icon, label }]" (action)="...">`: icon only with a tooltip, the table's "Actions:" legend names them. No buttons with words in a row |
 | Dialog | `<app-modal>` or `<app-action-modal>` |
 | Page title bar with search | `<app-page-header [searchable]="true" [(searchQuery)]>`; buttons in its slot are `size="sm"` |
 | Page frame | `<app-page-shell>`, `<app-list-page>`, `<app-document-page>`, `<app-master-crud-page>` |

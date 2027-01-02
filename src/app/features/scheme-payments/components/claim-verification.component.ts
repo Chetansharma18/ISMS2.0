@@ -60,7 +60,6 @@ const STATUS_OPTIONS: StatusFilterOption[] = [
     <app-page-shell>
       <app-page-header
         title="Claim Verification"
-        subtitle="Review submitted TP payment claims, mixed-status installment requests, and TP query responses"
         [breadcrumbs]="[
           { label: 'Home', url: '/' },
           { label: 'Payments' },

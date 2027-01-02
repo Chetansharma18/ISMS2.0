@@ -30,7 +30,7 @@ import { ButtonComponent, IconComponent, PageHeaderComponent, PageShellComponent
       <app-page-header
         [title]="scheme.schemeTitle || scheme.schemeName"
         [showBack]="true"
-        backTitle="Back to Active EOI"
+        [backTitle]="hideApplyButton ? 'Back to Configure EOI' : 'Back to Active EOI'"
         (back)="onBack()"
       >
         <button

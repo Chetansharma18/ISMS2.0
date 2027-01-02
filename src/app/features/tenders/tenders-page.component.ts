@@ -26,6 +26,8 @@ import {
   detailToForm,
   detailToScheme,
   docItemsFrom,
+  eoiListParams,
+  statusChoicesFrom,
   mapSaveErrors,
   noticeDetailToScheme,
   schemeFinanceFor,
@@ -36,6 +38,7 @@ import {
   ActionModalComponent,
   ButtonComponent,
   IconComponent,
+  LoaderComponent,
   PageHeaderComponent,
   TableColumn,
   MasterFilterBarComponent,
@@ -95,7 +98,8 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
     SchemeRowActionsComponent,
     SchemesHeaderComponent,
     MasterFilterBarComponent,
-    SkeletonComponent
+    SkeletonComponent,
+    LoaderComponent
   ],
   template: `
     <div class="w-full min-h-full text-slate-800 font-sans" style="background-color: #ffffff;">
@@ -111,12 +115,12 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
               [title]="editingSchemeRefNo() ? 'Edit EOI Configuration' : 'Configure New EOI'"
               [breadcrumbs]="[
                 { label: 'Home', url: '/' },
-                { label: 'Active EOI', url: '/admin/eoi-configuration' },
+                { label: 'Configure EOI', url: '/admin/eoi-configuration' },
                 { label: editingSchemeRefNo() ? 'Edit EOI' : 'Configure New EOI' }
               ]"
               [showBack]="true"
               (back)="closeConfigureScreen()"
-              backTitle="Back to Active EOI"
+              backTitle="Back to Configure EOI"
             >
             </app-page-header>
 
@@ -260,10 +264,13 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
                     size="md"
                     type="button"
                     [disabled]="isSubmitting()"
+                    [loading]="isSubmitting()"
                     (click)="submitNewEoi()"
                   >
-                    <span>{{ editingSchemeRefNo() ? 'Update EOI' : 'Submit EOI' }}</span>
-                    <app-icon name="chevron-right" />
+                    <span>{{ isSubmitting() ? (editingSchemeRefNo() ? 'Updating...' : 'Submitting...') : (editingSchemeRefNo() ? 'Update EOI' : 'Submit EOI') }}</span>
+                    @if (!isSubmitting()) {
+                      <app-icon name="chevron-right" />
+                    }
                   </button>
                 </div>
               }
@@ -345,6 +352,10 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
             [data]="filteredSchemes()"
             [pagination]="true"
             [pageSize]="pageSize"
+            [totalItems]="schemeService.total()"
+            [page]="schemeService.page()"
+            [loading]="schemeService.loading()"
+            (pageChange)="loadListPage($event)"
             [rowClass]="getRowClass"
             itemUnit="schemes"
             emptyMessage="No active schemes available matching your search query."
@@ -466,6 +477,11 @@ export type { SchemeTender, EoiDocumentItem } from './tenders.models';
         (close)="closeCorrigendumModal()"
       ></app-corrigendum-modal>
 
+      <!-- Saving the EOI (and uploading its documents): covers the screen so nothing is clicked twice -->
+      @if (isSubmitting()) {
+        <app-loader scope="fullscreen" backdrop="soft" variant="infinity-flow" [showMessage]="true" [message]="submittingMessage()" />
+      }
+
       <!-- MODAL: CONFIRM SUBMIT EOI -->
       <app-action-modal
         [isOpen]="showConfirmSubmitEoiModal()"
@@ -487,7 +503,7 @@ export class TendersPageComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
-  private schemeService = inject(SchemeService);
+  protected readonly schemeService = inject(SchemeService);
   private storage = inject(MemoryStoreService);
   private destroyRef = inject(DestroyRef);
 
@@ -624,126 +640,31 @@ export class TendersPageComponent {
   readonly statusFilter = signal<string>('ALL');
   readonly filterValues = signal<Record<string, string>>({});
 
-  readonly statusFilterOptions = computed<StatusFilterOption[]>(() => [
-    { value: 'ALL', label: 'All Status' },
-    { value: 'Active', label: 'Active' },
-    { value: 'Expired', label: 'Expired' },
-    { value: 'Inactive', label: 'Inactive' }
-  ]);
+  /** Status choices from the backend ("All Status" first, then its options with counts). */
+  readonly statusFilterOptions = computed<StatusFilterOption[]>(() => statusChoicesFrom(this.schemeService.listFilters()));
 
-  readonly schemeFilters = computed<MasterFilterConfig[]>(() => [
-    {
-      key: 'schemeCategory',
-      label: 'Scheme Category',
-      options: () => this.schemeCategoryOptions(),
-      placeholder: 'All Scheme Categories'
-    },
-    {
-      key: 'eoiCategory',
-      label: 'EOI Category',
-      options: () => this.eoiCategoryOptions(),
-      placeholder: 'All EOI Categories'
-    },
-    {
-      key: 'datePublished',
-      label: 'Date of Opening (dd/mm/yyyy)',
-      type: 'date',
-      placeholder: 'Filter by Date of Opening'
-    },
-    {
-      key: 'closingDate',
-      label: 'Date of Closing (dd/mm/yyyy)',
-      type: 'date',
-      placeholder: 'Filter by Date of Closing'
-    }
-  ]);
+  /** The backend's filters without the status (the status has its own dropdown). */
+  readonly schemeFilters = computed<MasterFilterConfig[]>(() =>
+    (this.schemeService.listFilters() ?? []).filter(f => f.key !== 'status')
+  );
 
-  readonly filteredSchemes = computed(() => {
-    let list = this.schemes();
-    const q = this.searchQuery().toLowerCase().trim();
+  /**
+   * The backend searches, filters, sorts and pages the list for everyone: administrators GET /eoi/configurations,
+   * applicants GET /eoi/notices. The filters, the status, the NEW flag and the row actions come from it.
+   */
+  loadListPage(page = 1): void {
+    const askFilters = this.schemeService.listFilters() === null;
+    const params = eoiListParams(page, this.pageSize, this.searchQuery(), this.statusFilter(), this.filterValues(), askFilters);
+    this.schemeService.loadPage(params).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
 
-    if (q) {
-      list = list.filter(s => {
-        const name = (s.schemeName || '').toLowerCase();
-        const title = (s.schemeTitle || '').toLowerCase();
-        const ref = (s.refNo || '').toLowerCase();
-        const desc = (s.eoiDescription || '').toLowerCase();
-        const cat = (s.schemeCategory || (s as any).category || '').toLowerCase();
-        const code = ((s as any).code || '').toLowerCase();
-        return (
-          name.includes(q) ||
-          title.includes(q) ||
-          ref.includes(q) ||
-          desc.includes(q) ||
-          cat.includes(q) ||
-          code.includes(q)
-        );
-      });
-    }
+  /** After a save: the page shown again from the backend. */
+  private reloadList(): void {
+    this.loadListPage(this.schemeService.page());
+  }
 
-    const st = this.statusFilter();
-    if (st === 'Active') {
-      list = list.filter(s => s.isActive !== false && !isSchemeClosed(s));
-    } else if (st === 'Expired') {
-      list = list.filter(s => isSchemeClosed(s));
-    } else if (st === 'Inactive') {
-      list = list.filter(s => s.isActive === false);
-    }
-
-    const schemeCat = this.filterValues()['schemeCategory'];
-    if (schemeCat) {
-      list = list.filter(s => {
-        const c = s.schemeCategory || (s as any).category || '';
-        return c.toLowerCase().includes(schemeCat.toLowerCase());
-      });
-    }
-
-    const eoiCat = this.filterValues()['eoiCategory'];
-    if (eoiCat) {
-      list = list.filter(s => {
-        const c = s.eoiCategory || (s as any).category || '';
-        return c.toLowerCase().includes(eoiCat.toLowerCase());
-      });
-    }
-
-    const pubDate = this.filterValues()['datePublished'];
-    if (pubDate) {
-      list = list.filter(s => toInputDate(s.datePublished) === pubDate);
-    }
-
-    const closeDate = this.filterValues()['closingDate'];
-    if (closeDate) {
-      list = list.filter(s => toInputDate(s.closingDate) === closeDate);
-    }
-
-    // Sort: New schemes at top, and current (newest) to old (oldest)
-    list = [...list].sort((a, b) => {
-      // 1. New flag priority: new schemes appear first
-      const aIsNew = this.isNewScheme(a) ? 1 : 0;
-      const bIsNew = this.isNewScheme(b) ? 1 : 0;
-      if (aIsNew !== bIsNew) {
-        return bIsNew - aIsNew;
-      }
-
-      // 2. Created timestamp (if available)
-      const aCreated = a.createdAt || 0;
-      const bCreated = b.createdAt || 0;
-      if (aCreated !== bCreated) {
-        return bCreated - aCreated;
-      }
-
-      // 3. Published date (current/newest date to oldest date)
-      const aPub = this.parseDate(a.datePublished);
-      const bPub = this.parseDate(b.datePublished);
-      if (aPub !== bPub) {
-        return bPub - aPub;
-      }
-
-      return 0;
-    });
-
-    return list.map((item, idx) => ({ ...item, sNo: idx + 1 }));
-  });
+  /** The page the backend returned (already filtered, sorted and paged). */
+  readonly filteredSchemes = computed(() => this.schemes());
 
   parseDate(dateStr?: string): number {
     if (!dateStr) return 0;
@@ -759,26 +680,9 @@ export class TendersPageComponent {
     return 0;
   }
 
+  /** The backend decides the NEW ribbon (created, published or opened in the last 7 days). */
   isNewScheme(item: SchemeTender): boolean {
-    if (item.isNew) return true;
-    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-    const now = Date.now();
-    if (item.createdAt && now - item.createdAt < sevenDaysMs) {
-      return true;
-    }
-    if (item.publishedAt && item.publishedAt <= now && now - item.publishedAt < sevenDaysMs) {
-      return true;
-    }
-    if (item.datePublished) {
-      const iso = toInputDate(item.datePublished);
-      if (iso) {
-        const pubMs = new Date(`${iso}T00:00:00`).getTime();
-        if (!isNaN(pubMs) && pubMs <= now && now - pubMs < sevenDaysMs) {
-          return true;
-        }
-      }
-    }
-    return false;
+    return !!item.isNew;
   }
 
   isSchemeExpired(item: SchemeTender): boolean {
@@ -825,8 +729,40 @@ export class TendersPageComponent {
     this.searchQuery.set(val);
   }
 
+  /** Debounces typed search before asking the backend. */
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastSearch = '';
+  /** Which list API the filters shown belong to (undefined before the first load). */
+  private listAsAdmin: boolean | undefined;
+  /** The query of the page last asked (admin, search, status, filters). */
+  private lastListKey = '';
+
   constructor() {
-    this.schemeService.loadSchemes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    // Every search / status / filter change asks the backend for page 1 (typing waits 350 ms). The list API
+    // follows the user's permissions; when they change (first load, role switch) the filters are asked again.
+    // Asked only when the query really changes: a permissions reload or a filter bar handing back an equal filter
+    // object re-runs this effect, but must not fetch the same page again.
+    effect(() => {
+      const search = this.searchQuery();
+      const status = this.statusFilter();
+      const filters = this.filterValues();
+      const admin = this.schemeService.isAdmin();
+      const key = JSON.stringify([admin, search.trim(), status, Object.entries(filters).filter(([, v]) => !!v).sort()]);
+      if (key === this.lastListKey) return;
+      this.lastListKey = key;
+      if (admin !== this.listAsAdmin) {
+        this.listAsAdmin = admin;
+        untracked(() => this.schemeService.listFilters.set(null));
+      }
+      if (this.searchTimer) clearTimeout(this.searchTimer);
+      const typed = search !== this.lastSearch;
+      this.lastSearch = search;
+      if (typed) this.searchTimer = setTimeout(() => untracked(() => this.loadListPage(1)), 350);
+      else untracked(() => this.loadListPage(1));
+    });
+    this.destroyRef.onDestroy(() => {
+      if (this.searchTimer) clearTimeout(this.searchTimer);
+    });
     this.loadMasterOptions();
 
     this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
@@ -872,7 +808,34 @@ export class TendersPageComponent {
         const found = this.findSchemeForView(list, String(view));
         // Reopens the EOI named in the URL after a reload (with its full details from the backend).
         if (found) untracked(() => this.viewSchemeDetails(found, false));
+        else untracked(() => this.openLinkedOffPage(String(view), 'view'));
       }
+      if (action === 'edit' && refNo && list.length > 0 && !list.some(s => s.refNo === refNo) && !untracked(this.showConfigureScreen)) {
+        untracked(() => this.openLinkedOffPage(refNo, 'edit'));
+      }
+    });
+  }
+
+  /** The EOI a link names is not on the page the backend sent: looked up once by id or reference number. */
+  private linkedLookupDone = new Set<string>();
+  private openLinkedOffPage(key: string, mode: 'view' | 'edit'): void {
+    if (this.linkedLookupDone.has(`${mode}:${key}`)) return;
+    this.linkedLookupDone.add(`${mode}:${key}`);
+    const id = /^\d+$/.test(key) ? Number(key) : null;
+    const admin = this.schemeService.isAdmin();
+    if (!admin && mode === 'edit') return;
+    const found$: Observable<SchemeTender | null> = id === null
+      ? this.schemeService.findByRefNo(key)
+      : admin
+        ? this.schemeService.getDetail(id).pipe(map(d => detailToScheme(d) as SchemeTender))
+        : this.schemeService.getNoticeDetail(id).pipe(map(d => noticeDetailToScheme(d) as SchemeTender));
+    found$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: scheme => {
+        if (!scheme) return;
+        if (mode === 'edit') this.editScheme(scheme, false);
+        else this.viewSchemeDetails(scheme, false);
+      },
+      error: () => this.fileError.set('The EOI named in the link was not found.')
     });
   }
 
@@ -962,11 +925,12 @@ export class TendersPageComponent {
   getRowClass = (item: SchemeTender): string => {
     const isInactive = item.isActive === false;
     if (isInactive) {
-      return 'opacity-50 !bg-slate-100/70 transition-colors';
+      // Kit style: faded content on a solid background, so the pinned Action column hides what scrolls under it.
+      return 'app-row-muted';
     }
     return this.draftFor(item.refNo)
-      ? '!bg-amber-50 hover:!bg-amber-100/70 transition-colors'
-      : 'bg-white hover:bg-slate-50/80 transition-colors';
+      ? '!bg-amber-50 hover:!bg-amber-100 transition-colors'
+      : 'bg-white hover:bg-slate-50 transition-colors';
   };
 
   /** Pending (unfinished) application the signed-in applicant has for the given scheme, if any. */
@@ -977,8 +941,13 @@ export class TendersPageComponent {
   /** Reopens the wizard exactly where the applicant left it. */
   resumeApplication(refNo: string): void {
     const draft = this.draftFor(refNo);
-    if (!draft) return;
-    this.router.navigate(['/scheme-form'], { queryParams: { ...draft.queryParams, refNo: draft.refNo } });
+    if (draft) {
+      this.router.navigate(['/scheme-form'], { queryParams: { ...draft.queryParams, refNo: draft.refNo } });
+      return;
+    }
+    // A draft the backend reports (the row's "continue" action) but this browser has no progress for: the wizard
+    // resumes it on the backend from the EOI id.
+    this.navigateToSchemeForm(this.schemes().find(s => s.refNo === refNo) ?? null);
   }
 
   onRowClick(scheme: SchemeTender): void {
@@ -1330,7 +1299,8 @@ export class TendersPageComponent {
     this.schemeService
       .setActive(id, newActive)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: (error: unknown) => this.fileError.set(this.errorText(error)) });
+      // The page again from the backend: the row's actions and the status counts change with it.
+      .subscribe({ next: () => this.reloadList(), error: (error: unknown) => this.fileError.set(this.errorText(error)) });
   }
 
   // ---- Committee assignment ------------------------------------------------
@@ -1395,6 +1365,7 @@ export class TendersPageComponent {
           this.closeCommitteeModal();
           this.notifications.success('Committee saved and assigned members notified.');
           this.portalNotifications?.refresh();
+          this.reloadList();
         },
         error: (error: unknown) => {
           this.committeeSaving.set(false);
@@ -1525,8 +1496,14 @@ export class TendersPageComponent {
     this.showConfirmSubmitEoiModal.set(false);
   }
 
+  /** The full-screen loader's message while the EOI is saved. */
+  readonly submittingMessage = signal('Saving EOI...');
+
   private saveToBackend(saveAsDraft: boolean, corrigendum: CorrigendumSubmission | null): void {
     if (this.isSubmitting()) return;
+    this.submittingMessage.set(
+      saveAsDraft ? 'Saving EOI as draft...' : this.editingDetail ? 'Updating EOI...' : 'Publishing EOI and uploading its documents...'
+    );
     this.isSubmitting.set(true);
     this.fileError.set('');
     const editing = this.editingDetail;
@@ -1554,6 +1531,7 @@ export class TendersPageComponent {
             }
           }
           this.portalNotifications?.refresh();
+          this.reloadList();
         };
         if (corrigendum?.file && corrigendum.title?.trim()) {
           this.schemeService

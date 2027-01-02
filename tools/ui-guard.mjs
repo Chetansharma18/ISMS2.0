@@ -10,6 +10,7 @@
  *   raw-input    a text <input> without `appInput`                 -> <input appInput ...>
  *   raw-select   a <select> without `appInput`                     -> <select appInput ...>
  *   raw-textarea a <textarea> without `appInput`                   -> <textarea appInput ...>
+ *   raw-date     a native <input type="date">                      -> <app-date-input> (always dd/mm/yyyy)
  *   raw-font     font-mono / font-serif / font-['..'] / font-family -> nothing: the portal has one font (Inter).
  *                Exception: the printed letters (LETTER_PATHS) may use font-serif.
  *   header-search / header-button-size  see HEADER_RULES below (page title bars look identical)
@@ -79,6 +80,8 @@ const RULES = {
   'raw-input': /<input\b(?![^>]*\bappInput\b)(?![^>]*\btype="(?:checkbox|radio|file|hidden|range)")/g,
   'raw-select': /<select\b(?![^>]*\bappInput\b)/g,
   'raw-textarea': /<textarea\b(?![^>]*\bappInput\b)/g,
+  // The browser's date box shows the browser's language format (mm/dd/yyyy in English (US)); the portal shows dd/mm/yyyy.
+  'raw-date': /<input\b[^>]*\btype="date"/g,
   // One font for the whole portal (Inter, set in styles.css). Screens change size and weight, never the family:
   // no font-mono / font-serif / font-['...'] classes and no font-family declarations (inherit and the theme variable are fine).
   'raw-font': /\bfont-(?:mono|serif)\b|font-\[['"]|font-family\s*:(?!\s*(?:inherit|var\(--font-(?:sans|family-base)))/g

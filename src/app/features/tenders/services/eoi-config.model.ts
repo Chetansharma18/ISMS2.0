@@ -3,6 +3,7 @@
  * notices list (`/api/eoi/apply/notices`). Dates are ISO calendar dates (yyyy-MM-dd); fees are numbers.
  */
 import type { EoiPublishedInfo } from '../tenders-page/publish-fields.util';
+import type { ApiAction } from '../../../core/http/api-actions';
 
 export interface EoiSchemeOption {
   id: number;
@@ -84,6 +85,10 @@ export interface EoiListItem {
   committeeDisabledReason?: string | null;
   /** Editing (a closed EOI) needs a corrigendum uploaded first. */
   requiresCorrigendum?: boolean;
+  /** Created, published or opened in the last 7 days (the "NEW" ribbon). */
+  isNew?: boolean;
+  /** What the caller may do now: view, edit, committee, status (a missing one is not allowed). */
+  actions?: Record<string, ApiAction> | null;
 }
 
 export interface EoiRequiredDocument {
@@ -214,6 +219,12 @@ export interface EoiOpenNotice {
   processFee: number;
   isFeeExempted: boolean;
   myApplication: { id: number; applicationNo: string; status: string } | null;
+  /** The list only (GET /eoi/notices): row number, Open | Closed, the "NEW" ribbon. */
+  sNo?: number | null;
+  status?: string | null;
+  isNew?: boolean;
+  /** What the signed-in caller may do now: view, apply, continue (a missing one is not allowed). */
+  actions?: Record<string, ApiAction> | null;
 }
 
 /** GET /eoi/apply/notices/{id}: an open EOI with its required documents and published files (EoiOpenNoticeDetailDto). */

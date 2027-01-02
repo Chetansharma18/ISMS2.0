@@ -32,6 +32,7 @@ import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
 import { DropdownComponent, DropdownOption } from '../dropdown/dropdown.component';
 import { InputDirective } from '../form-controls/input/input.directive';
+import { DateInputComponent } from '../form-controls/date-input/date-input.component';
 import { SwitchComponent } from '../switch/switch.component';
 import { PageShellComponent } from '../../templates/page-shell/page-shell.component';
 import { MasterFilterBarComponent, StatusFilterOption } from '../master-filter-bar/master-filter-bar.component';
@@ -81,6 +82,7 @@ const ADD_FORM = '\u0000add';
     IconComponent,
     DropdownComponent,
     InputDirective,
+    DateInputComponent,
     PageShellComponent,
     SwitchComponent,
     MasterFilterBarComponent,
@@ -639,16 +641,14 @@ const ADD_FORM = '\u0000add';
                   </div>
                 }
                 @case ('date') {
-                  <input
-                    appInput
-                    type="date"
+                  <app-date-input
                     [disabled]="isLocked(field)"
-                    [attr.min]="field.minDate || null"
-                    [attr.max]="field.maxDate || null"
+                    [min]="field.minDate || null"
+                    [max]="field.maxDate || null"
                     [(ngModel)]="formData[field.key]"
                     [invalid]="fieldInvalid(field)"
-                    [class.is-edited]="isFieldEdited(field)"
-                    class="w-full tabular-nums"
+                    [ariaLabel]="field.label"
+                    [edited]="isFieldEdited(field)"
                   />
                 }
                 @case ('url') {
@@ -1743,9 +1743,19 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
   /** After a successful Add with "Save & Assign": remembers the saved record so the reload opens its View. */
   private rememberForView(thenView: boolean, response: unknown): void {
     if (!thenView) return;
-    const saved = this.toRow(response, null);
+    this.openAfterSave(this.toRow(response, null));
+  }
+
+  /** "Save & Assign": the screen's own next step (`afterSaveAndView`), else the saved record's View after the reload. */
+  private openAfterSave(saved: T | null | undefined): void {
     const id = saved && (saved as { id?: unknown }).id;
-    this.viewAfterLoad = id !== undefined && id !== null && String(id) !== '' ? { id: String(id), fallback: saved } : null;
+    const hasId = id !== undefined && id !== null && String(id) !== '';
+    if (hasId && this.config.afterSaveAndView) {
+      this.viewAfterLoad = null;
+      this.config.afterSaveAndView(saved!);
+      return;
+    }
+    this.viewAfterLoad = hasId ? { id: String(id), fallback: saved! } : null;
   }
 
   /** On leaving a text box: "Allowed Extensions" gets its dots (`pdf, jpg` -> `.pdf,.jpg`). */
@@ -1832,7 +1842,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
       this.repo.create(this.apiBody(payload, null)).pipe(finalize(stopSaving)).subscribe({
         next: (created: T) => {
           this.closeModal();
-          if (thenView && created?.id) this.viewAfterLoad = { id: String(created.id), fallback: created };
+          if (thenView) this.openAfterSave(created);
           if (this.config.reloadAfterSave) return this.load();
           this.items.update(current => [created, ...current].map((it: any, i) => ({ ...it, sNo: i + 1 })));
           this.openPendingView();
@@ -2142,6 +2152,7 @@ export class MasterCrudPageComponent<T extends { id: string; status?: string } =
 
   getRowClass = (item: { status?: string }): string => {
     const isInactive = item.status === 'Inactive';
-    return isInactive ? '!bg-slate-50/80 transition-colors' : 'bg-white transition-colors';
+    // A solid tint: the pinned columns take the row's background and must hide the columns scrolling under them.
+    return isInactive ? '!bg-slate-50 transition-colors' : 'bg-white transition-colors';
   };
 }
